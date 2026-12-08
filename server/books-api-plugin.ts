@@ -327,8 +327,9 @@ export function booksApiPlugin(): Plugin {
             }
             if (method === 'GET' && parts[2] === 'diff') {
               const fromRef = url.searchParams.get('from') || 'HEAD~1'
+              const toRef = url.searchParams.get('to') || undefined
               const filePath = url.searchParams.get('file') || undefined
-              const diff = await diffBookHistory(gitRoot, fromRef, undefined, filePath)
+              const diff = await diffBookHistory(gitRoot, fromRef, toRef, filePath)
               return sendJson(res, 200, { diff })
             }
             if (method === 'POST' && parts[2] === 'restore') {

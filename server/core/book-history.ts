@@ -93,6 +93,13 @@ export async function diffBookHistory(
   await ensureBookGitRepo(bookDir)
   const cleanFrom = fromRef.replace(/[^a-zA-Z0-9_~^.-]/g, '')
   if (!cleanFrom) throw new Error('Referência de commit inválida.')
+  if (toRef === '__commit__') {
+    const args = ['show', '--patch', '--format=', cleanFrom]
+    if (filePath?.trim()) {
+      args.push('--', filePath.trim())
+    }
+    return runGit(bookDir, args)
+  }
   const args = ['diff', cleanFrom]
   if (toRef?.trim()) {
     args.push(toRef.replace(/[^a-zA-Z0-9_~^.-]/g, ''))
