@@ -115,6 +115,37 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
                 </div>
               </AppCard>
             </div>
+
+            <AppCard
+              title="Escala de Tamanhos de Fonte (Tailwind @theme)"
+              description="Padrão global em src/index.css: base 16px, mínimo absoluto xs 13px (proibido usar tamanhos menores que 13px)."
+            >
+              <div className="divide-y">
+                {[
+                  { token: 'text-xs', varName: '--text-xs', px: '13px (0.8125rem)', role: 'Mínimo — legendas, badges, eyebrows e metadados', sampleClass: 'text-xs' },
+                  { token: 'text-sm', varName: '--text-sm', px: '14px (0.875rem)', role: 'Menus, botões, listas e textos auxiliares', sampleClass: 'text-sm' },
+                  { token: 'text-base', varName: '--text-base', px: '16px (1rem)', role: 'Padrão — parágrafos, descrições e leitura confortável', sampleClass: 'text-base' },
+                  { token: 'text-lg', varName: '--text-lg', px: '18px (1.125rem)', role: 'Subtítulos e destaques de abertura', sampleClass: 'text-lg' },
+                  { token: 'text-xl', varName: '--text-xl', px: '20px (1.25rem)', role: 'Títulos de cards e seções secundárias', sampleClass: 'text-xl' },
+                  { token: 'text-2xl', varName: '--text-2xl', px: '24px (1.5rem)', role: 'Títulos de página e capítulos', sampleClass: 'text-2xl' },
+                ].map((row) => (
+                  <div
+                    key={row.token}
+                    className="flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4"
+                  >
+                    <div className="flex items-baseline gap-3">
+                      <code className="text-primary w-20 shrink-0 font-mono text-xs font-semibold">
+                        {row.token}
+                      </code>
+                      <span className={row.sampleClass}>{row.role}</span>
+                    </div>
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs">
+                      {row.varName} · {row.px}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </AppCard>
           </section>
 
           <Separator />

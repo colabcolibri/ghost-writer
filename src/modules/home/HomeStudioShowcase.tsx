@@ -46,7 +46,7 @@ export function HomeStudioShowcase() {
               <span className="size-2.5 rounded-full bg-amber-400/70" />
               <span className="size-2.5 rounded-full bg-emerald-400/70" />
             </div>
-            <span className="text-muted-foreground hidden font-mono text-[11px] sm:inline">
+            <span className="text-muted-foreground hidden font-mono text-xs sm:inline">
               GW Studio — {isEn ? 'The Art of Listening' : 'A Arte da Escuta'}
             </span>
           </div>
@@ -87,7 +87,7 @@ export function HomeStudioShowcase() {
               {/* Left structure sidebar */}
               <div className="bg-card/80 hidden flex-col gap-3 rounded-xl border p-3 text-xs md:flex">
                 <div>
-                  <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-wider uppercase">
+                  <p className="text-muted-foreground mb-1.5 text-xs font-semibold tracking-wider uppercase">
                     {isEn ? 'Frontmatter' : 'Pré-textual'}
                   </p>
                   <div className="text-muted-foreground space-y-1 pl-1">
@@ -96,7 +96,7 @@ export function HomeStudioShowcase() {
                   </div>
                 </div>
                 <div>
-                  <p className="text-muted-foreground mb-1.5 text-[10px] font-semibold tracking-wider uppercase">
+                  <p className="text-muted-foreground mb-1.5 text-xs font-semibold tracking-wider uppercase">
                     {isEn ? 'Body · Part I' : 'Corpo · Parte I'}
                   </p>
                   <div className="space-y-1">
@@ -112,7 +112,7 @@ export function HomeStudioShowcase() {
                   </div>
                 </div>
                 <div className="mt-auto border-t pt-2.5">
-                  <p className="text-muted-foreground mb-1 text-[10px] font-semibold tracking-wider uppercase">
+                  <p className="text-muted-foreground mb-1 text-xs font-semibold tracking-wider uppercase">
                     {isEn ? 'Backmatter' : 'Pós-textual'}
                   </p>
                   <div className="text-muted-foreground truncate pl-1">
@@ -124,7 +124,7 @@ export function HomeStudioShowcase() {
               {/* Center mapped manuscript */}
               <div className="bg-paper text-paper-foreground editorial-sheet flex flex-col justify-between rounded-xl border p-5 sm:p-6">
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
-                  <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground">
                       {isEn ? 'In this chapter:' : 'Neste capítulo:'}
                     </span>
@@ -138,12 +138,12 @@ export function HomeStudioShowcase() {
                       Auris (3)
                     </span>
                   </div>
-                  <Badge variant="outline" className="text-[10px]">
+                  <Badge variant="outline" className="text-xs">
                     {isEn ? 'Sequence Scroll' : 'Sequência Contínua'}
                   </Badge>
                 </div>
 
-                <div className="font-serif space-y-3.5 text-sm leading-relaxed sm:text-[15px]">
+                <div className="font-serif space-y-3.5 text-base leading-relaxed">
                   <h4 className="text-base font-semibold tracking-wide uppercase">
                     {isEn ? 'The Paradox of Nexália' : 'O Paradoxo de Nexália'}
                   </h4>
@@ -181,7 +181,7 @@ export function HomeStudioShowcase() {
                   </p>
                 </div>
 
-                <div className="text-muted-foreground mt-5 flex items-center justify-between border-t pt-2.5 text-[11px]">
+                <div className="text-muted-foreground mt-5 flex items-center justify-between border-t pt-2.5 text-xs">
                   <span>{isEn ? 'Scroll-spy synced with sidebar' : 'Scroll-spy sincronizado no sumário'}</span>
                   <span className="font-mono">1.840 {t('common.words')}</span>
                 </div>
@@ -191,7 +191,7 @@ export function HomeStudioShowcase() {
               <div className="bg-card/80 hidden flex-col gap-2 rounded-xl border p-3 text-xs md:flex">
                 <div className="mb-1 flex items-center justify-between">
                   <span className="font-medium">{isEn ? 'Cast' : 'Elenco'}</span>
-                  <span className="text-muted-foreground text-[10px]">
+                  <span className="text-muted-foreground text-xs">
                     {isEn ? '4 in chapter' : '4 neste capítulo'}
                   </span>
                 </div>
@@ -207,7 +207,7 @@ export function HomeStudioShowcase() {
                   >
                     <div className="flex min-w-0 items-center gap-2">
                       <span
-                        className="flex size-5 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                        className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
                         style={{ backgroundColor: c.color }}
                       >
                         {c.name[0]}
@@ -216,15 +216,15 @@ export function HomeStudioShowcase() {
                         <div className="flex items-center gap-1">
                           <span className="truncate font-medium">{c.name}</span>
                           {c.shared && (
-                            <span className="bg-primary/12 text-primary rounded px-1 text-[9px] font-medium">
+                            <span className="bg-primary/12 text-primary rounded px-1.5 text-xs font-medium">
                               {isEn ? 'Series' : 'Coleção'}
                             </span>
                           )}
                         </div>
-                        <p className="text-muted-foreground truncate text-[10px]">{c.role}</p>
+                        <p className="text-muted-foreground truncate text-xs">{c.role}</p>
                       </div>
                     </div>
-                    <span className="text-muted-foreground font-mono text-[10px]">{c.count}</span>
+                    <span className="text-muted-foreground font-mono text-xs">{c.count}</span>
                   </div>
                 ))}
               </div>
@@ -241,12 +241,12 @@ export function HomeStudioShowcase() {
                       <Cpu className="text-primary size-4" />
                       <span className="text-xs font-semibold">MCP · 127.0.0.1:6010/mcp</span>
                     </div>
-                    <Badge variant="secondary" className="text-[10px]">
+                    <Badge variant="secondary" className="text-xs">
                       Streamable HTTP
                     </Badge>
                   </div>
 
-                  <div className="bg-background/90 space-y-2 rounded-lg border p-3 font-mono text-[11px]">
+                  <div className="bg-background/90 space-y-2 rounded-lg border p-3 font-mono text-xs">
                     <div className="text-primary font-semibold">
                       → gw_replace_in_chapter
                     </div>
@@ -282,7 +282,7 @@ export function HomeStudioShowcase() {
                         {isEn ? 'Version History (Visual)' : 'Histórico de Versões (Visual)'}
                       </span>
                     </div>
-                    <span className="text-muted-foreground text-[11px]">.git</span>
+                    <span className="text-muted-foreground text-xs">.git</span>
                   </div>
 
                   <div className="space-y-2">
@@ -316,13 +316,13 @@ export function HomeStudioShowcase() {
                           <GitCommitHorizontal className="text-primary size-4 shrink-0" />
                           <div className="min-w-0">
                             <p className="truncate font-medium">{entry.msg}</p>
-                            <p className="text-muted-foreground font-mono text-[10px]">
+                            <p className="text-muted-foreground font-mono text-xs">
                               #{entry.hash} · {entry.time}
                             </p>
                           </div>
                         </div>
                         {!entry.active && (
-                          <span className="text-muted-foreground flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 text-[10px]">
+                          <span className="text-muted-foreground flex shrink-0 items-center gap-1 rounded border px-2 py-0.5 text-xs">
                             <RotateCcw className="size-3" />
                             {isEn ? 'Restore' : 'Restaurar'}
                           </span>
@@ -343,15 +343,15 @@ export function HomeStudioShowcase() {
                   <h4 className="font-serif text-lg font-semibold">
                     {isEn ? 'Chronicles of Nexália' : 'Crônicas de Nexália'}
                   </h4>
-                  <Badge variant="secondary" className="text-[11px]">
+                  <Badge variant="secondary" className="text-xs">
                     {isEn ? '2 tomes' : '2 tomos'}
                   </Badge>
-                  <Badge variant="outline" className="text-[11px]">
+                  <Badge variant="outline" className="text-xs">
                     <Users className="mr-1 size-3" />
                     {isEn ? '6 shared cast' : '6 compartilhados'}
                   </Badge>
                 </div>
-                <span className="text-muted-foreground font-mono text-[11px]">
+                <span className="text-muted-foreground font-mono text-xs">
                   books/cronicas-de-nexalia/.git
                 </span>
               </div>
@@ -365,7 +365,7 @@ export function HomeStudioShowcase() {
                   />
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
-                      <Badge variant="outline" className="mb-1.5 text-[10px]">
+                      <Badge variant="outline" className="mb-1.5 text-xs">
                         {isEn ? 'Tome I' : 'Tomo I'}
                       </Badge>
                       <h5 className="font-serif text-base font-semibold">
@@ -377,7 +377,7 @@ export function HomeStudioShowcase() {
                           : 'Promovido de livro avulso preservando todo o histórico Git.'}
                       </p>
                     </div>
-                    <span className="text-muted-foreground font-mono text-[11px]">
+                    <span className="text-muted-foreground font-mono text-xs">
                       19 {t('common.sections')}
                     </span>
                   </div>
@@ -386,11 +386,11 @@ export function HomeStudioShowcase() {
                 <div className="bg-card flex gap-4 rounded-xl border border-dashed p-4">
                   <div className="bg-primary/8 border-primary/20 text-primary flex aspect-[3/4] w-20 shrink-0 flex-col items-center justify-center rounded-md border">
                     <Sparkles className="size-5" />
-                    <span className="mt-1 font-serif text-[10px] font-semibold">II</span>
+                    <span className="mt-1 font-serif text-xs font-semibold">II</span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
-                      <Badge variant="outline" className="mb-1.5 text-[10px]">
+                      <Badge variant="outline" className="mb-1.5 text-xs">
                         {isEn ? 'Tome II' : 'Tomo II'}
                       </Badge>
                       <h5 className="font-serif text-base font-semibold">
@@ -402,7 +402,7 @@ export function HomeStudioShowcase() {
                           : 'Herda Nilo, Auris, Cadenza e Lumina automaticamente da coleção.'}
                       </p>
                     </div>
-                    <span className="text-primary text-[11px] font-medium">
+                    <span className="text-primary text-xs font-medium">
                       {isEn ? 'Shared cast & unified history active' : 'Elenco compartilhado & Git unificado'}
                     </span>
                   </div>
@@ -421,7 +421,7 @@ export function HomeStudioShowcase() {
                   className="absolute inset-0 size-full object-cover"
                 />
                 <div className="relative mt-auto bg-gradient-to-t from-black/85 via-black/45 to-transparent p-4 text-white">
-                  <p className="text-[9px] tracking-[0.2em] uppercase opacity-80">
+                  <p className="text-xs tracking-[0.12em] uppercase opacity-85">
                     {isEn ? 'A5 Edition · 14.8 × 21 cm' : 'Edição A5 · 14,8 × 21 cm'}
                   </p>
                   <p className="font-serif text-lg leading-tight font-semibold">
@@ -432,7 +432,7 @@ export function HomeStudioShowcase() {
 
               {/* Right A5 Interior Typeset Sheet */}
               <div className="bg-paper text-paper-foreground editorial-sheet mx-auto flex aspect-[148/210] max-h-[340px] w-full max-w-[245px] flex-col justify-between rounded-lg border p-5">
-                <div className="text-muted-foreground flex items-center justify-between text-[9px] tracking-wider uppercase">
+                <div className="text-muted-foreground flex items-center justify-between text-xs tracking-wider uppercase">
                   <span>{isEn ? 'Chapter I' : 'Capítulo I'}</span>
                   <span>14</span>
                 </div>
@@ -443,19 +443,19 @@ export function HomeStudioShowcase() {
                     alt="Scene illustration"
                     className="aspect-[16/10] w-full rounded object-cover"
                   />
-                  <p className="font-serif text-[11px] leading-relaxed indent-3">
+                  <p className="font-serif text-xs leading-relaxed indent-3">
                     {isEn
                       ? 'The lanterns drifted above the three rivers as Nilo watched the crowd gather beneath the arches of Nexália.'
                       : 'As lanternas flutuavam acima dos três rios enquanto Nilo observava a multidão reunir-se sob os arcos de Nexália.'}
                   </p>
-                  <p className="font-serif text-[11px] leading-relaxed indent-3 opacity-85">
+                  <p className="font-serif text-xs leading-relaxed indent-3 opacity-85">
                     {isEn
                       ? 'Every voice carried a rhythm that few paused long enough to truly hear.'
                       : 'Cada voz carregava um ritmo que poucos paravam tempo suficiente para escutar.'}
                   </p>
                 </div>
 
-                <div className="text-muted-foreground border-t pt-2 text-center font-serif text-[9px] italic">
+                <div className="text-muted-foreground border-t pt-2 text-center font-serif text-xs italic">
                   1:1 DOM → PDF A5
                 </div>
               </div>

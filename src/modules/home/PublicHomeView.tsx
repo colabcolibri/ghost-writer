@@ -170,7 +170,7 @@ export function PublicHomeView({
             <div className="animate-gw-fade-up space-y-8 lg:col-span-7">
               <div className="flex items-center gap-3">
                 <span className="bg-primary/60 h-px w-8" aria-hidden />
-                <span className="text-muted-foreground text-[11px] font-medium tracking-[0.24em] uppercase">
+                <span className="text-muted-foreground text-xs font-medium tracking-[0.2em] uppercase">
                   {t('home.heroBadge')}
                 </span>
               </div>
@@ -229,7 +229,7 @@ export function PublicHomeView({
                     <span className="font-serif text-xs italic tracking-wide opacity-90">
                       {t('home.heroArtCaption')}
                     </span>
-                    <span className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-75">
+                    <span className="font-mono text-xs tracking-[0.16em] uppercase opacity-80">
                       A5 · GW
                     </span>
                   </div>
@@ -262,13 +262,13 @@ export function PublicHomeView({
           {/* ACT III — THE ATELIER (LIVE INTERACTIVE STUDIO STAGE) */}
           <section id="atelie" className="space-y-12 py-24 md:py-32">
             <div className="mx-auto max-w-2xl space-y-4 text-center">
-              <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+              <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
                 {t('home.studioSectionEyebrow')}
               </p>
               <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl md:text-5xl">
                 {t('home.studioSectionTitle')}
               </h2>
-              <p className="text-muted-foreground mx-auto max-w-xl text-sm leading-relaxed sm:text-base">
+              <p className="text-muted-foreground mx-auto max-w-xl text-base leading-relaxed">
                 {t('home.studioSectionSubtitle')}
               </p>
             </div>
@@ -280,14 +280,14 @@ export function PublicHomeView({
           <section id="galeria" className="space-y-12 py-20 md:py-28">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-xl space-y-3">
-                <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
                   {t('home.galleryEyebrow')}
                 </p>
                 <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
                   {t('home.galleryTitle')}
                 </h2>
               </div>
-              <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
+              <p className="text-muted-foreground max-w-md text-base leading-relaxed">
                 {t('home.galleryDesc')}
               </p>
             </div>
@@ -308,7 +308,7 @@ export function PublicHomeView({
                       ? 'Example · The Art of Listening — The Confluence of Three Rivers'
                       : 'Exemplo · A Arte da Escuta — A Confluência dos Três Rios'}
                   </span>
-                  <span className="shrink-0 text-[11px] opacity-75">
+                  <span className="shrink-0 text-xs opacity-75">
                     {isEn ? 'World art' : 'Arte de universo'}
                   </span>
                 </figcaption>
@@ -329,7 +329,7 @@ export function PublicHomeView({
                       ? 'Example · The Art of Listening — The Listening Guild'
                       : 'Exemplo · A Arte da Escuta — A Guilda da Escuta'}
                   </span>
-                  <span className="shrink-0 text-[11px] opacity-75">
+                  <span className="shrink-0 text-xs opacity-75">
                     {isEn ? 'Cast study' : 'Estudo de elenco'}
                   </span>
                 </figcaption>
@@ -350,7 +350,7 @@ export function PublicHomeView({
                       ? 'Example · The Art of Listening — Festival of Lanterns'
                       : 'Exemplo · A Arte da Escuta — O Festival das Luzes'}
                   </span>
-                  <span className="shrink-0 text-[11px] opacity-75">
+                  <span className="shrink-0 text-xs opacity-75">
                     {isEn ? 'Chapter 1' : 'Capítulo 1'}
                   </span>
                 </figcaption>
@@ -371,7 +371,7 @@ export function PublicHomeView({
                       ? 'Example · The Art of Listening — The Theater of Whispers'
                       : 'Exemplo · A Arte da Escuta — O Teatro dos Sussurros'}
                   </span>
-                  <span className="shrink-0 text-[11px] opacity-75">
+                  <span className="shrink-0 text-xs opacity-75">
                     {isEn ? 'Chapter 3' : 'Capítulo 3'}
                   </span>
                 </figcaption>
@@ -382,7 +382,7 @@ export function PublicHomeView({
           {/* ACT V — EDITORIAL CHAPTERS (MAGAZINE TYPOGRAPHIC LIST, ROMAN NUMERALS) */}
           <section className="py-20 md:py-28">
             <div className="mb-12 max-w-xl space-y-3">
-              <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+              <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
                 {t('home.bentoEyebrow')}
               </p>
               <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
@@ -408,10 +408,10 @@ export function PublicHomeView({
                     <h3 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
                       {item.title}
                     </h3>
-                    <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base">
+                    <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
                       {item.desc}
                     </p>
-                    <p className="text-primary/85 font-serif pt-1 text-sm italic">
+                    <p className="text-primary/85 font-serif pt-1 text-base italic">
                       {item.note}
                     </p>
                   </div>
@@ -424,13 +424,13 @@ export function PublicHomeView({
           <section id="mcp" className="py-20 md:py-28">
             <div className="grid items-center gap-12 lg:grid-cols-12">
               <div className="space-y-5 lg:col-span-6">
-                <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
                   {t('home.mcpEyebrow')}
                 </p>
                 <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
                   {t('home.mcpTitle')}
                 </h2>
-                <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+                <p className="text-muted-foreground text-base leading-relaxed">
                   {t('home.mcpSubtitle')}
                 </p>
                 <div className="text-muted-foreground space-y-2 border-l pl-4 text-sm">
@@ -464,10 +464,10 @@ export function PublicHomeView({
                       )}
                     </button>
                   </div>
-                  <pre className="text-foreground/90 overflow-x-auto p-6 font-mono text-xs leading-relaxed sm:text-[13px]">
+                  <pre className="text-foreground/90 overflow-x-auto p-6 font-mono text-xs leading-relaxed">
                     <code>{MCP_CONFIG_SNIPPET}</code>
                   </pre>
-                  <div className="border-border/60 bg-surface/60 text-muted-foreground flex items-center justify-between border-t px-5 py-3 text-[11px]">
+                  <div className="border-border/60 bg-surface/60 text-muted-foreground flex items-center justify-between border-t px-5 py-3 text-xs">
                     <span>Antigravity · Cursor · Claude · VS Code</span>
                     <span className="font-mono">25+ tools · HTTP &amp; --stdio</span>
                   </div>
@@ -506,7 +506,7 @@ export function PublicHomeView({
                     </div>
 
                     <div className="space-y-6 md:col-span-7">
-                      <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                      <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
                         {t('home.featuredBadge')} · {t('home.exampleBilingual')}
                       </p>
                       <div className="space-y-2">
