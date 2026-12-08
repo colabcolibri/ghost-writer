@@ -138,9 +138,9 @@ export function useBookPagination(
     host.className = 'no-print pointer-events-none fixed -left-[9999px] top-0 invisible'
     host.innerHTML = `
       <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
-        <header class="mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase"><span>T</span></header>
+        <header class="mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase"><span>T</span></header>
         <div id="slot-ref" class="min-h-0 flex-1"></div>
-        <footer class="mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
+        <footer class="mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
       </article>
       <div class="w-[12.1cm]"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
     `

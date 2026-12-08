@@ -221,7 +221,7 @@ export function EditorialClassicTemplate({
     return (
       <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
         {!omitChrome ? (
-          <header className="text-muted-foreground mb-2 flex items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+          <header className="text-muted-foreground mb-5 flex items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
             <span className="truncate">{chapter.title}</span>
           </header>
         ) : (
@@ -307,7 +307,7 @@ export function EditorialClassicTemplate({
         </div>
 
         {!omitChrome ? (
-          <footer className="text-muted-foreground mt-2 border-t pt-1 text-center font-serif text-[11px]">
+          <footer className="text-muted-foreground mt-5 border-t pt-1 text-center font-serif text-[11px]">
             — {startPage} —
           </footer>
         ) : (
@@ -323,7 +323,7 @@ export function EditorialClassicTemplate({
       <div aria-hidden="true" className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible">
         <article className="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
           {!omitChrome ? (
-            <header className="mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+            <header className="mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
               <span className="truncate">{chapter.title}</span>
             </header>
           ) : (
@@ -331,7 +331,7 @@ export function EditorialClassicTemplate({
           )}
           <div ref={slotMeasureRef} className="min-h-0 flex-1" />
           {!omitChrome ? (
-            <footer className="mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
+            <footer className="mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
           ) : (
             <div />
           )}
@@ -361,7 +361,7 @@ export function EditorialClassicTemplate({
             )}
           >
             {!omitChrome ? (
-              <header className="text-muted-foreground mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+              <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
                 <span className="truncate">{chapter.title}</span>
               </header>
             ) : (
@@ -373,7 +373,7 @@ export function EditorialClassicTemplate({
             </div>
 
             {!omitChrome ? (
-              <footer className="text-muted-foreground mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
+              <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
                 — {startPage + pageIdx} —
               </footer>
             ) : (
