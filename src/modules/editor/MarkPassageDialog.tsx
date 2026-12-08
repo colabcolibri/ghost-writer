@@ -10,6 +10,7 @@ import {
   SelectValue,
   Textarea,
 } from '@/components'
+import { useI18n } from '@/i18n'
 import type { TagCategory } from '@/types/book'
 
 interface MarkPassageDialogProps {
@@ -27,6 +28,7 @@ export function MarkPassageDialog({
   categories,
   onSave,
 }: MarkPassageDialogProps) {
+  const { t } = useI18n()
   const [categoryId, setCategoryId] = useState(categories[0]?.id || '')
   const [note, setNote] = useState('')
 
@@ -48,15 +50,15 @@ export function MarkPassageDialog({
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Marcar Trecho Específico"
-      description="Classifique este trecho para acompanhar temas, habilidades ou revisões."
+      title={t('editor.markDialogTitle')}
+      description={t('editor.markDialogDesc')}
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="mark-passage-form" disabled={!categoryId}>
-            Salvar Marcação
+            {t('editor.markSaveButton')}
           </Button>
         </>
       }
@@ -66,7 +68,7 @@ export function MarkPassageDialog({
           “{quote}”
         </div>
         <div className="space-y-1.5">
-          <Label>Categoria</Label>
+          <Label>{t('editor.markCategoryLabel')}</Label>
           <Select value={categoryId} onValueChange={setCategoryId}>
             <SelectTrigger>
               <SelectValue />
@@ -81,10 +83,10 @@ export function MarkPassageDialog({
           </Select>
         </div>
         <div className="space-y-1.5">
-          <Label htmlFor="mark-note">Nota editorial (opcional)</Label>
+          <Label htmlFor="mark-note">{t('editor.markNoteLabel')}</Label>
           <Textarea
             id="mark-note"
-            placeholder="Ex: Aqui aparece a habilidade #4 de escuta ativa..."
+            placeholder={t('editor.markNotePh')}
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { AppDialog, Button, ScrollArea } from '@/components'
+import { useI18n } from '@/i18n'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import { exportDomPagesToPdf } from '@/lib/pdf-exporter'
 import { BookPageRenderer } from '@/modules/editorial/page-templates'
@@ -25,6 +26,7 @@ export function PdfPreviewDialog({
   chapterStartPages,
   title,
 }: PdfPreviewDialogProps) {
+  const { t } = useI18n()
   const pagesContainerRef = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
@@ -44,21 +46,21 @@ export function PdfPreviewDialog({
       open={open}
       onOpenChange={onOpenChange}
       title={title}
-      description="Pré-visualização exata em formato A5 (14,8 × 21 cm). O PDF gerado será idêntico a estas páginas."
+      description={t('editor.pdfDialogDesc')}
       maxWidthClass="max-w-4xl"
       scrollable={false}
       footer={
         <div className="flex w-full items-center justify-between">
           <span className="text-muted-foreground text-xs">
-            Dica: na janela de impressão, escolha “Salvar como PDF” e mantenha margens em “Nenhuma”.
+            {t('editor.pdfDialogHint')}
           </span>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
-              Fechar
+              {t('common.close')}
             </Button>
             <Button onClick={() => void handleExport()} disabled={exporting}>
               <Printer className="size-4" />
-              {exporting ? 'Preparando...' : 'Gerar PDF'}
+              {exporting ? t('editor.pdfGenerating') : t('editor.pdfGenerateButton')}
             </Button>
           </div>
         </div>
