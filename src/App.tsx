@@ -14,6 +14,7 @@ import { AppShell, AppThemeToggle, Badge, Button, TooltipProvider } from '@/comp
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
+import { AppLanguageToggle, useI18n } from '@/i18n'
 import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
@@ -21,15 +22,19 @@ import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import type { AssetSection } from '@/modules/inspector/BookAssetsTab'
 import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
+import { PublicHomeView } from '@/modules/home/PublicHomeView'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
+import { StoryViewerView } from '@/modules/viewer/StoryViewerView'
 import type { BookChapter } from '@/types/book'
 
 function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search)
+  const story = params.get('story')
   const book = params.get('book')
+  const studio = params.get('studio') === '1' || Boolean(book)
   const rawView = params.get('view')
   const view: 'overview' | 'illustrations' | 'chapter' =
     rawView === 'overview' || rawView === 'illustrations' ? rawView : 'chapter'
@@ -50,6 +55,8 @@ function readInitialUrlState() {
   const sidebarOpen = params.get('sidebar') !== '0'
   const inspectorOpen = params.get('inspector') !== '0'
   return {
+    story,
+    studio,
     book,
     view,
     chapter,
@@ -64,6 +71,7 @@ function readInitialUrlState() {
 }
 
 export function App() {
+  const { t } = useI18n()
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<string>(() => window.location.pathname)
   const initialUrl = useState(readInitialUrlState)[0]
@@ -87,6 +95,8 @@ export function App() {
     updateIllustrations,
   } = useBookStudio()
 
+  const [publicStoryId, setPublicStoryId] = useState<string | null>(initialUrl.story)
+  const [studioMode, setStudioMode] = useState<boolean>(initialUrl.studio)
   const [activeView, setActiveView] = useState<'overview' | 'illustrations' | 'chapter'>(initialUrl.view)
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialUrl.chapter)
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
@@ -124,15 +134,22 @@ export function App() {
       if (focusedCharacterId) params.set('char', focusedCharacterId)
       if (!sidebarOpen) params.set('sidebar', '0')
       if (!inspectorOpen) params.set('inspector', '0')
+    } else if (publicStoryId) {
+      params.set('story', publicStoryId)
+    } else if (studioMode) {
+      params.set('studio', '1')
     }
     const qs = params.toString()
-    const nextUrl = qs ? `/?${qs}` : '/'
+    const basePath = window.location.pathname || '/'
+    const nextUrl = qs ? `${basePath}?${qs}` : basePath
     if (window.location.pathname + window.location.search !== nextUrl) {
       window.history.replaceState({}, '', nextUrl)
     }
   }, [
     route,
     bundle?.meta.id,
+    publicStoryId,
+    studioMode,
     activeView,
     activeChapterId,
     editorMode,
@@ -179,6 +196,45 @@ export function App() {
     )
   }
 
+  function openStudioInNewTab(bookId?: string) {
+    const basePath = window.location.pathname || '/'
+    const url = bookId
+      ? `${basePath}?studio=1&book=${encodeURIComponent(bookId)}`
+      : `${basePath}?studio=1`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
+  if (publicStoryId && !bundle) {
+    return (
+      <TooltipProvider>
+        <StoryViewerView
+          storyId={publicStoryId}
+          onBackHome={() => {
+            setPublicStoryId(null)
+            setStudioMode(false)
+          }}
+          onOpenStudio={import.meta.env.DEV ? (id) => openStudioInNewTab(id) : undefined}
+        />
+      </TooltipProvider>
+    )
+  }
+
+  if (!bundle && !studioMode) {
+    return (
+      <TooltipProvider>
+        <PublicHomeView
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onOpenStory={(storyId) => {
+            setStudioMode(false)
+            setPublicStoryId(storyId)
+          }}
+          onOpenStudio={() => openStudioInNewTab()}
+        />
+      </TooltipProvider>
+    )
+  }
+
   if (!bundle) {
     return (
       <TooltipProvider>
@@ -187,6 +243,10 @@ export function App() {
           loading={loadingList || loadingBook}
           theme={theme}
           onToggleTheme={toggleTheme}
+          onBackHome={() => {
+            setStudioMode(false)
+            setPublicStoryId(null)
+          }}
           onOpenStylesheet={() => navigate('/stylesheet')}
           onOpenBook={openBook}
           onCreateBook={createBook}
@@ -274,7 +334,7 @@ export function App() {
                 variant="ghost"
                 size="icon"
                 className="size-8 shrink-0"
-                title={sidebarOpen ? 'Recolher estrutura' : 'Mostrar estrutura'}
+                title={sidebarOpen ? t('app.hideSidebar') : t('app.showSidebar')}
                 onClick={() => setSidebarOpen((v) => !v)}
               >
                 {sidebarOpen ? (
@@ -285,7 +345,7 @@ export function App() {
               </Button>
               <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2.5 text-xs" onClick={closeBook}>
                 <ArrowLeft className="size-3.5" />
-                Biblioteca
+                {t('app.backLibrary')}
               </Button>
               <div className="bg-border/70 h-4 w-px shrink-0" />
               <div className="flex min-w-0 items-center gap-2">
@@ -302,17 +362,18 @@ export function App() {
                 {saveState === 'saving' ? (
                   <>
                     <Loader2 className="size-3.5 animate-spin" />
-                    Salvando...
+                    {t('app.saving')}
                   </>
                 ) : saveState === 'error' ? (
-                  'Erro ao salvar'
+                  t('app.saveError')
                 ) : (
                   <>
                     <CheckCircle2 className="size-3.5 text-emerald-600" />
-                    Salvo
+                    {t('app.saved')}
                   </>
                 )}
               </span>
+              <AppLanguageToggle />
               <Button
                 variant="ghost"
                 size="icon"
@@ -327,7 +388,7 @@ export function App() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                title={inspectorOpen ? 'Recolher painel lateral' : 'Mostrar painel lateral'}
+                title={inspectorOpen ? t('app.hideInspector') : t('app.showInspector')}
                 onClick={() => setInspectorOpen((v) => !v)}
               >
                 {inspectorOpen ? (
@@ -449,8 +510,8 @@ export function App() {
         chapterStartPages={bookPagination.startPages}
         title={
           pdfPreviewScope === 'chapter' && activeChapter
-            ? `Prévia PDF — ${activeChapter.title}`
-            : `Prévia PDF — ${bundle.meta.title} (Livro completo)`
+            ? t('app.pdfTitleChapter', { title: activeChapter.title })
+            : t('app.pdfTitleBook', { title: bundle.meta.title })
         }
       />
     </TooltipProvider>

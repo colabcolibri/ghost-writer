@@ -1,0 +1,33 @@
+[
+  {
+    "id": "a-arte-da-escuta",
+    "title": "A Arte da Escuta",
+    "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+    "author": "Sérgio Luciano Jr.",
+    "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
+    "language": "pt-BR",
+    "availableLanguages": [
+      {
+        "code": "pt-BR",
+        "label": "Português",
+        "isDefault": true
+      },
+      {
+        "code": "en",
+        "label": "English",
+        "isDefault": false
+      }
+    ],
+    "localizedMeta": {
+      "en": {
+        "title": "The Art of Listening",
+        "subtitle": "The Invisible Web",
+        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world."
+      }
+    },
+    "coverImage": "capa-nilo-nexalia.jpg",
+    "chapterCount": 19,
+    "totalWords": 7813,
+    "updatedAt": "2026-12-08T16:09:43.185Z"
+  }
+]

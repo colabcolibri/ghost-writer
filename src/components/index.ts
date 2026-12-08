@@ -21,3 +21,6 @@ export * from './templates/app-section-header'
 export * from './templates/app-shell'
 export * from './templates/app-stat-card'
 export * from './templates/app-theme-toggle'
+
+// Identidade visual
+export * from './brand/BrandLogo'

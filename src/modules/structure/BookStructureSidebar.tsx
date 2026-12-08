@@ -1,7 +1,9 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  ChevronDown,
+  ChevronRight,
   FolderPlus,
   Image as ImageIcon,
   LayoutDashboard,
@@ -22,6 +24,7 @@ import {
   SelectValue,
 } from '@/components'
 import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
+import { useI18n } from '@/i18n'
 import { cn, createId } from '@/lib/utils'
 import type { BookChapter, BookMeta, BookPart, ChapterKind } from '@/types/book'
 
@@ -39,6 +42,17 @@ interface BookStructureSidebarProps {
   onDeleteChapter: (chapterId: string) => Promise<void>
 }
 
+function readCollapsedParts(bookId: string): string[] {
+  try {
+    const raw = window.localStorage.getItem(`atelie:collapsed-parts:${bookId}`)
+    if (!raw) return []
+    const parsed = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
+  } catch {
+    return []
+  }
+}
+
 export function BookStructureSidebar({
   meta,
   chaptersContent,
@@ -52,6 +66,7 @@ export function BookStructureSidebar({
   onCreateChapterContent,
   onDeleteChapter,
 }: BookStructureSidebarProps) {
+  const { t } = useI18n()
   const [chapterDialogOpen, setChapterDialogOpen] = useState(false)
   const [partDialogOpen, setPartDialogOpen] = useState(false)
   const [newChapterTitle, setNewChapterTitle] = useState('')
@@ -67,6 +82,28 @@ export function BookStructureSidebar({
   // Edit part dialog
   const [editingPart, setEditingPart] = useState<BookPart | null>(null)
   const [editPartTitle, setEditPartTitle] = useState('')
+
+  const [collapsedPartIds, setCollapsedPartIds] = useState<string[]>(() =>
+    readCollapsedParts(meta.id),
+  )
+
+  useEffect(() => {
+    setCollapsedPartIds(readCollapsedParts(meta.id))
+  }, [meta.id])
+
+  function togglePart(partId: string) {
+    setCollapsedPartIds((prev) => {
+      const next = prev.includes(partId)
+        ? prev.filter((id) => id !== partId)
+        : [...prev, partId]
+      try {
+        window.localStorage.setItem(`atelie:collapsed-parts:${meta.id}`, JSON.stringify(next))
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next
+    })
+  }
 
   const orderedParts = [...meta.parts].sort((a, b) => a.order - b.order)
   const totalWords = meta.chapters.reduce(
@@ -228,10 +265,10 @@ export function BookStructureSidebar({
         >
           <span className="flex items-center gap-2">
             <LayoutDashboard className="size-3.5" />
-            Visão Geral
+            {t('sidebar.overview')}
           </span>
           <span className="text-xs tabular-nums opacity-80">
-            {formatNumber(totalWords)} palavras
+            {formatNumber(totalWords)} {t('common.words')}
           </span>
         </button>
         <button
@@ -246,7 +283,7 @@ export function BookStructureSidebar({
         >
           <span className="flex items-center gap-2">
             <ImageIcon className="size-3.5" />
-            Plano de Ilustrações
+            {t('sidebar.illustrations')}
           </span>
           <span className="text-xs tabular-nums opacity-80">
             {illustrationsCount}
@@ -256,14 +293,14 @@ export function BookStructureSidebar({
 
       <div className="flex items-center justify-between px-3.5 pt-3 pb-1">
         <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-          Estrutura
+          {t('sidebar.structure')}
         </span>
         <div className="flex items-center gap-0.5">
           <Button
             variant="ghost"
             size="icon"
             className="size-6"
-            title="Novo Capítulo"
+            title={t('sidebar.newChapter')}
             onClick={() => {
               setNewChapterPartId(meta.parts[0]?.id || '')
               setChapterDialogOpen(true)
@@ -275,7 +312,7 @@ export function BookStructureSidebar({
             variant="ghost"
             size="icon"
             className="size-6"
-            title="Nova Parte"
+            title={t('sidebar.newPart')}
             onClick={() => setPartDialogOpen(true)}
           >
             <FolderPlus className="size-3.5" />
@@ -289,13 +326,29 @@ export function BookStructureSidebar({
             const chapters = meta.chapters
               .filter((ch) => ch.partId === part.id)
               .sort((a, b) => a.order - b.order)
+            const isCollapsed = collapsedPartIds.includes(part.id)
 
             return (
               <div key={part.id} className="space-y-0.5">
-                <div className="group flex items-center justify-between gap-1 px-2 py-1">
-                  <span className="text-muted-foreground/90 truncate text-xs font-medium">
-                    {part.title}
-                  </span>
+                <div className="group flex items-center justify-between gap-1 px-1.5 py-1">
+                  <button
+                    type="button"
+                    onClick={() => togglePart(part.id)}
+                    aria-expanded={!isCollapsed}
+                    className="text-muted-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-medium transition-colors cursor-pointer"
+                  >
+                    {isCollapsed ? (
+                      <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+                    ) : (
+                      <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                    )}
+                    <span className="truncate">{part.title}</span>
+                    {isCollapsed && (
+                      <span className="ml-auto shrink-0 text-[11px] tabular-nums opacity-60">
+                        {chapters.length}
+                      </span>
+                    )}
+                  </button>
                   <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
                     {partIdx > 0 && (
                       <button
@@ -331,10 +384,13 @@ export function BookStructureSidebar({
                   </div>
                 </div>
 
-                {chapters.length === 0 ? (
-                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">Sem capítulos</p>
-                ) : (
-                  chapters.map((chapter, chIdx) => {
+                {!isCollapsed &&
+                  (chapters.length === 0 ? (
+                    <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                      {t('sidebar.noChapters')}
+                    </p>
+                  ) : (
+                    chapters.map((chapter, chIdx) => {
                     const words = countWords(chaptersContent[chapter.id] || '')
                     const status = CHAPTER_STATUS_META[chapter.status]
                     const isActive = activeView === 'chapter' && activeChapterId === chapter.id
@@ -399,7 +455,7 @@ export function BookStructureSidebar({
                       </div>
                     )
                   })
-                )}
+                ))}
               </div>
             )
           })}

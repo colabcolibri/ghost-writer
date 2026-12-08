@@ -61,12 +61,23 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   )
 }
 
+export interface BookTranslationMeta {
+  code: string
+  label: string
+  title?: string
+  subtitle?: string
+  description?: string
+  chapterTitles?: Record<string, string>
+}
+
 export interface BookMeta {
   id: string
   title: string
   subtitle: string
   author: string
   description: string
+  language?: string
+  translations?: BookTranslationMeta[]
   targetWords: number
   pageTemplate?: PageTemplateId
   layoutConfig?: BookLayoutConfig

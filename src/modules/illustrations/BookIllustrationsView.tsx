@@ -29,6 +29,7 @@ import {
   Textarea,
 } from '@/components'
 import { bookRepository } from '@/lib/book-repository'
+import { useI18n } from '@/i18n'
 import { cn, createId } from '@/lib/utils'
 import type {
   BookAsset,
@@ -47,19 +48,33 @@ interface BookIllustrationsViewProps {
 
 const STATUS_META: Record<
   IllustrationStatus,
-  { label: string; badgeVariant: 'outline' | 'secondary' | 'default' }
+  {
+    labelKey:
+      | 'illustrations.statusPlanned'
+      | 'illustrations.statusReview'
+      | 'illustrations.statusGenerated'
+      | 'illustrations.statusApproved'
+    badgeVariant: 'outline' | 'secondary' | 'default'
+  }
 > = {
-  planejada: { label: 'Planejada', badgeVariant: 'outline' },
-  em_revisao: { label: 'Em revisão', badgeVariant: 'secondary' },
-  gerada: { label: 'Gerada', badgeVariant: 'secondary' },
-  aprovada: { label: 'Aprovada', badgeVariant: 'default' },
+  planejada: { labelKey: 'illustrations.statusPlanned', badgeVariant: 'outline' },
+  em_revisao: { labelKey: 'illustrations.statusReview', badgeVariant: 'secondary' },
+  gerada: { labelKey: 'illustrations.statusGenerated', badgeVariant: 'secondary' },
+  aprovada: { labelKey: 'illustrations.statusApproved', badgeVariant: 'default' },
 }
 
-const ASPECT_OPTIONS: Array<{ value: IllustrationAspect; label: string }> = [
-  { value: '3:4', label: '3:4 (Retrato / Página A5)' },
-  { value: '1:1', label: '1:1 (Quadrada / Vinheta)' },
-  { value: '4:3', label: '4:3 (Paisagem média)' },
-  { value: '16:9', label: '16:9 (Panorâmica / Página dupla)' },
+const ASPECT_OPTIONS: Array<{
+  value: IllustrationAspect
+  labelKey:
+    | 'illustrations.aspect34'
+    | 'illustrations.aspect11'
+    | 'illustrations.aspect43'
+    | 'illustrations.aspect169'
+}> = [
+  { value: '3:4', labelKey: 'illustrations.aspect34' },
+  { value: '1:1', labelKey: 'illustrations.aspect11' },
+  { value: '4:3', labelKey: 'illustrations.aspect43' },
+  { value: '16:9', labelKey: 'illustrations.aspect169' },
 ]
 
 function buildAgentBriefing(
@@ -77,7 +92,7 @@ function buildAgentBriefing(
     `- Capítulo: ${chapter ? chapter.title : 'Geral / Sem capítulo'}`,
     `- Posicionamento: ${item.placement || 'Não especificado'}`,
     `- Formato / Proporção: ${item.aspectRatio}`,
-    `- Status atual: ${STATUS_META[item.status].label}`,
+    `- Status atual: ${item.status}`,
   ]
 
   if (bundle.meta.agentContext?.imageStyleGuide) {
@@ -124,6 +139,7 @@ export function BookIllustrationsView({
   onUpdateIllustrations,
   onOpenChapter,
 }: BookIllustrationsViewProps) {
+  const { t } = useI18n()
   const { meta, characters, illustrations } = bundle
   const [assets, setAssets] = useState<BookAsset[]>([])
   const [references, setReferences] = useState<BookAsset[]>([])
@@ -306,32 +322,32 @@ export function BookIllustrationsView({
     <ScrollArea className="h-full">
       <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
         <AppSectionHeader
-          title="Plano de Ilustrações"
-          subtitle="Lista estruturada das cenas a ilustrar, status de produção, referências completas de personagens e cenários."
+          title={t('illustrations.title')}
+          subtitle={t('illustrations.subtitle')}
           action={
             <Button size="sm" onClick={openNewDialog}>
               <Plus className="size-4" />
-              Nova ilustração
+              {t('illustrations.newIllustration')}
             </Button>
           }
         />
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppStatCard label="Total planejado" value={counts.total} />
-          <AppStatCard label="Pendentes" value={counts.planejada} />
-          <AppStatCard label="Geradas / Em revisão" value={counts.emAndamento} />
-          <AppStatCard label="Aprovadas" value={counts.aprovada} />
+          <AppStatCard label={t('illustrations.statTotal')} value={counts.total} />
+          <AppStatCard label={t('illustrations.statPending')} value={counts.planejada} />
+          <AppStatCard label={t('illustrations.statInProgress')} value={counts.emAndamento} />
+          <AppStatCard label={t('illustrations.statApproved')} value={counts.aprovada} />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-1.5">
             {(
               [
-                ['all', 'Todas'],
-                ['planejada', 'Planejadas'],
-                ['em_revisao', 'Em revisão'],
-                ['gerada', 'Geradas'],
-                ['aprovada', 'Aprovadas'],
+                ['all', t('illustrations.filterAll')],
+                ['planejada', t('illustrations.filterPlanned')],
+                ['em_revisao', t('illustrations.filterReview')],
+                ['gerada', t('illustrations.filterGenerated')],
+                ['aprovada', t('illustrations.filterApproved')],
               ] as const
             ).map(([key, label]) => (
               <Button
@@ -347,7 +363,7 @@ export function BookIllustrationsView({
           <Input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Filtrar por título, cena ou capítulo..."
+            placeholder={t('illustrations.searchPlaceholder')}
             className="w-full sm:w-64"
           />
         </div>
@@ -357,7 +373,7 @@ export function BookIllustrationsView({
             <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
               <Sparkles className="text-muted-foreground size-7" />
               <p className="text-muted-foreground text-sm">
-                Nenhuma ilustração encontrada para este filtro.
+                {t('illustrations.emptyFiltered')}
               </p>
             </CardContent>
           </Card>
@@ -389,14 +405,14 @@ export function BookIllustrationsView({
                             />
                             <span className="bg-background/85 text-foreground absolute right-2 bottom-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs opacity-0 shadow transition-opacity group-hover:opacity-100">
                               <Expand className="size-3" />
-                              Ampliar
+                              {t('illustrations.expand')}
                             </span>
                           </button>
                         ) : (
                           <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-3 text-center">
                             <ImageIcon className="text-muted-foreground size-6" />
                             <span className="text-muted-foreground text-xs">
-                              Ainda não gerada
+                              {t('illustrations.notGeneratedYet')}
                             </span>
                             <Badge variant="outline" className="text-xs">
                               {item.aspectRatio}
@@ -410,7 +426,7 @@ export function BookIllustrationsView({
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-2">
                               <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
-                              <Badge variant={statusMeta.badgeVariant}>{statusMeta.label}</Badge>
+                              <Badge variant={statusMeta.badgeVariant}>{t(statusMeta.labelKey)}</Badge>
                             </div>
                             <div className="flex flex-wrap items-center gap-2 text-xs">
                               {chapter && (
@@ -428,7 +444,7 @@ export function BookIllustrationsView({
                                 </span>
                               )}
                               <span className="text-muted-foreground">
-                                · Proporção {item.aspectRatio}
+                                · {t('illustrations.aspectRatio', { ratio: item.aspectRatio })}
                               </span>
                             </div>
                           </div>
@@ -446,7 +462,7 @@ export function BookIllustrationsView({
                               <SelectContent>
                                 {Object.entries(STATUS_META).map(([key, metaItem]) => (
                                   <SelectItem key={key} value={key}>
-                                    {metaItem.label}
+                                    {t(metaItem.labelKey)}
                                   </SelectItem>
                                 ))}
                               </SelectContent>
@@ -455,20 +471,22 @@ export function BookIllustrationsView({
                               variant="outline"
                               size="sm"
                               onClick={() => void handleCopyBrief(item)}
-                              title="Copiar briefing completo para agente"
+                              title={t('illustrations.copyBriefTitle')}
                             >
                               {copiedId === item.id ? (
                                 <Check className="size-3.5 text-emerald-600" />
                               ) : (
                                 <Copy className="size-3.5" />
                               )}
-                              {copiedId === item.id ? 'Copiado' : 'Briefing'}
+                              {copiedId === item.id
+                                ? t('illustrations.copiedBrief')
+                                : t('illustrations.copyBrief')}
                             </Button>
                             <Button
                               variant="outline"
                               size="icon"
                               className="size-8"
-                              title="Editar ilustração"
+                              title={t('illustrations.editTitle')}
                               onClick={() => openEditDialog(item)}
                             >
                               <Pencil className="size-3.5" />
@@ -477,7 +495,7 @@ export function BookIllustrationsView({
                               variant="ghost"
                               size="icon"
                               className="text-destructive size-8"
-                              title="Excluir ilustração"
+                              title={t('illustrations.deleteTitle')}
                               onClick={() => setDeleteTarget(item)}
                             >
                               <Trash2 className="size-3.5" />
@@ -494,7 +512,7 @@ export function BookIllustrationsView({
                             {linkedChars.length > 0 && (
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-muted-foreground mr-1 text-xs font-medium">
-                                  Personagens:
+                                  {t('illustrations.charactersLabel')}
                                 </span>
                                 {linkedChars.map((ch) => (
                                   <Badge key={ch.id} variant="outline" className="gap-1.5 text-xs">
@@ -511,7 +529,7 @@ export function BookIllustrationsView({
                             {item.referenceFiles.length > 0 && (
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span className="text-muted-foreground mr-1 text-xs font-medium">
-                                  Referências:
+                                  {t('illustrations.referencesLabel')}
                                 </span>
                                 {item.referenceFiles.map((refName) => {
                                   const refAsset = refByName.get(refName)
@@ -544,7 +562,7 @@ export function BookIllustrationsView({
 
                         {item.promptNotes && (
                           <p className="text-muted-foreground text-xs">
-                            <span className="font-medium">Notas de direção:</span>{' '}
+                            <span className="font-medium">{t('illustrations.notesLabel')}</span>{' '}
                             {item.promptNotes}
                           </p>
                         )}
@@ -561,16 +579,16 @@ export function BookIllustrationsView({
       <AppDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        title={editingId ? 'Editar Ilustração' : 'Nova Ilustração'}
-        description="Defina a cena, capítulo, status e todas as referências que o agente ou ilustrador deve seguir."
+        title={editingId ? t('illustrations.dialogEditTitle') : t('illustrations.dialogNewTitle')}
+        description={t('illustrations.dialogDesc')}
         maxWidthClass="max-w-2xl"
         footer={
           <>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="illustration-form" disabled={!title.trim()}>
-              Salvar ilustração
+              {t('illustrations.saveButton')}
             </Button>
           </>
         }
@@ -581,25 +599,25 @@ export function BookIllustrationsView({
           className="space-y-4"
         >
           <div className="space-y-1.5">
-            <Label htmlFor="ilu-title">Título da ilustração</Label>
+            <Label htmlFor="ilu-title">{t('illustrations.fieldTitle')}</Label>
             <Input
               id="ilu-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="Ex.: Nilo diante dos portões da Guilda"
+              placeholder={t('illustrations.fieldTitlePh')}
               required
             />
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Capítulo / Seção</Label>
+              <Label>{t('illustrations.fieldChapter')}</Label>
               <Select value={chapterId} onValueChange={setChapterId}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="none">Geral / Sem capítulo</SelectItem>
+                  <SelectItem value="none">{t('illustrations.noChapter')}</SelectItem>
                   {orderedChapters.map((ch) => (
                     <SelectItem key={ch.id} value={ch.id}>
                       {ch.title}
@@ -609,19 +627,19 @@ export function BookIllustrationsView({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="ilu-placement">Posicionamento</Label>
+              <Label htmlFor="ilu-placement">{t('illustrations.fieldPlacement')}</Label>
               <Input
                 id="ilu-placement"
                 value={placement}
                 onChange={(e) => setPlacement(e.target.value)}
-                placeholder="Ex.: Abertura do capítulo"
+                placeholder={t('illustrations.fieldPlacementPh')}
               />
             </div>
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>Status</Label>
+              <Label>{t('illustrations.fieldStatus')}</Label>
               <Select value={status} onValueChange={(v) => setStatus(v as IllustrationStatus)}>
                 <SelectTrigger>
                   <SelectValue />
@@ -629,14 +647,14 @@ export function BookIllustrationsView({
                 <SelectContent>
                   {Object.entries(STATUS_META).map(([key, metaItem]) => (
                     <SelectItem key={key} value={key}>
-                      {metaItem.label}
+                      {t(metaItem.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Proporção</Label>
+              <Label>{t('illustrations.fieldAspect')}</Label>
               <Select
                 value={aspectRatio}
                 onValueChange={(v) => setAspectRatio(v as IllustrationAspect)}
@@ -647,7 +665,7 @@ export function BookIllustrationsView({
                 <SelectContent>
                   {ASPECT_OPTIONS.map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
+                      {t(opt.labelKey)}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -656,19 +674,19 @@ export function BookIllustrationsView({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ilu-desc">Explicação da cena (o que será a imagem)</Label>
+            <Label htmlFor="ilu-desc">{t('illustrations.fieldDescription')}</Label>
             <Textarea
               id="ilu-desc"
               rows={4}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="Descreva a cena, personagens, ação, iluminação, enquadramento e emoção..."
+              placeholder={t('illustrations.fieldDescriptionPh')}
             />
           </div>
 
           {characters.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Personagens presentes</Label>
+              <Label>{t('illustrations.fieldCharacters')}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {characters.map((ch) => {
                   const selected = characterIds.includes(ch.id)
@@ -698,7 +716,7 @@ export function BookIllustrationsView({
 
           {references.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Imagens de referência (referencias/imagens/)</Label>
+              <Label>{t('illustrations.fieldReferences')}</Label>
               <div className="flex flex-wrap gap-1.5">
                 {references.map((ref) => {
                   const selected = referenceFiles.includes(ref.name)
@@ -728,7 +746,7 @@ export function BookIllustrationsView({
           )}
 
           <div className="space-y-1.5">
-            <Label>Arquivo final gerado (assets/)</Label>
+            <Label>{t('illustrations.fieldAsset')}</Label>
             <Select
               value={assetName || 'none'}
               onValueChange={(v) => setAssetName(v === 'none' ? '' : v)}
@@ -737,7 +755,7 @@ export function BookIllustrationsView({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="none">Nenhum arquivo vinculado ainda</SelectItem>
+                <SelectItem value="none">{t('illustrations.noAsset')}</SelectItem>
                 {assets.map((a) => (
                   <SelectItem key={a.name} value={a.name}>
                     {a.name}
@@ -748,13 +766,13 @@ export function BookIllustrationsView({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="ilu-notes">Notas de prompt / direção visual</Label>
+            <Label htmlFor="ilu-notes">{t('illustrations.fieldNotes')}</Label>
             <Textarea
               id="ilu-notes"
               rows={2}
               value={promptNotes}
               onChange={(e) => setPromptNotes(e.target.value)}
-              placeholder="Detalhes extras de câmera, paleta, o que evitar..."
+              placeholder={t('illustrations.fieldNotesPh')}
             />
           </div>
         </form>
@@ -766,7 +784,7 @@ export function BookIllustrationsView({
         title={lightboxUrl?.title || 'Imagem'}
         footer={
           <Button variant="outline" onClick={() => setLightboxUrl(null)}>
-            Fechar
+            {t('common.close')}
           </Button>
         }
       >
@@ -782,13 +800,13 @@ export function BookIllustrationsView({
       <AppConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Excluir ilustração do plano?"
+        title={t('illustrations.deleteConfirmTitle')}
         description={
           deleteTarget
-            ? `Tem certeza que deseja remover "${deleteTarget.title}" do plano de ilustrações?`
+            ? t('illustrations.deleteConfirmDesc', { title: deleteTarget.title })
             : ''
         }
-        confirmLabel="Excluir"
+        confirmLabel={t('common.delete')}
         onConfirm={() => void handleDeleteConfirmed()}
       />
     </ScrollArea>

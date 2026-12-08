@@ -5,6 +5,7 @@ import { defineConfig } from 'vite'
 import { booksApiPlugin } from './server/books-api-plugin'
 
 export default defineConfig({
+  base: './',
   plugins: [react(), tailwindcss(), booksApiPlugin()],
   server: {
     watch: {

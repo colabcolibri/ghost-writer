@@ -1,0 +1,168 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+
+const ROOT_DIR = process.cwd()
+const BOOKS_DIR = path.join(ROOT_DIR, 'books')
+const OUT_DIR = path.join(ROOT_DIR, 'public', 'published')
+
+function countWords(text) {
+  const trimmed = text.trim()
+  if (!trimmed) return 0
+  return trimmed.split(/\s+/).length
+}
+
+async function copyDirIfExists(src, dest) {
+  try {
+    const entries = await fs.readdir(src, { withFileTypes: true })
+    await fs.mkdir(dest, { recursive: true })
+    for (const entry of entries) {
+      const srcPath = path.join(src, entry.name)
+      const destPath = path.join(dest, entry.name)
+      if (entry.isDirectory()) {
+        await copyDirIfExists(srcPath, destPath)
+      } else if (entry.isFile()) {
+        await fs.copyFile(srcPath, destPath)
+      }
+    }
+  } catch {
+    // Ignore missing assets folder
+  }
+}
+
+async function publishAll() {
+  await fs.rm(OUT_DIR, { recursive: true, force: true })
+  await fs.mkdir(OUT_DIR, { recursive: true })
+
+  let bookEntries = []
+  try {
+    bookEntries = await fs.readdir(BOOKS_DIR, { withFileTypes: true })
+  } catch {
+    await fs.writeFile(path.join(OUT_DIR, 'catalog.json'), '[]\n', 'utf-8')
+    return
+  }
+
+  const catalog = []
+
+  for (const entry of bookEntries) {
+    if (!entry.isDirectory()) continue
+    const bookId = entry.name
+    const bookDir = path.join(BOOKS_DIR, bookId)
+    const metaPath = path.join(bookDir, 'book.json')
+
+    let meta
+    try {
+      const raw = await fs.readFile(metaPath, 'utf-8')
+      meta = JSON.parse(raw)
+    } catch {
+      continue
+    }
+
+    const chaptersContent = {}
+    let totalWords = 0
+    for (const ch of meta.chapters || []) {
+      try {
+        const md = await fs.readFile(path.join(bookDir, ch.file), 'utf-8')
+        chaptersContent[ch.id] = md
+        totalWords += countWords(md)
+      } catch {
+        chaptersContent[ch.id] = ''
+      }
+    }
+
+    const defaultLang = meta.language || 'pt-BR'
+    const availableLanguages = [
+      {
+        code: defaultLang,
+        label: defaultLang === 'pt-BR' ? 'Português' : defaultLang,
+        isDefault: true,
+      },
+    ]
+
+    const storyOutDir = path.join(OUT_DIR, bookId)
+    await fs.mkdir(storyOutDir, { recursive: true })
+
+    // Publish optional translations from books/<id>/translations/<code>/
+    const translations = Array.isArray(meta.translations) ? meta.translations : []
+    if (translations.length > 0) {
+      const transOutDir = path.join(storyOutDir, 'translations')
+      await fs.mkdir(transOutDir, { recursive: true })
+
+      for (const tr of translations) {
+        if (!tr?.code || tr.code === defaultLang) continue
+        const trDir = path.join(bookDir, 'translations', tr.code)
+        const trChapters = {}
+        for (const ch of meta.chapters || []) {
+          try {
+            trChapters[ch.id] = await fs.readFile(path.join(trDir, ch.file), 'utf-8')
+          } catch {
+            trChapters[ch.id] = chaptersContent[ch.id] || ''
+          }
+        }
+        await fs.writeFile(
+          path.join(transOutDir, `${tr.code}.json`),
+          JSON.stringify(
+            {
+              code: tr.code,
+              label: tr.label || tr.code,
+              title: tr.title,
+              subtitle: tr.subtitle,
+              description: tr.description,
+              chapterTitles: tr.chapterTitles,
+              chaptersContent: trChapters,
+            },
+            null,
+            2,
+          ),
+          'utf-8',
+        )
+        availableLanguages.push({
+          code: tr.code,
+          label: tr.label || tr.code,
+          isDefault: false,
+        })
+      }
+    }
+
+    await fs.writeFile(
+      path.join(storyOutDir, 'story.json'),
+      JSON.stringify({ meta, chaptersContent, availableLanguages }, null, 2),
+      'utf-8',
+    )
+
+    await copyDirIfExists(path.join(bookDir, 'assets'), path.join(storyOutDir, 'assets'))
+
+    const localizedMeta = {}
+    for (const tr of translations) {
+      if (!tr?.code) continue
+      localizedMeta[tr.code] = {
+        title: tr.title || meta.title,
+        subtitle: tr.subtitle || meta.subtitle || '',
+        description: tr.description || meta.description || '',
+      }
+    }
+
+    catalog.push({
+      id: meta.id || bookId,
+      title: meta.title,
+      subtitle: meta.subtitle || '',
+      author: meta.author || '',
+      description: meta.description || '',
+      language: defaultLang,
+      availableLanguages,
+      localizedMeta,
+      coverImage: meta.coverConfig?.imageName || null,
+      chapterCount: (meta.chapters || []).length,
+      totalWords,
+      updatedAt: meta.updatedAt || new Date().toISOString(),
+    })
+  }
+
+  await fs.writeFile(
+    path.join(OUT_DIR, 'catalog.json'),
+    JSON.stringify(catalog, null, 2),
+    'utf-8',
+  )
+  console.log(`Published ${catalog.length} story(ies) to public/published/`)
+}
+
+await publishAll()

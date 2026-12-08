@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Feather, FileText, Palette, Plus, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, FileText, Palette, Plus, Users } from 'lucide-react'
 import {
   AppButton,
   AppCard,
@@ -8,6 +8,7 @@ import {
   AppSectionHeader,
   AppThemeToggle,
   Badge,
+  BrandLogo,
   Button,
   Input,
   Label,
@@ -16,6 +17,7 @@ import {
   Textarea,
 } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
+import { AppLanguageToggle, useI18n } from '@/i18n'
 import type { CreateBookInput } from '@/lib/book-repository'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
 import type { BookSummary } from '@/types/book'
@@ -25,6 +27,7 @@ interface BookLibraryViewProps {
   loading: boolean
   theme: ThemeMode
   onToggleTheme: () => void
+  onBackHome: () => void
   onOpenStylesheet: () => void
   onOpenBook: (bookId: string) => void
   onCreateBook: (input: CreateBookInput) => Promise<void>
@@ -35,10 +38,12 @@ export function BookLibraryView({
   loading,
   theme,
   onToggleTheme,
+  onBackHome,
   onOpenStylesheet,
   onOpenBook,
   onCreateBook,
 }: BookLibraryViewProps) {
+  const { t } = useI18n()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
@@ -70,23 +75,20 @@ export function BookLibraryView({
     <div className="bg-background flex h-screen flex-col overflow-hidden">
       <header className="bg-card/95 shrink-0 border-b backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <div className="flex items-center gap-3">
-            <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg shadow-xs">
-              <Feather className="size-4" />
-            </div>
-            <div>
-              <h1 className="text-base font-semibold tracking-tight">Ateliê de Livros</h1>
-              <p className="text-muted-foreground text-xs">Estúdio pessoal de escrita e edição</p>
-            </div>
-          </div>
+          <BrandLogo subtitle={t('library.subtitle')} />
           <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onBackHome}>
+              <ArrowLeft className="size-4" />
+              {t('common.home')}
+            </Button>
             <Button variant="ghost" size="sm" onClick={onOpenStylesheet}>
               <Palette className="size-4" />
-              Stylesheet
+              {t('library.stylesheet')}
             </Button>
+            <AppLanguageToggle />
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
             <AppButton leftIcon={<Plus className="size-4" />} onClick={() => setDialogOpen(true)}>
-              Novo Livro
+              {t('library.newBook')}
             </AppButton>
           </div>
         </div>

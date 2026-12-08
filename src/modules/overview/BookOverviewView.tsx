@@ -25,6 +25,7 @@ import {
   TabsTrigger,
   Textarea,
 } from '@/components'
+import { useI18n } from '@/i18n'
 import { buildCharacterMap } from '@/lib/character-detector'
 import {
   CHAPTER_STATUS_META,
@@ -33,43 +34,58 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
-import type { BookAgentContext, BookBundle, BookMeta, PageTemplateId } from '@/types/book'
+import type {
+  BookAgentContext,
+  BookBundle,
+  BookMeta,
+  BookTranslationMeta,
+  PageTemplateId,
+} from '@/types/book'
 
 const AGENT_CONTEXT_FIELDS: Array<{
   key: keyof BookAgentContext
-  label: string
-  placeholder: string
+  labelKey:
+    | 'overview.fieldImageStyle'
+    | 'overview.fieldGenre'
+    | 'overview.fieldVoice'
+    | 'overview.fieldWorld'
+    | 'overview.fieldEditorial'
+  placeholderKey:
+    | 'overview.fieldImageStylePh'
+    | 'overview.fieldGenrePh'
+    | 'overview.fieldVoicePh'
+    | 'overview.fieldWorldPh'
+    | 'overview.fieldEditorialPh'
   rows: number
 }> = [
   {
     key: 'imageStyleGuide',
-    label: 'Estilo de geração de imagens do livro',
-    placeholder:
-      'Ex.: Estética Tecno-Antigo, pintura digital com textura de aquarela/guache, iluminação quente âmbar e latão...',
+    labelKey: 'overview.fieldImageStyle',
+    placeholderKey: 'overview.fieldImageStylePh',
     rows: 3,
   },
   {
     key: 'genreAndAudience',
-    label: 'Gênero e público-alvo',
-    placeholder: 'Ex.: Ficção filosófica / fábula iniciática para adultos e jovens adultos...',
+    labelKey: 'overview.fieldGenre',
+    placeholderKey: 'overview.fieldGenrePh',
     rows: 2,
   },
   {
     key: 'writingVoice',
-    label: 'Voz narrativa e estilo de escrita',
-    placeholder: 'Ex.: Primeira pessoa poética e sensorial, ritmo contemplativo, metáforas de som e silêncio...',
+    labelKey: 'overview.fieldVoice',
+    placeholderKey: 'overview.fieldVoicePh',
     rows: 3,
   },
   {
     key: 'worldRules',
-    label: 'Regras do mundo e ambientação',
-    placeholder: 'Ex.: Nexália no encontro de três rios, Guilda dos Escutadores, tecnologia acústica antiga...',
+    labelKey: 'overview.fieldWorld',
+    placeholderKey: 'overview.fieldWorldPh',
     rows: 3,
   },
   {
     key: 'editorialGuidelines',
-    label: 'Diretrizes editoriais e restrições',
-    placeholder: 'Ex.: Formato A5, evitar jargão corporativo explícito no texto literário...',
+    labelKey: 'overview.fieldEditorial',
+    placeholderKey: 'overview.fieldEditorialPh',
     rows: 2,
   },
 ]
@@ -87,6 +103,7 @@ export function BookOverviewView({
   onUpdateMeta,
   onOpenPdfPreview,
 }: BookOverviewViewProps) {
+  const { t } = useI18n()
   const { meta, characters, tags, chaptersContent } = bundle
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [settingsTab, setSettingsTab] = useState<'general' | 'agents'>('general')
@@ -98,6 +115,11 @@ export function BookOverviewView({
     meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID,
   )
   const [description, setDescription] = useState(meta.description)
+  const [language, setLanguage] = useState(meta.language || 'pt-BR')
+  const [translations, setTranslations] = useState<BookTranslationMeta[]>(meta.translations || [])
+  const [newLangCode, setNewLangCode] = useState('')
+  const [newLangLabel, setNewLangLabel] = useState('')
+  const [newLangTitle, setNewLangTitle] = useState('')
   const [agentContext, setAgentContext] = useState<BookAgentContext>(meta.agentContext || {})
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
 
@@ -128,6 +150,11 @@ export function BookOverviewView({
     setTargetWords(String(meta.targetWords || 0))
     setPageTemplate(meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID)
     setDescription(meta.description)
+    setLanguage(meta.language || 'pt-BR')
+    setTranslations(meta.translations || [])
+    setNewLangCode('')
+    setNewLangLabel('')
+    setNewLangTitle('')
     setAgentContext(meta.agentContext || {})
     setSettingsTab(tab)
     setSettingsOpen(true)
@@ -135,6 +162,28 @@ export function BookOverviewView({
 
   function updateAgentField(key: keyof BookAgentContext, value: string) {
     setAgentContext((prev) => ({ ...prev, [key]: value }))
+  }
+
+  function handleAddTranslation() {
+    const code = newLangCode.trim()
+    const label = newLangLabel.trim()
+    if (!code || !label) return
+    if (translations.some((tr) => tr.code === code)) return
+    setTranslations((prev) => [
+      ...prev,
+      {
+        code,
+        label,
+        title: newLangTitle.trim() || undefined,
+      },
+    ])
+    setNewLangCode('')
+    setNewLangLabel('')
+    setNewLangTitle('')
+  }
+
+  function handleRemoveTranslation(code: string) {
+    setTranslations((prev) => prev.filter((tr) => tr.code !== code))
   }
 
   async function handleSaveSettings(event: React.FormEvent) {
@@ -150,6 +199,8 @@ export function BookOverviewView({
       title: title.trim(),
       subtitle: subtitle.trim(),
       author: author.trim(),
+      language: language.trim() || 'pt-BR',
+      translations: translations.length > 0 ? translations : undefined,
       targetWords: Math.max(0, Number(targetWords) || 0),
       pageTemplate,
       description: description.trim(),
@@ -174,11 +225,11 @@ export function BookOverviewView({
                 onClick={onOpenPdfPreview}
               >
                 <FileDown className="size-4" />
-                Exportar Livro (PDF)
+                {t('overview.exportPdf')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => openSettings('general')}>
                 <Settings2 className="size-4" />
-                Configurar livro
+                {t('overview.configureBook')}
               </Button>
             </div>
           </div>
@@ -186,7 +237,11 @@ export function BookOverviewView({
             <div className="max-w-md space-y-1.5">
               <Progress value={progress} className="h-2" />
               <p className="text-muted-foreground text-xs">
-                {progress}% da meta ({formatNumber(totalWords)} de {formatNumber(meta.targetWords)} palavras)
+                {t('overview.goalProgress', {
+                  progress,
+                  total: formatNumber(totalWords),
+                  target: formatNumber(meta.targetWords),
+                })}
               </p>
             </div>
           )}
@@ -194,164 +249,214 @@ export function BookOverviewView({
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AppStatCard
-            label="Palavras escritas"
+            label={t('overview.statWords')}
             value={formatNumber(totalWords)}
-            hint={hasTarget ? `${progress}% da meta` : 'Sem meta definida'}
+            hint={
+              hasTarget
+                ? t('overview.statGoalPct', { progress })
+                : t('overview.statNoGoal')
+            }
             icon={<FileText className="size-4" />}
           />
           <AppStatCard
-            label="Capítulos"
+            label={t('overview.statChapters')}
             value={orderedChapters.length}
-            hint={`~${estimateReadingMinutes(totalWords)} min de leitura`}
+            hint={t('overview.statReadMin', { min: estimateReadingMinutes(totalWords) })}
             icon={<BookOpen className="size-4" />}
           />
           <AppStatCard
-            label="Personagens"
+            label={t('overview.statCharacters')}
             value={characters.length}
-            hint={`${characterMap.filter((c) => c.totalMentions > 0).length} citados no texto`}
+            hint={t('overview.statCited', {
+              count: characterMap.filter((c) => c.totalMentions > 0).length,
+            })}
             icon={<Users className="size-4" />}
           />
           <AppStatCard
-            label="Trechos marcados"
+            label={t('overview.statMarks')}
             value={tags.marks.length}
-            hint={`${tags.categories.length} categorias ativas`}
+            hint={t('overview.statCategories', { count: tags.categories.length })}
             icon={<Bookmark className="size-4" />}
           />
         </div>
 
-        <Card className="editorial-sheet">
-          <CardHeader>
-            <AppSectionHeader
-              title="Mapa de Capítulos & Ritmo"
-              subtitle="Clique em qualquer capítulo para abrir no editor"
-            />
-          </CardHeader>
-          <CardContent className="space-y-3">
-            {chapterStats.map(({ chapter, words, marksCount }) => {
-              const status = CHAPTER_STATUS_META[chapter.status]
-              const widthPct = Math.max(4, Math.round((words / maxChapterWords) * 100))
+        <Tabs defaultValue="story-map" className="space-y-6">
+          <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-grid">
+            <TabsTrigger value="story-map" className="gap-1.5">
+              <BookOpen className="size-3.5" />
+              {t('overview.tabStoryMap')}
+            </TabsTrigger>
+            <TabsTrigger value="agents" className="gap-1.5">
+              <Sparkles className="size-3.5" />
+              {t('overview.tabAgents')}
+            </TabsTrigger>
+            <TabsTrigger value="characters" className="gap-1.5">
+              <Users className="size-3.5" />
+              {t('overview.tabCharacters')}
+            </TabsTrigger>
+          </TabsList>
 
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  onClick={() => onOpenChapter(chapter.id)}
-                  className="hover:bg-accent/50 flex w-full flex-col gap-2 rounded-lg border p-3.5 text-left transition-colors cursor-pointer"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium">{chapter.title}</span>
-                      <Badge variant={status.badgeVariant}>{status.label}</Badge>
-                    </div>
-                    <div className="text-muted-foreground flex items-center gap-3 text-xs">
-                      {marksCount > 0 && <span>{marksCount} marcações</span>}
-                      <span className="text-foreground font-medium">
-                        {formatNumber(words)} palavras
+          <TabsContent value="story-map" className="space-y-6">
+            {[...meta.parts]
+              .sort((a, b) => a.order - b.order)
+              .map((part) => {
+                const partItems = chapterStats.filter((s) => s.chapter.partId === part.id)
+                if (partItems.length === 0) return null
+                const partWords = partItems.reduce((sum, s) => sum + s.words, 0)
+
+                return (
+                  <Card key={part.id} className="editorial-sheet">
+                    <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
+                      <CardTitle className="font-serif text-lg font-semibold">
+                        {part.title}
+                      </CardTitle>
+                      <span className="text-muted-foreground text-xs">
+                        {t('overview.partSummary', {
+                          count: partItems.length,
+                          words: formatNumber(partWords),
+                        })}
                       </span>
-                    </div>
-                  </div>
-                  <Progress value={widthPct} className="h-1.5" />
-                </button>
-              )
-            })}
-          </CardContent>
-        </Card>
+                    </CardHeader>
+                    <CardContent className="space-y-2.5">
+                      {partItems.map(({ chapter, words, marksCount }) => {
+                        const status = CHAPTER_STATUS_META[chapter.status]
+                        const widthPct = Math.max(3, Math.round((words / maxChapterWords) * 100))
 
-        <Card className="editorial-sheet">
-          <CardHeader className="flex flex-row items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              <Sparkles className="text-primary size-4" />
-              <CardTitle className="text-base">Declarações Gerais (Contexto para Agentes)</CardTitle>
-            </div>
-            <Button variant="outline" size="sm" onClick={() => openSettings('agents')}>
-              Editar declarações
-            </Button>
-          </CardHeader>
-          <CardContent>
-            {AGENT_CONTEXT_FIELDS.every((f) => !meta.agentContext?.[f.key]?.trim()) ? (
-              <p className="text-muted-foreground text-xs">
-                Nenhuma declaração geral definida ainda. Configure o estilo visual de imagens, voz
-                narrativa e regras do mundo para orientar agentes que trabalharem neste livro.
-              </p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {AGENT_CONTEXT_FIELDS.map((field) => {
-                  const value = meta.agentContext?.[field.key]?.trim()
-                  if (!value) return null
-                  return (
-                    <div
-                      key={field.key}
-                      className="space-y-1 rounded-lg border p-3.5"
-                    >
-                      <p className="text-xs font-medium">{field.label}</p>
-                      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
-                        {value}
-                      </p>
-                    </div>
-                  )
-                })}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card className="editorial-sheet">
-          <CardHeader>
-            <CardTitle className="text-base">Presença de Personagens no Livro</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {characterMap.length === 0 ? (
-              <p className="text-muted-foreground text-xs">Nenhum personagem cadastrado ainda.</p>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                {characterMap.map(({ character, totalMentions, chapters }) => (
-                  <div key={character.id} className="space-y-2 rounded-lg border p-3.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <span
-                          className="size-2.5 shrink-0 rounded-full"
-                          style={{ backgroundColor: character.color }}
-                        />
-                        <span className="text-sm font-medium">{character.name}</span>
-                      </div>
-                      <Badge variant="outline">{totalMentions} citações</Badge>
-                    </div>
-                    <p className="text-muted-foreground text-xs">{character.role}</p>
-                    {chapters.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-1">
-                        {chapters.map((ch) => (
+                        return (
                           <button
-                            key={ch.chapterId}
+                            key={chapter.id}
                             type="button"
-                            onClick={() => onOpenChapter(ch.chapterId)}
-                            className="bg-secondary hover:bg-accent rounded px-1.5 py-0.5 text-xs cursor-pointer"
+                            onClick={() => onOpenChapter(chapter.id)}
+                            className="hover:bg-accent/50 flex w-full flex-col gap-2 rounded-lg border px-4 py-3 text-left transition-colors cursor-pointer"
                           >
-                            {ch.chapterTitle.split('—')[0].trim()} ({ch.count})
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium">{chapter.title}</span>
+                                <Badge variant={status.badgeVariant}>{status.label}</Badge>
+                              </div>
+                              <div className="text-muted-foreground flex items-center gap-3 text-xs">
+                                {marksCount > 0 && (
+                                  <span>{t('overview.marksCount', { count: marksCount })}</span>
+                                )}
+                                <span className="text-foreground font-medium tabular-nums">
+                                  {formatNumber(words)} {t('common.words')}
+                                </span>
+                              </div>
+                            </div>
+                            <Progress value={widthPct} className="h-1.5" />
                           </button>
-                        ))}
-                      </div>
-                    )}
+                        )
+                      })}
+                    </CardContent>
+                  </Card>
+                )
+              })}
+          </TabsContent>
+
+          <TabsContent value="agents" className="space-y-4">
+            <Card className="editorial-sheet">
+              <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3">
+                <AppSectionHeader
+                  title={t('overview.agentsTitle')}
+                  subtitle={t('overview.agentsSubtitle')}
+                />
+                <Button variant="outline" size="sm" onClick={() => openSettings('agents')}>
+                  {t('overview.editDeclarations')}
+                </Button>
+              </CardHeader>
+              <CardContent>
+                {AGENT_CONTEXT_FIELDS.every((f) => !meta.agentContext?.[f.key]?.trim()) ? (
+                  <p className="text-muted-foreground text-sm">{t('overview.agentsEmpty')}</p>
+                ) : (
+                  <div className="space-y-4">
+                    {AGENT_CONTEXT_FIELDS.map((field) => {
+                      const value = meta.agentContext?.[field.key]?.trim()
+                      if (!value) return null
+                      return (
+                        <div
+                          key={field.key}
+                          className="space-y-1.5 rounded-lg border bg-muted/15 p-4"
+                        >
+                          <p className="font-serif text-sm font-semibold">{t(field.labelKey)}</p>
+                          <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
+                            {value}
+                          </p>
+                        </div>
+                      )
+                    })}
                   </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="characters">
+            <Card className="editorial-sheet">
+              <CardHeader>
+                <AppSectionHeader
+                  title={t('overview.charactersTitle')}
+                  subtitle={t('overview.charactersSubtitle')}
+                />
+              </CardHeader>
+              <CardContent>
+                {characterMap.length === 0 ? (
+                  <p className="text-muted-foreground text-sm">{t('overview.charactersEmpty')}</p>
+                ) : (
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {characterMap.map(({ character, totalMentions, chapters }) => (
+                      <div key={character.id} className="space-y-2.5 rounded-lg border p-4">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span
+                              className="size-2.5 shrink-0 rounded-full"
+                              style={{ backgroundColor: character.color }}
+                            />
+                            <span className="font-serif text-base font-semibold">
+                              {character.name}
+                            </span>
+                          </div>
+                          <Badge variant="outline">
+                            {t('overview.citationsCount', { count: totalMentions })}
+                          </Badge>
+                        </div>
+                        <p className="text-muted-foreground text-xs">{character.role}</p>
+                        {chapters.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 pt-1">
+                            {chapters.map((ch) => (
+                              <button
+                                key={ch.chapterId}
+                                type="button"
+                                onClick={() => onOpenChapter(ch.chapterId)}
+                                className="bg-secondary hover:bg-accent rounded px-2 py-0.5 text-xs transition-colors cursor-pointer"
+                              >
+                                {ch.chapterTitle.split('—')[0].trim()} ({ch.count})
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </TabsContent>
+        </Tabs>
       </div>
 
       <AppDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
-        title="Configurações do Livro"
-        description="Ajuste dados gerais do livro e declarações de estilo usadas por agentes."
+        title={t('overview.settingsTitle')}
+        description={t('overview.settingsDesc')}
         maxWidthClass="max-w-2xl"
         footer={
           <>
             <Button variant="outline" onClick={() => setSettingsOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="book-settings-form" disabled={!title.trim()}>
-              Salvar alterações
+              {t('common.saveChanges')}
             </Button>
           </>
         }
@@ -362,13 +467,13 @@ export function BookOverviewView({
             onValueChange={(v) => setSettingsTab(v as 'general' | 'agents')}
           >
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="general">Dados do Livro</TabsTrigger>
-              <TabsTrigger value="agents">Declarações & Estilo (Agentes)</TabsTrigger>
+              <TabsTrigger value="general">{t('overview.settingsTabGeneral')}</TabsTrigger>
+              <TabsTrigger value="agents">{t('overview.settingsTabAgents')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="general" className="mt-4 space-y-3.5">
               <div className="space-y-1.5">
-                <Label htmlFor="edit-book-title">Título</Label>
+                <Label htmlFor="edit-book-title">{t('overview.fieldTitle')}</Label>
                 <Input
                   id="edit-book-title"
                   value={title}
@@ -377,7 +482,7 @@ export function BookOverviewView({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-book-subtitle">Subtítulo</Label>
+                <Label htmlFor="edit-book-subtitle">{t('overview.fieldSubtitle')}</Label>
                 <Input
                   id="edit-book-subtitle"
                   value={subtitle}
@@ -386,7 +491,7 @@ export function BookOverviewView({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-book-author">Autor</Label>
+                  <Label htmlFor="edit-book-author">{t('overview.fieldAuthor')}</Label>
                   <Input
                     id="edit-book-author"
                     value={author}
@@ -394,7 +499,7 @@ export function BookOverviewView({
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="edit-book-target">Meta de palavras</Label>
+                  <Label htmlFor="edit-book-target">{t('overview.fieldTargetWords')}</Label>
                   <Input
                     id="edit-book-target"
                     type="number"
@@ -406,7 +511,7 @@ export function BookOverviewView({
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label>Template de Página (Prévia & PDF)</Label>
+                <Label>{t('overview.fieldPageTemplate')}</Label>
                 <Select
                   value={pageTemplate}
                   onValueChange={(v) => setPageTemplate(v as PageTemplateId)}
@@ -424,25 +529,92 @@ export function BookOverviewView({
                 </Select>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="edit-book-desc">Sinopse / Premissa</Label>
+                <Label htmlFor="edit-book-desc">{t('overview.fieldSynopsis')}</Label>
                 <Textarea
                   id="edit-book-desc"
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                 />
               </div>
+
+              <div className="space-y-2 border-t pt-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="edit-book-lang">{t('overview.fieldLanguage')}</Label>
+                    <Input
+                      id="edit-book-lang"
+                      value={language}
+                      onChange={(e) => setLanguage(e.target.value)}
+                      placeholder="pt-BR"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label>{t('overview.fieldTranslations')}</Label>
+                  <p className="text-muted-foreground text-xs">
+                    {t('overview.fieldTranslationsHint')}
+                  </p>
+                  {translations.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {translations.map((tr) => (
+                        <Badge key={tr.code} variant="secondary" className="gap-1.5 pr-1">
+                          <span>
+                            {tr.label} ({tr.code})
+                            {tr.title ? ` — ${tr.title}` : ''}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveTranslation(tr.code)}
+                            className="hover:text-destructive px-1 text-xs cursor-pointer"
+                            title={t('common.delete')}
+                          >
+                            ×
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
+                  <div className="grid gap-2 pt-1 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
+                    <Input
+                      value={newLangCode}
+                      onChange={(e) => setNewLangCode(e.target.value)}
+                      placeholder={t('overview.translationCodePh')}
+                    />
+                    <Input
+                      value={newLangLabel}
+                      onChange={(e) => setNewLangLabel(e.target.value)}
+                      placeholder={t('overview.translationLabelPh')}
+                    />
+                    <Input
+                      value={newLangTitle}
+                      onChange={(e) => setNewLangTitle(e.target.value)}
+                      placeholder={t('overview.translationTitlePh')}
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={handleAddTranslation}
+                      disabled={!newLangCode.trim() || !newLangLabel.trim()}
+                    >
+                      {t('overview.addTranslation')}
+                    </Button>
+                  </div>
+                </div>
+              </div>
             </TabsContent>
 
             <TabsContent value="agents" className="mt-4 space-y-3.5">
               {AGENT_CONTEXT_FIELDS.map((field) => (
                 <div key={field.key} className="space-y-1.5">
-                  <Label htmlFor={`agent-ctx-${field.key}`}>{field.label}</Label>
+                  <Label htmlFor={`agent-ctx-${field.key}`}>{t(field.labelKey)}</Label>
                   <Textarea
                     id={`agent-ctx-${field.key}`}
                     rows={field.rows}
                     value={agentContext[field.key] || ''}
                     onChange={(e) => updateAgentField(field.key, e.target.value)}
-                    placeholder={field.placeholder}
+                    placeholder={t(field.placeholderKey)}
                   />
                 </div>
               ))}
