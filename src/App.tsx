@@ -7,16 +7,13 @@ import {
   History,
   Layers,
   Loader2,
-  Palette,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  Settings,
 } from 'lucide-react'
 import {
   AppShell,
-  AppThemeToggle,
   Badge,
   Button,
   Select,
@@ -29,7 +26,7 @@ import {
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
-import { AppLanguageToggle, useI18n } from '@/i18n'
+import { useI18n } from '@/i18n'
 import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
@@ -43,6 +40,7 @@ import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import { BookHistoryDialog } from '@/modules/history/BookHistoryDialog'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
+import { StudioHeaderMenu } from '@/modules/studio/StudioHeaderMenu'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
 import { StoryViewerView } from '@/modules/viewer/StoryViewerView'
 import type { BookChapter } from '@/types/book'
@@ -382,13 +380,22 @@ export function App() {
                       .sort((a, b) => (a.tomeNumber ?? 0) - (b.tomeNumber ?? 0))
                   : []
                 if (activeSummary?.collectionId && collectionBooks.length > 0) {
+                  const showCollectionPrefix =
+                    activeSummary.collectionTitle &&
+                    activeSummary.collectionTitle.trim().toLowerCase() !==
+                      bundle.meta.title.trim().toLowerCase()
                   return (
-                    <div className="flex min-w-0 items-center gap-2">
-                      <span className="text-muted-foreground hidden items-center gap-1 text-xs md:inline-flex">
-                        <Layers className="text-primary size-3.5 shrink-0" />
-                        <span className="max-w-36 truncate">{activeSummary.collectionTitle}</span>
-                        <span className="opacity-40">/</span>
-                      </span>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                      <Layers
+                        className="text-primary size-4 shrink-0"
+                        aria-label={activeSummary.collectionTitle}
+                      />
+                      {showCollectionPrefix && (
+                        <span className="text-muted-foreground hidden items-center gap-1.5 text-xs md:inline-flex">
+                          <span className="max-w-32 truncate">{activeSummary.collectionTitle}</span>
+                          <span className="opacity-40">/</span>
+                        </span>
+                      )}
                       <Select
                         value={bundle.meta.id}
                         onValueChange={(nextId) => {
@@ -408,7 +415,7 @@ export function App() {
                                 {t('collections.tomeBadge', {
                                   order: colBook.tomeNumber ?? idx + 1,
                                 })}
-                                :
+                                ·
                               </span>
                               <span className="font-serif font-medium">{colBook.title}</span>
                             </SelectItem>
@@ -431,60 +438,50 @@ export function App() {
 
             <div className="flex shrink-0 items-center gap-1.5">
               {error && <Badge variant="destructive">{error}</Badge>}
-              <span className="text-muted-foreground mr-1 inline-flex items-center gap-1.5 text-xs">
+              <span
+                className="text-muted-foreground mr-1 inline-flex items-center gap-1.5 text-xs"
+                title={
+                  saveState === 'saving'
+                    ? t('app.saving')
+                    : saveState === 'error'
+                      ? t('app.saveError')
+                      : t('app.saved')
+                }
+              >
                 {saveState === 'saving' ? (
-                  <>
-                    <Loader2 className="size-3.5 animate-spin" />
-                    {t('app.saving')}
-                  </>
+                  <Loader2 className="size-3.5 animate-spin" />
                 ) : saveState === 'error' ? (
-                  t('app.saveError')
+                  <span className="text-destructive">{t('app.saveError')}</span>
                 ) : (
-                  <>
-                    <CheckCircle2 className="size-3.5 text-emerald-600" />
-                    {t('app.saved')}
-                  </>
+                  <CheckCircle2 className="size-3.5 text-emerald-600" />
                 )}
               </span>
               <Button
                 variant="ghost"
                 size="sm"
-                className="h-8 gap-1.5 px-2 text-xs"
+                className="h-8 gap-1.5 px-2.5 text-xs"
                 onClick={() => setHistoryOpen(true)}
                 title={t('history.title')}
               >
                 <History className="size-3.5" />
-                <span className="hidden md:inline">{t('app.historyButton')}</span>
+                <span className="hidden sm:inline">{t('app.historyButton')}</span>
               </Button>
               <Button
                 variant="outline"
                 size="sm"
-                className="h-8 gap-1.5 text-xs"
+                className="h-8 gap-1.5 px-2.5 text-xs"
                 onClick={() => openReaderInNewTab(bundle.meta.id)}
               >
                 <ExternalLink className="size-3.5" />
-                {t('app.openReader')}
+                <span className="hidden sm:inline">{t('app.openReader')}</span>
               </Button>
-              <AppLanguageToggle />
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                title={t('app.openStylesheet')}
-                onClick={() => navigate('/stylesheet')}
-              >
-                <Palette className="size-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                title={t('app.openSettings')}
-                onClick={() => setSettingsOpen(true)}
-              >
-                <Settings className="size-4" />
-              </Button>
-              <AppThemeToggle theme={theme} onToggle={toggleTheme} />
+              <div className="bg-border/70 mx-0.5 h-4 w-px shrink-0" />
+              <StudioHeaderMenu
+                theme={theme}
+                onToggleTheme={toggleTheme}
+                onOpenSettings={() => setSettingsOpen(true)}
+                onOpenStylesheet={() => navigate('/stylesheet')}
+              />
               <Button
                 variant="ghost"
                 size="icon"
