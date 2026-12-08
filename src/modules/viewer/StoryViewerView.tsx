@@ -24,10 +24,12 @@ import {
 } from '@/components'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import {
-  parseImageBlock,
+  groupEditorialBlocks,
   renderInlineMarkdown,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
+  WEB_BESIDE_WIDTH_CLASS,
+  WEB_IMAGE_HEIGHT_CLASS,
 } from '@/lib/markdown-utils'
 import {
   fetchPublishedStory,
@@ -403,67 +405,115 @@ export function StoryViewerView({
                 className="font-serif leading-[1.78]"
                 style={{ fontSize: `${fontSize}px` }}
               >
-                {blocks.map((block, idx) => {
-                  const trimmed = block.trim()
-                  if (trimmed === '---' || trimmed === '***') {
+                {groupEditorialBlocks(blocks).map((block, idx) => {
+                  if (block.type === 'divider') {
                     return <hr key={idx} className="my-8 border-current/15" />
                   }
 
-                  const img = parseImageBlock(trimmed)
-                  if (img) {
-                    const src = resolvePublishedAssetUrl(bundle.meta.id, img.rawSrc)
+                  if (block.type === 'image-beside') {
+                    const { image, text } = block
+                    const src = resolvePublishedAssetUrl(bundle.meta.id, image.rawSrc)
+                    const isRight = image.mode === 'right'
+                    return (
+                      <div
+                        key={idx}
+                        className={cn(
+                          'my-6 flex flex-col gap-5 sm:my-8 sm:items-start',
+                          isRight ? 'sm:flex-row-reverse' : 'sm:flex-row',
+                        )}
+                      >
+                        <figure
+                          className={cn(
+                            'shrink-0 space-y-2 text-center',
+                            WEB_BESIDE_WIDTH_CLASS[image.size],
+                          )}
+                        >
+                          <img
+                            src={src}
+                            alt={image.caption || activeChapter.title}
+                            className="mx-auto w-full rounded-lg border object-contain shadow-sm"
+                          />
+                          {image.caption && (
+                            <figcaption className={cn('text-xs italic', themeStyle.muted)}>
+                              {image.caption}
+                            </figcaption>
+                          )}
+                        </figure>
+                        <p className="min-w-0 flex-1 text-pretty">{renderInlineMarkdown(text)}</p>
+                      </div>
+                    )
+                  }
+
+                  if (block.type === 'image') {
+                    const { image } = block
+                    const src = resolvePublishedAssetUrl(bundle.meta.id, image.rawSrc)
                     return (
                       <figure key={idx} className="my-6 space-y-2 text-center sm:my-8">
                         <img
                           src={src}
-                          alt={img.caption || activeChapter.title}
-                          className="mx-auto max-h-[55vh] w-auto max-w-full rounded-lg border object-contain shadow-sm sm:max-h-[65vh]"
+                          alt={image.caption || activeChapter.title}
+                          className={cn(
+                            'mx-auto w-auto max-w-full rounded-lg border object-contain shadow-sm',
+                            WEB_IMAGE_HEIGHT_CLASS[image.size],
+                          )}
                         />
-                        {img.caption && (
+                        {image.caption && (
                           <figcaption className={cn('text-xs italic', themeStyle.muted)}>
-                            {img.caption}
+                            {image.caption}
                           </figcaption>
                         )}
                       </figure>
                     )
                   }
 
-                  if (trimmed.startsWith('# ')) {
+                  if (block.type === 'heading' && block.level === 1) {
                     return (
                       <h1
                         key={idx}
                         className="mb-5 font-serif text-2xl font-semibold tracking-tight sm:mb-6 sm:text-3xl md:text-4xl"
                       >
-                        {stripMarkdownFormatting(trimmed.slice(2))}
+                        {stripMarkdownFormatting(block.text)}
                       </h1>
                     )
                   }
-                  if (trimmed.startsWith('## ')) {
+                  if (block.type === 'heading' && block.level === 2) {
                     return (
                       <h2
                         key={idx}
                         className="mt-7 mb-4 font-serif text-xl font-semibold tracking-tight sm:mt-8 sm:mb-5 sm:text-2xl"
                       >
-                        {stripMarkdownFormatting(trimmed.slice(3))}
+                        {stripMarkdownFormatting(block.text)}
                       </h2>
                     )
                   }
-                  if (trimmed.startsWith('### ')) {
+                  if (block.type === 'heading' && block.level === 3) {
                     return (
                       <h3 key={idx} className="mt-6 mb-3 font-serif text-xl font-semibold">
-                        {stripMarkdownFormatting(trimmed.slice(4))}
+                        {stripMarkdownFormatting(block.text)}
                       </h3>
                     )
                   }
 
-                  if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
-                    const items = trimmed
-                      .split('\n')
-                      .map((line) => line.replace(/^[\*\-]\s+/, '').trim())
-                      .filter(Boolean)
+                  if (block.type === 'blockquote') {
+                    return (
+                      <blockquote
+                        key={idx}
+                        className={cn(
+                          'my-6 border-l-2 border-current/25 pl-4 italic space-y-2',
+                          themeStyle.muted,
+                        )}
+                      >
+                        {block.lines.map((line, lineIdx) => (
+                          <p key={lineIdx}>{renderInlineMarkdown(line)}</p>
+                        ))}
+                      </blockquote>
+                    )
+                  }
+
+                  if (block.type === 'list') {
                     return (
                       <ul key={idx} className="my-5 list-disc space-y-2 pl-6">
-                        {items.map((item, itemIdx) => (
+                        {block.items.map((item, itemIdx) => (
                           <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
                         ))}
                       </ul>
@@ -472,7 +522,7 @@ export function StoryViewerView({
 
                   return (
                     <p key={idx} className="mb-5 text-pretty">
-                      {renderInlineMarkdown(trimmed)}
+                      {renderInlineMarkdown(block.text)}
                     </p>
                   )
                 })}

@@ -16,6 +16,8 @@ export interface BookAssetWithUsage {
 
 const MODE_LABELS: Record<IllustrationMode, string> = {
   inline: 'No texto',
+  left: 'À esquerda do texto',
+  right: 'À direita do texto',
   opening: 'Abertura',
   'full-page': 'Página inteira',
 }

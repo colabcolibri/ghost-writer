@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import {
-  parseImageBlock,
+  EDITORIAL_BESIDE_WIDTH_CLASS,
+  groupEditorialBlocks,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
 } from '@/lib/markdown-utils'
@@ -38,43 +39,80 @@ function measureChapterPagesInDom(
   measurerEl.style.lineHeight = String(layout.lineHeight)
   measurerEl.style.gap = `${layout.paragraphGap}px`
 
-  for (const raw of paragraphs) {
-    const trimmed = raw.trim()
-    const img = parseImageBlock(trimmed)
-    if (img) {
+  const blocks = groupEditorialBlocks(paragraphs)
+  for (const block of blocks) {
+    if (block.type === 'image-beside') {
+      const row = document.createElement('div')
+      row.dataset.fullPage = '0'
+      row.className = 'my-3 flex items-start gap-4'
+      const imgBox = document.createElement('div')
+      imgBox.className = `shrink-0 ${EDITORIAL_BESIDE_WIDTH_CLASS[block.image.size]}`
+      imgBox.style.height = block.image.size === 'sm' ? '130px' : block.image.size === 'lg' ? '210px' : '170px'
+      const p = document.createElement('p')
+      p.className = 'min-w-0 flex-1 text-justify'
+      p.style.textIndent = `${layout.firstLineIndent}px`
+      p.textContent = stripMarkdownFormatting(block.text)
+      row.appendChild(imgBox)
+      row.appendChild(p)
+      measurerEl.appendChild(row)
+      continue
+    }
+    if (block.type === 'image') {
       const box = document.createElement('div')
-      box.dataset.fullPage = img.mode === 'full-page' ? '1' : '0'
-      box.className = img.mode === 'opening' ? 'my-4' : 'my-3'
-      box.style.height = img.mode === 'opening' ? '340px' : '260px'
+      box.dataset.fullPage = block.image.mode === 'full-page' ? '1' : '0'
+      box.className = block.image.mode === 'opening' ? 'my-4' : 'my-3'
+      box.style.height =
+        block.image.size === 'sm' ? '180px' : block.image.size === 'lg' ? '340px' : '260px'
       measurerEl.appendChild(box)
       continue
     }
-    const el = document.createElement(
-      trimmed.startsWith('# ')
-        ? 'h1'
-        : trimmed.startsWith('## ')
-          ? 'h2'
-          : trimmed.startsWith('### ')
-            ? 'h3'
-            : 'p',
-    )
-    if (trimmed.startsWith('# ')) {
-      el.className = 'mt-1 mb-3 text-center text-2xl font-semibold'
-      el.textContent = stripMarkdownFormatting(trimmed.slice(2))
-    } else if (trimmed.startsWith('## ')) {
-      el.className = 'mt-2 mb-1.5 text-center text-lg font-medium italic'
-      el.textContent = stripMarkdownFormatting(trimmed.slice(3))
-    } else if (trimmed.startsWith('### ')) {
-      el.className = 'mt-1.5 mb-1 text-center text-base font-medium'
-      el.textContent = stripMarkdownFormatting(trimmed.slice(4))
-    } else if (trimmed === '---') {
-      el.className = 'py-2 text-center text-sm'
-      el.textContent = '* * *'
-    } else {
-      el.className = 'text-justify'
-      el.style.textIndent = `${layout.firstLineIndent}px`
-      el.textContent = stripMarkdownFormatting(trimmed)
+    if (block.type === 'blockquote') {
+      const bq = document.createElement('blockquote')
+      bq.className = 'my-3 space-y-1.5 border-l-2 pl-3.5 italic'
+      for (const line of block.lines) {
+        const p = document.createElement('p')
+        p.className = 'text-justify'
+        p.textContent = stripMarkdownFormatting(line)
+        bq.appendChild(p)
+      }
+      measurerEl.appendChild(bq)
+      continue
     }
+    if (block.type === 'list') {
+      const ul = document.createElement('ul')
+      ul.className = 'my-2.5 list-disc space-y-1 pl-5 text-justify'
+      for (const item of block.items) {
+        const li = document.createElement('li')
+        li.textContent = stripMarkdownFormatting(item)
+        ul.appendChild(li)
+      }
+      measurerEl.appendChild(ul)
+      continue
+    }
+    if (block.type === 'divider') {
+      const div = document.createElement('div')
+      div.className = 'py-2 text-center text-sm'
+      div.textContent = '* * *'
+      measurerEl.appendChild(div)
+      continue
+    }
+    if (block.type === 'heading') {
+      const tag = block.level === 1 ? 'h1' : block.level === 2 ? 'h2' : 'h3'
+      const el = document.createElement(tag)
+      el.className =
+        block.level === 1
+          ? 'mt-1 mb-3 text-center text-2xl font-semibold'
+          : block.level === 2
+            ? 'mt-2 mb-1.5 text-center text-lg font-medium italic'
+            : 'mt-1.5 mb-1 text-center text-base font-medium'
+      el.textContent = stripMarkdownFormatting(block.text)
+      measurerEl.appendChild(el)
+      continue
+    }
+    const el = document.createElement('p')
+    el.className = 'text-justify'
+    el.style.textIndent = `${layout.firstLineIndent}px`
+    el.textContent = stripMarkdownFormatting(block.text)
     measurerEl.appendChild(el)
   }
 

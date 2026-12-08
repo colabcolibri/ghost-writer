@@ -1,8 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  EDITORIAL_BESIDE_WIDTH_CLASS,
+  EDITORIAL_IMAGE_HEIGHT_CLASS,
+  groupEditorialBlocks,
   parseImageBlock,
   renderInlineMarkdown,
   resolveBookAssetUrl,
+  type EditorialBlock,
 } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
@@ -16,13 +20,44 @@ function getOuterHeight(el: HTMLElement): number {
   return el.getBoundingClientRect().height + mt + mb
 }
 
-function renderSingleBlock(paragraph: string, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
-  const trimmed = paragraph.trim()
-  const img = parseImageBlock(trimmed)
-  if (img) {
-    const src = resolveBookAssetUrl(bookId, img.rawSrc)
-    const isFull = img.mode === 'full-page'
-    const isOpening = img.mode === 'opening'
+function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
+  if (block.type === 'image-beside') {
+    const { image, text } = block
+    const src = resolveBookAssetUrl(bookId, image.rawSrc)
+    const isRight = image.mode === 'right'
+    return (
+      <div
+        key={idx}
+        data-full-page="0"
+        className={cn(
+          'my-3 flex items-start gap-4',
+          isRight ? 'flex-row-reverse' : 'flex-row',
+        )}
+      >
+        <figure className={cn('shrink-0 text-center', EDITORIAL_BESIDE_WIDTH_CLASS[image.size])}>
+          <img
+            src={src}
+            alt={image.caption}
+            className="mx-auto w-full rounded-md border object-contain"
+          />
+          {image.caption && (
+            <figcaption className="text-muted-foreground mt-1.5 text-[11px] italic">
+              {image.caption}
+            </figcaption>
+          )}
+        </figure>
+        <p className="min-w-0 flex-1 text-justify" style={{ textIndent: `${layoutConfig.firstLineIndent}px` }}>
+          {renderInlineMarkdown(text)}
+        </p>
+      </div>
+    )
+  }
+
+  if (block.type === 'image') {
+    const { image } = block
+    const src = resolveBookAssetUrl(bookId, image.rawSrc)
+    const isFull = image.mode === 'full-page'
+    const isOpening = image.mode === 'opening'
     return (
       <figure
         key={idx}
@@ -34,57 +69,85 @@ function renderSingleBlock(paragraph: string, idx: number, bookId: string, layou
       >
         <img
           src={src}
-          alt={img.caption}
+          alt={image.caption}
           className={cn(
             'mx-auto rounded-md object-contain',
-            isFull ? 'max-h-[15.5cm] w-full' : isOpening ? 'max-h-80 border' : 'max-h-60 border',
+            isFull ? 'max-h-[15.5cm] w-full' : cn(EDITORIAL_IMAGE_HEIGHT_CLASS[image.size], 'border'),
           )}
         />
-        {img.caption && (
+        {image.caption && (
           <figcaption className="text-muted-foreground mt-2 text-xs italic">
-            {img.caption}
+            {image.caption}
           </figcaption>
         )}
       </figure>
     )
   }
-  if (trimmed === '---') {
+
+  if (block.type === 'divider') {
     return (
       <div key={idx} className="text-muted-foreground py-2 text-center text-sm tracking-[0.5em]">
         * * *
       </div>
     )
   }
-  if (trimmed.startsWith('# ')) {
+
+  if (block.type === 'heading' && block.level === 1) {
     return (
       <h1 key={idx} className="mt-1 mb-3 text-center text-2xl font-semibold">
-        {renderInlineMarkdown(trimmed.slice(2))}
+        {renderInlineMarkdown(block.text)}
       </h1>
     )
   }
-  if (trimmed.startsWith('## ')) {
+  if (block.type === 'heading' && block.level === 2) {
     return (
       <h2 key={idx} className="mt-2 mb-1.5 text-center text-lg font-medium italic">
-        {renderInlineMarkdown(trimmed.slice(3))}
+        {renderInlineMarkdown(block.text)}
       </h2>
     )
   }
-  if (trimmed.startsWith('### ')) {
+  if (block.type === 'heading' && block.level === 3) {
     return (
       <h3 key={idx} className="mt-1.5 mb-1 text-center text-base font-medium">
-        {renderInlineMarkdown(trimmed.slice(4))}
+        {renderInlineMarkdown(block.text)}
       </h3>
     )
   }
+
+  if (block.type === 'blockquote') {
+    return (
+      <blockquote
+        key={idx}
+        className="text-muted-foreground border-border my-3 space-y-1.5 border-l-2 pl-3.5 italic"
+      >
+        {block.lines.map((line, lineIdx) => (
+          <p key={lineIdx} className="text-justify">
+            {renderInlineMarkdown(line)}
+          </p>
+        ))}
+      </blockquote>
+    )
+  }
+
+  if (block.type === 'list') {
+    return (
+      <ul key={idx} className="my-2.5 list-disc space-y-1 pl-5 text-justify">
+        {block.items.map((item, itemIdx) => (
+          <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
+        ))}
+      </ul>
+    )
+  }
+
   return (
     <p key={idx} className="text-justify" style={{ textIndent: `${layoutConfig.firstLineIndent}px` }}>
-      {renderInlineMarkdown(trimmed)}
+      {renderInlineMarkdown(block.text)}
     </p>
   )
 }
 
 function renderProseBlocks(
-  paragraphs: string[],
+  blocks: EditorialBlock[],
   bookId: string,
   layoutConfig: BookLayoutConfig,
 ) {
@@ -97,7 +160,7 @@ function renderProseBlocks(
         gap: `${layoutConfig.paragraphGap}px`,
       }}
     >
-      {paragraphs.map((paragraph, idx) => renderSingleBlock(paragraph, idx, bookId, layoutConfig))}
+      {blocks.map((block, idx) => renderSingleBlock(block, idx, bookId, layoutConfig))}
     </div>
   )
 }
@@ -127,10 +190,11 @@ export function EditorialClassicTemplate({
   const isToc = chapter.kind === 'toc'
   const omitChrome = shouldOmitPageChrome(chapter)
   const needsPagination = !isCover && !isToc && layoutMode === 'paginated'
+  const editorialBlocks = useMemo(() => groupEditorialBlocks(paragraphs), [paragraphs])
 
   const slotMeasureRef = useRef<HTMLDivElement>(null)
   const blocksMeasureRef = useRef<HTMLDivElement>(null)
-  const [pageRanges, setPageRanges] = useState<Array<[number, number]>>([[0, paragraphs.length]])
+  const [pageRanges, setPageRanges] = useState<Array<[number, number]>>([[0, editorialBlocks.length]])
 
   useLayoutEffect(() => {
     if (!needsPagination) return
@@ -142,7 +206,7 @@ export function EditorialClassicTemplate({
       const maxBodyHeight = Math.floor(slotEl.clientHeight) - 4
       const children = Array.from(blocksEl.children) as HTMLElement[]
       if (children.length === 0 || maxBodyHeight <= 0) {
-        setPageRanges([[0, paragraphs.length]])
+        setPageRanges([[0, editorialBlocks.length]])
         return
       }
 
@@ -178,7 +242,7 @@ export function EditorialClassicTemplate({
         ranges.push([startIdx, children.length])
       }
 
-      setPageRanges(ranges.length > 0 ? ranges : [[0, paragraphs.length]])
+      setPageRanges(ranges.length > 0 ? ranges : [[0, editorialBlocks.length]])
     }
 
     paginate()
@@ -202,7 +266,7 @@ export function EditorialClassicTemplate({
       cancelled = true
       observer.disconnect()
     }
-  }, [needsPagination, paragraphs, layoutConfig, bookTitle, chapter.title])
+  }, [needsPagination, editorialBlocks, layoutConfig, bookTitle, chapter.title])
 
   if (isCover) {
     return (
@@ -302,7 +366,7 @@ export function EditorialClassicTemplate({
               </div>
             </div>
           ) : (
-            renderProseBlocks(paragraphs, bookId, layoutConfig)
+            renderProseBlocks(editorialBlocks, bookId, layoutConfig)
           )}
         </div>
 
@@ -346,7 +410,7 @@ export function EditorialClassicTemplate({
               gap: `${layoutConfig.paragraphGap}px`,
             }}
           >
-            {paragraphs.map((p, idx) => renderSingleBlock(p, idx, bookId, layoutConfig))}
+            {editorialBlocks.map((b, idx) => renderSingleBlock(b, idx, bookId, layoutConfig))}
           </div>
         </div>
       </div>
@@ -369,7 +433,7 @@ export function EditorialClassicTemplate({
             )}
 
             <div className="min-h-0 flex-1 overflow-hidden">
-              {renderProseBlocks(paragraphs.slice(start, end), bookId, layoutConfig)}
+              {renderProseBlocks(editorialBlocks.slice(start, end), bookId, layoutConfig)}
             </div>
 
             {!omitChrome ? (

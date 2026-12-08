@@ -1,11 +1,46 @@
 import type { ReactNode } from 'react'
 
-export type IllustrationMode = 'inline' | 'opening' | 'full-page'
+export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
+export type IllustrationSize = 'sm' | 'md' | 'lg'
 
 export interface ParsedImageBlock {
   caption: string
   mode: IllustrationMode
+  size: IllustrationSize
   rawSrc: string
+}
+
+export type EditorialBlock =
+  | { type: 'divider' }
+  | { type: 'heading'; level: 1 | 2 | 3; text: string }
+  | { type: 'blockquote'; lines: string[] }
+  | { type: 'list'; items: string[] }
+  | { type: 'image'; image: ParsedImageBlock }
+  | { type: 'image-beside'; image: ParsedImageBlock; text: string }
+  | { type: 'paragraph'; text: string }
+
+export const EDITORIAL_IMAGE_HEIGHT_CLASS: Record<IllustrationSize, string> = {
+  sm: 'max-h-40',
+  md: 'max-h-60',
+  lg: 'max-h-80',
+}
+
+export const EDITORIAL_BESIDE_WIDTH_CLASS: Record<IllustrationSize, string> = {
+  sm: 'w-[3.4cm]',
+  md: 'w-[4.5cm]',
+  lg: 'w-[5.5cm]',
+}
+
+export const WEB_IMAGE_HEIGHT_CLASS: Record<IllustrationSize, string> = {
+  sm: 'max-h-[32vh] sm:max-h-[36vh]',
+  md: 'max-h-[48vh] sm:max-h-[55vh]',
+  lg: 'max-h-[60vh] sm:max-h-[68vh]',
+}
+
+export const WEB_BESIDE_WIDTH_CLASS: Record<IllustrationSize, string> = {
+  sm: 'sm:w-44',
+  md: 'sm:w-60',
+  lg: 'sm:w-72',
 }
 
 export function splitMarkdownParagraphs(content: string): string[] {
@@ -27,18 +62,40 @@ export function parseImageBlock(paragraph: string): ParsedImageBlock | null {
 
   const rawAlt = match[1].trim()
   const rawSrc = match[2].trim()
-  const [captionPart, modePart] = rawAlt.split('|').map((s) => s.trim())
+  const [captionPart, optionsPart] = rawAlt.split('|').map((s) => s.trim())
+
+  const tokens = (optionsPart || '')
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter(Boolean)
 
   let mode: IllustrationMode = 'inline'
-  if (modePart === 'abertura' || modePart === 'opening') {
-    mode = 'opening'
-  } else if (modePart === 'pagina-inteira' || modePart === 'full-page') {
-    mode = 'full-page'
+  let explicitSize: IllustrationSize | null = null
+
+  for (const token of tokens) {
+    if (token === 'abertura' || token === 'opening') {
+      mode = 'opening'
+    } else if (token === 'pagina-inteira' || token === 'full-page') {
+      mode = 'full-page'
+    } else if (token === 'esquerda' || token === 'left') {
+      mode = 'left'
+    } else if (token === 'direita' || token === 'right') {
+      mode = 'right'
+    } else if (token === 'pequena' || token === 'pequeno' || token === 'sm') {
+      explicitSize = 'sm'
+    } else if (token === 'media' || token === 'medio' || token === 'md') {
+      explicitSize = 'md'
+    } else if (token === 'grande' || token === 'lg') {
+      explicitSize = 'lg'
+    }
   }
+
+  const size: IllustrationSize = explicitSize ?? (mode === 'opening' ? 'lg' : 'md')
 
   return {
     caption: captionPart || '',
     mode,
+    size,
     rawSrc,
   }
 }
@@ -47,12 +104,103 @@ export function formatImageMarkdown(
   fileName: string,
   caption: string,
   mode: IllustrationMode,
+  size: IllustrationSize = 'md',
 ): string {
   const cleanCaption = caption.replace(/[|\[\]]/g, '').trim()
-  const suffix =
-    mode === 'opening' ? '|abertura' : mode === 'full-page' ? '|pagina-inteira' : ''
+  const options: string[] = []
+
+  if (mode === 'opening') options.push('abertura')
+  else if (mode === 'full-page') options.push('pagina-inteira')
+  else if (mode === 'left') options.push('esquerda')
+  else if (mode === 'right') options.push('direita')
+
+  if (mode !== 'full-page') {
+    const defaultSize: IllustrationSize = mode === 'opening' ? 'lg' : 'md'
+    if (size !== defaultSize) {
+      options.push(size === 'sm' ? 'pequena' : size === 'lg' ? 'grande' : 'media')
+    }
+  }
+
+  const suffix = options.length > 0 ? `|${options.join(',')}` : ''
   const alt = `${cleanCaption}${suffix}`
   return `![${alt}](assets/${fileName})`
+}
+
+function isSimpleProseParagraph(raw: string): boolean {
+  const t = raw.trim()
+  if (!t) return false
+  if (t === '---' || t === '***') return false
+  if (t.startsWith('# ') || t.startsWith('## ') || t.startsWith('### ')) return false
+  if (t.startsWith('> ') || t.startsWith('- ') || t.startsWith('* ')) return false
+  if (parseImageBlock(t)) return false
+  return true
+}
+
+/**
+ * Single source of truth for grouping raw markdown paragraphs into renderable
+ * editorial blocks (including side-by-side image+text pairs, blockquotes, and lists).
+ */
+export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
+  const blocks: EditorialBlock[] = []
+
+  for (let i = 0; i < paragraphs.length; i++) {
+    const trimmed = paragraphs[i].trim()
+    if (!trimmed) continue
+
+    if (trimmed === '---' || trimmed === '***') {
+      blocks.push({ type: 'divider' })
+      continue
+    }
+
+    const img = parseImageBlock(trimmed)
+    if (img) {
+      if ((img.mode === 'left' || img.mode === 'right') && i + 1 < paragraphs.length) {
+        const nextRaw = paragraphs[i + 1].trim()
+        if (isSimpleProseParagraph(nextRaw)) {
+          blocks.push({ type: 'image-beside', image: img, text: nextRaw })
+          i += 1
+          continue
+        }
+      }
+      blocks.push({ type: 'image', image: img })
+      continue
+    }
+
+    if (trimmed.startsWith('# ')) {
+      blocks.push({ type: 'heading', level: 1, text: trimmed.slice(2) })
+      continue
+    }
+    if (trimmed.startsWith('## ')) {
+      blocks.push({ type: 'heading', level: 2, text: trimmed.slice(3) })
+      continue
+    }
+    if (trimmed.startsWith('### ')) {
+      blocks.push({ type: 'heading', level: 3, text: trimmed.slice(4) })
+      continue
+    }
+
+    if (trimmed.startsWith('> ')) {
+      const lines = trimmed
+        .split('\n')
+        .map((line) => line.replace(/^>\s?/, '').trim())
+        .filter(Boolean)
+      blocks.push({ type: 'blockquote', lines })
+      continue
+    }
+
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      const items = trimmed
+        .split('\n')
+        .map((line) => line.replace(/^[\*\-]\s+/, '').trim())
+        .filter(Boolean)
+      blocks.push({ type: 'list', items })
+      continue
+    }
+
+    blocks.push({ type: 'paragraph', text: trimmed })
+  }
+
+  return blocks
 }
 
 export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {

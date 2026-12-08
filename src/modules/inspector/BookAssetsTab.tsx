@@ -16,7 +16,7 @@ import {
 } from '@/components'
 import { bookRepository } from '@/lib/book-repository'
 import { buildImageUsageMap, getIllustrationModeLabel } from '@/lib/image-usage'
-import { formatImageMarkdown, type IllustrationMode } from '@/lib/markdown-utils'
+import { formatImageMarkdown, type IllustrationMode, type IllustrationSize } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
 import type { BookAsset, BookChapter } from '@/types/book'
 
@@ -55,6 +55,7 @@ export function BookAssetsTab({
   const [insertTarget, setInsertTarget] = useState<BookAsset | null>(null)
   const [caption, setCaption] = useState('')
   const [mode, setMode] = useState<IllustrationMode>('inline')
+  const [size, setSize] = useState<IllustrationSize>('md')
   const [lightboxAsset, setLightboxAsset] = useState<BookAsset | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BookAsset | null>(null)
 
@@ -142,12 +143,13 @@ export function BookAssetsTab({
     setInsertTarget(asset)
     setCaption('')
     setMode('inline')
+    setSize('md')
   }
 
   function handleConfirmInsert(event: React.FormEvent) {
     event.preventDefault()
     if (!insertTarget) return
-    const markdown = formatImageMarkdown(insertTarget.name, caption, mode)
+    const markdown = formatImageMarkdown(insertTarget.name, caption, mode, size)
     onInsertMarkdown(markdown)
     setInsertTarget(null)
   }
@@ -400,18 +402,43 @@ export function BookAssetsTab({
       >
         <form id="insert-image-form" onSubmit={handleConfirmInsert} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Formato na página</Label>
-            <Select value={mode} onValueChange={(v) => setMode(v as IllustrationMode)}>
+            <Label>Posição na página</Label>
+            <Select
+              value={mode}
+              onValueChange={(v) => {
+                const next = v as IllustrationMode
+                setMode(next)
+                if (next === 'opening') setSize('lg')
+                else if (size === 'lg' && next !== 'inline') setSize('md')
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="inline">No meio do texto (padrão)</SelectItem>
-                <SelectItem value="opening">Abertura / Destaque maior</SelectItem>
+                <SelectItem value="inline">Centralizada no texto</SelectItem>
+                <SelectItem value="left">À esquerda do texto</SelectItem>
+                <SelectItem value="right">À direita do texto</SelectItem>
+                <SelectItem value="opening">Abertura / Destaque</SelectItem>
                 <SelectItem value="full-page">Página inteira dedicada</SelectItem>
               </SelectContent>
             </Select>
           </div>
+          {mode !== 'full-page' && (
+            <div className="space-y-1.5">
+              <Label>Tamanho</Label>
+              <Select value={size} onValueChange={(v) => setSize(v as IllustrationSize)}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="sm">Pequena</SelectItem>
+                  <SelectItem value="md">Média (padrão)</SelectItem>
+                  <SelectItem value="lg">Grande</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="img-caption">Legenda (opcional)</Label>
             <Input
