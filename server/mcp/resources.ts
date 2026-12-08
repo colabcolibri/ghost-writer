@@ -9,6 +9,13 @@ const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial 
 4. Para edições pontuais em capítulos longos, prefira \`gw_replace_in_chapter\`. Use \`gw_save_chapter\` apenas para reescritas completas ou criação de novos capítulos.
 5. Consulte personagens (\`gw_get_characters\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
 
+## Seções pré-textuais, textuais e pós-textuais
+Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados (\`kind\`) e/ou \`preset\`:
+- **Pré-textual (\`frontmatter\`, \`cover\`, \`toc\`):** \`capa\`, \`folha-rosto\`, \`dedicatoria\`, \`epigrafe\`, \`agradecimentos\`, \`prefacio\`, \`sumario\`
+- **Textual (\`chapter\`):** \`capitulo\`
+- **Pós-textual (\`backmatter\`):** \`posfacio\`, \`notas\`, \`glossario\`, \`bibliografia\`, \`sobre-autor\`, \`colofao\`
+- Use \`hideChrome: true\` para seções sem cabeçalho/numeração no PDF (ex: capa, dedicatória, epígrafe, agradecimentos, colofão).
+
 ## Sintaxe Markdown suportada (Leitor Web + PDF A5)
 - Títulos: \`#\`, \`##\`, \`###\`
 - Separador de cena: \`---\`

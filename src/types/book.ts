@@ -1,5 +1,7 @@
+import type { ChapterKind } from '@/lib/editorial-sections'
+
+export type { ChapterKind }
 export type ChapterStatus = 'ideia' | 'rascunho' | 'revisao' | 'pronto'
-export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter'
 export type PageTemplateId = 'editorial-classico'
 export type CoverLayoutId = 'imagem-cheia' | 'imagem-topo' | 'imagem-central' | 'tipografico'
 
@@ -56,8 +58,7 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   return (
     chapter.kind === 'cover' ||
     chapter.kind === 'toc' ||
-    Boolean(chapter.hideChrome) ||
-    chapter.id.includes('agradecimentos')
+    Boolean(chapter.hideChrome)
   )
 }
 

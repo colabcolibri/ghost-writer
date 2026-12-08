@@ -1,9 +1,12 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { getSectionPreset, type ChapterKind } from '../../src/lib/editorial-sections.ts'
 
 export interface BookChapterMeta {
   id: string
   partId: string
+  kind?: ChapterKind
+  hideChrome?: boolean
   title: string
   status: string
   order: number
@@ -334,17 +337,30 @@ export async function saveChapter(
   bookId: string,
   chapterId: string,
   content: string,
-  options?: { title?: string; partId?: string; status?: string; lang?: string },
+  options?: {
+    title?: string
+    partId?: string
+    status?: string
+    kind?: ChapterKind
+    hideChrome?: boolean
+    presetId?: string
+    lang?: string
+  },
 ): Promise<{ updatedAt: string; wordCount: number; lang: string }> {
   const bookDir = resolveBookDir(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
 
+  const preset = getSectionPreset(options?.presetId)
   const existing = meta?.chapters.find((c) => c.id === safeChapterId)
   const relFile = existing?.file || `chapters/${safeChapterId}.md`
   const chapterPath = resolveChapterPath(bookDir, relFile, options?.lang)
-  await writeFileAtomic(chapterPath, content)
+
+  const resolvedTitle = options?.title || preset?.defaultTitle || safeChapterId
+  const finalContent =
+    content || !preset ? content : preset.template(resolvedTitle)
+  await writeFileAtomic(chapterPath, finalContent)
 
   const updatedAt = new Date().toISOString()
   if (meta && !options?.lang?.trim()) {
@@ -352,13 +368,21 @@ export async function saveChapter(
       if (options?.title !== undefined) existing.title = options.title
       if (options?.partId !== undefined) existing.partId = options.partId
       if (options?.status !== undefined) existing.status = options.status
-    } else if (options?.title) {
+      if (options?.kind !== undefined) existing.kind = options.kind
+      if (options?.hideChrome !== undefined) {
+        existing.hideChrome = options.hideChrome || undefined
+      }
+    } else if (options?.title || preset) {
       const nextOrder = meta.chapters.reduce((max, c) => Math.max(max, c.order), 0) + 1
+      const resolvedKind = options?.kind || preset?.kind || 'chapter'
+      const resolvedHideChrome = options?.hideChrome ?? preset?.hideChrome ?? false
       meta.chapters.push({
         id: safeChapterId,
-        partId: options.partId || meta.parts[0]?.id || 'parte-1',
-        title: options.title,
-        status: options.status || 'rascunho',
+        partId: options?.partId || meta.parts[0]?.id || 'parte-1',
+        kind: resolvedKind,
+        hideChrome: resolvedHideChrome || undefined,
+        title: resolvedTitle,
+        status: options?.status || 'rascunho',
         order: nextOrder,
         file: relFile,
       })
@@ -367,7 +391,7 @@ export async function saveChapter(
     await writeJson(metaPath, meta)
   }
 
-  return { updatedAt, wordCount: countWords(content), lang: options?.lang?.trim() || 'original' }
+  return { updatedAt, wordCount: countWords(finalContent), lang: options?.lang?.trim() || 'original' }
 }
 
 export async function replaceInChapter(

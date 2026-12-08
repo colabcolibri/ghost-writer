@@ -1,5 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
+import { SECTION_PRESETS, type ChapterKind } from '../../../src/lib/editorial-sections.ts'
 import {
   deleteChapter,
   readChapter,
@@ -7,6 +8,8 @@ import {
   saveChapter,
 } from '../../core/book-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
+
+const PRESET_IDS = SECTION_PRESETS.map((p) => p.id) as [string, ...string[]]
 
 export function registerChapterTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
@@ -34,26 +37,43 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
   server.registerTool(
     'gw_save_chapter',
     {
-      title: 'Salvar capítulo completo',
+      title: 'Salvar capítulo ou seção (pré/textual/pós)',
       description:
-        'Cria ou sobrescreve o conteúdo Markdown completo de um capítulo e atualiza o book.json. Para edições pontuais em capítulos existentes, prefira gw_replace_in_chapter.',
+        'Cria ou sobrescreve o conteúdo Markdown completo de um capítulo, pré-textual ou pós-textual e atualiza o book.json. Para edições pontuais em capítulos existentes, prefira gw_replace_in_chapter.',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
-        chapterId: z.string().min(1).describe('ID do capítulo'),
-        content: z.string().describe('Conteúdo Markdown completo do capítulo'),
-        title: z.string().optional().describe('Novo título do capítulo (obrigatório ao criar capítulo novo)'),
+        chapterId: z.string().min(1).describe('ID do capítulo ou seção'),
+        content: z
+          .string()
+          .describe('Conteúdo Markdown completo (se vazio e preset informado, gera o template padrão)'),
+        title: z.string().optional().describe('Título da seção (obrigatório ao criar sem preset)'),
         partId: z.string().optional().describe('ID da parte no book.json'),
         status: z.string().optional().describe('Status do capítulo (ex: rascunho, revisao, pronto)'),
+        kind: z
+          .enum(['cover', 'toc', 'frontmatter', 'chapter', 'backmatter'])
+          .optional()
+          .describe('Categoria estrutural: cover, toc, frontmatter (pré-textual), chapter (textual), backmatter (pós-textual)'),
+        hideChrome: z
+          .boolean()
+          .optional()
+          .describe('Ocultar cabeçalho e numeração de página no PDF'),
+        preset: z
+          .enum(PRESET_IDS)
+          .optional()
+          .describe('Modelo editorial padronizado (ex: dedicatoria, epigrafe, agradecimentos, prefacio, capitulo, posfacio, sobre-autor)'),
         lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Salva em translations/<lang>/chapters/.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, chapterId, content, title, partId, status, lang }) => {
+    async ({ bookId, chapterId, content, title, partId, status, kind, hideChrome, preset, lang }) => {
       try {
         const result = await saveChapter(booksRoot, bookId, chapterId, content, {
           title,
           partId,
           status,
+          kind: kind as ChapterKind | undefined,
+          hideChrome,
+          presetId: preset,
           lang,
         })
         return jsonResult({ ok: true, ...result })

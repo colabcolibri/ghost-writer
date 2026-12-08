@@ -23,6 +23,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components'
+import {
+  CHAPTER_KIND_LABELS,
+  getPresetsByGroup,
+  getSectionPreset,
+  SECTION_GROUP_LABELS,
+  type SectionGroup,
+  type SectionPresetId,
+} from '@/lib/editorial-sections'
 import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
 import { useI18n } from '@/i18n'
 import { cn, createId } from '@/lib/utils'
@@ -69,8 +77,11 @@ export function BookStructureSidebar({
   const { t } = useI18n()
   const [chapterDialogOpen, setChapterDialogOpen] = useState(false)
   const [partDialogOpen, setPartDialogOpen] = useState(false)
+  const [newChapterGroup, setNewChapterGroup] = useState<SectionGroup>('text')
+  const [newChapterPresetId, setNewChapterPresetId] = useState<SectionPresetId>('capitulo')
   const [newChapterTitle, setNewChapterTitle] = useState('')
   const [newChapterPartId, setNewChapterPartId] = useState(meta.parts[0]?.id || '')
+  const [newChapterHideChrome, setNewChapterHideChrome] = useState(false)
   const [newPartTitle, setNewPartTitle] = useState('')
 
   // Edit chapter dialog
@@ -78,6 +89,7 @@ export function BookStructureSidebar({
   const [editChTitle, setEditChTitle] = useState('')
   const [editChPartId, setEditChPartId] = useState('')
   const [editChKind, setEditChKind] = useState<ChapterKind>('chapter')
+  const [editChHideChrome, setEditChHideChrome] = useState(false)
 
   // Edit part dialog
   const [editingPart, setEditingPart] = useState<BookPart | null>(null)
@@ -111,12 +123,35 @@ export function BookStructureSidebar({
     0,
   )
 
+  function handleSelectNewGroup(group: SectionGroup) {
+    setNewChapterGroup(group)
+    const firstPreset = getPresetsByGroup(group)[0]
+    if (firstPreset) {
+      setNewChapterPresetId(firstPreset.id)
+      setNewChapterTitle(firstPreset.id === 'capitulo' ? '' : firstPreset.defaultTitle)
+      setNewChapterHideChrome(firstPreset.hideChrome)
+    }
+  }
+
+  function handleSelectNewPreset(presetId: SectionPresetId) {
+    setNewChapterPresetId(presetId)
+    const preset = getSectionPreset(presetId)
+    if (preset) {
+      setNewChapterTitle(preset.id === 'capitulo' ? '' : preset.defaultTitle)
+      setNewChapterHideChrome(preset.hideChrome)
+    }
+  }
+
   async function handleAddChapter(event: React.FormEvent) {
     event.preventDefault()
     if (!newChapterTitle.trim()) return
+    const preset = getSectionPreset(newChapterPresetId)
+    const kind: ChapterKind = preset?.kind || 'chapter'
     const partId = newChapterPartId || meta.parts[0]?.id || 'parte-1'
-    const id = createId('cap')
+    const idPrefix = kind === 'frontmatter' || kind === 'cover' || kind === 'toc' ? 'pre' : kind === 'backmatter' ? 'pos' : 'cap'
+    const id = createId(idPrefix)
     const order = meta.chapters.length + 1
+    const cleanTitle = newChapterTitle.trim()
     const nextMeta: BookMeta = {
       ...meta,
       chapters: [
@@ -124,17 +159,22 @@ export function BookStructureSidebar({
         {
           id,
           partId,
-          kind: 'chapter',
-          title: newChapterTitle.trim(),
+          kind,
+          hideChrome: newChapterHideChrome || undefined,
+          title: cleanTitle,
           status: 'rascunho',
           order,
           file: `chapters/${id}.md`,
         },
       ],
     }
-    onCreateChapterContent(id, `# ${newChapterTitle.trim()}\n\n`)
+    const initialContent = preset ? preset.template(cleanTitle) : `# ${cleanTitle}\n\n`
+    onCreateChapterContent(id, initialContent)
     await onUpdateMeta(nextMeta)
     setNewChapterTitle('')
+    setNewChapterGroup('text')
+    setNewChapterPresetId('capitulo')
+    setNewChapterHideChrome(false)
     setChapterDialogOpen(false)
     onSelectChapter(id)
   }
@@ -164,6 +204,7 @@ export function BookStructureSidebar({
     setEditChTitle(chapter.title)
     setEditChPartId(chapter.partId)
     setEditChKind(chapter.kind || 'chapter')
+    setEditChHideChrome(Boolean(chapter.hideChrome))
   }
 
   async function handleSaveChapterEdit(event: React.FormEvent) {
@@ -171,7 +212,13 @@ export function BookStructureSidebar({
     if (!editingChapter || !editChTitle.trim()) return
     const nextChapters = meta.chapters.map((ch) =>
       ch.id === editingChapter.id
-        ? { ...ch, title: editChTitle.trim(), partId: editChPartId, kind: editChKind }
+        ? {
+            ...ch,
+            title: editChTitle.trim(),
+            partId: editChPartId,
+            kind: editChKind,
+            hideChrome: editChHideChrome || undefined,
+          }
         : ch,
     )
     await onUpdateMeta({ ...meta, chapters: nextChapters })
@@ -480,6 +527,46 @@ export function BookStructureSidebar({
       >
         <form id="add-chapter-form" onSubmit={handleAddChapter} className="space-y-4">
           <div className="space-y-1.5">
+            <Label>Categoria editorial</Label>
+            <div className="bg-muted grid grid-cols-3 gap-1 rounded-md p-0.5">
+              {(['pre', 'text', 'post'] as const).map((grp) => (
+                <button
+                  key={grp}
+                  type="button"
+                  onClick={() => handleSelectNewGroup(grp)}
+                  className={cn(
+                    'h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer',
+                    newChapterGroup === grp
+                      ? 'bg-background text-foreground shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {SECTION_GROUP_LABELS[grp]}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>Modelo da seção</Label>
+            <Select
+              value={newChapterPresetId}
+              onValueChange={(v) => handleSelectNewPreset(v as SectionPresetId)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {getPresetsByGroup(newChapterGroup).map((preset) => (
+                  <SelectItem key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-1.5">
             <Label htmlFor="new-ch-title">Título</Label>
             <Input
               id="new-ch-title"
@@ -489,6 +576,7 @@ export function BookStructureSidebar({
               required
             />
           </div>
+
           {orderedParts.length > 0 && (
             <div className="space-y-1.5">
               <Label>Parte</Label>
@@ -506,6 +594,16 @@ export function BookStructureSidebar({
               </Select>
             </div>
           )}
+
+          <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <input
+              type="checkbox"
+              checked={newChapterHideChrome}
+              onChange={(e) => setNewChapterHideChrome(e.target.checked)}
+              className="rounded border"
+            />
+            <span>Ocultar cabeçalho e numeração de página no PDF</span>
+          </label>
         </form>
       </AppDialog>
 
@@ -569,15 +667,26 @@ export function BookStructureSidebar({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cover">Capa</SelectItem>
-                  <SelectItem value="toc">Sumário</SelectItem>
-                  <SelectItem value="frontmatter">Pré-textual</SelectItem>
-                  <SelectItem value="chapter">Capítulo</SelectItem>
-                  <SelectItem value="backmatter">Pós-textual</SelectItem>
+                  {(Object.entries(CHAPTER_KIND_LABELS) as Array<[ChapterKind, string]>).map(
+                    ([kindKey, label]) => (
+                      <SelectItem key={kindKey} value={kindKey}>
+                        {label}
+                      </SelectItem>
+                    ),
+                  )}
                 </SelectContent>
               </Select>
             </div>
           </div>
+          <label className="flex items-center gap-2 text-xs cursor-pointer">
+            <input
+              type="checkbox"
+              checked={editChHideChrome}
+              onChange={(e) => setEditChHideChrome(e.target.checked)}
+              className="rounded border"
+            />
+            <span>Ocultar cabeçalho e numeração de página no PDF</span>
+          </label>
         </form>
       </AppDialog>
 
