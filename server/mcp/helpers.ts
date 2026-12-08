@@ -1,3 +1,6 @@
+import { recordBookSnapshot } from '../core/book-history.ts'
+import { resolveBookDir } from '../core/book-service.ts'
+
 export function jsonResult(payload: unknown) {
   return {
     content: [
@@ -19,5 +22,25 @@ export function errorResult(error: unknown) {
         text: message,
       },
     ],
+  }
+}
+
+/**
+ * Executes a book mutation and automatically records a snapshot commit inside
+ * that book's isolated internal `.git` repository so every agent change is reversible.
+ */
+export async function withBookSnapshot<T extends Record<string, unknown>>(
+  booksRoot: string,
+  bookId: string,
+  commitMessage: string,
+  fn: () => Promise<T>,
+) {
+  const result = await fn()
+  try {
+    const bookDir = resolveBookDir(booksRoot, bookId)
+    const snap = await recordBookSnapshot(bookDir, commitMessage)
+    return jsonResult(snap.hash ? { ...result, snapshotHash: snap.hash } : result)
+  } catch {
+    return jsonResult(result)
   }
 }

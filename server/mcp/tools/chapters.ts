@@ -7,7 +7,7 @@ import {
   replaceInChapter,
   saveChapter,
 } from '../../core/book-service.ts'
-import { errorResult, jsonResult } from '../helpers.ts'
+import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 
 const PRESET_IDS = SECTION_PRESETS.map((p) => p.id) as [string, ...string[]]
 
@@ -67,16 +67,23 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, chapterId, content, title, partId, status, kind, hideChrome, preset, lang }) => {
       try {
-        const result = await saveChapter(booksRoot, bookId, chapterId, content, {
-          title,
-          partId,
-          status,
-          kind: kind as ChapterKind | undefined,
-          hideChrome,
-          presetId: preset,
-          lang,
-        })
-        return jsonResult({ ok: true, ...result })
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] save_chapter: ${chapterId}${lang ? ` (${lang})` : ''}`,
+          async () => {
+            const result = await saveChapter(booksRoot, bookId, chapterId, content, {
+              title,
+              partId,
+              status,
+              kind: kind as ChapterKind | undefined,
+              hideChrome,
+              presetId: preset,
+              lang,
+            })
+            return { ok: true, ...result }
+          },
+        )
       } catch (err) {
         return errorResult(err)
       }
@@ -101,16 +108,23 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, chapterId, search, replace, replaceAll, lang }) => {
       try {
-        const result = await replaceInChapter(
+        return await withBookSnapshot(
           booksRoot,
           bookId,
-          chapterId,
-          search,
-          replace,
-          replaceAll ?? false,
-          lang,
+          `[mcp] replace_in_chapter: ${chapterId}${lang ? ` (${lang})` : ''}`,
+          async () => {
+            const result = await replaceInChapter(
+              booksRoot,
+              bookId,
+              chapterId,
+              search,
+              replace,
+              replaceAll ?? false,
+              lang,
+            )
+            return { ok: true, ...result }
+          },
         )
-        return jsonResult({ ok: true, ...result })
       } catch (err) {
         return errorResult(err)
       }
@@ -134,8 +148,15 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, chapterId, removeFromMeta }) => {
       try {
-        await deleteChapter(booksRoot, bookId, chapterId, removeFromMeta ?? true)
-        return jsonResult({ ok: true, deleted: chapterId })
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] delete_chapter: ${chapterId}`,
+          async () => {
+            await deleteChapter(booksRoot, bookId, chapterId, removeFromMeta ?? true)
+            return { ok: true, deleted: chapterId }
+          },
+        )
       } catch (err) {
         return errorResult(err)
       }

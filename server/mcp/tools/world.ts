@@ -2,7 +2,11 @@ import path from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
+  addMark,
   collectImagesRecursive,
+  deleteCharacter,
+  deleteIllustration,
+  deleteMark,
   readCharacters,
   readIllustrations,
   readTags,
@@ -10,8 +14,10 @@ import {
   saveCharacters,
   saveIllustrations,
   saveTags,
+  upsertCharacter,
+  upsertIllustration,
 } from '../../core/book-service.ts'
-import { errorResult, jsonResult } from '../helpers.ts'
+import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 
 export function registerWorldTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
@@ -33,10 +39,60 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_upsert_character',
+    {
+      title: 'Criar ou atualizar personagem',
+      description: 'Insere ou atualiza uma única ficha de personagem em characters.json pelo campo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        character: z.record(z.string(), z.unknown()).describe('Objeto do personagem contendo id e name'),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, character }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] upsert_character: ${String(character.id || '')}`,
+          async () => upsertCharacter(booksRoot, bookId, character),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_character',
+    {
+      title: 'Excluir personagem',
+      description: 'Remove uma ficha de personagem de characters.json.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        characterId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, characterId }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] delete_character: ${characterId}`,
+          async () => deleteCharacter(booksRoot, bookId, characterId),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_save_characters',
     {
-      title: 'Salvar personagens',
-      description: 'Atualiza a lista completa de personagens (characters.json) de um livro.',
+      title: 'Salvar lista completa de personagens',
+      description: 'Substitui a lista completa de personagens (characters.json). Para alterar um só, prefira gw_upsert_character.',
       inputSchema: {
         bookId: z.string().min(1),
         characters: z.array(z.record(z.string(), z.unknown())),
@@ -45,8 +101,10 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId, characters }) => {
       try {
-        await saveCharacters(booksRoot, bookId, characters)
-        return jsonResult({ ok: true, count: characters.length })
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_characters', async () => {
+          await saveCharacters(booksRoot, bookId, characters)
+          return { ok: true, count: characters.length }
+        })
       } catch (err) {
         return errorResult(err)
       }
@@ -72,9 +130,56 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_add_mark',
+    {
+      title: 'Adicionar anotação/marcação de trecho',
+      description: 'Adiciona uma nova marcação de trecho em tags.json sem sobrescrever as existentes.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        chapterId: z.string().min(1),
+        categoryId: z.string().min(1),
+        quote: z.string().min(1),
+        note: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    async ({ bookId, chapterId, categoryId, quote, note }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] add_mark: ${chapterId}`, async () =>
+          addMark(booksRoot, bookId, { chapterId, categoryId, quote, note }),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_mark',
+    {
+      title: 'Remover anotação/marcação',
+      description: 'Remove uma marcação de trecho de tags.json pelo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        markId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, markId }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_mark: ${markId}`, async () =>
+          deleteMark(booksRoot, bookId, markId),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_save_tags',
     {
-      title: 'Salvar anotações e tags',
+      title: 'Salvar anotações e tags completas',
       description: 'Atualiza categorias e marcações (tags.json) de um livro.',
       inputSchema: {
         bookId: z.string().min(1),
@@ -87,8 +192,10 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId, tags }) => {
       try {
-        await saveTags(booksRoot, bookId, tags)
-        return jsonResult({ ok: true })
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_tags', async () => {
+          await saveTags(booksRoot, bookId, tags)
+          return { ok: true }
+        })
       } catch (err) {
         return errorResult(err)
       }
@@ -114,10 +221,60 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_upsert_illustration',
+    {
+      title: 'Criar ou atualizar cena de ilustração',
+      description: 'Insere ou atualiza uma cena no plano de ilustrações (illustrations.json) pelo campo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        illustration: z.record(z.string(), z.unknown()),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, illustration }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] upsert_illustration: ${String(illustration.id || '')}`,
+          async () => upsertIllustration(booksRoot, bookId, illustration),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_illustration',
+    {
+      title: 'Excluir cena de ilustração',
+      description: 'Remove uma cena do plano de ilustrações (illustrations.json).',
+      inputSchema: {
+        bookId: z.string().min(1),
+        illustrationId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, illustrationId }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] delete_illustration: ${illustrationId}`,
+          async () => deleteIllustration(booksRoot, bookId, illustrationId),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_save_illustrations',
     {
-      title: 'Salvar plano de ilustrações',
-      description: 'Atualiza o plano de ilustrações (illustrations.json) de um livro.',
+      title: 'Salvar plano de ilustrações completo',
+      description: 'Substitui o plano completo de ilustrações (illustrations.json).',
       inputSchema: {
         bookId: z.string().min(1),
         illustrations: z.array(z.record(z.string(), z.unknown())),
@@ -126,8 +283,10 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId, illustrations }) => {
       try {
-        await saveIllustrations(booksRoot, bookId, illustrations)
-        return jsonResult({ ok: true, count: illustrations.length })
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_illustrations', async () => {
+          await saveIllustrations(booksRoot, bookId, illustrations)
+          return { ok: true, count: illustrations.length }
+        })
       } catch (err) {
         return errorResult(err)
       }

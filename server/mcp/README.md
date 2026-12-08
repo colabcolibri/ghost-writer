@@ -81,17 +81,16 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
 
 - **Resource:**
   - `gw://guide/formatting` — manual de sintaxe Markdown editorial (imagens laterais, tamanhos, `[center]`/`[right]`/`[left]`, citações `>`, listas) e fluxo recomendado.
-- **Livros (`server/mcp/tools/books.ts`):**
-  - `gw_list_books` *(read-only)*
-  - `gw_get_book_overview` *(read-only — retorna estrutura e contagem de palavras sem despejar o texto todo)*
-  - `gw_update_book_meta`
-- **Capítulos (`server/mcp/tools/chapters.ts`):**
-  - `gw_get_chapter` *(read-only)*
-  - `gw_save_chapter`
-  - `gw_replace_in_chapter` *(edição cirúrgica de trechos)*
-  - `gw_delete_chapter` *(marcada com `destructiveHint: true`)*
-- **Mundo & Arte (`server/mcp/tools/world.ts`):**
-  - `gw_get_characters` / `gw_save_characters`
-  - `gw_get_tags` / `gw_save_tags`
-  - `gw_get_illustrations` / `gw_save_illustrations`
-  - `gw_list_images` *(read-only — lista `assets/` e `referencias/imagens/`)*
+- **Livros & Busca (`server/mcp/tools/books.ts`):**
+  - `gw_list_books`, `gw_create_book`, `gw_get_book_overview`, `gw_search_book`
+  - `gw_update_book_meta`, `gw_upsert_part`, `gw_delete_part`, `gw_update_translation_meta`
+- **Capítulos & Seções (`server/mcp/tools/chapters.ts`):**
+  - `gw_get_chapter`, `gw_save_chapter` (com `kind`, `hideChrome`, `preset`, `lang`), `gw_replace_in_chapter`, `gw_delete_chapter`
+- **Mundo, Notas & Arte (`server/mcp/tools/world.ts`):**
+  - `gw_get_characters`, `gw_upsert_character`, `gw_delete_character`, `gw_save_characters`
+  - `gw_get_tags`, `gw_add_mark`, `gw_delete_mark`, `gw_save_tags`
+  - `gw_get_illustrations`, `gw_upsert_illustration`, `gw_delete_illustration`, `gw_save_illustrations`
+  - `gw_list_images` *(lista `assets/` e `referencias/imagens/`)*
+- **Histórico & Rollback por livro (`server/mcp/tools/history.ts`):**
+  - Cada mutação MCP grava automaticamente um snapshot no Git interno do livro (`books/<id>/.git`).
+  - `gw_history_log`, `gw_history_snapshot`, `gw_history_diff`, `gw_history_restore` *(cria safety snapshot antes de reverter)*

@@ -525,3 +525,221 @@ export async function collectImagesRecursive(
 
   return results
 }
+
+function upsertRecordById<T extends Record<string, unknown>>(
+  list: T[],
+  item: T,
+  idField = 'id',
+): { next: T[]; action: 'inserted' | 'updated' } {
+  const id = String(item[idField] || '').trim()
+  if (!id) throw new Error(`Campo "${idField}" é obrigatório.`)
+  const idx = list.findIndex((entry) => String(entry[idField] || '') === id)
+  if (idx === -1) {
+    return { next: [...list, item], action: 'inserted' }
+  }
+  const next = [...list]
+  next[idx] = { ...list[idx], ...item }
+  return { next, action: 'updated' }
+}
+
+export async function searchBook(
+  booksRoot: string,
+  bookId: string,
+  query: string,
+  lang?: string,
+): Promise<Array<{ chapterId: string; chapterTitle: string; paragraphIndex: number; snippet: string }>> {
+  const q = query.trim().toLowerCase()
+  if (q.length < 2) throw new Error('Informe ao menos 2 caracteres para buscar.')
+
+  const bookDir = resolveBookDir(booksRoot, bookId)
+  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const matches: Array<{
+    chapterId: string
+    chapterTitle: string
+    paragraphIndex: number
+    snippet: string
+  }> = []
+
+  const ordered = [...meta.chapters].sort((a, b) => a.order - b.order)
+  for (const ch of ordered) {
+    const filePath = resolveChapterPath(bookDir, ch.file, lang)
+    let raw = ''
+    try {
+      raw = await fs.readFile(filePath, 'utf-8')
+    } catch {
+      continue
+    }
+    const paragraphs = raw.split(/\n{2,}/).filter((p) => p.trim().length > 0)
+    for (let i = 0; i < paragraphs.length; i++) {
+      const p = paragraphs[i]
+      const pos = p.toLowerCase().indexOf(q)
+      if (pos === -1) continue
+      const start = Math.max(0, pos - 60)
+      const end = Math.min(p.length, pos + q.length + 80)
+      const snippet = `${start > 0 ? '...' : ''}${p.slice(start, end).replace(/\s+/g, ' ')}${end < p.length ? '...' : ''}`
+      matches.push({
+        chapterId: ch.id,
+        chapterTitle: ch.title,
+        paragraphIndex: i,
+        snippet,
+      })
+      if (matches.length >= 40) return matches
+    }
+  }
+
+  return matches
+}
+
+export async function upsertPart(
+  booksRoot: string,
+  bookId: string,
+  part: { id: string; title: string; order?: number },
+): Promise<{ action: 'inserted' | 'updated'; parts: BookPartMeta[] }> {
+  const bookDir = resolveBookDir(booksRoot, bookId)
+  const metaPath = path.join(bookDir, 'book.json')
+  const meta = await readJson<BookMetaFile | null>(metaPath, null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const safeId = sanitizeSegment(part.id)
+  if (safeId === 'pre-textuais' || safeId === 'pos-textuais') {
+    throw new Error(`O ID "${safeId}" é reservado para seções fixas.`)
+  }
+  const existingIdx = meta.parts.findIndex((p) => p.id === safeId)
+  const nextOrder =
+    part.order ??
+    (existingIdx >= 0
+      ? meta.parts[existingIdx].order
+      : meta.parts.reduce((m, p) => Math.max(m, p.order), 0) + 1)
+
+  const entry: BookPartMeta = { id: safeId, title: part.title.trim(), order: nextOrder }
+  let action: 'inserted' | 'updated' = 'inserted'
+  if (existingIdx >= 0) {
+    meta.parts[existingIdx] = entry
+    action = 'updated'
+  } else {
+    meta.parts.push(entry)
+  }
+  meta.updatedAt = new Date().toISOString()
+  await writeJson(metaPath, meta)
+  return { action, parts: [...meta.parts].sort((a, b) => a.order - b.order) }
+}
+
+export async function deletePart(
+  booksRoot: string,
+  bookId: string,
+  partId: string,
+): Promise<{ deleted: string }> {
+  const bookDir = resolveBookDir(booksRoot, bookId)
+  const metaPath = path.join(bookDir, 'book.json')
+  const meta = await readJson<BookMetaFile | null>(metaPath, null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const safeId = sanitizeSegment(partId)
+  const linked = meta.chapters.filter((ch) => ch.partId === safeId)
+  if (linked.length > 0) {
+    throw new Error(
+      `Não é possível excluir a parte "${safeId}" porque existem ${linked.length} capítulos vinculados a ela.`,
+    )
+  }
+  meta.parts = meta.parts.filter((p) => p.id !== safeId)
+  meta.updatedAt = new Date().toISOString()
+  await writeJson(metaPath, meta)
+  return { deleted: safeId }
+}
+
+export async function updateTranslationMeta(
+  booksRoot: string,
+  bookId: string,
+  translation: {
+    code: string
+    label: string
+    title?: string
+    subtitle?: string
+    description?: string
+    chapterTitles?: Record<string, string>
+  },
+) {
+  const bookDir = resolveBookDir(booksRoot, bookId)
+  const metaPath = path.join(bookDir, 'book.json')
+  const meta = await readJson<BookMetaFile | null>(metaPath, null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const list = Array.isArray(meta.translations)
+    ? (meta.translations as Array<Record<string, unknown>>)
+    : []
+  const { next, action } = upsertRecordById(
+    list,
+    { ...translation, code: translation.code.trim() },
+    'code',
+  )
+  meta.translations = next
+  meta.updatedAt = new Date().toISOString()
+  await writeJson(metaPath, meta)
+  return { action, translationsCount: next.length }
+}
+
+export async function upsertCharacter(
+  booksRoot: string,
+  bookId: string,
+  character: Record<string, unknown>,
+) {
+  const list = (await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>
+  const { next, action } = upsertRecordById(list, character)
+  await saveCharacters(booksRoot, bookId, next)
+  return { action, count: next.length }
+}
+
+export async function deleteCharacter(booksRoot: string, bookId: string, characterId: string) {
+  const list = (await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>
+  const next = list.filter((c) => String(c.id || '') !== characterId)
+  await saveCharacters(booksRoot, bookId, next)
+  return { deleted: characterId, count: next.length }
+}
+
+export async function upsertIllustration(
+  booksRoot: string,
+  bookId: string,
+  illustration: Record<string, unknown>,
+) {
+  const list = (await readIllustrations(booksRoot, bookId)) as Array<Record<string, unknown>>
+  const { next, action } = upsertRecordById(list, illustration)
+  await saveIllustrations(booksRoot, bookId, next)
+  return { action, count: next.length }
+}
+
+export async function deleteIllustration(booksRoot: string, bookId: string, illustrationId: string) {
+  const list = (await readIllustrations(booksRoot, bookId)) as Array<Record<string, unknown>>
+  const next = list.filter((i) => String(i.id || '') !== illustrationId)
+  await saveIllustrations(booksRoot, bookId, next)
+  return { deleted: illustrationId, count: next.length }
+}
+
+export async function addMark(
+  booksRoot: string,
+  bookId: string,
+  mark: { id?: string; chapterId: string; categoryId: string; quote: string; note?: string },
+) {
+  const tags = await readTags(booksRoot, bookId)
+  const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  const entry = {
+    id: mark.id || `mark-${Date.now()}`,
+    chapterId: mark.chapterId,
+    categoryId: mark.categoryId,
+    quote: mark.quote,
+    note: mark.note || '',
+    createdAt: new Date().toISOString(),
+  }
+  const nextMarks = [...marks, entry]
+  await saveTags(booksRoot, bookId, { ...tags, marks: nextMarks })
+  return { ok: true, id: entry.id, count: nextMarks.length }
+}
+
+export async function deleteMark(booksRoot: string, bookId: string, markId: string) {
+  const tags = await readTags(booksRoot, bookId)
+  const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  const nextMarks = marks.filter((m) => String(m.id || '') !== markId)
+  await saveTags(booksRoot, bookId, { ...tags, marks: nextMarks })
+  return { deleted: markId, count: nextMarks.length }
+}
