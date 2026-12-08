@@ -344,7 +344,7 @@ export function HomeStudioShowcase() {
                     {isEn ? 'Chronicles of Nexália' : 'Crônicas de Nexália'}
                   </h4>
                   <Badge variant="secondary" className="text-xs">
-                    {isEn ? '2 tomes' : '2 tomos'}
+                    {isEn ? '2 books' : '2 livros'}
                   </Badge>
                   <Badge variant="outline" className="text-xs">
                     <Users className="mr-1 size-3" />
@@ -366,7 +366,7 @@ export function HomeStudioShowcase() {
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <Badge variant="outline" className="mb-1.5 text-xs">
-                        {isEn ? 'Tome I' : 'Tomo I'}
+                        {isEn ? 'Book 1' : 'Livro 1'}
                       </Badge>
                       <h5 className="font-serif text-base font-semibold">
                         {isEn ? 'The Art of Listening' : 'A Arte da Escuta'}
@@ -391,7 +391,7 @@ export function HomeStudioShowcase() {
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
                       <Badge variant="outline" className="mb-1.5 text-xs">
-                        {isEn ? 'Tome II' : 'Tomo II'}
+                        {isEn ? 'Book 2' : 'Livro 2'}
                       </Badge>
                       <h5 className="font-serif text-base font-semibold">
                         {isEn ? 'The Art of Resonance' : 'A Arte da Ressonância'}

@@ -79,8 +79,8 @@ export function PublicHomeView({
       title: t('home.bentoSeriesTitle'),
       desc: t('home.bentoSeriesDesc'),
       note: isEn
-        ? 'Tome I, Tome II, and as many volumes as your story asks for.'
-        : 'Tomo I, Tomo II e quantos volumes a sua história pedir.',
+        ? 'Book 1, Book 2, and as many books as your story asks for.'
+        : 'Livro 1, Livro 2 e quantos livros a sua história pedir.',
     },
     {
       roman: 'III',

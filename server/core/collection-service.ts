@@ -177,7 +177,7 @@ export async function promoteBookToCollection(
     description: input.description?.trim() || '',
     createdAt: now,
     updatedAt: now,
-    tomes: [{ bookId: meta.id, order: 1, label: input.tomeLabel?.trim() || 'Tomo I' }],
+    tomes: [{ bookId: meta.id, order: 1, label: input.tomeLabel?.trim() || 'Livro 1' }],
   }
 
   await writeJson(path.join(colDir, 'collection.json'), col)
