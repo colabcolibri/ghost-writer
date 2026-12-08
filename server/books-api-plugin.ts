@@ -6,6 +6,7 @@ import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
 import {
   diffBookHistory,
+  getBookWorkingChanges,
   listBookHistory,
   recordBookSnapshot,
   restoreBookSnapshot,
@@ -311,10 +312,14 @@ export function booksApiPlugin(): Plugin {
           // History routes: GET/POST /api/books/:bookId/history...
           if (parts[1] === 'history') {
             if (method === 'GET' && parts.length === 2) {
-              const entries = await listBookHistory(gitRoot, 30)
+              const [entries, workingChanges] = await Promise.all([
+                listBookHistory(gitRoot, 30),
+                getBookWorkingChanges(gitRoot),
+              ])
               return sendJson(res, 200, {
                 scope: loc.collectionId ? 'collection' : 'book',
                 entries,
+                workingChanges,
               })
             }
             if (method === 'POST' && parts[2] === 'snapshot') {

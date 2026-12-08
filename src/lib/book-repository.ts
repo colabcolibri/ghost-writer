@@ -40,10 +40,14 @@ export interface BookRepository {
   getConfig(): Promise<StudioRuntimeConfig>
   saveConfig(config: GwAppConfig): Promise<StudioRuntimeConfig>
   pickFolder(): Promise<{ path: string | null; unsupported?: boolean }>
-  getHistory(bookId: string): Promise<{ scope: 'book' | 'collection'; entries: BookHistoryEntry[] }>
+  getHistory(bookId: string): Promise<{
+    scope: 'book' | 'collection'
+    entries: BookHistoryEntry[]
+    workingChanges?: { dirtyCount: number; diff: string }
+  }>
   createSnapshot(bookId: string, message: string): Promise<{ committed: boolean; hash?: string }>
   getHistoryDiff(bookId: string, fromRef: string, toRef?: string): Promise<{ diff: string }>
-  restoreHistory(bookId: string, ref: string): Promise<{ ok: boolean }>
+  restoreHistory(bookId: string, ref: string, filePath?: string): Promise<{ ok: boolean }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
   getBook(bookId: string): Promise<BookBundle>
@@ -142,9 +146,11 @@ export const bookRepository: BookRepository = {
     }
   },
   async getHistory(bookId) {
-    return requestJson<{ scope: 'book' | 'collection'; entries: BookHistoryEntry[] }>(
-      `/api/books/${encodeURIComponent(bookId)}/history`,
-    )
+    return requestJson<{
+      scope: 'book' | 'collection'
+      entries: BookHistoryEntry[]
+      workingChanges?: { dirtyCount: number; diff: string }
+    }>(`/api/books/${encodeURIComponent(bookId)}/history`)
   },
   async createSnapshot(bookId, message) {
     return requestJson<{ committed: boolean; hash?: string }>(
@@ -159,10 +165,10 @@ export const bookRepository: BookRepository = {
       `/api/books/${encodeURIComponent(bookId)}/history/diff?${params.toString()}`,
     )
   },
-  async restoreHistory(bookId, ref) {
+  async restoreHistory(bookId, ref, filePath) {
     return requestJson<{ ok: boolean }>(
       `/api/books/${encodeURIComponent(bookId)}/history/restore`,
-      { method: 'POST', body: JSON.stringify({ ref }) },
+      { method: 'POST', body: JSON.stringify({ ref, filePath }) },
     )
   },
   async listBooks() {

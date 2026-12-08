@@ -84,6 +84,22 @@ export async function listBookHistory(bookDir: string, limit = 25): Promise<Book
   }
 }
 
+export async function getBookWorkingChanges(
+  bookDir: string,
+): Promise<{ dirtyCount: number; diff: string }> {
+  await ensureBookGitRepo(bookDir)
+  const status = await runGit(bookDir, ['status', '--porcelain'])
+  if (!status) return { dirtyCount: 0, diff: '' }
+  const dirtyCount = status.split('\n').filter(Boolean).length
+  let diff = ''
+  try {
+    diff = await runGit(bookDir, ['diff', 'HEAD'])
+  } catch {
+    diff = await runGit(bookDir, ['diff']).catch(() => '')
+  }
+  return { dirtyCount, diff }
+}
+
 export async function diffBookHistory(
   bookDir: string,
   fromRef: string,
