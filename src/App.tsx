@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ExternalLink,
   History,
+  Layers,
   Loader2,
   Palette,
   PanelLeftClose,
@@ -13,7 +14,18 @@ import {
   PanelRightOpen,
   Settings,
 } from 'lucide-react'
-import { AppShell, AppThemeToggle, Badge, Button, TooltipProvider } from '@/components'
+import {
+  AppShell,
+  AppThemeToggle,
+  Badge,
+  Button,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  TooltipProvider,
+} from '@/components'
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
@@ -362,12 +374,59 @@ export function App() {
                 {t('app.backLibrary')}
               </Button>
               <div className="bg-border/70 h-4 w-px shrink-0" />
-              <div className="flex min-w-0 items-center gap-2">
-                <BookOpen className="text-muted-foreground size-4 shrink-0" />
-                <span className="truncate font-serif text-base font-semibold">
-                  {bundle.meta.title}
-                </span>
-              </div>
+              {(() => {
+                const activeSummary = books.find((b) => b.id === bundle.meta.id)
+                const collectionBooks = activeSummary?.collectionId
+                  ? books
+                      .filter((b) => b.collectionId === activeSummary.collectionId)
+                      .sort((a, b) => (a.tomeNumber ?? 0) - (b.tomeNumber ?? 0))
+                  : []
+                if (activeSummary?.collectionId && collectionBooks.length > 0) {
+                  return (
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="text-muted-foreground hidden items-center gap-1 text-xs md:inline-flex">
+                        <Layers className="text-primary size-3.5 shrink-0" />
+                        <span className="max-w-36 truncate">{activeSummary.collectionTitle}</span>
+                        <span className="opacity-40">/</span>
+                      </span>
+                      <Select
+                        value={bundle.meta.id}
+                        onValueChange={(nextId) => {
+                          if (nextId !== bundle.meta.id) {
+                            setActiveChapterId(null)
+                            void openBook(nextId)
+                          }
+                        }}
+                      >
+                        <SelectTrigger className="h-8 max-w-64 gap-1.5 border-transparent bg-transparent px-2 font-serif text-base font-semibold shadow-none hover:bg-accent/60">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {collectionBooks.map((colBook, idx) => (
+                            <SelectItem key={colBook.id} value={colBook.id}>
+                              <span className="text-muted-foreground mr-1.5 text-xs">
+                                {t('collections.tomeBadge', {
+                                  order: colBook.tomeNumber ?? idx + 1,
+                                })}
+                                :
+                              </span>
+                              <span className="font-serif font-medium">{colBook.title}</span>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )
+                }
+                return (
+                  <div className="flex min-w-0 items-center gap-2">
+                    <BookOpen className="text-muted-foreground size-4 shrink-0" />
+                    <span className="truncate font-serif text-base font-semibold">
+                      {bundle.meta.title}
+                    </span>
+                  </div>
+                )
+              })()}
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
