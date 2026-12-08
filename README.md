@@ -34,20 +34,29 @@ Writing a full book with AI usually breaks down as the manuscript grows: tone dr
 ## Features
 
 ### 1. Editorial Writing Studio
-- **Part & Chapter Structure:** organize frontmatter (cover, acknowledgments, table of contents), parts, and chapters with collapsible sidebar sections and persistent state.
-- **Distraction-Free & Mapped Modes:** write in clean Markdown with autosave, Undo/Redo history, inline passage marks, and global search.
+- **Frontmatter, Body Parts & Backmatter:** fixed editorial zones (`Frontmatter` with cover, acknowledgments, TOC; `Body` with collapsible Parts/folders; `Backmatter` with epilogue, afterword, about the author) and persistent sidebar state.
+- **Write, Mapped & Editorial Modes:** distraction-free Markdown editor with autosave, Undo/Redo, continuous **Mapped Sequence** scrolling with automatic sidebar scroll-spy, inline passage marks, and global search.
 - **Automatic Character Detection:** tracks character mentions across every chapter with aliases, case-sensitivity, and exclusion rules.
 
-### 2. Shared Context for AI Agents
+### 2. Collections & Tomes (Multi-Book Series)
+- **Sequential Tomes:** group multiple books into a Collection (`collection.json` + `tomes/<bookId>/`), browse them together in the Library, and add new Tomes in sequence.
+- **Shared Cast Across Volumes:** store recurring characters at the collection level (`characters.json`) so they stay synchronized across every Tome alongside book-specific characters.
+- **Safe Book Promotion:** convert any standalone book into **Tome I** of a new Collection without losing chapters, assets, or Git history.
+
+### 3. Internal Git Version History & Visual Rollback
+- **Automatic Safety Snapshots:** every MCP mutation records an automatic snapshot inside an isolated `.git` repository (`books/<id>/.git` for standalone books, or `books/<collectionId>/.git` unified across all Tomes in a collection).
+- **Friendly Studio History UI:** inspect save points, view diffs, create manual save points, and restore previous versions with an automatic safety snapshot created before every rollback.
+
+### 4. Shared Context for AI Agents
 - **General Declarations (`agentContext`):** store genre & audience, narrative voice, world rules, visual style guide, and editorial constraints in `book.json` so any AI agent has full context before writing a single word.
 - **Illustration Plan (`illustrations.json`):** track every planned scene (`Planned`, `In Review`, `Generated`, `Approved`), link characters and reference images, and copy a complete Markdown briefing for an image or writing agent with one click.
 
-### 3. A5 Typesetting & PDF Export
+### 5. A5 Typesetting & PDF Export
 - **Live Editorial Preview:** DOM-measured continuous pagination in **A5 format (14.8 × 21 cm)** with adjustable typography, line height, and indentation.
 - **Visual Cover Editor:** 4 cover layouts with customizable typography and light/dark text tones.
 - **1:1 PDF Export:** print-ready PDF generation matching the live paginated preview.
 
-### 4. Preview Story Reader (Beta)
+### 6. Preview Story Reader (Beta)
 - **Full-Viewport (`100vh`) Reading Experience:** fixed header and chapter navigation footer with smooth internal scrolling.
 - **Reader Comfort:** Paper, Sepia, and Night themes, adjustable font size (`14px–24px`), interactive table of contents, and automatic progress saving.
 - **Bilingual UI & Independent Book Languages:** switch the interface (`PT | EN`) independently from the story's own language editions.
@@ -140,37 +149,43 @@ This compiles all books in `books/` (including chapters, translations, character
 ## Project Structure
 
 ```text
-├── books/                     # Your books (JSON metadata + Markdown chapters + assets)
-│   └── a-arte-da-escuta/
-│       ├── book.json          # Metadata, cover config, agentContext, translations
-│       ├── characters.json    # Character profiles & visual references
-│       ├── illustrations.json # Scene-by-scene illustration plan
-│       ├── chapters/          # Original Markdown chapters
-│       ├── translations/      # Translated editions (e.g. en/chapters/*.md)
-│       └── assets/            # Final book illustrations & cover art
+├── books/                     # Your books & collections (JSON + Markdown + assets)
+│   ├── a-arte-da-escuta/      # Standalone book (with its own .git history)
+│   │   ├── book.json          # Metadata, cover config, agentContext, translations
+│   │   ├── characters.json    # Character profiles & visual references
+│   │   ├── illustrations.json # Scene-by-scene illustration plan
+│   │   ├── chapters/          # Original Markdown chapters
+│   │   ├── translations/      # Translated editions (e.g. en/chapters/*.md)
+│   │   └── assets/            # Final book illustrations & cover art
+│   └── <collection-id>/       # Optional Collection (unified .git across all Tomes)
+│       ├── collection.json    # Collection metadata & ordered Tome list
+│       ├── characters.json    # Shared cast across every Tome
+│       └── tomes/             # Individual Tome book folders
 ├── scripts/
 │   └── publish-stories.mjs    # Compiles books/ into static reader bundles
 ├── server/
 │   ├── core/
-│   │   └── book-service.ts    # Shared persistence & path-sandboxed book service
-│   ├── mcp/                   # MCP tools, resources, Streamable HTTP handler & guide
-│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books & /mcp)
+│   │   ├── book-service.ts    # Shared persistence & path-sandboxed book service
+│   │   ├── book-history.ts    # Internal Git snapshot, diff & safe restore
+│   │   └── collection-service.ts # Collections, Tomes & standalone-to-Tome migration
+│   ├── mcp/                   # 25+ MCP tools (books, chapters, collections, world, history)
+│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books, /api/collections & /mcp)
 │   └── mcp-server.ts          # Standalone MCP server (HTTP 6011 or --stdio)
 └── src/
     ├── i18n/                  # Typed internationalization (pt-BR & en)
-    └── modules/               # Home, Reader, Library, Overview, Editor, Illustrations
+    └── modules/               # Home, Reader, Library, Overview, Editor, History, Illustrations
 ```
 
 ---
 
 ## Roadmap
 
-Today you can already connect your AI agent via local MCP or have it work directly inside `books/`. Planned next milestones:
+Core AI, history, and series features are live today. Status & next milestones:
 
-1. **Connector for Your Own AI (MCP)** — ✅ Available via Streamable HTTP (`127.0.0.1:6010/mcp`) and `--stdio` fallback (`server/mcp/README.md`).
-2. **Change Tracking & Revisions** — clearly inspect what you and your AI changed in each chapter with side-by-side review and approval.
-3. **Direct Illustration Handoff** — let your agent pull structured scene briefings and deliver finished artwork straight back into the book.
-4. **Full Web Publishing** — evolve the preview reader into a smoother publishing flow for sharing finished stories online.
+1. **Connector for Your Own AI (MCP)** — ✅ Live via Streamable HTTP (`127.0.0.1:6010/mcp`) and `--stdio` fallback (`server/mcp/README.md`) with 25+ surgical tools.
+2. **Change Tracking & Visual Rollback** — ✅ Live with automatic internal Git snapshots per book/collection and a visual History dialog in the Studio.
+3. **Multi-Book Collections & Tomes** — ✅ Live with shared cast (`characters.json`), unified Git history, and safe promotion from standalone books.
+4. **Full Web Publishing & EPUB** — evolve the preview reader toward EPUB export and smoother online publishing for finished books and series.
 
 ---
 

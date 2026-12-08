@@ -3,9 +3,11 @@ import {
   ArrowRight,
   BookOpen,
   CheckCircle2,
+  Cpu,
   ExternalLink,
   FileDown,
   Globe,
+  History,
   Layers,
   PenTool,
   Sparkles,
@@ -71,14 +73,14 @@ export function PublicHomeView({
       previewItems:
         locale === 'en'
           ? [
-              { title: 'Cover & Frontmatter', meta: 'Organized separately from story chapters' },
-              { title: 'Chapters by Part', meta: 'Word count, status, and reading pace' },
+              { title: 'Front, Body & Backmatter', meta: 'Fixed editorial sections + grouped Parts' },
+              { title: 'Mapped Sequence Mode', meta: 'Continuous scroll across parts with scroll-spy' },
               { title: 'Character Tracking', meta: 'Automatic mentions mapped across scenes' },
               { title: 'Instant Search', meta: 'Jump to any passage across the whole book' },
             ]
           : [
-              { title: 'Capa & Pré-textuais', meta: 'Separados dos capítulos da história' },
-              { title: 'Capítulos por Parte', meta: 'Contagem de palavras, status e ritmo' },
+              { title: 'Pré, Corpo & Pós-textual', meta: 'Seções fixas + Partes agrupadas no centro' },
+              { title: 'Modo Mapeado em Sequência', meta: 'Rolagem contínua com scroll-spy no sumário' },
               { title: 'Elenco Mapeado', meta: 'Aparições detectadas automaticamente' },
               { title: 'Busca na Obra', meta: 'Encontre e salte para qualquer trecho' },
             ],
@@ -159,6 +161,30 @@ export function PublicHomeView({
               { title: 'Progresso Contínuo', meta: 'Retoma exatamente do ponto em que parou' },
             ],
     },
+    {
+      id: 'mcp',
+      label: t('home.pillarMcpLabel'),
+      icon: Cpu,
+      badge: t('home.pillarMcpBadge'),
+      title: t('home.pillarMcpTitle'),
+      description: t('home.pillarMcpDesc'),
+      bullets: [t('home.pillarMcpB1'), t('home.pillarMcpB2'), t('home.pillarMcpB3')],
+      previewLabel: t('home.pillarMcpPreviewLabel'),
+      previewItems:
+        locale === 'en'
+          ? [
+              { title: 'Collections & Tomes', meta: 'Sequential volumes with shared cast' },
+              { title: 'Safe Book Promotion', meta: 'Convert any standalone book into Tome I' },
+              { title: 'Surgical MCP Tools', meta: '25+ tools via HTTP (127.0.0.1:6010/mcp)' },
+              { title: 'Visual Git Rollback', meta: 'Auto-snapshots & 1-click safe restore' },
+            ]
+          : [
+              { title: 'Coleções & Tomos', meta: 'Livros em sequência com elenco compartilhado' },
+              { title: 'Migração Segura', meta: 'Promova um livro avulso para Tomo I sem perder nada' },
+              { title: 'Tools MCP Cirúrgicas', meta: '25+ tools via HTTP (127.0.0.1:6010/mcp)' },
+              { title: 'Rollback Visual no Estúdio', meta: 'Snapshots automáticos com restauração segura' },
+            ],
+    },
   ]
 
   return (
@@ -215,6 +241,11 @@ export function PublicHomeView({
               className="size-20 rounded-2xl border border-border/70 object-cover shadow-md sm:size-24"
             />
 
+            <Badge variant="secondary" className="rounded-full px-3.5 py-1 text-xs font-medium">
+              <Sparkles className="mr-1.5 size-3.5" />
+              {t('home.heroBadge')}
+            </Badge>
+
             <h1 className="font-serif text-[clamp(2.4rem,5.4vw,4.35rem)] leading-[1.05] font-medium tracking-tight text-balance">
               {t('home.heroTitle')}
             </h1>
@@ -246,9 +277,29 @@ export function PublicHomeView({
               </Button>
             </div>
 
-            <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
+            <p className="text-muted-foreground max-w-lg text-xs leading-relaxed">
               {t('home.heroMicroNote')}
             </p>
+
+            <div className="grid w-full max-w-3xl grid-cols-2 gap-2.5 pt-4 sm:grid-cols-4">
+              {[
+                { icon: Cpu, label: t('home.heroStrip1') },
+                { icon: Layers, label: t('home.heroStrip2') },
+                { icon: History, label: t('home.heroStrip3') },
+                { icon: FileDown, label: t('home.heroStrip4') },
+              ].map((item) => {
+                const StripIcon = item.icon
+                return (
+                  <div
+                    key={item.label}
+                    className="bg-card/70 border-border/70 flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium shadow-2xs"
+                  >
+                    <StripIcon className="text-primary size-3.5 shrink-0" />
+                    <span className="truncate">{item.label}</span>
+                  </div>
+                )
+              })}
+            </div>
           </section>
 
           {/* PILARES */}
@@ -263,7 +314,7 @@ export function PublicHomeView({
             </div>
 
             <Tabs defaultValue="writing" className="space-y-6">
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 md:grid-cols-4">
+              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 md:grid-cols-5">
                 {pillars.map((pillar) => {
                   const Icon = pillar.icon
                   return (
@@ -335,6 +386,39 @@ export function PublicHomeView({
                 )
               })}
             </Tabs>
+          </section>
+
+          {/* FLUXO DE TRABALHO */}
+          <section className="space-y-8">
+            <div className="max-w-2xl space-y-2">
+              <Badge variant="outline" className="text-xs">
+                {t('home.workflowBadge')}
+              </Badge>
+              <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
+                {t('home.workflowTitle')}
+              </h2>
+              <p className="text-muted-foreground text-sm md:text-base">
+                {t('home.workflowSubtitle')}
+              </p>
+            </div>
+
+            <div className="grid gap-5 md:grid-cols-3">
+              {[
+                { num: '01', title: t('home.workflow1Title'), desc: t('home.workflow1Desc') },
+                { num: '02', title: t('home.workflow2Title'), desc: t('home.workflow2Desc') },
+                { num: '03', title: t('home.workflow3Title'), desc: t('home.workflow3Desc') },
+              ].map((step) => (
+                <Card key={step.num} className="editorial-sheet">
+                  <CardContent className="space-y-3 p-6">
+                    <div className="bg-primary/10 text-primary inline-flex size-8 items-center justify-center rounded-lg font-mono text-xs font-semibold">
+                      {step.num}
+                    </div>
+                    <h3 className="font-serif text-xl font-semibold">{step.title}</h3>
+                    <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
           </section>
 
           {/* HISTÓRIA DE EXEMPLO (ÚNICA VEZ NA PÁGINA) */}
@@ -421,16 +505,21 @@ export function PublicHomeView({
 
             <div className="grid gap-5 md:grid-cols-2">
               {[
-                { num: '01', title: t('home.roadmap1Title'), desc: t('home.roadmap1Desc') },
-                { num: '02', title: t('home.roadmap2Title'), desc: t('home.roadmap2Desc') },
-                { num: '03', title: t('home.roadmap3Title'), desc: t('home.roadmap3Desc') },
-                { num: '04', title: t('home.roadmap4Title'), desc: t('home.roadmap4Desc') },
+                { num: '01', live: true, title: t('home.roadmap1Title'), desc: t('home.roadmap1Desc') },
+                { num: '02', live: true, title: t('home.roadmap2Title'), desc: t('home.roadmap2Desc') },
+                { num: '03', live: true, title: t('home.roadmap3Title'), desc: t('home.roadmap3Desc') },
+                { num: '04', live: false, title: t('home.roadmap4Title'), desc: t('home.roadmap4Desc') },
               ].map((step) => (
                 <Card key={step.num} className="editorial-sheet">
                   <CardContent className="space-y-2.5 p-6">
-                    <span className="text-primary font-mono text-xs font-semibold">
-                      {step.num}
-                    </span>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-primary font-mono text-xs font-semibold">
+                        {step.num}
+                      </span>
+                      {step.live && (
+                        <CheckCircle2 className="text-primary size-4 shrink-0" />
+                      )}
+                    </div>
                     <h3 className="font-serif text-xl font-semibold">{step.title}</h3>
                     <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
                   </CardContent>
