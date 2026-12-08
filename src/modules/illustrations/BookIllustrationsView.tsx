@@ -164,6 +164,7 @@ export function BookIllustrationsView({
   const [search, setSearch] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null)
+  const [refsDialogItem, setRefsDialogItem] = useState<BookIllustration | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BookIllustration | null>(null)
 
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -193,6 +194,7 @@ export function BookIllustrationsView({
   }, [refreshMedia])
 
   const assetByName = useMemo(() => new Map(assets.map((a) => [a.name, a])), [assets])
+  const refByName = useMemo(() => new Map(references.map((r) => [r.name, r])), [references])
   const chapterById = useMemo(
     () => new Map(meta.chapters.map((c) => [c.id, c])),
     [meta.chapters],
@@ -515,10 +517,15 @@ export function BookIllustrationsView({
                             </span>
                           ))}
                           {item.referenceFiles.length > 0 && (
-                            <span className="text-muted-foreground inline-flex items-center gap-1 px-1.5 text-[11px]">
+                            <button
+                              type="button"
+                              onClick={() => setRefsDialogItem(item)}
+                              title={t('illustrations.viewReferencesTitle')}
+                              className="bg-background hover:bg-accent text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer"
+                            >
                               <Layers className="size-3" />
                               {item.referenceFiles.length} refs
-                            </span>
+                            </button>
                           )}
                         </div>
                       )}
@@ -766,6 +773,124 @@ export function BookIllustrationsView({
             />
           </div>
         </form>
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(refsDialogItem)}
+        onOpenChange={(open) => !open && setRefsDialogItem(null)}
+        title={
+          refsDialogItem
+            ? t('illustrations.referencesDialogTitle', { title: refsDialogItem.title })
+            : ''
+        }
+        description={t('illustrations.referencesDialogDesc')}
+        maxWidthClass="max-w-2xl"
+        footer={
+          <Button variant="outline" onClick={() => setRefsDialogItem(null)}>
+            {t('common.close')}
+          </Button>
+        }
+      >
+        {refsDialogItem && (
+          <div className="space-y-5">
+            {refsDialogItem.referenceFiles.length > 0 && (
+              <div className="space-y-2.5">
+                <p className="text-xs font-semibold tracking-wider uppercase opacity-75">
+                  {t('illustrations.sceneReferencesGroup')}
+                </p>
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                  {refsDialogItem.referenceFiles.map((refName) => {
+                    const refAsset = refByName.get(refName)
+                    return (
+                      <div
+                        key={refName}
+                        className="bg-muted/20 flex flex-col overflow-hidden rounded-lg border"
+                      >
+                        {refAsset ? (
+                          <button
+                            type="button"
+                            onClick={() => setLightboxUrl({ url: refAsset.url, title: refName })}
+                            className="group/ref relative aspect-square w-full overflow-hidden cursor-pointer"
+                          >
+                            <img
+                              src={refAsset.url}
+                              alt={refName}
+                              loading="lazy"
+                              decoding="async"
+                              className="h-full w-full object-cover transition-transform group-hover/ref:scale-[1.03]"
+                            />
+                            <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover/ref:opacity-100">
+                              <Expand className="size-3" />
+                            </span>
+                          </button>
+                        ) : (
+                          <div className="text-muted-foreground flex aspect-square items-center justify-center">
+                            <ImageIcon className="size-5" />
+                          </div>
+                        )}
+                        <span className="truncate px-2 py-1.5 text-[11px] font-medium">
+                          {refName}
+                        </span>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {refsDialogItem.characterIds.map((charId) => {
+              const ch = charById.get(charId)
+              if (!ch?.referenceImages?.length) return null
+              return (
+                <div key={charId} className="space-y-2.5 border-t pt-4">
+                  <div className="flex items-center gap-2">
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: ch.color }}
+                    />
+                    <p className="text-xs font-semibold tracking-wider uppercase opacity-75">
+                      {t('illustrations.characterReferencesGroup', { name: ch.name })}
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                    {ch.referenceImages.map((imgName) => {
+                      const refAsset = refByName.get(imgName)
+                      return (
+                        <div
+                          key={imgName}
+                          className="bg-muted/20 flex flex-col overflow-hidden rounded-lg border"
+                        >
+                          {refAsset ? (
+                            <button
+                              type="button"
+                              onClick={() => setLightboxUrl({ url: refAsset.url, title: imgName })}
+                              className="group/ref relative aspect-square w-full overflow-hidden cursor-pointer"
+                            >
+                              <img
+                                src={refAsset.url}
+                                alt={imgName}
+                                loading="lazy"
+                                decoding="async"
+                                className="h-full w-full object-cover transition-transform group-hover/ref:scale-[1.03]"
+                              />
+                            </button>
+                          ) : (
+                            <div className="text-muted-foreground flex aspect-square items-center justify-center">
+                              <ImageIcon className="size-5" />
+                            </div>
+                          )}
+                          <span className="truncate px-2 py-1.5 text-[11px] font-medium">
+                            {imgName}
+                          </span>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        )}
       </AppDialog>
 
       <AppDialog

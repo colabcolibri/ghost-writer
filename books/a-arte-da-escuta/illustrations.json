@@ -7,9 +7,14 @@
     "status": "aprovada",
     "aspectRatio": "3:4",
     "description": "Nilo em primeiro plano de perfil/costas observando Nexália no encontro dos três rios ao entardecer, com torres espelhadas ao longe, casario antigo e lanternas quentes conectadas por sutis fios dourados da Teia Invisível.",
-    "characterIds": ["nilo"],
-    "referenceFiles": ["ficha-nilo.jpg", "local-01-nexalia-vista.jpg"],
-    "assetName": "capa-nilo-nexalia.jpg",
+    "characterIds": [
+      "nilo"
+    ],
+    "referenceFiles": [
+      "ficha-nilo.webp",
+      "local-01-nexalia-vista.webp"
+    ],
+    "assetName": "capa-nilo-nexalia.webp",
     "promptNotes": "Pintura Editorial Clássica sem texto embutido; respiro superior para título.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -18,48 +23,67 @@
     "title": "O Mundo — Os Três Rios e as Torres de Nexália",
     "chapterId": "05-o-mundo",
     "placement": "Abertura da seção O Mundo (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Vista atmosférica de Nexália na confluência dos três rios: arranha-céus espelhados ao entardecer contrastando com o Distrito Antigo de pedra, praças iluminadas e fios dourados tênues cruzando o horizonte.",
     "characterIds": [],
-    "referenceFiles": ["local-01-nexalia-vista.jpg"],
+    "referenceFiles": [
+      "local-01-nexalia-vista.webp"
+    ],
     "promptNotes": "Pintura Editorial Clássica; manter tensão entre modernidade espelhada e casario antigo de local-01-nexalia-vista.jpg.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:15:53.510Z",
+    "assetName": "mundo-nexalia.webp"
   },
   {
     "id": "ilu-guilda-membros",
     "title": "A Guilda — Os Artistas da Escuta",
     "chapterId": "06-a-guilda",
     "placement": "Abertura da seção A Guilda (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Retrato coletivo dos seis membros da Guilda (Sylas, Auris, Cadenza, Eco, Lumina e Aria) em ambiente quente e atemporal de madeira e latão, com seus objetos simbólicos (rosa, relógio de bolso, batuta, bengala, livro e ampulheta/caderno).",
-    "characterIds": ["sylas", "auris", "cadenza", "eco", "lumina", "aria"],
+    "characterIds": [
+      "sylas",
+      "auris",
+      "cadenza",
+      "eco",
+      "lumina",
+      "aria"
+    ],
     "referenceFiles": [
-      "escala-altura-guilda.jpg",
+      "escala-altura-guilda.webp",
       "npcs-guilda-ref.webp",
-      "ficha-sylas.jpg",
-      "ficha-auris.jpg",
-      "ficha-cadenza.jpg",
-      "ficha-eco.jpg",
-      "ficha-lumina.jpg",
-      "ficha-aria.jpg"
+      "ficha-sylas.webp",
+      "ficha-auris.webp",
+      "ficha-cadenza.webp",
+      "ficha-eco.webp",
+      "ficha-lumina.webp",
+      "ficha-aria.webp"
     ],
     "promptNotes": "Respeitar a escala oficial de altura: Sylas > Auris > Cadenza > Eco > Lumina > Aria.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:15:53.513Z",
+    "assetName": "guilda-artistas-escuta.webp"
   },
   {
     "id": "ilu-cap01-festival",
     "title": "Capítulo 1 — Aria e Cadenza no Café das Folhas",
     "chapterId": "09-cap-01-festival-das-luzes",
     "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Do segundo andar do Café das Folhas, Aria (cabelos ruivos, caderno e caneta preta) e Cadenza (batom vermelho, batuta entre os dedos) observam o Festival das Luzes na praça abaixo, onde hologramas de estrelas cadentes brilham sobre a fonte e linhas tremeluzentes conectam — ou se esvaem — entre as pessoas.",
-    "characterIds": ["aria", "cadenza"],
-    "referenceFiles": ["ficha-aria.jpg", "ficha-cadenza.jpg", "local-02-praca-festival.jpg"],
+    "characterIds": [
+      "aria",
+      "cadenza"
+    ],
+    "referenceFiles": [
+      "ficha-aria.webp",
+      "ficha-cadenza.webp",
+      "local-02-praca-festival.webp"
+    ],
     "promptNotes": "Contraste entre a luz artificial dos hologramas na praça e os fios dourados sutis percebidos por Aria e Cadenza.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:15:53.513Z",
+    "assetName": "cap01-festival-das-luzes.webp"
   },
   {
     "id": "ilu-cap02-paradoxo",
@@ -69,8 +93,17 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Auris (relógio de bolso), Lumina (pilha de livros e óculos), Aria e Cadenza à mesa observam um grupo de dançarinos na praça; entre dois jovens tentando conversar surge uma névoa escura indistinta — um Abismo Entre Seres — distorcendo as palavras no ar.",
-    "characterIds": ["auris", "lumina", "aria", "cadenza"],
-    "referenceFiles": ["ficha-auris.jpg", "ficha-lumina.jpg", "local-02-praca-festival.jpg"],
+    "characterIds": [
+      "auris",
+      "lumina",
+      "aria",
+      "cadenza"
+    ],
+    "referenceFiles": [
+      "ficha-auris.webp",
+      "ficha-lumina.webp",
+      "local-02-praca-festival.webp"
+    ],
     "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme com fios dourados suaves contrastando com a névoa do Antagonista.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -79,26 +112,46 @@
     "title": "Capítulo 3 — O Círculo da Ressonância no Teatro",
     "chapterId": "11-cap-03-teatro-dos-sussurros",
     "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Interior circular do Teatro dos Sussurros: no centro do Círculo da Ressonância em espiral, Sylas gira uma rosa entre os dedos falando para cerca de vinte ouvintes; Eco observa em silêncio encostado à parede sombreada, enquanto Cadenza, Lumina, Auris e Aria compõem o espaço.",
-    "characterIds": ["sylas", "eco", "cadenza", "lumina", "auris", "aria"],
-    "referenceFiles": ["local-03-teatro-sussurros.jpg", "ficha-sylas.jpg", "ficha-eco.jpg"],
+    "characterIds": [
+      "sylas",
+      "eco",
+      "cadenza",
+      "lumina",
+      "auris",
+      "aria"
+    ],
+    "referenceFiles": [
+      "local-03-teatro-sussurros.webp",
+      "ficha-sylas.webp",
+      "ficha-eco.webp"
+    ],
     "promptNotes": "Manter arquitetura circular de local-03-teatro-sussurros.jpg com atmosfera acústica intimista.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:15:53.513Z",
+    "assetName": "cap03-teatro-sussurros.webp"
   },
   {
     "id": "ilu-cap04-observador",
     "title": "Capítulo 4 — Nilo à Porta do Teatro",
     "chapterId": "12-cap-04-observador-observado",
     "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Na porta entreaberta do Teatro dos Sussurros, Nilo (alto, magro, cabelos cacheados e óculos de armação colorida, olhar maravilhado e exausto) hesita diante do círculo iluminado e é abordado suavemente por Eco nas sombras calmas da entrada.",
-    "characterIds": ["nilo", "eco"],
-    "referenceFiles": ["ficha-nilo.jpg", "ficha-eco.jpg", "local-03-teatro-sussurros.jpg"],
+    "characterIds": [
+      "nilo",
+      "eco"
+    ],
+    "referenceFiles": [
+      "ficha-nilo.webp",
+      "ficha-eco.webp",
+      "local-03-teatro-sussurros.webp"
+    ],
     "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme com um fio dourado sutil guiando Nilo para dentro.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:15:53.513Z",
+    "assetName": "cap04-nilo-porta-teatro.webp"
   },
   {
     "id": "ilu-cap05-ecos-presente",
@@ -108,8 +161,14 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Manhã tranquila no Café das Folhas junto à janela do jardim interno: Aria com seu caderno de texto, desenhos e símbolos conversa com Nilo diante de xícaras de chá, enquanto uma névoa sutil (o Véu da Dúvida Constante) paira discretamente ao redor dele.",
-    "characterIds": ["aria", "nilo"],
-    "referenceFiles": ["ficha-aria.jpg", "ficha-nilo.jpg"],
+    "characterIds": [
+      "aria",
+      "nilo"
+    ],
+    "referenceFiles": [
+      "ficha-aria.webp",
+      "ficha-nilo.webp"
+    ],
     "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme; névoa translúcida em volta de Nilo e brilho âmbar discreto na mesa.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -121,8 +180,16 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Após a sessão conduzida por Lumina no Círculo da Ressonância, Sylas entrega a Nilo um pequeno envelope selado com cera verde — sua primeira missão no mundo real.",
-    "characterIds": ["sylas", "nilo", "lumina"],
-    "referenceFiles": ["ficha-sylas.jpg", "ficha-nilo.jpg", "local-03-teatro-sussurros.jpg"],
+    "characterIds": [
+      "sylas",
+      "nilo",
+      "lumina"
+    ],
+    "referenceFiles": [
+      "ficha-sylas.webp",
+      "ficha-nilo.webp",
+      "local-03-teatro-sussurros.webp"
+    ],
     "promptNotes": "Destacar o selo de cera verde/dourado e a postura firme e acolhedora de Sylas.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -134,8 +201,17 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Nilo e Eco contemplando um dos vitrais restaurados do teatro onde o chumbo une fragmentos únicos de vidro — e, em segundo plano ou cena paralela na Ponte das Convergências, Nilo e Aria observam nós de luz dourada do Tecido Restaurado florescendo pela cidade.",
-    "characterIds": ["nilo", "eco", "aria"],
-    "referenceFiles": ["ficha-nilo.jpg", "ficha-eco.jpg", "ficha-aria.jpg", "local-03-teatro-sussurros.jpg"],
+    "characterIds": [
+      "nilo",
+      "eco",
+      "aria"
+    ],
+    "referenceFiles": [
+      "ficha-nilo.webp",
+      "ficha-eco.webp",
+      "ficha-aria.webp",
+      "local-03-teatro-sussurros.webp"
+    ],
     "promptNotes": "Vitral iluminado em âmbar e azul-petróleo; linhas de chumbo como metáfora visual de conexão.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -147,8 +223,13 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Sala de reuniões corporativa envidraçada com vista para os três rios de Nexália: executivos cercados por Véus Coletivos de névoa reagem quando Nilo propõe otimizar o aplicativo para 'significado e pausas significativas' em vez de engajamento.",
-    "characterIds": ["nilo"],
-    "referenceFiles": ["ficha-nilo.jpg", "local-01-nexalia-vista.jpg"],
+    "characterIds": [
+      "nilo"
+    ],
+    "referenceFiles": [
+      "ficha-nilo.webp",
+      "local-01-nexalia-vista.webp"
+    ],
     "promptNotes": "Traço Fino / Nanquim Sépia; névoa densa nos jargões corporativos se abrindo em fios dourados ao redor de Nilo.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -160,8 +241,17 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "No Círculo da Ressonância, durante um exercício em pares entre Maya e o idoso Theon, forma-se no ar uma dança luminosa de luz e sombra entrelaçadas ao ritmo da respiração — o Encontro das Águas — observada com reverência por Nilo, Aria e Eco.",
-    "characterIds": ["nilo", "aria", "eco"],
-    "referenceFiles": ["local-03-teatro-sussurros.jpg", "ficha-nilo.jpg", "ficha-aria.jpg", "ficha-eco.jpg"],
+    "characterIds": [
+      "nilo",
+      "aria",
+      "eco"
+    ],
+    "referenceFiles": [
+      "local-03-teatro-sussurros.webp",
+      "ficha-nilo.webp",
+      "ficha-aria.webp",
+      "ficha-eco.webp"
+    ],
     "promptNotes": "Luz dourada e sombra azul-petróleo formando uma terceira realidade luminosa entre duas pessoas.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -173,8 +263,14 @@
     "status": "planejada",
     "aspectRatio": "3:4",
     "description": "Manhã de primavera no Café das Folhas: Eco com sua xícara de chá fumegante e Aria levantando-se da mesa com o caderno aberto para acolher Elis, uma jovem hesitante que acaba de entrar pela porta envolta em uma névoa leve.",
-    "characterIds": ["aria", "eco"],
-    "referenceFiles": ["ficha-aria.jpg", "ficha-eco.jpg"],
+    "characterIds": [
+      "aria",
+      "eco"
+    ],
+    "referenceFiles": [
+      "ficha-aria.webp",
+      "ficha-eco.webp"
+    ],
     "promptNotes": "Luz matinal quente entrando pelas janelas sobre mesas de madeira; clima de ciclo que recomeça.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   }

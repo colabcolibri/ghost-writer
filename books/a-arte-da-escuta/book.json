@@ -41,39 +41,39 @@
     "title": "A Teia Invisível",
     "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
     "author": "Sérgio Luciano Jr.",
-  "language": "pt-BR",
-  "translations": [
-    {
-      "code": "en",
-      "label": "English",
-      "title": "The Art of Listening",
-      "subtitle": "The Invisible Web",
-      "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
-      "chapterTitles": {
-        "01-capa": "Cover",
-        "02-agradecimentos": "Acknowledgments",
-        "03-sumario": "Table of Contents",
-        "04-introducao": "Introduction — The Lost Art",
-        "05-o-mundo": "The World — Nexália",
-        "06-a-guilda": "The Guild — The Listening Artists",
-        "07-a-historia": "About the Story",
-        "08-o-chamado": "Invitation — The Call",
-        "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
-        "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
-        "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
-        "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
-        "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
-        "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
-        "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
-        "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
-        "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
-        "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
-        "19-cap-11-o-convite": "Chapter 11 — The Invitation"
+    "language": "pt-BR",
+    "translations": [
+      {
+        "code": "en",
+        "label": "English",
+        "title": "The Art of Listening",
+        "subtitle": "The Invisible Web",
+        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
+        "chapterTitles": {
+          "01-capa": "Cover",
+          "02-agradecimentos": "Acknowledgments",
+          "03-sumario": "Table of Contents",
+          "04-introducao": "Introduction — The Lost Art",
+          "05-o-mundo": "The World — Nexália",
+          "06-a-guilda": "The Guild — The Listening Artists",
+          "07-a-historia": "About the Story",
+          "08-o-chamado": "Invitation — The Call",
+          "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
+          "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
+          "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
+          "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
+          "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
+          "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
+          "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
+          "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
+          "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
+          "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
+          "19-cap-11-o-convite": "Chapter 11 — The Invitation"
+        }
       }
-    }
-  ],
+    ],
     "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
-    "imageName": "capa-nilo-nexalia.jpg",
+    "imageName": "capa-nilo-nexalia.webp",
     "textTone": "light"
   },
   "agentContext": {
