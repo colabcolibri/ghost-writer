@@ -492,7 +492,7 @@ export const en: TranslationDict = {
   history: {
     title: 'Version History',
     descBook: 'Restore points saved inside this book folder.',
-    descCollection: 'Restore points for the entire Collection (all tomes).',
+    descCollection: 'Unified version history for the entire Collection (all books).',
     snapshotPlaceholder: 'e.g., Before rewriting chapter 3...',
     createSnapshot: 'Save point',
     creating: 'Saving...',

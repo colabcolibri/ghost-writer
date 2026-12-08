@@ -491,7 +491,7 @@ export const ptBR = {
   history: {
     title: 'Histórico de Versões',
     descBook: 'Pontos de restauração salvos na pasta deste livro.',
-    descCollection: 'Pontos de restauração de toda a Coleção (todos os tomos).',
+    descCollection: 'Histórico unificado de toda a Coleção (todos os livros).',
     snapshotPlaceholder: 'Ex: Antes de reescrever o capítulo 3...',
     createSnapshot: 'Salvar ponto',
     creating: 'Salvando...',

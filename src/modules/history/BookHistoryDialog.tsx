@@ -24,6 +24,7 @@ interface ParsedDiffFile {
   status: 'A' | 'D' | 'M'
   additions: number
   deletions: number
+  isBinary: boolean
   lines: Array<{ type: 'add' | 'del' | 'hunk' | 'ctx'; text: string }>
 }
 
@@ -40,12 +41,17 @@ function parseUnifiedDiff(raw: string): ParsedDiffFile[] {
         status: 'M',
         additions: 0,
         deletions: 0,
+        isBinary: false,
         lines: [],
       }
       files.push(current)
       continue
     }
     if (!current) continue
+    if (line.startsWith('Binary files ')) {
+      current.isBinary = true
+      continue
+    }
     if (line.startsWith('new file mode')) {
       current.status = 'A'
       continue
@@ -140,7 +146,6 @@ export function BookHistoryDialog({
   const selectedEntry = selectedIndex >= 0 ? entries[selectedIndex] : null
 
   useEffect(() => {
-    setSelectedFilePath(null)
     if (!open) return
     if (isWorkingSelected) {
       setDiffText(workingChanges.diff || '')
@@ -171,10 +176,31 @@ export function BookHistoryDialog({
   }, [open, bookId, isWorkingSelected, workingChanges.diff, selectedEntry, selectedIndex, diffMode])
 
   const parsedFiles = useMemo(() => parseUnifiedDiff(diffText), [diffText])
-  const visibleFiles = useMemo(
-    () => (selectedFilePath ? parsedFiles.filter((f) => f.path === selectedFilePath) : parsedFiles),
+
+  // Auto-select first text file with changes whenever commit/diff changes
+  useEffect(() => {
+    if (parsedFiles.length === 0) {
+      setSelectedFilePath(null)
+      return
+    }
+    setSelectedFilePath((prev) => {
+      if (prev && parsedFiles.some((f) => f.path === prev)) return prev
+      const firstText = parsedFiles.find((f) => !f.isBinary && (f.additions > 0 || f.deletions > 0))
+      return (firstText ?? parsedFiles[0]).path
+    })
+  }, [parsedFiles])
+
+  const activeFile = useMemo(
+    () => parsedFiles.find((f) => f.path === selectedFilePath) ?? null,
     [parsedFiles, selectedFilePath],
   )
+
+  const displayLines = useMemo(() => {
+    if (!activeFile) return []
+    return changesOnly
+      ? activeFile.lines.filter((l) => l.type === 'add' || l.type === 'del')
+      : activeFile.lines
+  }, [activeFile, changesOnly])
 
   async function handleCreateSnapshot(event: React.FormEvent) {
     event.preventDefault()
@@ -210,14 +236,14 @@ export function BookHistoryDialog({
         onOpenChange={onOpenChange}
         title={t('history.title')}
         description={scope === 'collection' ? t('history.descCollection') : t('history.descBook')}
-        maxWidthClass="max-w-5xl"
+        maxWidthClass="max-w-6xl"
         footer={
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.close')}
           </Button>
         }
       >
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* Manual commit bar */}
           <form onSubmit={handleCreateSnapshot} className="flex gap-2">
             <Input
@@ -237,16 +263,16 @@ export function BookHistoryDialog({
             </Button>
           </form>
 
-          {/* Git-style 2-pane layout */}
-          <div className="grid h-[58vh] min-h-[380px] gap-4 overflow-hidden md:grid-cols-[290px_1fr]">
-            {/* Left: Working tree + Commit history */}
+          {/* GitHub-Desktop 3-pane layout: Commits | Changed Files | Diff */}
+          <div className="grid h-[60vh] min-h-[400px] gap-3 overflow-hidden lg:grid-cols-[230px_240px_1fr]">
+            {/* Pane 1: Timeline / Commits */}
             <div className="bg-surface/60 flex min-h-0 flex-col overflow-hidden rounded-xl border">
-              <div className="border-b px-3.5 py-2.5 text-xs font-medium">
-                {isEn ? 'Timeline' : 'Linha do tempo'} ({entries.length})
+              <div className="border-b px-3 py-2 text-xs font-medium">
+                {isEn ? 'Commits' : 'Commits'} ({entries.length})
               </div>
               <ScrollArea className="min-h-0 flex-1">
                 {loading ? (
-                  <p className="text-muted-foreground py-10 text-center text-xs">
+                  <p className="text-muted-foreground py-8 text-center text-xs">
                     {t('common.loading')}
                   </p>
                 ) : (
@@ -255,203 +281,102 @@ export function BookHistoryDialog({
                       <button
                         type="button"
                         onClick={() => setSelectedHash(WORKING_SELECTION)}
-                        className={`flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-3 text-left transition-colors ${
+                        className={`flex w-full cursor-pointer items-start gap-2 px-3 py-2.5 text-left transition-colors ${
                           isWorkingSelected ? 'bg-amber-500/15' : 'hover:bg-accent/50'
                         }`}
                       >
                         <FileDiff className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0 flex-1 space-y-0.5">
+                          <div className="flex items-center justify-between gap-1">
                             <span className="truncate text-xs font-semibold">
-                              {isEn ? 'Uncommitted changes' : 'Alterações pendentes'}
+                              {isEn ? 'Uncommitted' : 'Pendentes'}
                             </span>
                             <Badge variant="outline" className="shrink-0 text-xs">
                               {workingChanges.dirtyCount}
                             </Badge>
                           </div>
-                          <p className="text-muted-foreground text-xs">
-                            {isEn ? 'Not saved as commit yet' : 'Ainda não salvas em commit'}
+                          <p className="text-muted-foreground truncate text-xs">
+                            {isEn ? 'Working changes' : 'Sem commit ainda'}
                           </p>
                         </div>
                       </button>
                     )}
 
-                    {entries.length === 0 ? (
-                      <p className="text-muted-foreground py-10 text-center text-xs">
-                        {t('history.empty')}
-                      </p>
-                    ) : (
-                      entries.map((entry, idx) => {
-                        const active = entry.hash === selectedHash
-                        return (
-                          <button
-                            key={entry.hash}
-                            type="button"
-                            onClick={() => {
-                              setSelectedHash(entry.hash)
-                              if (idx === 0) setDiffMode('commit')
-                            }}
-                            className={`flex w-full cursor-pointer items-start gap-2.5 px-3.5 py-3 text-left transition-colors ${
-                              active ? 'bg-primary/10' : 'hover:bg-accent/50'
+                    {entries.map((entry, idx) => {
+                      const active = entry.hash === selectedHash
+                      return (
+                        <button
+                          key={entry.hash}
+                          type="button"
+                          onClick={() => {
+                            setSelectedHash(entry.hash)
+                            if (idx === 0) setDiffMode('commit')
+                          }}
+                          className={`flex w-full cursor-pointer items-start gap-2 px-3 py-2.5 text-left transition-colors ${
+                            active ? 'bg-primary/10' : 'hover:bg-accent/50'
+                          }`}
+                        >
+                          <GitCommitHorizontal
+                            className={`mt-0.5 size-4 shrink-0 ${
+                              idx === 0 || active ? 'text-primary' : 'text-muted-foreground'
                             }`}
-                          >
-                            <GitCommitHorizontal
-                              className={`mt-0.5 size-4 shrink-0 ${
-                                idx === 0 || active ? 'text-primary' : 'text-muted-foreground'
-                              }`}
-                            />
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-1.5">
-                                <span className="truncate text-xs font-medium">{entry.message}</span>
-                                {idx === 0 && (
-                                  <Badge variant="secondary" className="shrink-0 text-xs">
-                                    HEAD
-                                  </Badge>
-                                )}
-                              </div>
-                              <p className="text-muted-foreground font-mono text-xs">
-                                {entry.shortHash} · {formatRelativeDate(entry.date, locale)}
-                              </p>
+                          />
+                          <div className="min-w-0 flex-1 space-y-0.5">
+                            <div className="flex items-center gap-1.5">
+                              <span className="truncate text-xs font-medium">{entry.message}</span>
+                              {idx === 0 && (
+                                <Badge variant="secondary" className="shrink-0 text-xs">
+                                  HEAD
+                                </Badge>
+                              )}
                             </div>
-                          </button>
-                        )
-                      })
-                    )}
+                            <p className="text-muted-foreground font-mono text-xs">
+                              {entry.shortHash} · {formatRelativeDate(entry.date, locale)}
+                            </p>
+                          </div>
+                        </button>
+                      )
+                    })}
                   </div>
                 )}
               </ScrollArea>
             </div>
 
-            {/* Right: File tree selector + Changes-only / Full diff */}
-            <div className="bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border">
-              {isWorkingSelected || selectedEntry ? (
-                <>
-                  {/* Header with view toggles and restore */}
-                  <div className="bg-surface/60 flex flex-wrap items-center justify-between gap-2 border-b px-4 py-3">
-                    <div className="min-w-0 space-y-0.5">
-                      <p className="truncate text-sm font-semibold">
-                        {isWorkingSelected
-                          ? isEn
-                            ? 'Uncommitted working changes'
-                            : 'Alterações pendentes (ainda sem commit)'
-                          : selectedEntry?.message}
-                      </p>
-                      <p className="text-muted-foreground font-mono text-xs">
-                        {isWorkingSelected
-                          ? `${parsedFiles.length} ${isEn ? 'file(s) changed' : 'arquivo(s) alterado(s)'}`
-                          : `${selectedEntry?.shortHash} · ${formatRelativeDate(selectedEntry?.date || '', locale)}`}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      {/* Toggle: Changes only vs Context */}
-                      <div className="bg-muted/80 flex rounded-md p-0.5 text-xs">
-                        <button
-                          type="button"
-                          onClick={() => setChangesOnly(true)}
-                          className={`cursor-pointer rounded px-2 py-1 transition-colors ${
-                            changesOnly
-                              ? 'bg-background text-foreground shadow-2xs'
-                              : 'text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {isEn ? 'Changes only' : 'Só mudanças'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setChangesOnly(false)}
-                          className={`cursor-pointer rounded px-2 py-1 transition-colors ${
-                            !changesOnly
-                              ? 'bg-background text-foreground shadow-2xs'
-                              : 'text-muted-foreground hover:text-foreground'
-                          }`}
-                        >
-                          {isEn ? 'Context' : 'Contexto'}
-                        </button>
-                      </div>
-
-                      {!isWorkingSelected && selectedEntry && selectedIndex > 0 && (
-                        <>
-                          <div className="bg-muted/80 flex rounded-md p-0.5 text-xs">
-                            <button
-                              type="button"
-                              onClick={() => setDiffMode('commit')}
-                              className={`cursor-pointer rounded px-2 py-1 transition-colors ${
-                                diffMode === 'commit'
-                                  ? 'bg-background text-foreground shadow-2xs'
-                                  : 'text-muted-foreground hover:text-foreground'
-                              }`}
-                            >
-                              Commit
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setDiffMode('vsHead')}
-                              className={`cursor-pointer rounded px-2 py-1 transition-colors ${
-                                diffMode === 'vsHead'
-                                  ? 'bg-background text-foreground shadow-2xs'
-                                  : 'text-muted-foreground hover:text-foreground'
-                              }`}
-                            >
-                              {isEn ? 'vs HEAD' : 'vs Atual'}
-                            </button>
-                          </div>
-
-                          <Button
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            className="h-8 gap-1.5 text-xs"
-                            onClick={() =>
-                              setRestoreTarget({
-                                entry: selectedEntry,
-                                filePath: selectedFilePath || undefined,
-                              })
-                            }
-                          >
-                            <RotateCcw className="size-3.5" />
-                            {selectedFilePath
-                              ? isEn
-                                ? 'Restore file'
-                                : 'Restaurar arquivo'
-                              : t('history.restore')}
-                          </Button>
-                        </>
-                      )}
-                    </div>
+            {/* Pane 2: Changed files list (independent scroll!) */}
+            <div className="bg-surface/40 flex min-h-0 flex-col overflow-hidden rounded-xl border">
+              <div className="border-b px-3 py-2 text-xs font-medium">
+                {isEn ? 'Changed files' : 'Arquivos alterados'} ({parsedFiles.length})
+              </div>
+              <ScrollArea className="min-h-0 flex-1">
+                {diffLoading ? (
+                  <div className="text-muted-foreground flex items-center justify-center gap-2 py-8 text-xs">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    {t('common.loading')}
                   </div>
-
-                  {/* Changed files strip (filter by file) */}
-                  {parsedFiles.length > 0 && (
-                    <div className="bg-surface/30 flex flex-wrap items-center gap-1.5 border-b px-4 py-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedFilePath(null)}
-                        className={`cursor-pointer rounded-md border px-2 py-1 text-xs transition-colors ${
-                          selectedFilePath === null
-                            ? 'border-primary/40 bg-primary/10 text-foreground font-medium'
-                            : 'text-muted-foreground hover:text-foreground bg-background'
-                        }`}
-                      >
-                        {isEn ? `All files (${parsedFiles.length})` : `Todos (${parsedFiles.length})`}
-                      </button>
-                      {parsedFiles.map((file) => {
-                        const shortName = file.path.split('/').slice(-2).join('/')
-                        const active = selectedFilePath === file.path
-                        return (
-                          <button
-                            key={file.path}
-                            type="button"
-                            onClick={() => setSelectedFilePath(active ? null : file.path)}
-                            title={file.path}
-                            className={`flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 font-mono text-xs transition-colors ${
-                              active
-                                ? 'border-primary/40 bg-primary/10 text-foreground font-medium'
-                                : 'text-muted-foreground hover:text-foreground bg-background'
-                            }`}
-                          >
+                ) : parsedFiles.length === 0 ? (
+                  <p className="text-muted-foreground px-3 py-8 text-center text-xs">
+                    {t('history.noDiff')}
+                  </p>
+                ) : (
+                  <div className="divide-y">
+                    {parsedFiles.map((file) => {
+                      const active = file.path === selectedFilePath
+                      const parts = file.path.split('/')
+                      const fileName = parts[parts.length - 1]
+                      const dirName = parts.slice(0, -1).join('/')
+                      return (
+                        <button
+                          key={file.path}
+                          type="button"
+                          onClick={() => setSelectedFilePath(file.path)}
+                          title={file.path}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
+                            active ? 'bg-primary/10' : 'hover:bg-accent/50'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-start gap-2">
                             <span
-                              className={`font-bold ${
+                              className={`mt-0.5 shrink-0 font-mono text-xs font-bold ${
                                 file.status === 'A'
                                   ? 'text-emerald-600 dark:text-emerald-400'
                                   : file.status === 'D'
@@ -461,82 +386,169 @@ export function BookHistoryDialog({
                             >
                               {file.status}
                             </span>
-                            <span className="max-w-44 truncate">{shortName}</span>
-                            <span className="text-emerald-600 dark:text-emerald-400">
-                              +{file.additions}
-                            </span>
-                            <span className="text-rose-600 dark:text-rose-400">
-                              -{file.deletions}
-                            </span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  )}
-
-                  {/* Diff lines */}
-                  <ScrollArea className="min-h-0 flex-1 p-4">
-                    {diffLoading ? (
-                      <div className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-xs">
-                        <Loader2 className="size-4 animate-spin" />
-                        {t('common.loading')}
-                      </div>
-                    ) : visibleFiles.length === 0 ? (
-                      <p className="text-muted-foreground py-12 text-center text-xs">
-                        {t('history.noDiff')}
-                      </p>
-                    ) : (
-                      <div className="space-y-4">
-                        {visibleFiles.map((file) => {
-                          const displayLines = changesOnly
-                            ? file.lines.filter((l) => l.type === 'add' || l.type === 'del')
-                            : file.lines
-                          return (
-                            <div key={file.path} className="overflow-hidden rounded-lg border">
-                              <div className="bg-surface/80 flex items-center justify-between gap-2 border-b px-3 py-2 text-xs">
-                                <span className="flex min-w-0 items-center gap-1.5 font-mono">
-                                  <FileText className="text-muted-foreground size-3.5 shrink-0" />
-                                  <span className="truncate">{file.path}</span>
-                                </span>
-                                <span className="flex shrink-0 items-center gap-2 font-mono text-xs">
-                                  <span className="text-emerald-600 dark:text-emerald-400">
-                                    +{file.additions}
-                                  </span>
-                                  <span className="text-rose-600 dark:text-rose-400">
-                                    -{file.deletions}
-                                  </span>
-                                </span>
-                              </div>
-                              <div className="overflow-x-auto font-mono text-xs leading-relaxed">
-                                {displayLines.slice(0, 250).map((line, i) => (
-                                  <div
-                                    key={i}
-                                    className={`px-3 py-0.5 whitespace-pre-wrap break-words ${
-                                      line.type === 'add'
-                                        ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300'
-                                        : line.type === 'del'
-                                          ? 'bg-rose-500/12 text-rose-800 dark:text-rose-300'
-                                          : line.type === 'hunk'
-                                            ? 'bg-muted/60 text-muted-foreground py-1'
-                                            : 'text-foreground/80'
-                                    }`}
-                                  >
-                                    {line.text}
-                                  </div>
-                                ))}
-                              </div>
+                            <div className="min-w-0">
+                              <p className="truncate font-mono text-xs font-medium">{fileName}</p>
+                              {dirName && (
+                                <p className="text-muted-foreground truncate font-mono text-xs">
+                                  {dirName}
+                                </p>
+                              )}
                             </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </ScrollArea>
-                </>
-              ) : (
-                <div className="text-muted-foreground flex flex-1 items-center justify-center text-xs">
-                  {t('history.empty')}
+                          </div>
+                          <span className="shrink-0 font-mono text-xs">
+                            {file.additions > 0 && (
+                              <span className="text-emerald-600 dark:text-emerald-400">
+                                +{file.additions}
+                              </span>
+                            )}
+                            {file.deletions > 0 && (
+                              <span className="ml-1 text-rose-600 dark:text-rose-400">
+                                -{file.deletions}
+                              </span>
+                            )}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+              </ScrollArea>
+            </div>
+
+            {/* Pane 3: Diff viewer (full height!) */}
+            <div className="bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border">
+              <div className="bg-surface/60 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <FileText className="text-muted-foreground size-3.5 shrink-0" />
+                  <span className="truncate font-mono text-xs font-medium">
+                    {activeFile?.path || selectedEntry?.message || ''}
+                  </span>
                 </div>
-              )}
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <div className="bg-muted/80 flex rounded-md p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setChangesOnly(true)}
+                      className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                        changesOnly
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {isEn ? 'Changes' : 'Mudanças'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setChangesOnly(false)}
+                      className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                        !changesOnly
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {isEn ? 'Full' : 'Completo'}
+                    </button>
+                  </div>
+
+                  {!isWorkingSelected && selectedEntry && selectedIndex > 0 && (
+                    <>
+                      <div className="bg-muted/80 flex rounded-md p-0.5 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => setDiffMode('commit')}
+                          className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                            diffMode === 'commit'
+                              ? 'bg-background text-foreground shadow-2xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          Commit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDiffMode('vsHead')}
+                          className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
+                            diffMode === 'vsHead'
+                              ? 'bg-background text-foreground shadow-2xs'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                        >
+                          {isEn ? 'vs HEAD' : 'vs Atual'}
+                        </button>
+                      </div>
+
+                      {activeFile && (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="h-7 gap-1 px-2 text-xs"
+                          onClick={() =>
+                            setRestoreTarget({
+                              entry: selectedEntry,
+                              filePath: activeFile.path,
+                            })
+                          }
+                        >
+                          <RotateCcw className="size-3" />
+                          {isEn ? 'File' : 'Arquivo'}
+                        </Button>
+                      )}
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        className="h-7 gap-1 px-2 text-xs"
+                        onClick={() => setRestoreTarget({ entry: selectedEntry })}
+                      >
+                        <RotateCcw className="size-3" />
+                        {t('history.restore')}
+                      </Button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              <ScrollArea className="min-h-0 flex-1">
+                {diffLoading ? (
+                  <div className="text-muted-foreground flex items-center justify-center gap-2 py-12 text-xs">
+                    <Loader2 className="size-4 animate-spin" />
+                    {t('common.loading')}
+                  </div>
+                ) : !activeFile ? (
+                  <p className="text-muted-foreground py-12 text-center text-xs">
+                    {t('history.noDiff')}
+                  </p>
+                ) : activeFile.isBinary ? (
+                  <p className="text-muted-foreground py-12 text-center text-xs">
+                    {isEn ? 'Binary / image file' : 'Arquivo binário / imagem'}
+                  </p>
+                ) : displayLines.length === 0 ? (
+                  <p className="text-muted-foreground py-12 text-center text-xs">
+                    {t('history.noDiff')}
+                  </p>
+                ) : (
+                  <div className="py-2 font-mono text-xs leading-relaxed">
+                    {displayLines.slice(0, 400).map((line, i) => (
+                      <div
+                        key={i}
+                        className={`px-3.5 py-0.5 whitespace-pre-wrap break-words ${
+                          line.type === 'add'
+                            ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300'
+                            : line.type === 'del'
+                              ? 'bg-rose-500/12 text-rose-800 dark:text-rose-300'
+                              : line.type === 'hunk'
+                                ? 'bg-muted/60 text-muted-foreground my-1 py-1'
+                                : 'text-foreground/80'
+                        }`}
+                      >
+                        {line.text}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </ScrollArea>
             </div>
           </div>
         </div>
