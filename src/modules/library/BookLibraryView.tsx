@@ -296,25 +296,31 @@ export function BookLibraryView({
       <AppCard
         key={book.id}
         accentColor="var(--primary)"
-        title={<span className="font-serif text-2xl leading-snug">{book.title}</span>}
+        title={
+          <div className="space-y-2">
+            {(colContext || hasTarget) && (
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  {colContext && (
+                    <Badge variant="outline" className="shrink-0">
+                      {colContext.label || t('collections.tomeBadge', { order: colContext.order })}
+                    </Badge>
+                  )}
+                </div>
+                {hasTarget && (
+                  <Badge variant="secondary" className="shrink-0">
+                    {progress}%
+                  </Badge>
+                )}
+              </div>
+            )}
+            <span className="block font-serif text-2xl leading-snug">{book.title}</span>
+          </div>
+        }
         description={
           book.subtitle ? (
             <span className="line-clamp-2 text-xs leading-relaxed">{book.subtitle}</span>
           ) : undefined
-        }
-        headerAction={
-          <div className="flex shrink-0 items-center gap-1.5">
-            {colContext && (
-              <Badge variant="outline" className="shrink-0">
-                {colContext.label || t('collections.tomeBadge', { order: colContext.order })}
-              </Badge>
-            )}
-            {hasTarget && (
-              <Badge variant="secondary" className="shrink-0">
-                {progress}%
-              </Badge>
-            )}
-          </div>
         }
         footer={
           <div className="flex w-full items-center justify-between gap-2">
