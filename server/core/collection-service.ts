@@ -359,3 +359,158 @@ export async function upsertCollectionCharacter(
   await recordBookSnapshot(colDir, `[mcp] upsert_collection_character: ${charId}`)
   return { action, count: list.length }
 }
+
+export async function updateCollectionMeta(
+  booksRoot: string,
+  collectionId: string,
+  input: { title?: string; subtitle?: string; description?: string },
+) {
+  const colDir = resolveCollectionDir(booksRoot, collectionId)
+  const colPath = path.join(colDir, 'collection.json')
+  const col = await readJson<CollectionFile | null>(colPath, null)
+  if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
+
+  const updated: CollectionFile = {
+    ...col,
+    title: input.title !== undefined && input.title.trim() ? input.title.trim() : col.title,
+    subtitle: input.subtitle !== undefined ? input.subtitle.trim() : col.subtitle,
+    description: input.description !== undefined ? input.description.trim() : col.description,
+    updatedAt: new Date().toISOString(),
+  }
+  await writeJson(colPath, updated)
+  await recordBookSnapshot(colDir, `collection: update metadata (${updated.title})`)
+  return updated
+}
+
+export async function reorderCollectionBooks(
+  booksRoot: string,
+  collectionId: string,
+  orderedBookIds: string[],
+) {
+  const colDir = resolveCollectionDir(booksRoot, collectionId)
+  const colPath = path.join(colDir, 'collection.json')
+  const col = await readJson<CollectionFile | null>(colPath, null)
+  if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
+
+  const byId = new Map(col.tomes.map((t) => [t.bookId, t]))
+  const next: CollectionTomeRef[] = []
+  let order = 1
+  for (const id of orderedBookIds) {
+    const ref = byId.get(id)
+    if (ref) {
+      next.push({ ...ref, order: order++ })
+      byId.delete(id)
+    }
+  }
+  // Keep any remaining books not listed in orderedBookIds at the end
+  for (const ref of byId.values()) {
+    next.push({ ...ref, order: order++ })
+  }
+
+  col.tomes = next
+  col.updatedAt = new Date().toISOString()
+  await writeJson(colPath, col)
+  await recordBookSnapshot(colDir, `collection: reorder books (${next.map((t) => t.bookId).join(', ')})`)
+  return col
+}
+
+export async function attachBookToCollection(
+  booksRoot: string,
+  collectionId: string,
+  bookId: string,
+  label?: string,
+) {
+  const colDir = resolveCollectionDir(booksRoot, collectionId)
+  const colPath = path.join(colDir, 'collection.json')
+  const col = await readJson<CollectionFile | null>(colPath, null)
+  if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
+
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  if (loc.collectionId) {
+    throw new Error(`O livro "${bookId}" já pertence à coleção "${loc.collectionId}".`)
+  }
+
+  await recordBookSnapshot(loc.bookDir, `pre-attach: snapshot before joining collection ${collectionId}`)
+  const tomesDir = path.join(colDir, 'tomes')
+  const targetDir = path.join(tomesDir, bookId)
+  await fs.mkdir(tomesDir, { recursive: true })
+  await fs.rename(loc.bookDir, targetDir)
+  await fs.rm(path.join(targetDir, '.git'), { recursive: true, force: true })
+
+  const order = col.tomes.reduce((max, t) => Math.max(max, t.order), 0) + 1
+  col.tomes.push({
+    bookId,
+    order,
+    ...(label?.trim() ? { label: label.trim() } : {}),
+  })
+  col.updatedAt = new Date().toISOString()
+  await writeJson(colPath, col)
+  await recordBookSnapshot(colDir, `collection: attach book ${bookId} (#${order})`)
+  return { collectionId, bookId, order }
+}
+
+export async function detachBookFromCollection(
+  booksRoot: string,
+  collectionId: string,
+  bookId: string,
+) {
+  const colDir = resolveCollectionDir(booksRoot, collectionId)
+  const colPath = path.join(colDir, 'collection.json')
+  const col = await readJson<CollectionFile | null>(colPath, null)
+  if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
+
+  const idx = col.tomes.findIndex((t) => t.bookId === bookId)
+  if (idx === -1) throw new Error(`Livro "${bookId}" não está na coleção "${collectionId}".`)
+
+  const srcBookDir = path.join(colDir, 'tomes', bookId)
+  const destBookDir = path.join(booksRoot, sanitizeSegment(bookId))
+  const sameSlug = path.resolve(colDir) === path.resolve(destBookDir)
+
+  if (!sameSlug) {
+    const destExists = await fs
+      .access(destBookDir)
+      .then(() => true)
+      .catch(() => false)
+    if (destExists) {
+      throw new Error(`Já existe uma pasta "${bookId}" na raiz de livros.`)
+    }
+  } else if (col.tomes.length > 1) {
+    throw new Error(
+      `Não é possível mover "${bookId}" para fora enquanto a coleção usa o mesmo identificador "${collectionId}" com outros livros.`,
+    )
+  }
+
+  await recordBookSnapshot(colDir, `pre-detach: snapshot before removing ${bookId}`)
+
+  const stagingDir = path.join(booksRoot, `.gw-detach-${bookId}-${Date.now()}`)
+  await fs.rename(srcBookDir, stagingDir)
+
+  const remaining = col.tomes
+    .filter((t) => t.bookId !== bookId)
+    .sort((a, b) => a.order - b.order)
+    .map((t, i) => ({ ...t, order: i + 1 }))
+
+  if (sameSlug && remaining.length === 0) {
+    // Move unified .git back to the standalone book before removing the empty collection shell
+    const colGit = path.join(colDir, '.git')
+    const hasColGit = await fs
+      .access(colGit)
+      .then(() => true)
+      .catch(() => false)
+    if (hasColGit) {
+      await fs.rename(colGit, path.join(stagingDir, '.git'))
+    }
+    await fs.rm(colDir, { recursive: true, force: true })
+    await fs.rename(stagingDir, destBookDir)
+    await recordBookSnapshot(destBookDir, `detach: return ${bookId} to standalone book`)
+    return { bookId, removedEmptyCollection: true }
+  }
+
+  await fs.rename(stagingDir, destBookDir)
+  col.tomes = remaining
+  col.updatedAt = new Date().toISOString()
+  await writeJson(colPath, col)
+  await recordBookSnapshot(colDir, `collection: detach book ${bookId}`)
+  await recordBookSnapshot(destBookDir, `detach: return ${bookId} from collection ${collectionId}`)
+  return { bookId, removedEmptyCollection: false }
+}

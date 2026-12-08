@@ -1,8 +1,24 @@
 import { useCallback, useEffect, useState } from 'react'
-import { ArrowLeft, BookOpen, FileText, FolderKanban, FolderOpen, Layers, Palette, Plus, Settings, Users } from 'lucide-react'
+import {
+  ArrowLeft,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  FileText,
+  FolderKanban,
+  FolderMinus,
+  FolderOpen,
+  Layers,
+  Palette,
+  Pencil,
+  Plus,
+  Settings,
+  Users,
+} from 'lucide-react'
 import {
   AppButton,
   AppCard,
+  AppConfirmDialog,
   AppDialog,
   AppEmptyState,
   AppSectionHeader,
@@ -14,6 +30,10 @@ import {
   Label,
   Progress,
   ScrollArea,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
@@ -65,12 +85,29 @@ export function BookLibraryView({
   const [colDesc, setColDesc] = useState('')
   const [creatingCol, setCreatingCol] = useState(false)
 
-  // Add tome dialog
+  // Add book to collection dialog (create new or attach existing)
   const [tomeTargetCol, setTomeTargetCol] = useState<CollectionSummary | null>(null)
+  const [addBookMode, setAddBookMode] = useState<'new' | 'attach'>('new')
   const [tomeTitle, setTomeTitle] = useState('')
   const [tomeLabel, setTomeLabel] = useState('')
   const [tomeSubtitle, setTomeSubtitle] = useState('')
+  const [selectedStandaloneId, setSelectedStandaloneId] = useState('')
   const [creatingTome, setCreatingTome] = useState(false)
+
+  // Edit collection dialog
+  const [editCol, setEditCol] = useState<CollectionSummary | null>(null)
+  const [editColTitle, setEditColTitle] = useState('')
+  const [editColSubtitle, setEditColSubtitle] = useState('')
+  const [editColDesc, setEditColDesc] = useState('')
+  const [savingCol, setSavingCol] = useState(false)
+
+  // Detach book confirmation
+  const [detachTarget, setDetachTarget] = useState<{
+    collectionId: string
+    bookId: string
+    bookTitle: string
+  } | null>(null)
+  const [reorderingColId, setReorderingColId] = useState<string | null>(null)
 
   // Promote standalone book dialog
   const [promoteBook, setPromoteBook] = useState<BookSummary | null>(null)
@@ -153,6 +190,69 @@ export function BookLibraryView({
     }
   }
 
+  async function handleAttachExistingBook(event: React.FormEvent) {
+    event.preventDefault()
+    if (!tomeTargetCol || !selectedStandaloneId) return
+    setCreatingTome(true)
+    try {
+      await collectionRepository.attachBook(
+        tomeTargetCol.id,
+        selectedStandaloneId,
+        tomeLabel.trim() || undefined,
+      )
+      setTomeTargetCol(null)
+      setSelectedStandaloneId('')
+      setTomeLabel('')
+      await Promise.all([onRefreshBooks(), refreshCollections()])
+    } finally {
+      setCreatingTome(false)
+    }
+  }
+
+  async function handleSaveCollectionMeta(event: React.FormEvent) {
+    event.preventDefault()
+    if (!editCol || !editColTitle.trim()) return
+    setSavingCol(true)
+    try {
+      await collectionRepository.updateCollection(editCol.id, {
+        title: editColTitle.trim(),
+        subtitle: editColSubtitle.trim(),
+        description: editColDesc.trim(),
+      })
+      setEditCol(null)
+      await Promise.all([onRefreshBooks(), refreshCollections()])
+    } finally {
+      setSavingCol(false)
+    }
+  }
+
+  async function handleMoveInCollection(
+    col: CollectionSummary,
+    bookId: string,
+    direction: -1 | 1,
+  ) {
+    const ordered = [...col.tomes].sort((a, b) => a.order - b.order).map((item) => item.bookId)
+    const idx = ordered.indexOf(bookId)
+    const targetIdx = idx + direction
+    if (idx === -1 || targetIdx < 0 || targetIdx >= ordered.length) return
+    const next = [...ordered]
+    ;[next[idx], next[targetIdx]] = [next[targetIdx], next[idx]]
+    setReorderingColId(col.id)
+    try {
+      await collectionRepository.reorderBooks(col.id, next)
+      await Promise.all([onRefreshBooks(), refreshCollections()])
+    } finally {
+      setReorderingColId(null)
+    }
+  }
+
+  async function handleConfirmDetach() {
+    if (!detachTarget) return
+    await collectionRepository.detachBook(detachTarget.collectionId, detachTarget.bookId)
+    setDetachTarget(null)
+    await Promise.all([onRefreshBooks(), refreshCollections()])
+  }
+
   async function handlePromoteBook(event: React.FormEvent) {
     event.preventDefault()
     if (!promoteBook || !promoteTitle.trim()) return
@@ -178,7 +278,16 @@ export function BookLibraryView({
   const standaloneBooks = books.filter((b) => !b.collectionId)
   const bookById = new Map(books.map((b) => [b.id, b]))
 
-  function renderBookCard(book: BookSummary, tomeOrder?: number, tomeLabelText?: string) {
+  function renderBookCard(
+    book: BookSummary,
+    colContext?: {
+      col: CollectionSummary
+      order: number
+      index: number
+      total: number
+      label?: string
+    },
+  ) {
     const hasTarget = book.targetWords > 0
     const progress = hasTarget
       ? Math.min(100, Math.round((book.totalWords / book.targetWords) * 100))
@@ -195,9 +304,9 @@ export function BookLibraryView({
         }
         headerAction={
           <div className="flex shrink-0 items-center gap-1.5">
-            {tomeOrder !== undefined && (
+            {colContext && (
               <Badge variant="outline" className="shrink-0">
-                {tomeLabelText || t('collections.tomeBadge', { order: tomeOrder })}
+                {colContext.label || t('collections.tomeBadge', { order: colContext.order })}
               </Badge>
             )}
             {hasTarget && (
@@ -218,8 +327,53 @@ export function BookLibraryView({
                 locale,
               )}
             </span>
-            <div className="flex items-center gap-1.5">
-              {!book.collectionId && (
+            <div className="flex items-center gap-1">
+              {colContext ? (
+                <>
+                  {colContext.total > 1 && (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-muted-foreground h-8 w-7 p-0"
+                        disabled={colContext.index === 0 || reorderingColId === colContext.col.id}
+                        title={t('collections.moveEarlier')}
+                        onClick={() => void handleMoveInCollection(colContext.col, book.id, -1)}
+                      >
+                        <ChevronLeft className="size-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="text-muted-foreground h-8 w-7 p-0"
+                        disabled={
+                          colContext.index === colContext.total - 1 ||
+                          reorderingColId === colContext.col.id
+                        }
+                        title={t('collections.moveLater')}
+                        onClick={() => void handleMoveInCollection(colContext.col, book.id, 1)}
+                      >
+                        <ChevronRight className="size-3.5" />
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="text-muted-foreground h-8 w-7 p-0"
+                    title={t('collections.detachBook')}
+                    onClick={() =>
+                      setDetachTarget({
+                        collectionId: colContext.col.id,
+                        bookId: book.id,
+                        bookTitle: book.title,
+                      })
+                    }
+                  >
+                    <FolderMinus className="size-3.5" />
+                  </Button>
+                </>
+              ) : (
                 <Button
                   size="sm"
                   variant="ghost"
@@ -375,26 +529,51 @@ export function BookLibraryView({
                         <p className="text-muted-foreground text-xs">{col.subtitle}</p>
                       )}
                     </div>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => {
-                        setTomeTargetCol(col)
-                        setTomeTitle('')
-                        setTomeSubtitle('')
-                        setTomeLabel('')
-                      }}
-                    >
-                      <Plus className="size-3.5" />
-                      {t('collections.addTome')}
-                    </Button>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={t('collections.editCollection')}
+                        onClick={() => {
+                          setEditCol(col)
+                          setEditColTitle(col.title)
+                          setEditColSubtitle(col.subtitle || '')
+                          setEditColDesc(col.description || '')
+                        }}
+                      >
+                        <Pencil className="size-3.5" />
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          setTomeTargetCol(col)
+                          setAddBookMode('new')
+                          setTomeTitle('')
+                          setTomeSubtitle('')
+                          setTomeLabel('')
+                          setSelectedStandaloneId(standaloneBooks[0]?.id ?? '')
+                        }}
+                      >
+                        <Plus className="size-3.5" />
+                        {t('collections.addTome')}
+                      </Button>
+                    </div>
                   </div>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                    {col.tomes.map((tome) => {
-                      const summary = bookById.get(tome.bookId)
-                      if (!summary) return null
-                      return renderBookCard(summary, tome.order, tome.label)
-                    })}
+                    {[...col.tomes]
+                      .sort((a, b) => a.order - b.order)
+                      .map((tome, idx, arr) => {
+                        const summary = bookById.get(tome.bookId)
+                        if (!summary) return null
+                        return renderBookCard(summary, {
+                          col,
+                          order: tome.order,
+                          index: idx,
+                          total: arr.length,
+                          label: tome.label,
+                        })
+                      })}
                   </div>
                 </section>
               ))}
@@ -551,46 +730,189 @@ export function BookLibraryView({
             <Button variant="outline" onClick={() => setTomeTargetCol(null)}>
               {t('common.cancel')}
             </Button>
+            {addBookMode === 'new' ? (
+              <Button
+                type="submit"
+                form="create-tome-form"
+                disabled={creatingTome || !tomeTitle.trim()}
+              >
+                {creatingTome ? t('collections.creatingTome') : t('collections.createTome')}
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                form="attach-tome-form"
+                disabled={creatingTome || !selectedStandaloneId}
+              >
+                {creatingTome
+                  ? t('collections.attachingBook')
+                  : t('collections.attachBookButton')}
+              </Button>
+            )}
+          </>
+        }
+      >
+        <Tabs
+          value={addBookMode}
+          onValueChange={(v) => setAddBookMode(v as 'new' | 'attach')}
+          className="space-y-4"
+        >
+          {standaloneBooks.length > 0 && (
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="new">{t('collections.createNewBookTab')}</TabsTrigger>
+              <TabsTrigger value="attach">{t('collections.attachExistingTab')}</TabsTrigger>
+            </TabsList>
+          )}
+
+          <TabsContent value="new" className="mt-0">
+            <form id="create-tome-form" onSubmit={handleCreateTome} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="tome-title">{t('collections.tomeTitleLabel')}</Label>
+                <Input
+                  id="tome-title"
+                  placeholder={t('collections.tomeTitlePh')}
+                  value={tomeTitle}
+                  onChange={(e) => setTomeTitle(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="tome-label">{t('collections.tomeLabelField')}</Label>
+                <Input
+                  id="tome-label"
+                  placeholder={t('collections.tomeLabelPh')}
+                  value={tomeLabel}
+                  onChange={(e) => setTomeLabel(e.target.value)}
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="tome-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
+                <Input
+                  id="tome-subtitle"
+                  value={tomeSubtitle}
+                  onChange={(e) => setTomeSubtitle(e.target.value)}
+                />
+              </div>
+            </form>
+          </TabsContent>
+
+          <TabsContent value="attach" className="mt-0">
+            <form id="attach-tome-form" onSubmit={handleAttachExistingBook} className="space-y-4">
+              <div className="space-y-2">
+                <Label>{t('collections.selectStandaloneBook')}</Label>
+                {standaloneBooks.length === 0 ? (
+                  <p className="text-muted-foreground text-xs">{t('collections.noStandaloneBooks')}</p>
+                ) : (
+                  <div className="space-y-1.5">
+                    {standaloneBooks.map((b) => (
+                      <label
+                        key={b.id}
+                        className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-colors ${
+                          selectedStandaloneId === b.id
+                            ? 'border-primary bg-primary/8'
+                            : 'hover:bg-accent/50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2.5">
+                          <input
+                            type="radio"
+                            name="attach-book"
+                            value={b.id}
+                            checked={selectedStandaloneId === b.id}
+                            onChange={() => setSelectedStandaloneId(b.id)}
+                          />
+                          <span className="font-medium">{b.title}</span>
+                        </div>
+                        <span className="text-muted-foreground text-xs">
+                          {pluralize(
+                            b.chapterCount,
+                            t('library.chapterSingular'),
+                            t('library.chaptersCount'),
+                            locale,
+                          )}
+                        </span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="attach-label">{t('collections.tomeLabelField')}</Label>
+                <Input
+                  id="attach-label"
+                  placeholder={t('collections.tomeLabelPh')}
+                  value={tomeLabel}
+                  onChange={(e) => setTomeLabel(e.target.value)}
+                />
+              </div>
+            </form>
+          </TabsContent>
+        </Tabs>
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(editCol)}
+        onOpenChange={(open) => {
+          if (!open) setEditCol(null)
+        }}
+        title={t('collections.editCollectionTitle')}
+        description={t('collections.editCollectionDesc')}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditCol(null)}>
+              {t('common.cancel')}
+            </Button>
             <Button
               type="submit"
-              form="create-tome-form"
-              disabled={creatingTome || !tomeTitle.trim()}
+              form="edit-collection-form"
+              disabled={savingCol || !editColTitle.trim()}
             >
-              {creatingTome ? t('collections.creatingTome') : t('collections.createTome')}
+              {savingCol ? t('collections.savingCollection') : t('common.saveChanges')}
             </Button>
           </>
         }
       >
-        <form id="create-tome-form" onSubmit={handleCreateTome} className="space-y-4">
+        <form id="edit-collection-form" onSubmit={handleSaveCollectionMeta} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="tome-title">{t('collections.tomeTitleLabel')}</Label>
+            <Label htmlFor="edit-col-title">{t('collections.collectionTitleLabel')}</Label>
             <Input
-              id="tome-title"
-              placeholder={t('collections.tomeTitlePh')}
-              value={tomeTitle}
-              onChange={(e) => setTomeTitle(e.target.value)}
+              id="edit-col-title"
+              value={editColTitle}
+              onChange={(e) => setEditColTitle(e.target.value)}
               required
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tome-label">{t('collections.tomeLabelField')}</Label>
+            <Label htmlFor="edit-col-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
             <Input
-              id="tome-label"
-              placeholder={t('collections.tomeLabelPh')}
-              value={tomeLabel}
-              onChange={(e) => setTomeLabel(e.target.value)}
+              id="edit-col-subtitle"
+              value={editColSubtitle}
+              onChange={(e) => setEditColSubtitle(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="tome-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
-            <Input
-              id="tome-subtitle"
-              value={tomeSubtitle}
-              onChange={(e) => setTomeSubtitle(e.target.value)}
+            <Label htmlFor="edit-col-desc">{t('collections.collectionDescLabel')}</Label>
+            <Textarea
+              id="edit-col-desc"
+              value={editColDesc}
+              onChange={(e) => setEditColDesc(e.target.value)}
             />
           </div>
         </form>
       </AppDialog>
+
+      <AppConfirmDialog
+        open={Boolean(detachTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDetachTarget(null)
+        }}
+        title={t('collections.detachConfirmTitle')}
+        description={t('collections.detachConfirmDesc', {
+          title: detachTarget?.bookTitle ?? '',
+        })}
+        confirmLabel={t('collections.detachConfirmAction')}
+        onConfirm={() => void handleConfirmDetach()}
+      />
 
       <AppDialog
         open={Boolean(promoteBook)}

@@ -2,12 +2,16 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
   addTomeToCollection,
+  attachBookToCollection,
   createCollection,
+  detachBookFromCollection,
   getCollectionOverview,
   listCollections,
   promoteBookToCollection,
   readCollectionCharacters,
+  reorderCollectionBooks,
   searchCollection,
+  updateCollectionMeta,
   upsertCollectionCharacter,
 } from '../../core/collection-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
@@ -177,6 +181,93 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
     async ({ collectionId, character }) => {
       try {
         const res = await upsertCollectionCharacter(booksRoot, collectionId, character)
+        return jsonResult({ ok: true, ...res })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_update_collection',
+    {
+      title: 'Atualizar metadados da Coleção',
+      description: 'Atualiza título, subtítulo ou descrição de uma coleção.',
+      inputSchema: {
+        collectionId: z.string().min(1),
+        title: z.string().optional(),
+        subtitle: z.string().optional(),
+        description: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ collectionId, ...input }) => {
+      try {
+        const updated = await updateCollectionMeta(booksRoot, collectionId, input)
+        return jsonResult({ ok: true, collection: updated })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_reorder_collection_books',
+    {
+      title: 'Reordenar livros da Coleção',
+      description: 'Define a sequência oficial (Livro 1, Livro 2, ...) dos livros dentro da coleção.',
+      inputSchema: {
+        collectionId: z.string().min(1),
+        bookIds: z.array(z.string().min(1)).min(1),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ collectionId, bookIds }) => {
+      try {
+        const updated = await reorderCollectionBooks(booksRoot, collectionId, bookIds)
+        return jsonResult({ ok: true, tomes: updated.tomes })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_attach_book_to_collection',
+    {
+      title: 'Incluir livro avulso na Coleção',
+      description: 'Move um livro avulso existente para o final da sequência de uma coleção.',
+      inputSchema: {
+        collectionId: z.string().min(1),
+        bookId: z.string().min(1),
+        label: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ collectionId, bookId, label }) => {
+      try {
+        const res = await attachBookToCollection(booksRoot, collectionId, bookId, label)
+        return jsonResult({ ok: true, ...res })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_detach_book_from_collection',
+    {
+      title: 'Remover livro da Coleção',
+      description: 'Move um livro de volta para Livros Avulsos preservando capítulos e histórico.',
+      inputSchema: {
+        collectionId: z.string().min(1),
+        bookId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ collectionId, bookId }) => {
+      try {
+        const res = await detachBookFromCollection(booksRoot, collectionId, bookId)
         return jsonResult({ ok: true, ...res })
       } catch (err) {
         return errorResult(err)

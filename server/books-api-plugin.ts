@@ -29,9 +29,13 @@ import {
 } from './core/book-service.ts'
 import {
   addTomeToCollection,
+  attachBookToCollection,
   createCollection,
+  detachBookFromCollection,
   listCollections,
   promoteBookToCollection,
+  reorderCollectionBooks,
+  updateCollectionMeta,
 } from './core/collection-service.ts'
 import {
   getDefaultBooksRoot,
@@ -172,6 +176,30 @@ export function booksApiPlugin(): Plugin {
             }>(req)
             const promoted = await promoteBookToCollection(booksRoot, body.bookId, body)
             return sendJson(res, 200, promoted)
+          }
+          if (method === 'PUT' && parts.length === 1) {
+            const colId = sanitizeSegment(parts[0])
+            const body = await readBody<{ title?: string; subtitle?: string; description?: string }>(req)
+            const updated = await updateCollectionMeta(booksRoot, colId, body)
+            return sendJson(res, 200, updated)
+          }
+          if (method === 'PUT' && parts.length === 2 && parts[1] === 'order') {
+            const colId = sanitizeSegment(parts[0])
+            const body = await readBody<{ bookIds: string[] }>(req)
+            const updated = await reorderCollectionBooks(booksRoot, colId, body.bookIds || [])
+            return sendJson(res, 200, updated)
+          }
+          if (method === 'POST' && parts.length === 2 && parts[1] === 'attach') {
+            const colId = sanitizeSegment(parts[0])
+            const body = await readBody<{ bookId: string; label?: string }>(req)
+            const result = await attachBookToCollection(booksRoot, colId, body.bookId, body.label)
+            return sendJson(res, 200, result)
+          }
+          if (method === 'POST' && parts.length === 2 && parts[1] === 'detach') {
+            const colId = sanitizeSegment(parts[0])
+            const body = await readBody<{ bookId: string }>(req)
+            const result = await detachBookFromCollection(booksRoot, colId, body.bookId)
+            return sendJson(res, 200, result)
           }
           if (method === 'POST' && parts.length === 2 && parts[1] === 'tomes') {
             const colId = sanitizeSegment(parts[0])

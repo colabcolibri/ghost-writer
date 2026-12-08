@@ -75,4 +75,51 @@ export const collectionRepository = {
       },
     )
   },
+
+  async updateCollection(
+    collectionId: string,
+    input: { title?: string; subtitle?: string; description?: string },
+  ): Promise<CollectionSummary> {
+    return requestJson<CollectionSummary>(`/api/collections/${encodeURIComponent(collectionId)}`, {
+      method: 'PUT',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async reorderBooks(collectionId: string, bookIds: string[]): Promise<CollectionSummary> {
+    return requestJson<CollectionSummary>(
+      `/api/collections/${encodeURIComponent(collectionId)}/order`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ bookIds }),
+      },
+    )
+  },
+
+  async attachBook(
+    collectionId: string,
+    bookId: string,
+    label?: string,
+  ): Promise<{ collectionId: string; bookId: string; order: number }> {
+    return requestJson<{ collectionId: string; bookId: string; order: number }>(
+      `/api/collections/${encodeURIComponent(collectionId)}/attach`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ bookId, label }),
+      },
+    )
+  },
+
+  async detachBook(
+    collectionId: string,
+    bookId: string,
+  ): Promise<{ bookId: string; removedEmptyCollection: boolean }> {
+    return requestJson<{ bookId: string; removedEmptyCollection: boolean }>(
+      `/api/collections/${encodeURIComponent(collectionId)}/detach`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ bookId }),
+      },
+    )
+  },
 }
