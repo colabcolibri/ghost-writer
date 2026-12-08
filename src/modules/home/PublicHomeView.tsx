@@ -1,29 +1,17 @@
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
+  ArrowUpRight,
   BookOpen,
-  CheckCircle2,
-  Cpu,
-  ExternalLink,
-  FileDown,
-  Globe,
-  History,
-  Layers,
+  Check,
+  Copy,
   PenTool,
-  Sparkles,
 } from 'lucide-react'
 import {
   AppThemeToggle,
-  Badge,
   BrandLogo,
   Button,
-  Card,
-  CardContent,
   ScrollArea,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
 } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
@@ -33,6 +21,7 @@ import {
   resolvePublishedAssetUrl,
 } from '@/lib/published-stories'
 import { formatNumber } from '@/lib/text-metrics'
+import { HomeStudioShowcase } from '@/modules/home/HomeStudioShowcase'
 
 interface PublicHomeViewProps {
   theme: ThemeMode
@@ -44,6 +33,14 @@ interface PublicHomeViewProps {
 const GITHUB_REPO_URL = 'https://github.com/colabcolibri/ghost-writer'
 const CREATOR_SITE_URL = 'https://sergioluciano.com'
 
+const MCP_CONFIG_SNIPPET = `{
+  "mcpServers": {
+    "ghost-writer": {
+      "url": "http://127.0.0.1:6010/mcp"
+    }
+  }
+}`
+
 export function PublicHomeView({
   theme,
   onToggleTheme,
@@ -52,6 +49,7 @@ export function PublicHomeView({
 }: PublicHomeViewProps) {
   const { t, locale } = useI18n()
   const [catalog, setCatalog] = useState<PublishedCatalogItem[]>([])
+  const [copiedMcp, setCopiedMcp] = useState(false)
 
   useEffect(() => {
     void fetchPublishedCatalog().then(setCatalog)
@@ -59,168 +57,102 @@ export function PublicHomeView({
 
   const featuredStory =
     catalog.find((s) => s.id === 'a-arte-da-escuta') || catalog[0] || null
+  const isEn = locale === 'en'
 
-  const pillars = [
+  async function handleCopyMcpConfig() {
+    try {
+      await navigator.clipboard.writeText(MCP_CONFIG_SNIPPET)
+      setCopiedMcp(true)
+      window.setTimeout(() => setCopiedMcp(false), 2000)
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  }
+
+  const editorialChapters = [
     {
-      id: 'writing',
-      label: t('home.pillarWritingLabel'),
-      icon: PenTool,
-      badge: t('home.pillarWritingBadge'),
-      title: t('home.pillarWritingTitle'),
-      description: t('home.pillarWritingDesc'),
-      bullets: [t('home.pillarWritingB1'), t('home.pillarWritingB2'), t('home.pillarWritingB3')],
-      previewLabel: t('home.pillarWritingPreviewLabel'),
-      previewItems:
-        locale === 'en'
-          ? [
-              { title: 'Front, Body & Backmatter', meta: 'Fixed editorial sections + grouped Parts' },
-              { title: 'Mapped Sequence Mode', meta: 'Continuous scroll across parts with scroll-spy' },
-              { title: 'Character Tracking', meta: 'Automatic mentions mapped across scenes' },
-              { title: 'Instant Search', meta: 'Jump to any passage across the whole book' },
-            ]
-          : [
-              { title: 'Pré, Corpo & Pós-textual', meta: 'Seções fixas + Partes agrupadas no centro' },
-              { title: 'Modo Mapeado em Sequência', meta: 'Rolagem contínua com scroll-spy no sumário' },
-              { title: 'Elenco Mapeado', meta: 'Aparições detectadas automaticamente' },
-              { title: 'Busca na Obra', meta: 'Encontre e salte para qualquer trecho' },
-            ],
+      roman: 'I',
+      eyebrow: isEn ? 'Manuscript & Sequence' : 'Manuscrito & Sequência',
+      title: t('home.bentoWritingTitle'),
+      desc: t('home.bentoWritingDesc'),
+      meta: isEn
+        ? 'Frontmatter · Body Parts · Backmatter · Mapped Scroll-Spy'
+        : 'Pré-textual · Corpo por Partes · Pós-textual · Modo Mapeado Contínuo',
     },
     {
-      id: 'agents',
-      label: t('home.pillarAgentsLabel'),
-      icon: Sparkles,
-      badge: t('home.pillarAgentsBadge'),
-      title: t('home.pillarAgentsTitle'),
-      description: t('home.pillarAgentsDesc'),
-      bullets: [t('home.pillarAgentsB1'), t('home.pillarAgentsB2'), t('home.pillarAgentsB3')],
-      previewLabel: t('home.pillarAgentsPreviewLabel'),
-      previewItems:
-        locale === 'en'
-          ? [
-              { title: 'Genre & Narrative Voice', meta: 'Keeps tone consistent in every chapter' },
-              { title: 'World Rules & Setting', meta: 'Locations, terms, and logic preserved' },
-              { title: 'Visual & Art Direction', meta: 'Unified style and character references' },
-              { title: 'Scene Briefings', meta: 'One-click context ready for any AI agent' },
-            ]
-          : [
-              { title: 'Gênero & Voz Narrativa', meta: 'Mantém o tom firme do início ao fim' },
-              { title: 'Regras do Mundo', meta: 'Lugares, termos e lógica sempre preservados' },
-              { title: 'Guia Visual do Livro', meta: 'Estilo único e referências de personagens' },
-              { title: 'Briefing por Cena', meta: 'Contexto completo pronto com 1 clique' },
-            ],
+      roman: 'II',
+      eyebrow: isEn ? 'Series & Shared Lore' : 'Séries & Elenco Compartilhado',
+      title: t('home.bentoSeriesTitle'),
+      desc: t('home.bentoSeriesDesc'),
+      meta: isEn
+        ? 'Collections · Tome I, II, III · Shared characters.json · Safe promotion'
+        : 'Coleções · Tomo I, II, III · characters.json compartilhado · Migração segura',
     },
     {
-      id: 'editorial',
-      label: t('home.pillarEditorialLabel'),
-      icon: FileDown,
-      badge: t('home.pillarEditorialBadge'),
+      roman: 'III',
+      eyebrow: isEn ? 'Version Safety' : 'Memória & Rollback',
+      title: t('home.bentoHistoryTitle'),
+      desc: t('home.bentoHistoryDesc'),
+      meta: isEn
+        ? 'Per-book or per-collection .git · Visual diffs · Auto safety snapshots'
+        : '.git por livro ou coleção · Diff visual · Safety snapshot antes de restaurar',
+    },
+    {
+      roman: 'IV',
+      eyebrow: isEn ? 'A5 Print & Reader' : 'Diagramação A5 & Leitor',
       title: t('home.pillarEditorialTitle'),
-      description: t('home.pillarEditorialDesc'),
-      bullets: [
-        t('home.pillarEditorialB1'),
-        t('home.pillarEditorialB2'),
-        t('home.pillarEditorialB3'),
-      ],
-      previewLabel: t('home.pillarEditorialPreviewLabel'),
-      previewItems:
-        locale === 'en'
-          ? [
-              { title: 'A5 Book Format', meta: '14.8 × 21.0 cm ready for print or digital' },
-              { title: 'Editorial Typography', meta: 'Customizable font size, spacing, and indent' },
-              { title: 'Visual Cover Editor', meta: 'Multiple layouts with light or dark text' },
-              { title: 'Clean Frontmatter', meta: 'Cover and acknowledgments without clutter' },
-            ]
-          : [
-              { title: 'Formato Livro A5', meta: '14,8 × 21,0 cm pronto para ler ou imprimir' },
-              { title: 'Tipografia Ajustável', meta: 'Fonte, entrelinha e recuo sob medida' },
-              { title: 'Editor de Capa', meta: '4 composições com contraste claro ou escuro' },
-              { title: 'Páginas Iniciais Limpas', meta: 'Capa e agradecimentos sem cabeçalhos extras' },
-            ],
-    },
-    {
-      id: 'viewer',
-      label: t('home.pillarViewerLabel'),
-      icon: Globe,
-      badge: t('home.pillarViewerBadge'),
-      title: t('home.pillarViewerTitle'),
-      description: t('home.pillarViewerDesc'),
-      bullets: [t('home.pillarViewerB1'), t('home.pillarViewerB2'), t('home.pillarViewerB3')],
-      previewLabel: t('home.pillarViewerPreviewLabel'),
-      previewItems:
-        locale === 'en'
-          ? [
-              { title: 'Paper, Sepia & Night', meta: 'Three comfortable reading themes' },
-              { title: 'Interactive Contents', meta: 'Jump cleanly between chapters anytime' },
-              { title: 'Multiple Book Languages', meta: 'Switch story text independently from UI' },
-              { title: 'Automatic Progress', meta: 'Picks up right where you left off' },
-            ]
-          : [
-              { title: 'Papel, Sépia e Noturno', meta: 'Três modos confortáveis de leitura' },
-              { title: 'Sumário Interativo', meta: 'Navegue entre seções a qualquer momento' },
-              { title: 'Idiomas do Texto', meta: 'Troque o idioma da história sem mudar o menu' },
-              { title: 'Progresso Contínuo', meta: 'Retoma exatamente do ponto em que parou' },
-            ],
-    },
-    {
-      id: 'mcp',
-      label: t('home.pillarMcpLabel'),
-      icon: Cpu,
-      badge: t('home.pillarMcpBadge'),
-      title: t('home.pillarMcpTitle'),
-      description: t('home.pillarMcpDesc'),
-      bullets: [t('home.pillarMcpB1'), t('home.pillarMcpB2'), t('home.pillarMcpB3')],
-      previewLabel: t('home.pillarMcpPreviewLabel'),
-      previewItems:
-        locale === 'en'
-          ? [
-              { title: 'Collections & Tomes', meta: 'Sequential volumes with shared cast' },
-              { title: 'Safe Book Promotion', meta: 'Convert any standalone book into Tome I' },
-              { title: 'Surgical MCP Tools', meta: '25+ tools via HTTP (127.0.0.1:6010/mcp)' },
-              { title: 'Visual Git Rollback', meta: 'Auto-snapshots & 1-click safe restore' },
-            ]
-          : [
-              { title: 'Coleções & Tomos', meta: 'Livros em sequência com elenco compartilhado' },
-              { title: 'Migração Segura', meta: 'Promova um livro avulso para Tomo I sem perder nada' },
-              { title: 'Tools MCP Cirúrgicas', meta: '25+ tools via HTTP (127.0.0.1:6010/mcp)' },
-              { title: 'Rollback Visual no Estúdio', meta: 'Snapshots automáticos com restauração segura' },
-            ],
+      desc: t('home.pillarEditorialDesc'),
+      meta: isEn
+        ? '14.8 × 21 cm A5 · 4 Cover Layouts · 1:1 PDF Export · Bilingual Reader'
+        : 'Formato A5 14,8 × 21 cm · 4 Capas · PDF 1:1 · Leitor Bilíngue',
     },
   ]
 
   return (
     <div className="bg-background relative flex h-full flex-col overflow-hidden">
+      {/* Subtle tactile paper grain + warm top light */}
+      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-40" />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[480px] bg-[radial-gradient(ellipse_75%_55%_at_50%_-10%,color-mix(in_oklab,var(--primary)_12%,transparent),transparent)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_65%_50%_at_72%_18%,color-mix(in_oklab,var(--primary)_13%,transparent),transparent_72%)]"
       />
 
-      <header className="border-border/60 bg-background/85 sticky top-0 z-30 shrink-0 border-b backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
+      {/* Minimal Editorial Header */}
+      <header className="border-border/50 bg-background/75 sticky top-0 z-30 shrink-0 border-b backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
           <BrandLogo />
 
-          <nav className="text-muted-foreground hidden items-center gap-6 text-xs font-medium md:flex">
-            <a href="#pilares" className="hover:text-foreground transition-colors">
+          <nav className="text-muted-foreground hidden items-center gap-8 text-xs tracking-wider uppercase md:flex">
+            <a href="#atelie" className="hover:text-foreground transition-colors">
+              {t('home.studioSectionEyebrow')}
+            </a>
+            <a href="#galeria" className="hover:text-foreground transition-colors">
               {t('home.navResources')}
             </a>
-            <a href="#historia-exemplo" className="hover:text-foreground transition-colors">
-              {t('home.navExample')}
+            <a href="#mcp" className="hover:text-foreground transition-colors">
+              MCP
             </a>
-            <a href="#roadmap" className="hover:text-foreground transition-colors">
-              {t('home.roadmapTitle')}
+            <a href="#edicao" className="hover:text-foreground transition-colors">
+              {t('home.navExample')}
             </a>
           </nav>
 
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex" asChild>
+          <div className="flex shrink-0 items-center gap-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-muted-foreground hover:text-foreground hidden text-xs sm:inline-flex"
+              asChild
+            >
               <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
                 {t('home.githubLabel')}
-                <ExternalLink className="size-3" />
+                <ArrowUpRight className="size-3.5" />
               </a>
             </Button>
             <Button
               variant="outline"
               size="sm"
-              className="hidden sm:inline-flex"
+              className="hidden rounded-full px-4 text-xs sm:inline-flex"
               onClick={onOpenStudio}
             >
               {t('home.openStudio')}
@@ -232,305 +164,416 @@ export function PublicHomeView({
       </header>
 
       <ScrollArea className="min-h-0 flex-1">
-        <main className="relative mx-auto max-w-6xl space-y-24 px-4 py-12 sm:px-6 md:py-20">
-          {/* HERO — EDITORIAL PURO E LIMPO */}
-          <section className="mx-auto flex max-w-3xl flex-col items-center space-y-6 pt-6 pb-4 text-center md:pt-12">
-            <img
-              src="./gw-logo.jpg"
-              alt="GW — Ghost Writer"
-              className="size-20 rounded-2xl border border-border/70 object-cover shadow-md sm:size-24"
-            />
+        <main className="relative mx-auto max-w-6xl px-5 sm:px-8">
+          {/* ACT I — ARTISTIC EDITORIAL HERO (SPACIOUS, SCULPTURAL, ZERO CLUTTER) */}
+          <section className="grid min-h-[calc(100vh-5rem)] items-center gap-12 py-14 lg:grid-cols-12 lg:gap-10 lg:py-20">
+            <div className="animate-gw-fade-up space-y-8 lg:col-span-6">
+              <div className="flex items-center gap-3">
+                <span className="bg-primary/60 h-px w-8" aria-hidden />
+                <span className="text-muted-foreground text-[11px] font-medium tracking-[0.24em] uppercase">
+                  {t('home.heroBadge')}
+                </span>
+              </div>
 
-            <Badge variant="secondary" className="rounded-full px-3.5 py-1 text-xs font-medium">
-              <Sparkles className="mr-1.5 size-3.5" />
-              {t('home.heroBadge')}
-            </Badge>
+              <h1 className="font-serif text-[clamp(3.15rem,6.6vw,5.4rem)] leading-[0.98] font-normal tracking-[-0.025em] text-balance">
+                {t('home.heroTitle')}
+                <br />
+                <span className="text-primary italic">{t('home.heroTitleAccent')}</span>
+              </h1>
 
-            <h1 className="font-serif text-[clamp(2.4rem,5.4vw,4.35rem)] leading-[1.05] font-medium tracking-tight text-balance">
-              {t('home.heroTitle')}
-            </h1>
+              <p className="text-muted-foreground max-w-md text-base leading-[1.7] text-pretty sm:text-lg">
+                {t('home.heroSubtitle')}
+              </p>
 
-            <p className="text-muted-foreground max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
-              {t('home.heroSubtitle')}
-            </p>
-
-            <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row">
-              {featuredStory && (
-                <Button
-                  size="lg"
-                  className="h-12 w-full rounded-full px-8 text-sm shadow-sm sm:w-auto"
-                  onClick={() => onOpenStory(featuredStory.id)}
-                >
-                  <BookOpen className="size-4" />
-                  {t('home.heroCtaPrimary')}
-                  <ArrowRight className="size-4" />
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-12 w-full rounded-full px-7 text-sm sm:w-auto"
-                onClick={onOpenStudio}
-              >
-                <PenTool className="size-4" />
-                {t('home.openStudioLocal')}
-              </Button>
-            </div>
-
-            <p className="text-muted-foreground max-w-lg text-xs leading-relaxed">
-              {t('home.heroMicroNote')}
-            </p>
-
-            <div className="grid w-full max-w-3xl grid-cols-2 gap-2.5 pt-4 sm:grid-cols-4">
-              {[
-                { icon: Cpu, label: t('home.heroStrip1') },
-                { icon: Layers, label: t('home.heroStrip2') },
-                { icon: History, label: t('home.heroStrip3') },
-                { icon: FileDown, label: t('home.heroStrip4') },
-              ].map((item) => {
-                const StripIcon = item.icon
-                return (
-                  <div
-                    key={item.label}
-                    className="bg-card/70 border-border/70 flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-xs font-medium shadow-2xs"
+              <div className="flex flex-wrap items-center gap-4 pt-2">
+                {featuredStory && (
+                  <Button
+                    size="lg"
+                    className="h-12 rounded-full px-7 text-sm shadow-md"
+                    onClick={() => onOpenStory(featuredStory.id)}
                   >
-                    <StripIcon className="text-primary size-3.5 shrink-0" />
-                    <span className="truncate">{item.label}</span>
+                    <BookOpen className="size-4" />
+                    {t('home.heroCtaPrimary')}
+                    <ArrowRight className="size-4" />
+                  </Button>
+                )}
+                <button
+                  type="button"
+                  onClick={onOpenStudio}
+                  className="text-foreground/85 hover:text-primary group inline-flex cursor-pointer items-center gap-2 px-2 py-2 text-sm font-medium transition-colors"
+                >
+                  <PenTool className="size-4" />
+                  <span className="underline-offset-6 group-hover:underline">
+                    {t('home.openStudioLocal')}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            {/* Right — Artistic Diptych Composition (Artwork + Physical Book Edition) */}
+            <div className="animate-gw-fade-up relative mx-auto w-full max-w-lg lg:col-span-6 lg:max-w-none">
+              <div className="relative pl-6 pb-8 sm:pl-14 sm:pb-10">
+                {/* Main atmospheric artwork frame */}
+                <div className="gallery-frame border-border/70 relative overflow-hidden rounded-2xl border">
+                  <img
+                    src="./published/a-arte-da-escuta/assets/cap04-nilo-porta-teatro.webp"
+                    alt="Nexália — A Arte da Escuta"
+                    className="aspect-[4/5] w-full object-cover transition-transform duration-1000 hover:scale-[1.03]"
+                  />
+                  <div
+                    aria-hidden
+                    className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/10"
+                  />
+                  <div className="absolute right-5 bottom-4 left-5 flex items-end justify-between text-white/90">
+                    <span className="font-serif text-xs italic tracking-wide opacity-90">
+                      {t('home.heroArtCaption')}
+                    </span>
+                    <span className="font-mono text-[10px] tracking-[0.2em] uppercase opacity-75">
+                      A5 · GW
+                    </span>
                   </div>
-                )
-              })}
+                </div>
+
+                {/* Floating 3D physical book cover */}
+                <button
+                  type="button"
+                  onClick={() => featuredStory && onOpenStory(featuredStory.id)}
+                  className="group absolute bottom-0 left-0 w-32 cursor-pointer text-left transition-transform duration-700 hover:-translate-y-1.5 hover:rotate-0 sm:w-44 -rotate-3"
+                  aria-label={t('home.heroCtaPrimary')}
+                >
+                  <img
+                    src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
+                    alt="Capa — A Arte da Escuta"
+                    className="book-cover-3d border-white/15 aspect-[3/4] w-full rounded-lg border object-cover"
+                  />
+                </button>
+              </div>
             </div>
           </section>
 
-          {/* PILARES */}
-          <section id="pilares" className="space-y-8">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                {t('home.pillarsTitle')}
-              </h2>
-              <p className="text-muted-foreground text-sm md:text-base">
-                {t('home.pillarsSubtitle')}
-              </p>
-            </div>
-
-            <Tabs defaultValue="writing" className="space-y-6">
-              <TabsList className="grid h-auto w-full grid-cols-2 gap-1 p-1 md:grid-cols-5">
-                {pillars.map((pillar) => {
-                  const Icon = pillar.icon
-                  return (
-                    <TabsTrigger
-                      key={pillar.id}
-                      value={pillar.id}
-                      className="gap-2 py-2.5 text-xs sm:text-sm"
-                    >
-                      <Icon className="size-4 shrink-0" />
-                      <span className="truncate">{pillar.label}</span>
-                    </TabsTrigger>
-                  )
-                })}
-              </TabsList>
-
-              {pillars.map((pillar) => {
-                const Icon = pillar.icon
-                return (
-                  <TabsContent key={pillar.id} value={pillar.id}>
-                    <Card className="editorial-sheet">
-                      <CardContent className="grid gap-8 p-6 md:grid-cols-2 md:p-8">
-                        <div className="space-y-5">
-                          <div className="flex items-center gap-2">
-                            <div className="bg-primary/10 text-primary flex size-9 items-center justify-center rounded-lg">
-                              <Icon className="size-4.5" />
-                            </div>
-                            <Badge variant="secondary">{pillar.badge}</Badge>
-                          </div>
-
-                          <div className="space-y-2">
-                            <h3 className="font-serif text-2xl font-semibold">{pillar.title}</h3>
-                            <p className="text-muted-foreground text-sm leading-relaxed">
-                              {pillar.description}
-                            </p>
-                          </div>
-
-                          <ul className="space-y-2.5 pt-1">
-                            {pillar.bullets.map((bullet) => (
-                              <li key={bullet} className="flex items-start gap-2.5 text-sm">
-                                <CheckCircle2 className="text-primary mt-0.5 size-4 shrink-0" />
-                                <span>{bullet}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-
-                        <div className="bg-muted/25 flex flex-col justify-between space-y-4 rounded-xl border p-5">
-                          <div className="flex items-center justify-between border-b pb-3">
-                            <span className="text-xs font-semibold tracking-wider uppercase opacity-75">
-                              {pillar.previewLabel}
-                            </span>
-                            <Layers className="text-muted-foreground size-4" />
-                          </div>
-                          <div className="space-y-2.5">
-                            {pillar.previewItems.map((item) => (
-                              <div
-                                key={item.title}
-                                className="bg-background flex flex-col gap-0.5 rounded-lg border px-3.5 py-2.5"
-                              >
-                                <span className="text-sm font-medium">{item.title}</span>
-                                <span className="text-muted-foreground text-xs">{item.meta}</span>
-                              </div>
-                            ))}
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  </TabsContent>
-                )
-              })}
-            </Tabs>
+          {/* ACT II — EDITORIAL MANIFESTO QUOTE */}
+          <section className="border-border/60 border-y py-20 text-center md:py-28">
+            <blockquote className="font-serif mx-auto max-w-3xl text-2xl leading-[1.35] font-normal italic text-balance sm:text-3xl md:text-[2.15rem]">
+              {t('home.editorialQuote')}
+            </blockquote>
           </section>
 
-          {/* FLUXO DE TRABALHO */}
-          <section className="space-y-8">
-            <div className="max-w-2xl space-y-2">
-              <Badge variant="outline" className="text-xs">
-                {t('home.workflowBadge')}
-              </Badge>
-              <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                {t('home.workflowTitle')}
+          {/* ACT III — THE ATELIER (LIVE INTERACTIVE STUDIO STAGE) */}
+          <section id="atelie" className="space-y-12 py-24 md:py-32">
+            <div className="mx-auto max-w-2xl space-y-4 text-center">
+              <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                {t('home.studioSectionEyebrow')}
+              </p>
+              <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl md:text-5xl">
+                {t('home.studioSectionTitle')}
               </h2>
-              <p className="text-muted-foreground text-sm md:text-base">
-                {t('home.workflowSubtitle')}
+            </div>
+
+            <HomeStudioShowcase />
+          </section>
+
+          {/* ACT IV — ART GALLERY & LIVING WORLD */}
+          <section id="galeria" className="space-y-12 py-20 md:py-28">
+            <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+              <div className="max-w-xl space-y-3">
+                <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                  {t('home.galleryEyebrow')}
+                </p>
+                <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
+                  {t('home.galleryTitle')}
+                </h2>
+              </div>
+              <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
+                {t('home.bentoArtDesc')}
               </p>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
-              {[
-                { num: '01', title: t('home.workflow1Title'), desc: t('home.workflow1Desc') },
-                { num: '02', title: t('home.workflow2Title'), desc: t('home.workflow2Desc') },
-                { num: '03', title: t('home.workflow3Title'), desc: t('home.workflow3Desc') },
-              ].map((step) => (
-                <Card key={step.num} className="editorial-sheet">
-                  <CardContent className="space-y-3 p-6">
-                    <div className="bg-primary/10 text-primary inline-flex size-8 items-center justify-center rounded-lg font-mono text-xs font-semibold">
-                      {step.num}
-                    </div>
-                    <h3 className="font-serif text-xl font-semibold">{step.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
-                  </CardContent>
-                </Card>
+            <div className="grid gap-6 md:grid-cols-12">
+              <figure className="group space-y-3 md:col-span-7">
+                <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
+                  <img
+                    src="./published/a-arte-da-escuta/assets/mundo-nexalia.webp"
+                    alt="Nexália"
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span className="font-serif italic">
+                    {isEn ? 'Plate I — The Confluence of Three Rivers' : 'Prancha I — A Confluência dos Três Rios'}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase">assets/mundo-nexalia.webp</span>
+                </figcaption>
+              </figure>
+
+              <figure className="group space-y-3 md:col-span-5">
+                <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
+                  <img
+                    src="./published/a-arte-da-escuta/assets/guilda-artistas-escuta.webp"
+                    alt="Guilda"
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] md:aspect-[4/3.55]"
+                  />
+                </div>
+                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span className="font-serif italic">
+                    {isEn ? 'Plate II — The Listening Artists' : 'Prancha II — A Guilda da Escuta'}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase">characters.json</span>
+                </figcaption>
+              </figure>
+
+              <figure className="group space-y-3 md:col-span-5">
+                <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
+                  <img
+                    src="./published/a-arte-da-escuta/assets/cap01-festival-das-luzes.webp"
+                    alt="Festival"
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span className="font-serif italic">
+                    {isEn ? 'Plate III — Festival of Lanterns' : 'Prancha III — O Festival das Luzes'}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase">cap-01</span>
+                </figcaption>
+              </figure>
+
+              <figure className="group space-y-3 md:col-span-7">
+                <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
+                  <img
+                    src="./published/a-arte-da-escuta/assets/cap03-teatro-sussurros.webp"
+                    alt="Teatro"
+                    loading="lazy"
+                    className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  />
+                </div>
+                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                  <span className="font-serif italic">
+                    {isEn ? 'Plate IV — The Theater of Whispers' : 'Prancha IV — O Teatro dos Sussurros'}
+                  </span>
+                  <span className="font-mono text-[10px] uppercase">cap-03</span>
+                </figcaption>
+              </figure>
+            </div>
+          </section>
+
+          {/* ACT V — EDITORIAL CHAPTERS (MAGAZINE TYPOGRAPHIC LIST, ROMAN NUMERALS) */}
+          <section className="py-20 md:py-28">
+            <div className="mb-12 max-w-xl space-y-3">
+              <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                {t('home.bentoEyebrow')}
+              </p>
+              <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
+                {t('home.bentoTitle')}
+              </h2>
+            </div>
+
+            <div className="border-border/70 divide-border/70 divide-y border-y">
+              {editorialChapters.map((item) => (
+                <div
+                  key={item.roman}
+                  className="grid gap-6 py-10 md:grid-cols-12 md:items-baseline"
+                >
+                  <div className="flex items-baseline gap-4 md:col-span-4">
+                    <span className="font-serif text-primary/80 text-3xl italic">
+                      {item.roman}
+                    </span>
+                    <span className="text-muted-foreground text-xs tracking-[0.18em] uppercase">
+                      {item.eyebrow}
+                    </span>
+                  </div>
+                  <div className="space-y-3 md:col-span-8">
+                    <h3 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
+                      {item.title}
+                    </h3>
+                    <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base">
+                      {item.desc}
+                    </p>
+                    <p className="text-foreground/70 pt-1 font-mono text-[11px] tracking-wide">
+                      {item.meta}
+                    </p>
+                  </div>
+                </div>
               ))}
             </div>
           </section>
 
-          {/* HISTÓRIA DE EXEMPLO (ÚNICA VEZ NA PÁGINA) */}
-          {catalog.length > 0 && (
-            <section id="historia-exemplo" className="space-y-8">
-              <div className="max-w-2xl space-y-2">
-                <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                  {t('home.catalogTitle')}
+          {/* ACT VI — MCP BRIDGE (CLEAN, QUIET, TECHNICAL ELEGANCE) */}
+          <section id="mcp" className="py-20 md:py-28">
+            <div className="grid items-center gap-12 lg:grid-cols-12">
+              <div className="space-y-5 lg:col-span-6">
+                <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                  {t('home.mcpEyebrow')}
+                </p>
+                <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
+                  {t('home.mcpTitle')}
                 </h2>
+                <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+                  {t('home.mcpSubtitle')}
+                </p>
+                <div className="text-muted-foreground space-y-2 border-l pl-4 text-sm">
+                  <p>{t('home.mcpPoint1')}</p>
+                  <p>{t('home.mcpPoint2')}</p>
+                  <p>{t('home.mcpPoint3')}</p>
+                </div>
               </div>
 
-              <div className={catalog.length === 1 ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
-                {catalog.map((story) => {
-                  const coverUrl = story.coverImage
-                    ? resolvePublishedAssetUrl(story.id, story.coverImage)
-                    : null
-                  const localized = story.localizedMeta?.[locale]
-                  const displayTitle = localized?.title || story.title
-                  const displaySubtitle = localized?.subtitle || story.subtitle
-                  const displayDescription = localized?.description || story.description
-                  return (
-                    <Card
-                      key={story.id}
-                      className="editorial-sheet group overflow-hidden transition-all hover:border-primary/40"
+              <div className="lg:col-span-6">
+                <div className="editorial-sheet bg-card overflow-hidden rounded-2xl border">
+                  <div className="border-border/70 flex items-center justify-between border-b px-5 py-3">
+                    <span className="text-muted-foreground font-mono text-xs">
+                      mcp.json · 127.0.0.1:6010/mcp
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopyMcpConfig}
+                      className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
                     >
-                      <CardContent className="flex flex-col gap-5 p-6 sm:flex-row">
-                        {coverUrl && (
+                      {copiedMcp ? (
+                        <>
+                          <Check className="size-3.5 text-emerald-500" />
+                          {t('home.mcpCopied')}
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="size-3.5" />
+                          {t('home.mcpCopyConfig')}
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="text-foreground/90 overflow-x-auto p-6 font-mono text-xs leading-relaxed sm:text-[13px]">
+                    <code>{MCP_CONFIG_SNIPPET}</code>
+                  </pre>
+                  <div className="border-border/60 bg-surface/60 text-muted-foreground flex items-center justify-between border-t px-5 py-3 text-[11px]">
+                    <span>Antigravity · Cursor · Claude · VS Code</span>
+                    <span className="font-mono">25+ tools · HTTP &amp; --stdio</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          {/* ACT VII — COLLECTOR'S EDITION EXAMPLE STORY */}
+          {featuredStory && (
+            <section id="edicao" className="border-border/60 border-t py-24 md:py-32">
+              {(() => {
+                const coverUrl = featuredStory.coverImage
+                  ? resolvePublishedAssetUrl(featuredStory.id, featuredStory.coverImage)
+                  : null
+                const localized = featuredStory.localizedMeta?.[locale]
+                const displayTitle = localized?.title || featuredStory.title
+                const displaySubtitle = localized?.subtitle || featuredStory.subtitle
+                const displayDescription = localized?.description || featuredStory.description
+                return (
+                  <div className="grid items-center gap-12 md:grid-cols-12">
+                    <div className="flex justify-center md:col-span-5">
+                      {coverUrl && (
+                        <button
+                          type="button"
+                          onClick={() => onOpenStory(featuredStory.id)}
+                          className="group w-56 cursor-pointer sm:w-64"
+                        >
                           <img
                             src={coverUrl}
                             alt={displayTitle}
-                            className="aspect-[3/4] w-full shrink-0 rounded-lg border object-cover shadow-sm sm:w-40"
+                            className="book-cover-3d aspect-[3/4] w-full rounded-xl object-cover transition-transform duration-700 group-hover:-translate-y-2"
                           />
-                        )}
-                        <div className="flex min-w-0 flex-1 flex-col justify-between gap-4">
-                          <div className="space-y-2">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <Badge variant="secondary">{t('home.featuredBadge')}</Badge>
-                              {story.author && (
-                                <span className="text-muted-foreground text-xs">
-                                  {t('common.byAuthor', { author: story.author })}
-                                </span>
-                              )}
-                            </div>
-                            <h3 className="font-serif text-2xl font-semibold">{displayTitle}</h3>
-                            {displaySubtitle && (
-                              <p className="text-muted-foreground font-serif text-sm italic">
-                                {displaySubtitle}
-                              </p>
-                            )}
-                            {displayDescription && (
-                              <p className="text-muted-foreground line-clamp-3 text-xs leading-relaxed">
-                                {displayDescription}
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex items-center justify-between gap-3 border-t pt-3">
-                            <span className="text-muted-foreground text-xs">
-                              {story.chapterCount} {t('common.sections')} ·{' '}
-                              {formatNumber(story.totalWords)} {t('common.words')}
-                            </span>
-                            <Button size="sm" onClick={() => onOpenStory(story.id)}>
-                              {t('home.readFullStory')}
-                              <ArrowRight className="size-3.5" />
-                            </Button>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
-              </div>
-            </section>
-          )}
-          {/* PRÓXIMOS PASSOS (ROADMAP) */}
-          <section id="roadmap" className="space-y-8">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                {t('home.roadmapTitle')}
-              </h2>
-              <p className="text-muted-foreground text-sm md:text-base">
-                {t('home.roadmapSubtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-2">
-              {[
-                { num: '01', live: true, title: t('home.roadmap1Title'), desc: t('home.roadmap1Desc') },
-                { num: '02', live: true, title: t('home.roadmap2Title'), desc: t('home.roadmap2Desc') },
-                { num: '03', live: true, title: t('home.roadmap3Title'), desc: t('home.roadmap3Desc') },
-                { num: '04', live: false, title: t('home.roadmap4Title'), desc: t('home.roadmap4Desc') },
-              ].map((step) => (
-                <Card key={step.num} className="editorial-sheet">
-                  <CardContent className="space-y-2.5 p-6">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-primary font-mono text-xs font-semibold">
-                        {step.num}
-                      </span>
-                      {step.live && (
-                        <CheckCircle2 className="text-primary size-4 shrink-0" />
+                        </button>
                       )}
                     </div>
-                    <h3 className="font-serif text-xl font-semibold">{step.title}</h3>
-                    <p className="text-muted-foreground text-sm leading-relaxed">{step.desc}</p>
-                  </CardContent>
-                </Card>
-              ))}
+
+                    <div className="space-y-6 md:col-span-7">
+                      <p className="text-primary text-[11px] font-medium tracking-[0.24em] uppercase">
+                        {t('home.featuredBadge')} · {t('home.exampleBilingual')}
+                      </p>
+                      <div className="space-y-2">
+                        <h2 className="font-serif text-4xl leading-[1.08] font-normal tracking-tight sm:text-5xl">
+                          {displayTitle}
+                        </h2>
+                        {displaySubtitle && (
+                          <p className="text-muted-foreground font-serif text-xl italic">
+                            {displaySubtitle}
+                          </p>
+                        )}
+                      </div>
+                      {displayDescription && (
+                        <p className="text-muted-foreground max-w-xl text-sm leading-relaxed sm:text-base">
+                          {displayDescription}
+                        </p>
+                      )}
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-5 font-mono text-xs">
+                        <span>
+                          {featuredStory.chapterCount} {t('common.sections')}
+                        </span>
+                        <span>·</span>
+                        <span>
+                          {formatNumber(featuredStory.totalWords)} {t('common.words')}
+                        </span>
+                        {featuredStory.author && (
+                          <>
+                            <span>·</span>
+                            <span>{t('common.byAuthor', { author: featuredStory.author })}</span>
+                          </>
+                        )}
+                      </div>
+                      <div className="pt-2">
+                        <Button
+                          size="lg"
+                          className="h-12 rounded-full px-8"
+                          onClick={() => onOpenStory(featuredStory.id)}
+                        >
+                          <BookOpen className="size-4" />
+                          {t('home.readFullStory')}
+                          <ArrowRight className="size-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )
+              })()}
+            </section>
+          )}
+
+          {/* COLOPHON — MINIMAL FINAL INVITATION */}
+          <section className="border-border/60 border-t py-24 text-center md:py-32">
+            <div className="mx-auto flex max-w-xl flex-col items-center space-y-6">
+              <img
+                src="./gw-logo.jpg"
+                alt="GW — Ghost Writer"
+                className="size-14 rounded-2xl border border-border/80 object-cover shadow-sm"
+              />
+              <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl">
+                {t('home.finalCtaTitle')}
+              </h2>
+              <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+                {t('home.finalCtaDesc')}
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
+                <Button size="lg" className="h-12 rounded-full px-8" onClick={onOpenStudio}>
+                  <PenTool className="size-4" />
+                  {t('home.openStudioLocal')}
+                </Button>
+                <Button
+                  size="lg"
+                  variant="ghost"
+                  className="h-12 rounded-full px-6"
+                  asChild
+                >
+                  <a href={GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+                    {t('home.viewOnGithub')}
+                    <ArrowUpRight className="size-4" />
+                  </a>
+                </Button>
+              </div>
             </div>
           </section>
         </main>
 
-        <footer className="border-border/60 border-t py-8">
-          <div className="text-muted-foreground mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 text-xs">
+        <footer className="border-border/50 border-t py-8">
+          <div className="text-muted-foreground mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 text-xs sm:px-8">
             <div className="flex items-center gap-3">
               <BrandLogo showWordmark={false} />
               <span>{t('home.footerLeft')}</span>
@@ -543,7 +586,7 @@ export function PublicHomeView({
                 className="hover:text-foreground inline-flex items-center gap-1 transition-colors"
               >
                 {t('home.githubLabel')}
-                <ExternalLink className="size-3" />
+                <ArrowUpRight className="size-3" />
               </a>
               <span className="opacity-40">·</span>
               <span>
