@@ -44,6 +44,16 @@ export interface BookSummaryItem {
   chapterCount: number
   characterCount: number
   totalWords: number
+  collectionId?: string
+  collectionTitle?: string
+  tomeNumber?: number
+}
+
+export interface BookLocation {
+  bookDir: string
+  gitRoot: string
+  collectionId?: string
+  collectionDir?: string
 }
 
 export interface BookTagsFile {
@@ -90,6 +100,48 @@ export function resolveBookDir(booksRoot: string, bookId: string): string {
   return resolvedBook
 }
 
+export async function resolveBookLocation(booksRoot: string, bookId: string): Promise<BookLocation> {
+  const safeId = sanitizeSegment(bookId)
+  const resolvedRoot = path.resolve(booksRoot)
+  const standaloneDir = resolveBookDir(resolvedRoot, safeId)
+
+  try {
+    await fs.access(path.join(standaloneDir, 'book.json'))
+    return { bookDir: standaloneDir, gitRoot: standaloneDir }
+  } catch {
+    // Check inside collection folders (<booksRoot>/<collectionId>/tomes/<bookId>)
+  }
+
+  try {
+    const entries = await fs.readdir(resolvedRoot, { withFileTypes: true })
+    for (const entry of entries) {
+      if (!entry.isDirectory()) continue
+      const colDir = path.join(resolvedRoot, entry.name)
+      try {
+        await fs.access(path.join(colDir, 'collection.json'))
+      } catch {
+        continue
+      }
+      const tomeDir = path.join(colDir, 'tomes', safeId)
+      try {
+        await fs.access(path.join(tomeDir, 'book.json'))
+        return {
+          bookDir: tomeDir,
+          gitRoot: colDir,
+          collectionId: entry.name,
+          collectionDir: colDir,
+        }
+      } catch {
+        continue
+      }
+    }
+  } catch {
+    // Root may not exist yet
+  }
+
+  return { bookDir: standaloneDir, gitRoot: standaloneDir }
+}
+
 export function resolveSafeImagePath(baseDir: string, rawSegments: string[]): string | null {
   const decoded = rawSegments
     .map((seg) => decodeURIComponent(seg))
@@ -118,7 +170,7 @@ export function slugifyId(title: string): string {
   )
 }
 
-async function readJson<T>(filePath: string, fallback: T): Promise<T> {
+export async function readJson<T>(filePath: string, fallback: T): Promise<T> {
   try {
     const raw = await fs.readFile(filePath, 'utf-8')
     return JSON.parse(raw) as T
@@ -127,7 +179,7 @@ async function readJson<T>(filePath: string, fallback: T): Promise<T> {
   }
 }
 
-async function writeFileAtomic(filePath: string, content: string): Promise<void> {
+export async function writeFileAtomic(filePath: string, content: string): Promise<void> {
   const dir = path.dirname(filePath)
   await fs.mkdir(dir, { recursive: true })
   const tmpPath = path.join(dir, `.tmp-${process.pid}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
@@ -135,8 +187,43 @@ async function writeFileAtomic(filePath: string, content: string): Promise<void>
   await fs.rename(tmpPath, filePath)
 }
 
-async function writeJson(filePath: string, data: unknown): Promise<void> {
+export async function writeJson(filePath: string, data: unknown): Promise<void> {
   await writeFileAtomic(filePath, JSON.stringify(data, null, 2) + '\n')
+}
+
+async function readBookSummaryFromDir(
+  bookDir: string,
+  collectionMeta?: { id: string; title: string; tomeNumber?: number },
+): Promise<BookSummaryItem | null> {
+  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  if (!meta) return null
+
+  const characters = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
+  let totalWords = 0
+  for (const ch of meta.chapters) {
+    try {
+      const content = await fs.readFile(path.join(bookDir, ch.file), 'utf-8')
+      totalWords += countWords(content)
+    } catch {
+      // Chapter file may not exist yet
+    }
+  }
+
+  return {
+    id: meta.id,
+    title: meta.title,
+    subtitle: meta.subtitle,
+    author: meta.author,
+    description: meta.description,
+    targetWords: meta.targetWords,
+    updatedAt: meta.updatedAt,
+    chapterCount: meta.chapters.length,
+    characterCount: characters.length,
+    totalWords,
+    collectionId: collectionMeta?.id,
+    collectionTitle: collectionMeta?.title,
+    tomeNumber: collectionMeta?.tomeNumber,
+  }
 }
 
 export async function listBooks(booksRoot: string): Promise<BookSummaryItem[]> {
@@ -146,33 +233,36 @@ export async function listBooks(booksRoot: string): Promise<BookSummaryItem[]> {
 
   for (const entry of entries) {
     if (!entry.isDirectory()) continue
-    const bookDir = path.join(booksRoot, entry.name)
-    const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
-    if (!meta) continue
-
-    const characters = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
-    let totalWords = 0
-    for (const ch of meta.chapters) {
-      try {
-        const content = await fs.readFile(path.join(bookDir, ch.file), 'utf-8')
-        totalWords += countWords(content)
-      } catch {
-        // Chapter file may not exist yet
-      }
+    const dirPath = path.join(booksRoot, entry.name)
+    const standalone = await readBookSummaryFromDir(dirPath)
+    if (standalone) {
+      summaries.push(standalone)
+      continue
     }
 
-    summaries.push({
-      id: meta.id,
-      title: meta.title,
-      subtitle: meta.subtitle,
-      author: meta.author,
-      description: meta.description,
-      targetWords: meta.targetWords,
-      updatedAt: meta.updatedAt,
-      chapterCount: meta.chapters.length,
-      characterCount: characters.length,
-      totalWords,
-    })
+    const col = await readJson<{
+      id: string
+      title: string
+      tomes?: Array<{ bookId: string; order: number }>
+    } | null>(path.join(dirPath, 'collection.json'), null)
+    if (!col) continue
+
+    const tomesDir = path.join(dirPath, 'tomes')
+    try {
+      const tomeEntries = await fs.readdir(tomesDir, { withFileTypes: true })
+      for (const tomeEntry of tomeEntries) {
+        if (!tomeEntry.isDirectory()) continue
+        const tomeMeta = col.tomes?.find((t) => t.bookId === tomeEntry.name)
+        const tomeSummary = await readBookSummaryFromDir(path.join(tomesDir, tomeEntry.name), {
+          id: col.id,
+          title: col.title,
+          tomeNumber: tomeMeta?.order,
+        })
+        if (tomeSummary) summaries.push(tomeSummary)
+      }
+    } catch {
+      // tomes dir may not exist yet
+    }
   }
 
   return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -239,11 +329,30 @@ export async function createBook(
 }
 
 export async function loadBookBundle(booksRoot: string, bookId: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  const { bookDir } = loc
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) return null
 
-  const characters = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
+  const localCharacters = await readJson<Array<Record<string, unknown>>>(
+    path.join(bookDir, 'characters.json'),
+    [],
+  )
+  const sharedCharacters = loc.collectionDir
+    ? await readJson<Array<Record<string, unknown>>>(
+        path.join(loc.collectionDir, 'characters.json'),
+        [],
+      )
+    : []
+
+  const mergedMap = new Map<string, Record<string, unknown>>()
+  for (const c of sharedCharacters) {
+    if (c.id) mergedMap.set(String(c.id), { ...c, scope: 'collection' })
+  }
+  for (const c of localCharacters) {
+    if (c.id) mergedMap.set(String(c.id), c)
+  }
+  const characters = Array.from(mergedMap.values())
   const tags = await readJson<BookTagsFile>(path.join(bookDir, 'tags.json'), {
     categories: [],
     marks: [],
@@ -263,7 +372,7 @@ export async function loadBookBundle(booksRoot: string, bookId: string) {
 }
 
 export async function getBookOverview(booksRoot: string, bookId: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) return null
 
@@ -301,7 +410,7 @@ export async function updateBookMeta(
   bookId: string,
   meta: BookMetaFile,
 ): Promise<{ updatedAt: string }> {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   meta.updatedAt = new Date().toISOString()
   await writeJson(path.join(bookDir, 'book.json'), meta)
   return { updatedAt: meta.updatedAt }
@@ -316,7 +425,7 @@ function resolveChapterPath(bookDir: string, chapterFile: string, lang?: string)
 }
 
 export async function readChapter(booksRoot: string, bookId: string, chapterId: string, lang?: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) {
@@ -352,7 +461,7 @@ export async function saveChapter(
     lang?: string
   },
 ): Promise<{ updatedAt: string; wordCount: number; lang: string }> {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
@@ -444,7 +553,7 @@ export async function deleteChapter(
   chapterId: string,
   removeFromMeta = false,
 ): Promise<void> {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const chapterPath = path.join(bookDir, 'chapters', `${safeChapterId}.md`)
   await fs.rm(chapterPath, { force: true })
@@ -461,32 +570,32 @@ export async function deleteChapter(
 }
 
 export async function readCharacters(booksRoot: string, bookId: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   return readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
 }
 
 export async function saveCharacters(booksRoot: string, bookId: string, characters: unknown[]) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   await writeJson(path.join(bookDir, 'characters.json'), characters)
 }
 
 export async function readTags(booksRoot: string, bookId: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   return readJson<BookTagsFile>(path.join(bookDir, 'tags.json'), { categories: [], marks: [] })
 }
 
 export async function saveTags(booksRoot: string, bookId: string, tags: unknown) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   await writeJson(path.join(bookDir, 'tags.json'), tags)
 }
 
 export async function readIllustrations(booksRoot: string, bookId: string) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   return readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), [])
 }
 
 export async function saveIllustrations(booksRoot: string, bookId: string, illustrations: unknown[]) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   await writeJson(path.join(bookDir, 'illustrations.json'), illustrations)
 }
 
@@ -551,7 +660,7 @@ export async function searchBook(
   const q = query.trim().toLowerCase()
   if (q.length < 2) throw new Error('Informe ao menos 2 caracteres para buscar.')
 
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
 
@@ -597,7 +706,7 @@ export async function upsertPart(
   bookId: string,
   part: { id: string; title: string; order?: number },
 ): Promise<{ action: 'inserted' | 'updated'; parts: BookPartMeta[] }> {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
   if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
@@ -631,7 +740,7 @@ export async function deletePart(
   bookId: string,
   partId: string,
 ): Promise<{ deleted: string }> {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
   if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
@@ -661,7 +770,7 @@ export async function updateTranslationMeta(
     chapterTitles?: Record<string, string>
   },
 ) {
-  const bookDir = resolveBookDir(booksRoot, bookId)
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
   if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)

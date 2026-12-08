@@ -92,5 +92,8 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
   - `gw_get_illustrations`, `gw_upsert_illustration`, `gw_delete_illustration`, `gw_save_illustrations`
   - `gw_list_images` *(lista `assets/` e `referencias/imagens/`)*
 - **Histórico & Rollback por livro (`server/mcp/tools/history.ts`):**
-  - Cada mutação MCP grava automaticamente um snapshot no Git interno do livro (`books/<id>/.git`).
+  - Cada mutação MCP grava automaticamente um snapshot no Git interno do livro (`books/<id>/.git`) ou da coleção (`books/<collectionId>/.git`).
   - `gw_history_log`, `gw_history_snapshot`, `gw_history_diff`, `gw_history_restore` *(cria safety snapshot antes de reverter)*
+- **Coleções & Tomos (`server/mcp/tools/collections.ts`):**
+  - `gw_list_collections`, `gw_create_collection`, `gw_promote_book_to_collection`, `gw_add_tome`
+  - `gw_get_collection_overview`, `gw_search_collection`, `gw_get_collection_characters`, `gw_upsert_collection_character`

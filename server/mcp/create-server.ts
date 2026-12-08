@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { registerEditorialResources } from './resources.ts'
 import { registerBookTools } from './tools/books.ts'
 import { registerChapterTools } from './tools/chapters.ts'
+import { registerCollectionTools } from './tools/collections.ts'
 import { registerHistoryTools } from './tools/history.ts'
 import { registerWorldTools } from './tools/world.ts'
 
@@ -26,6 +27,7 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
   registerEditorialResources(server)
   registerBookTools(server, booksRoot)
   registerChapterTools(server, booksRoot)
+  registerCollectionTools(server, booksRoot)
   registerWorldTools(server, booksRoot)
   registerHistoryTools(server, booksRoot)
 

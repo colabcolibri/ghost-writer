@@ -101,6 +101,9 @@ export interface BookSummary {
   chapterCount: number
   characterCount: number
   totalWords: number
+  collectionId?: string
+  collectionTitle?: string
+  tomeNumber?: number
 }
 
 export interface CharacterProfile {
@@ -116,6 +119,7 @@ export interface CharacterProfile {
   notes: string
   visualStyle?: string
   referenceImages?: string[]
+  scope?: 'book' | 'collection'
 }
 
 export interface IgnoredMention {

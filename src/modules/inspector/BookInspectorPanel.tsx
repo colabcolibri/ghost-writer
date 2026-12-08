@@ -457,7 +457,14 @@ export function BookInspectorPanel({
                             {character.name.slice(0, 1).toUpperCase()}
                           </span>
                           <div className="min-w-0">
-                            <p className="truncate text-xs font-medium">{character.name}</p>
+                            <div className="flex items-center gap-1.5">
+                              <p className="truncate text-xs font-medium">{character.name}</p>
+                              {character.scope === 'collection' && (
+                                <Badge variant="outline" className="h-4 px-1 text-[10px]">
+                                  {t('inspector.collectionBadge')}
+                                </Badge>
+                              )}
+                            </div>
                             {character.role && (
                               <p className="text-muted-foreground truncate text-xs">
                                 {character.role}

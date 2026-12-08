@@ -6,7 +6,7 @@ import {
   recordBookSnapshot,
   restoreBookSnapshot,
 } from '../../core/book-history.ts'
-import { resolveBookDir } from '../../core/book-service.ts'
+import { resolveBookLocation } from '../../core/book-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
 
 export function registerHistoryTools(server: McpServer, booksRoot: string): void {
@@ -23,9 +23,9 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, limit }) => {
       try {
-        const bookDir = resolveBookDir(booksRoot, bookId)
-        const entries = await listBookHistory(bookDir, limit ?? 25)
-        return jsonResult({ entries })
+        const loc = await resolveBookLocation(booksRoot, bookId)
+        const entries = await listBookHistory(loc.gitRoot, limit ?? 25)
+        return jsonResult({ scope: loc.collectionId ? 'collection' : 'book', entries })
       } catch (err) {
         return errorResult(err)
       }
@@ -45,8 +45,8 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, message }) => {
       try {
-        const bookDir = resolveBookDir(booksRoot, bookId)
-        const res = await recordBookSnapshot(bookDir, `[manual] ${message}`)
+        const loc = await resolveBookLocation(booksRoot, bookId)
+        const res = await recordBookSnapshot(loc.gitRoot, `[manual] ${message}`)
         return jsonResult(res)
       } catch (err) {
         return errorResult(err)
@@ -69,8 +69,8 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, fromRef, toRef, filePath }) => {
       try {
-        const bookDir = resolveBookDir(booksRoot, bookId)
-        const diff = await diffBookHistory(bookDir, fromRef, toRef, filePath)
+        const loc = await resolveBookLocation(booksRoot, bookId)
+        const diff = await diffBookHistory(loc.gitRoot, fromRef, toRef, filePath)
         return jsonResult({ diff: diff || '(sem diferenças)' })
       } catch (err) {
         return errorResult(err)
@@ -96,8 +96,8 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
     },
     async ({ bookId, ref, filePath }) => {
       try {
-        const bookDir = resolveBookDir(booksRoot, bookId)
-        const res = await restoreBookSnapshot(bookDir, ref, filePath)
+        const loc = await resolveBookLocation(booksRoot, bookId)
+        const res = await restoreBookSnapshot(loc.gitRoot, ref, filePath)
         return jsonResult({ ok: true, ...res })
       } catch (err) {
         return errorResult(err)

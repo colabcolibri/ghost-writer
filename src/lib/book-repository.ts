@@ -29,10 +29,21 @@ export interface StudioRuntimeConfig {
   config: GwAppConfig
 }
 
+export interface BookHistoryEntry {
+  hash: string
+  shortHash: string
+  date: string
+  message: string
+}
+
 export interface BookRepository {
   getConfig(): Promise<StudioRuntimeConfig>
   saveConfig(config: GwAppConfig): Promise<StudioRuntimeConfig>
   pickFolder(): Promise<{ path: string | null; unsupported?: boolean }>
+  getHistory(bookId: string): Promise<{ scope: 'book' | 'collection'; entries: BookHistoryEntry[] }>
+  createSnapshot(bookId: string, message: string): Promise<{ committed: boolean; hash?: string }>
+  getHistoryDiff(bookId: string, fromRef: string): Promise<{ diff: string }>
+  restoreHistory(bookId: string, ref: string): Promise<{ ok: boolean }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
   getBook(bookId: string): Promise<BookBundle>
@@ -129,6 +140,28 @@ export const bookRepository: BookRepository = {
     } catch {
       return { path: null, unsupported: true }
     }
+  },
+  async getHistory(bookId) {
+    return requestJson<{ scope: 'book' | 'collection'; entries: BookHistoryEntry[] }>(
+      `/api/books/${encodeURIComponent(bookId)}/history`,
+    )
+  },
+  async createSnapshot(bookId, message) {
+    return requestJson<{ committed: boolean; hash?: string }>(
+      `/api/books/${encodeURIComponent(bookId)}/history/snapshot`,
+      { method: 'POST', body: JSON.stringify({ message }) },
+    )
+  },
+  async getHistoryDiff(bookId, fromRef) {
+    return requestJson<{ diff: string }>(
+      `/api/books/${encodeURIComponent(bookId)}/history/diff?from=${encodeURIComponent(fromRef)}`,
+    )
+  },
+  async restoreHistory(bookId, ref) {
+    return requestJson<{ ok: boolean }>(
+      `/api/books/${encodeURIComponent(bookId)}/history/restore`,
+      { method: 'POST', body: JSON.stringify({ ref }) },
+    )
   },
   async listBooks() {
     try {

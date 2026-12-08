@@ -4,6 +4,7 @@ import {
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  History,
   Loader2,
   Palette,
   PanelLeftClose,
@@ -27,6 +28,7 @@ import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookI
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
+import { BookHistoryDialog } from '@/modules/history/BookHistoryDialog'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
@@ -108,6 +110,7 @@ export function App() {
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [historyOpen, setHistoryOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
@@ -387,6 +390,16 @@ export function App() {
                 )}
               </span>
               <Button
+                variant="ghost"
+                size="sm"
+                className="h-8 gap-1.5 px-2 text-xs"
+                onClick={() => setHistoryOpen(true)}
+                title={t('history.title')}
+              >
+                <History className="size-3.5" />
+                <span className="hidden md:inline">{t('app.historyButton')}</span>
+              </Button>
+              <Button
                 variant="outline"
                 size="sm"
                 className="h-8 gap-1.5 text-xs"
@@ -562,6 +575,15 @@ export function App() {
         onOpenChange={setSettingsOpen}
         onSaved={() => {
           void refreshBooks()
+        }}
+      />
+
+      <BookHistoryDialog
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        bookId={bundle.meta.id}
+        onRestored={async () => {
+          await openBook(bundle.meta.id)
         }}
       />
     </TooltipProvider>

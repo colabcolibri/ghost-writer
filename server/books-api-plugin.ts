@@ -5,13 +5,19 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
 import {
+  diffBookHistory,
+  listBookHistory,
+  recordBookSnapshot,
+  restoreBookSnapshot,
+} from './core/book-history.ts'
+import {
   ASSET_MIME_TYPES,
   collectImagesRecursive,
   createBook,
   deleteChapter,
   listBooks,
   loadBookBundle,
-  resolveBookDir,
+  resolveBookLocation,
   resolveSafeImagePath,
   sanitizeSegment,
   saveChapter,
@@ -21,6 +27,12 @@ import {
   updateBookMeta,
   type BookMetaFile,
 } from './core/book-service.ts'
+import {
+  addTomeToCollection,
+  createCollection,
+  listCollections,
+  promoteBookToCollection,
+} from './core/collection-service.ts'
 import {
   getDefaultBooksRoot,
   readAppConfig,
@@ -134,6 +146,58 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
+      server.middlewares.use('/api/collections', async (req, res) => {
+        try {
+          const url = new URL(req.url || '/', 'http://localhost')
+          const parts = url.pathname.split('/').filter(Boolean)
+          const method = req.method || 'GET'
+          const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+
+          if (method === 'GET' && parts.length === 0) {
+            const collections = await listCollections(booksRoot)
+            return sendJson(res, 200, { collections })
+          }
+          if (method === 'POST' && parts.length === 0) {
+            const body = await readBody<{ title: string; subtitle?: string; description?: string }>(req)
+            const created = await createCollection(booksRoot, body)
+            return sendJson(res, 201, created)
+          }
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'promote') {
+            const body = await readBody<{
+              bookId: string
+              title: string
+              subtitle?: string
+              description?: string
+              tomeLabel?: string
+            }>(req)
+            const promoted = await promoteBookToCollection(booksRoot, body.bookId, body)
+            return sendJson(res, 200, promoted)
+          }
+          if (method === 'POST' && parts.length === 2 && parts[1] === 'tomes') {
+            const colId = sanitizeSegment(parts[0])
+            const body = await readBody<{
+              title: string
+              subtitle?: string
+              author?: string
+              description?: string
+              targetWords?: number
+              label?: string
+            }>(req)
+            const config = await readAppConfig(projectRoot)
+            const added = await addTomeToCollection(booksRoot, colId, {
+              ...body,
+              author: body.author?.trim() || config.defaultAuthor,
+              targetWords: body.targetWords || config.defaultTargetWords,
+            })
+            return sendJson(res, 201, added)
+          }
+          return sendJson(res, 404, { error: 'Rota não encontrada' })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Erro interno'
+          return sendJson(res, 500, { error: message })
+        }
+      })
+
       server.middlewares.use('/api/books', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
@@ -213,7 +277,38 @@ export function booksApiPlugin(): Plugin {
           }
 
           const bookId = sanitizeSegment(parts[0] || '')
-          const bookDir = resolveBookDir(booksRoot, bookId)
+          const loc = await resolveBookLocation(booksRoot, bookId)
+          const { bookDir, gitRoot } = loc
+
+          // History routes: GET/POST /api/books/:bookId/history...
+          if (parts[1] === 'history') {
+            if (method === 'GET' && parts.length === 2) {
+              const entries = await listBookHistory(gitRoot, 30)
+              return sendJson(res, 200, {
+                scope: loc.collectionId ? 'collection' : 'book',
+                entries,
+              })
+            }
+            if (method === 'POST' && parts[2] === 'snapshot') {
+              const body = await readBody<{ message?: string }>(req)
+              const snap = await recordBookSnapshot(
+                gitRoot,
+                body.message?.trim() || '[studio] manual snapshot',
+              )
+              return sendJson(res, 200, snap)
+            }
+            if (method === 'GET' && parts[2] === 'diff') {
+              const fromRef = url.searchParams.get('from') || 'HEAD~1'
+              const filePath = url.searchParams.get('file') || undefined
+              const diff = await diffBookHistory(gitRoot, fromRef, undefined, filePath)
+              return sendJson(res, 200, { diff })
+            }
+            if (method === 'POST' && parts[2] === 'restore') {
+              const body = await readBody<{ ref: string; filePath?: string }>(req)
+              const restored = await restoreBookSnapshot(gitRoot, body.ref, body.filePath)
+              return sendJson(res, 200, { ok: true, ...restored })
+            }
+          }
 
           if (
             (await handleImageDirectoryRoute(

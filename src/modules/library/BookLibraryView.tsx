@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { ArrowLeft, BookOpen, FileText, FolderOpen, Palette, Plus, Settings, Users } from 'lucide-react'
+import { useCallback, useEffect, useState } from 'react'
+import { ArrowLeft, BookOpen, FileText, FolderKanban, FolderOpen, Layers, Palette, Plus, Settings, Users } from 'lucide-react'
 import {
   AppButton,
   AppCard,
@@ -19,6 +19,7 @@ import {
 import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
+import { collectionRepository, type CollectionSummary } from '@/lib/collection-repository'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import type { BookSummary } from '@/types/book'
@@ -55,10 +56,41 @@ export function BookLibraryView({
   const [creating, setCreating] = useState(false)
   const [booksRoot, setBooksRoot] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [collections, setCollections] = useState<CollectionSummary[]>([])
+
+  // New collection dialog
+  const [collectionDialogOpen, setCollectionDialogOpen] = useState(false)
+  const [colTitle, setColTitle] = useState('')
+  const [colSubtitle, setColSubtitle] = useState('')
+  const [colDesc, setColDesc] = useState('')
+  const [creatingCol, setCreatingCol] = useState(false)
+
+  // Add tome dialog
+  const [tomeTargetCol, setTomeTargetCol] = useState<CollectionSummary | null>(null)
+  const [tomeTitle, setTomeTitle] = useState('')
+  const [tomeLabel, setTomeLabel] = useState('')
+  const [tomeSubtitle, setTomeSubtitle] = useState('')
+  const [creatingTome, setCreatingTome] = useState(false)
+
+  // Promote standalone book dialog
+  const [promoteBook, setPromoteBook] = useState<BookSummary | null>(null)
+  const [promoteTitle, setPromoteTitle] = useState('')
+  const [promoteSubtitle, setPromoteSubtitle] = useState('')
+  const [promoting, setPromoting] = useState(false)
+
+  const refreshCollections = useCallback(async () => {
+    try {
+      const list = await collectionRepository.listCollections()
+      setCollections(list)
+    } catch {
+      // Keep UI resilient if collections endpoint is not populated yet
+    }
+  }, [])
 
   useEffect(() => {
     void bookRepository.getConfig().then((cfg) => setBooksRoot(cfg.booksRoot))
-  }, [])
+    void refreshCollections()
+  }, [refreshCollections, books.length])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -78,6 +110,154 @@ export function BookLibraryView({
     } finally {
       setCreating(false)
     }
+  }
+
+  async function handleCreateCollection(event: React.FormEvent) {
+    event.preventDefault()
+    if (!colTitle.trim()) return
+    setCreatingCol(true)
+    try {
+      await collectionRepository.createCollection({
+        title: colTitle.trim(),
+        subtitle: colSubtitle.trim(),
+        description: colDesc.trim(),
+      })
+      setCollectionDialogOpen(false)
+      setColTitle('')
+      setColSubtitle('')
+      setColDesc('')
+      await refreshCollections()
+    } finally {
+      setCreatingCol(false)
+    }
+  }
+
+  async function handleCreateTome(event: React.FormEvent) {
+    event.preventDefault()
+    if (!tomeTargetCol || !tomeTitle.trim()) return
+    setCreatingTome(true)
+    try {
+      await collectionRepository.addTome(tomeTargetCol.id, {
+        title: tomeTitle.trim(),
+        subtitle: tomeSubtitle.trim(),
+        label: tomeLabel.trim() || undefined,
+      })
+      setTomeTargetCol(null)
+      setTomeTitle('')
+      setTomeLabel('')
+      setTomeSubtitle('')
+      await Promise.all([onRefreshBooks(), refreshCollections()])
+    } finally {
+      setCreatingTome(false)
+    }
+  }
+
+  async function handlePromoteBook(event: React.FormEvent) {
+    event.preventDefault()
+    if (!promoteBook || !promoteTitle.trim()) return
+    setPromoting(true)
+    try {
+      await collectionRepository.promoteBook({
+        bookId: promoteBook.id,
+        title: promoteTitle.trim(),
+        subtitle: promoteSubtitle.trim() || undefined,
+      })
+      setPromoteBook(null)
+      setPromoteTitle('')
+      setPromoteSubtitle('')
+      await Promise.all([onRefreshBooks(), refreshCollections()])
+    } finally {
+      setPromoting(false)
+    }
+  }
+
+  const standaloneBooks = books.filter((b) => !b.collectionId)
+  const bookById = new Map(books.map((b) => [b.id, b]))
+
+  function renderBookCard(book: BookSummary, tomeOrder?: number, tomeLabelText?: string) {
+    const hasTarget = book.targetWords > 0
+    const progress = hasTarget
+      ? Math.min(100, Math.round((book.totalWords / book.targetWords) * 100))
+      : 0
+    return (
+      <AppCard
+        key={book.id}
+        accentColor="var(--primary)"
+        title={<span className="font-serif text-2xl leading-snug">{book.title}</span>}
+        description={
+          book.subtitle ? (
+            <span className="line-clamp-2 text-xs leading-relaxed">{book.subtitle}</span>
+          ) : undefined
+        }
+        headerAction={
+          <div className="flex shrink-0 items-center gap-1.5">
+            {tomeOrder !== undefined && (
+              <Badge variant="outline" className="shrink-0">
+                {tomeLabelText || t('collections.tomeBadge', { order: tomeOrder })}
+              </Badge>
+            )}
+            {hasTarget && (
+              <Badge variant="secondary" className="shrink-0">
+                {progress}%
+              </Badge>
+            )}
+          </div>
+        }
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <Users className="size-3.5 shrink-0" />
+              {pluralize(book.characterCount, 'personagem', 'personagens')}
+            </span>
+            <div className="flex items-center gap-1.5">
+              {!book.collectionId && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="text-muted-foreground h-8 px-2 text-xs"
+                  title={t('collections.groupIntoCollection')}
+                  onClick={() => {
+                    setPromoteBook(book)
+                    setPromoteTitle(book.title)
+                    setPromoteSubtitle(book.subtitle || '')
+                  }}
+                >
+                  <Layers className="size-3.5" />
+                </Button>
+              )}
+              <Button size="sm" className="shrink-0" onClick={() => onOpenBook(book.id)}>
+                {t('collections.openStudio')}
+              </Button>
+            </div>
+          </div>
+        }
+      >
+        <div className="space-y-4">
+          {book.description && (
+            <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+              {book.description}
+            </p>
+          )}
+          <div className="space-y-2">
+            {hasTarget && <Progress value={progress} className="h-1.5" />}
+            <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+              <span>
+                {hasTarget
+                  ? `${formatNumber(book.totalWords)} de ${formatNumber(book.targetWords)} palavras`
+                  : `${formatNumber(book.totalWords)} palavras`}
+              </span>
+              <span className="flex shrink-0 items-center gap-1">
+                <FileText className="size-3.5" />
+                {pluralize(book.chapterCount, 'capítulo', 'capítulos')}
+              </span>
+            </div>
+            <p className="text-muted-foreground/80 text-xs">
+              Atualizado em {formatRelativeDate(book.updatedAt)}
+            </p>
+          </div>
+        </div>
+      </AppCard>
+    )
   }
 
   return (
@@ -100,6 +280,10 @@ export function BookLibraryView({
             </Button>
             <AppLanguageToggle />
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
+            <Button variant="outline" size="sm" onClick={() => setCollectionDialogOpen(true)}>
+              <FolderKanban className="size-4" />
+              {t('collections.newCollection')}
+            </Button>
             <AppButton leftIcon={<Plus className="size-4" />} onClick={() => setDialogOpen(true)}>
               {t('library.newBook')}
             </AppButton>
@@ -131,7 +315,7 @@ export function BookLibraryView({
             <div className="text-muted-foreground py-16 text-center text-sm">
               {t('library.loadingBooks')}
             </div>
-          ) : books.length === 0 ? (
+          ) : books.length === 0 && collections.length === 0 ? (
             <AppEmptyState
               icon={<BookOpen className="size-5" />}
               title={t('library.emptyTitle')}
@@ -144,68 +328,66 @@ export function BookLibraryView({
               }
             />
           ) : (
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {books.map((book) => {
-                const hasTarget = book.targetWords > 0
-                const progress = hasTarget
-                  ? Math.min(100, Math.round((book.totalWords / book.targetWords) * 100))
-                  : 0
-                return (
-                  <AppCard
-                    key={book.id}
-                    accentColor="var(--primary)"
-                    title={<span className="font-serif text-2xl leading-snug">{book.title}</span>}
-                    description={
-                      book.subtitle ? (
-                        <span className="line-clamp-2 text-xs leading-relaxed">{book.subtitle}</span>
-                      ) : undefined
-                    }
-                    headerAction={
-                      hasTarget ? (
-                        <Badge variant="secondary" className="shrink-0">
-                          {progress}%
+            <div className="space-y-10">
+              {collections.map((col) => (
+                <section key={col.id} className="space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <Layers className="text-primary size-4" />
+                        <h3 className="font-serif text-xl font-medium">{col.title}</h3>
+                        <Badge variant="secondary" className="text-xs">
+                          {t('collections.tomesCount', { count: col.tomes.length })}
                         </Badge>
-                      ) : undefined
-                    }
-                    footer={
-                      <div className="flex w-full items-center justify-between gap-3">
-                        <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-                          <Users className="size-3.5 shrink-0" />
-                          {pluralize(book.characterCount, 'personagem', 'personagens')}
-                        </span>
-                        <Button size="sm" className="shrink-0" onClick={() => onOpenBook(book.id)}>
-                          Abrir estúdio
-                        </Button>
+                        {col.sharedCharacters > 0 && (
+                          <Badge variant="outline" className="text-xs">
+                            <Users className="mr-1 size-3" />
+                            {t('collections.sharedCharactersCount', {
+                              count: col.sharedCharacters,
+                            })}
+                          </Badge>
+                        )}
                       </div>
-                    }
-                  >
-                    <div className="space-y-4">
-                      {book.description && (
-                        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
-                          {book.description}
-                        </p>
+                      {col.subtitle && (
+                        <p className="text-muted-foreground text-xs">{col.subtitle}</p>
                       )}
-                      <div className="space-y-2">
-                        {hasTarget && <Progress value={progress} className="h-1.5" />}
-                        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
-                          <span>
-                            {hasTarget
-                              ? `${formatNumber(book.totalWords)} de ${formatNumber(book.targetWords)} palavras`
-                              : `${formatNumber(book.totalWords)} palavras`}
-                          </span>
-                          <span className="flex shrink-0 items-center gap-1">
-                            <FileText className="size-3.5" />
-                            {pluralize(book.chapterCount, 'capítulo', 'capítulos')}
-                          </span>
-                        </div>
-                        <p className="text-muted-foreground/80 text-xs">
-                          Atualizado em {formatRelativeDate(book.updatedAt)}
-                        </p>
-                      </div>
                     </div>
-                  </AppCard>
-                )
-              })}
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setTomeTargetCol(col)
+                        setTomeTitle('')
+                        setTomeSubtitle('')
+                        setTomeLabel('')
+                      }}
+                    >
+                      <Plus className="size-3.5" />
+                      {t('collections.addTome')}
+                    </Button>
+                  </div>
+                  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {col.tomes.map((tome) => {
+                      const summary = bookById.get(tome.id)
+                      if (!summary) return null
+                      return renderBookCard(summary, tome.order, tome.label)
+                    })}
+                  </div>
+                </section>
+              ))}
+
+              {standaloneBooks.length > 0 && (
+                <section className="space-y-4">
+                  {collections.length > 0 && (
+                    <h3 className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
+                      {t('collections.standaloneSection')}
+                    </h3>
+                  )}
+                  <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    {standaloneBooks.map((book) => renderBookCard(book))}
+                  </div>
+                </section>
+              )}
             </div>
           )}
         </main>
@@ -276,8 +458,159 @@ export function BookLibraryView({
         onSaved={(next) => {
           setBooksRoot(next.booksRoot)
           void onRefreshBooks()
+          void refreshCollections()
         }}
       />
+
+      <AppDialog
+        open={collectionDialogOpen}
+        onOpenChange={setCollectionDialogOpen}
+        title={t('collections.newCollectionTitle')}
+        description={t('collections.newCollectionDesc')}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCollectionDialogOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              form="create-collection-form"
+              disabled={creatingCol || !colTitle.trim()}
+            >
+              {creatingCol ? t('collections.creatingCollection') : t('collections.createCollection')}
+            </Button>
+          </>
+        }
+      >
+        <form id="create-collection-form" onSubmit={handleCreateCollection} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="col-title">{t('collections.collectionTitleLabel')}</Label>
+            <Input
+              id="col-title"
+              placeholder={t('collections.collectionTitlePh')}
+              value={colTitle}
+              onChange={(e) => setColTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="col-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
+            <Input
+              id="col-subtitle"
+              placeholder={t('collections.collectionSubtitlePh')}
+              value={colSubtitle}
+              onChange={(e) => setColSubtitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="col-desc">{t('collections.collectionDescLabel')}</Label>
+            <Textarea
+              id="col-desc"
+              placeholder={t('collections.collectionDescPh')}
+              value={colDesc}
+              onChange={(e) => setColDesc(e.target.value)}
+            />
+          </div>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(tomeTargetCol)}
+        onOpenChange={(open) => {
+          if (!open) setTomeTargetCol(null)
+        }}
+        title={t('collections.addTomeTitle', { title: tomeTargetCol?.title ?? '' })}
+        description={t('collections.addTomeDesc', {
+          next: (tomeTargetCol?.tomes.length ?? 0) + 1,
+        })}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setTomeTargetCol(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              form="create-tome-form"
+              disabled={creatingTome || !tomeTitle.trim()}
+            >
+              {creatingTome ? t('collections.creatingTome') : t('collections.createTome')}
+            </Button>
+          </>
+        }
+      >
+        <form id="create-tome-form" onSubmit={handleCreateTome} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="tome-title">{t('collections.tomeTitleLabel')}</Label>
+            <Input
+              id="tome-title"
+              placeholder={t('collections.tomeTitlePh')}
+              value={tomeTitle}
+              onChange={(e) => setTomeTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tome-label">{t('collections.tomeLabelField')}</Label>
+            <Input
+              id="tome-label"
+              placeholder={t('collections.tomeLabelPh')}
+              value={tomeLabel}
+              onChange={(e) => setTomeLabel(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="tome-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
+            <Input
+              id="tome-subtitle"
+              value={tomeSubtitle}
+              onChange={(e) => setTomeSubtitle(e.target.value)}
+            />
+          </div>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(promoteBook)}
+        onOpenChange={(open) => {
+          if (!open) setPromoteBook(null)
+        }}
+        title={t('collections.promoteTitle')}
+        description={t('collections.promoteDesc', { title: promoteBook?.title ?? '' })}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setPromoteBook(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button
+              type="submit"
+              form="promote-book-form"
+              disabled={promoting || !promoteTitle.trim()}
+            >
+              {promoting ? t('collections.promoting') : t('collections.promoteButton')}
+            </Button>
+          </>
+        }
+      >
+        <form id="promote-book-form" onSubmit={handlePromoteBook} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="promote-title">{t('collections.collectionTitleLabel')}</Label>
+            <Input
+              id="promote-title"
+              value={promoteTitle}
+              onChange={(e) => setPromoteTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="promote-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
+            <Input
+              id="promote-subtitle"
+              value={promoteSubtitle}
+              onChange={(e) => setPromoteSubtitle(e.target.value)}
+            />
+          </div>
+        </form>
+      </AppDialog>
     </div>
   )
 }

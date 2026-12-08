@@ -1,5 +1,5 @@
 import { recordBookSnapshot } from '../core/book-history.ts'
-import { resolveBookDir } from '../core/book-service.ts'
+import { resolveBookLocation } from '../core/book-service.ts'
 
 export function jsonResult(payload: unknown) {
   return {
@@ -37,8 +37,8 @@ export async function withBookSnapshot<T extends Record<string, unknown>>(
 ) {
   const result = await fn()
   try {
-    const bookDir = resolveBookDir(booksRoot, bookId)
-    const snap = await recordBookSnapshot(bookDir, commitMessage)
+    const loc = await resolveBookLocation(booksRoot, bookId)
+    const snap = await recordBookSnapshot(loc.gitRoot, commitMessage)
     return jsonResult(snap.hash ? { ...result, snapshotHash: snap.hash } : result)
   } catch {
     return jsonResult(result)
