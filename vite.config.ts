@@ -6,6 +6,11 @@ import { booksApiPlugin } from './server/books-api-plugin'
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), booksApiPlugin()],
+  server: {
+    watch: {
+      ignored: ['**/books/**'],
+    },
+  },
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { ArrowLeft, Bookmark, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { ArrowLeft, Bookmark, Image, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import {
   AppDialog,
   Badge,
@@ -21,6 +21,7 @@ import {
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
 import { createId } from '@/lib/utils'
+import { BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import type {
   BookChapter,
   BookTagsData,
@@ -29,6 +30,7 @@ import type {
 } from '@/types/book'
 
 interface BookInspectorPanelProps {
+  bookId: string
   chapters: BookChapter[]
   chaptersContent: Record<string, string>
   activeChapterId: string | null
@@ -39,11 +41,13 @@ interface BookInspectorPanelProps {
   onUpdateCharacters: (characters: CharacterProfile[]) => Promise<void>
   onUpdateTags: (tags: BookTagsData) => Promise<void>
   onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
+  onInsertMarkdown: (snippet: string) => void
 }
 
 const CHARACTER_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#db2777']
 
 export function BookInspectorPanel({
+  bookId,
   chapters,
   chaptersContent,
   activeChapterId,
@@ -54,8 +58,9 @@ export function BookInspectorPanel({
   onUpdateCharacters,
   onUpdateTags,
   onJumpToLocation,
+  onInsertMarkdown,
 }: BookInspectorPanelProps) {
-  const [tab, setTab] = useState<'characters' | 'marks' | 'search'>('characters')
+  const [tab, setTab] = useState<'characters' | 'marks' | 'assets' | 'search'>('characters')
   const [searchQuery, setSearchQuery] = useState('')
   const [charDialogOpen, setCharDialogOpen] = useState(false)
   const [catDialogOpen, setCatDialogOpen] = useState(false)
@@ -217,23 +222,27 @@ export function BookInspectorPanel({
         value={focusedEntry ? 'characters' : tab}
         onValueChange={(v) => {
           onFocusCharacter(null)
-          setTab(v as 'characters' | 'marks' | 'search')
+          setTab(v as 'characters' | 'marks' | 'assets' | 'search')
         }}
         className="flex h-full flex-col"
       >
-        <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2.5">
+        <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2">
           <TabsList className="h-8 w-full p-0.5">
-            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-2 text-xs">
+            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Personagens">
               <Users className="size-3.5 shrink-0" />
-              Personagens
+              <span className="truncate">Elenco</span>
             </TabsTrigger>
-            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-2 text-xs">
+            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Marcações">
               <Bookmark className="size-3.5 shrink-0" />
-              Marcações
+              <span className="truncate">Notas</span>
             </TabsTrigger>
-            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-2 text-xs">
+            <TabsTrigger value="assets" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Ilustrações">
+              <Image className="size-3.5 shrink-0" />
+              <span className="truncate">Imagens</span>
+            </TabsTrigger>
+            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Buscar no livro">
               <Search className="size-3.5 shrink-0" />
-              Buscar
+              <span className="truncate">Busca</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -470,7 +479,16 @@ export function BookInspectorPanel({
           </ScrollArea>
         </TabsContent>
 
-        {/* TAB 3: BUSCA NO LIVRO */}
+        {/* TAB 3: ILUSTRAÇÕES */}
+        <TabsContent value="assets" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <BookAssetsTab
+            bookId={bookId}
+            hasActiveChapter={Boolean(activeChapterId)}
+            onInsertMarkdown={onInsertMarkdown}
+          />
+        </TabsContent>
+
+        {/* TAB 4: BUSCA NO LIVRO */}
         <TabsContent value="search" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="border-border/50 border-b p-2.5">
             <div className="relative">

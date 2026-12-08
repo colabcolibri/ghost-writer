@@ -150,6 +150,79 @@ function slugifyId(title: string): string {
   )
 }
 
+async function handleImageDirectoryRoute(
+  req: IncomingMessage,
+  res: ServerResponse,
+  method: string,
+  parts: string[],
+  bookId: string,
+  targetDir: string,
+  routeKey: 'assets' | 'references',
+): Promise<boolean> {
+  if (parts[1] !== routeKey) return false
+
+  if (method === 'GET' && parts.length === 2) {
+    await fs.mkdir(targetDir, { recursive: true })
+    const entries = await fs.readdir(targetDir, { withFileTypes: true })
+    const assets = []
+    for (const entry of entries) {
+      if (!entry.isFile()) continue
+      const ext = path.extname(entry.name).toLowerCase()
+      if (!ASSET_MIME_TYPES[ext]) continue
+      const stat = await fs.stat(path.join(targetDir, entry.name))
+      assets.push({
+        name: entry.name,
+        url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodeURIComponent(entry.name)}`,
+        size: stat.size,
+      })
+    }
+    sendJson(res, 200, { assets })
+    return true
+  }
+
+  if (method === 'POST' && parts.length === 2) {
+    const body = await readBody<{ fileName: string; dataUrl: string }>(req)
+    const rawName = path.basename(body.fileName || `img-${Date.now()}.png`)
+    const safeName = rawName
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9._-]+/g, '-')
+    const base64Match = body.dataUrl.match(/^data:[^;]+;base64,(.+)$/)
+    if (!base64Match) {
+      sendJson(res, 400, { error: 'Formato de imagem inválido' })
+      return true
+    }
+    await fs.mkdir(targetDir, { recursive: true })
+    await fs.writeFile(path.join(targetDir, safeName), Buffer.from(base64Match[1], 'base64'))
+    sendJson(res, 201, {
+      name: safeName,
+      url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodeURIComponent(safeName)}`,
+    })
+    return true
+  }
+
+  if (method === 'DELETE' && parts.length === 3) {
+    const fileName = path.basename(decodeURIComponent(parts[2]))
+    await fs.rm(path.join(targetDir, fileName), { force: true })
+    sendJson(res, 200, { ok: true })
+    return true
+  }
+
+  if (method === 'GET' && parts.length === 3) {
+    const fileName = path.basename(decodeURIComponent(parts[2]))
+    const ext = path.extname(fileName).toLowerCase()
+    const mime = ASSET_MIME_TYPES[ext] || 'application/octet-stream'
+    const buffer = await fs.readFile(path.join(targetDir, fileName))
+    res.statusCode = 200
+    res.setHeader('Content-Type', mime)
+    res.end(buffer)
+    return true
+  }
+
+  return false
+}
+
 export function booksApiPlugin(): Plugin {
   return {
     name: 'atelie-books-api',
@@ -226,16 +299,26 @@ export function booksApiPlugin(): Plugin {
           const bookId = sanitizeSegment(parts[0] || '')
           const bookDir = path.join(booksRoot, bookId)
 
-          // GET /api/books/:bookId/assets/:filename
-          if (method === 'GET' && parts.length === 3 && parts[1] === 'assets') {
-            const fileName = path.basename(decodeURIComponent(parts[2]))
-            const assetPath = path.join(bookDir, 'assets', fileName)
-            const ext = path.extname(fileName).toLowerCase()
-            const mime = ASSET_MIME_TYPES[ext] || 'application/octet-stream'
-            const buffer = await fs.readFile(assetPath)
-            res.statusCode = 200
-            res.setHeader('Content-Type', mime)
-            res.end(buffer)
+          if (
+            (await handleImageDirectoryRoute(
+              req,
+              res,
+              method,
+              parts,
+              bookId,
+              path.join(bookDir, 'assets'),
+              'assets',
+            )) ||
+            (await handleImageDirectoryRoute(
+              req,
+              res,
+              method,
+              parts,
+              bookId,
+              path.join(bookDir, 'referencias', 'imagens'),
+              'references',
+            ))
+          ) {
             return
           }
 

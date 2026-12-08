@@ -2,6 +2,20 @@ export type ChapterStatus = 'ideia' | 'rascunho' | 'revisao' | 'pronto'
 export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter'
 export type PageTemplateId = 'editorial-classico'
 
+export interface BookLayoutConfig {
+  fontSize: number
+  lineHeight: number
+  paragraphGap: number
+  firstLineIndent: number
+}
+
+export const DEFAULT_BOOK_LAYOUT: BookLayoutConfig = {
+  fontSize: 15,
+  lineHeight: 1.38,
+  paragraphGap: 8,
+  firstLineIndent: 24,
+}
+
 export interface BookPart {
   id: string
   title: string
@@ -12,10 +26,20 @@ export interface BookChapter {
   id: string
   partId: string
   kind?: ChapterKind
+  hideChrome?: boolean
   title: string
   status: ChapterStatus
   order: number
   file: string
+}
+
+export function shouldOmitPageChrome(chapter: BookChapter): boolean {
+  return (
+    chapter.kind === 'cover' ||
+    chapter.kind === 'toc' ||
+    Boolean(chapter.hideChrome) ||
+    chapter.id.includes('agradecimentos')
+  )
 }
 
 export interface BookMeta {
@@ -26,6 +50,7 @@ export interface BookMeta {
   description: string
   targetWords: number
   pageTemplate?: PageTemplateId
+  layoutConfig?: BookLayoutConfig
   createdAt: string
   updatedAt: string
   parts: BookPart[]
@@ -85,6 +110,12 @@ export interface BookTagsData {
   categories: TagCategory[]
   marks: PassageMark[]
   ignoredMentions?: IgnoredMention[]
+}
+
+export interface BookAsset {
+  name: string
+  url: string
+  size?: number
 }
 
 export interface BookBundle {

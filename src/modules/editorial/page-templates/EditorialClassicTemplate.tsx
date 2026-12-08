@@ -1,91 +1,95 @@
-import type { ReactNode } from 'react'
-import { paginateParagraphs } from '@/lib/page-paginator'
+import { useLayoutEffect, useRef, useState } from 'react'
+import {
+  parseImageBlock,
+  renderInlineMarkdown,
+  resolveBookAssetUrl,
+} from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
+import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
-function renderInlineMarkdown(text: string): ReactNode {
-  const cleaned = text.replace(/\\-/g, '-')
-  const tokens = cleaned.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g)
-  return tokens.map((token, idx) => {
-    if (token.startsWith('***') && token.endsWith('***')) {
-      return (
-        <strong key={idx} className="italic">
-          {token.slice(3, -3)}
-        </strong>
-      )
-    }
-    if (token.startsWith('**') && token.endsWith('**')) {
-      return <strong key={idx}>{token.slice(2, -2)}</strong>
-    }
-    if (token.startsWith('*') && token.endsWith('*')) {
-      return <em key={idx}>{token.slice(1, -1)}</em>
-    }
-    return token
-  })
+function renderSingleBlock(paragraph: string, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
+  const trimmed = paragraph.trim()
+  const img = parseImageBlock(trimmed)
+  if (img) {
+    const src = resolveBookAssetUrl(bookId, img.rawSrc)
+    const isFull = img.mode === 'full-page'
+    const isOpening = img.mode === 'opening'
+    return (
+      <figure
+        key={idx}
+        data-full-page={isFull ? '1' : '0'}
+        className={cn(
+          'flex flex-col items-center justify-center text-center',
+          isFull ? 'h-full py-2' : isOpening ? 'my-4' : 'my-3',
+        )}
+      >
+        <img
+          src={src}
+          alt={img.caption}
+          className={cn(
+            'mx-auto rounded-md object-contain',
+            isFull ? 'max-h-[15.5cm] w-full' : isOpening ? 'max-h-80 border' : 'max-h-60 border',
+          )}
+        />
+        {img.caption && (
+          <figcaption className="text-muted-foreground mt-2 text-xs italic">
+            {img.caption}
+          </figcaption>
+        )}
+      </figure>
+    )
+  }
+  if (trimmed === '---') {
+    return (
+      <div key={idx} className="text-muted-foreground py-2 text-center text-sm tracking-[0.5em]">
+        * * *
+      </div>
+    )
+  }
+  if (trimmed.startsWith('# ')) {
+    return (
+      <h1 key={idx} className="mt-1 mb-3 text-center text-2xl font-semibold">
+        {renderInlineMarkdown(trimmed.slice(2))}
+      </h1>
+    )
+  }
+  if (trimmed.startsWith('## ')) {
+    return (
+      <h2 key={idx} className="mt-2 mb-1.5 text-center text-lg font-medium italic">
+        {renderInlineMarkdown(trimmed.slice(3))}
+      </h2>
+    )
+  }
+  if (trimmed.startsWith('### ')) {
+    return (
+      <h3 key={idx} className="mt-1.5 mb-1 text-center text-base font-medium">
+        {renderInlineMarkdown(trimmed.slice(4))}
+      </h3>
+    )
+  }
+  return (
+    <p key={idx} className="text-justify" style={{ textIndent: `${layoutConfig.firstLineIndent}px` }}>
+      {renderInlineMarkdown(trimmed)}
+    </p>
+  )
 }
 
-function renderProseBlocks(paragraphs: string[], bookId: string) {
+function renderProseBlocks(
+  paragraphs: string[],
+  bookId: string,
+  layoutConfig: BookLayoutConfig,
+) {
   return (
-    <div className="space-y-4 font-serif text-[17px] leading-[1.75]">
-      {paragraphs.map((paragraph, idx) => {
-        const trimmed = paragraph.trim()
-        const imgMatch = trimmed.match(/^!\[([^\]]*)\]\(([^)]+)\)$/)
-        if (imgMatch) {
-          const alt = imgMatch[1]
-          const rawSrc = imgMatch[2]
-          const src = rawSrc.startsWith('http')
-            ? rawSrc
-            : `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(rawSrc.replace(/^assets\//, ''))}`
-          return (
-            <figure key={idx} className="my-5 space-y-2 text-center">
-              <img
-                src={src}
-                alt={alt}
-                className="mx-auto max-h-80 rounded-md border object-contain"
-              />
-              {alt && (
-                <figcaption className="text-muted-foreground text-xs italic">{alt}</figcaption>
-              )}
-            </figure>
-          )
-        }
-        if (trimmed === '---') {
-          return (
-            <div
-              key={idx}
-              className="text-muted-foreground py-3 text-center text-sm tracking-[0.5em]"
-            >
-              * * *
-            </div>
-          )
-        }
-        if (trimmed.startsWith('# ')) {
-          return (
-            <h1 key={idx} className="mt-2 mb-4 text-center text-2xl font-semibold">
-              {renderInlineMarkdown(trimmed.slice(2))}
-            </h1>
-          )
-        }
-        if (trimmed.startsWith('## ')) {
-          return (
-            <h2 key={idx} className="mt-3 mb-2 text-center text-lg font-medium italic">
-              {renderInlineMarkdown(trimmed.slice(3))}
-            </h2>
-          )
-        }
-        if (trimmed.startsWith('### ')) {
-          return (
-            <h3 key={idx} className="mt-2 mb-1 text-center text-base font-medium">
-              {renderInlineMarkdown(trimmed.slice(4))}
-            </h3>
-          )
-        }
-        return (
-          <p key={idx} className="indent-6 text-justify">
-            {renderInlineMarkdown(trimmed)}
-          </p>
-        )
-      })}
+    <div
+      className="flex flex-col font-serif"
+      style={{
+        fontSize: `${layoutConfig.fontSize}px`,
+        lineHeight: layoutConfig.lineHeight,
+        gap: `${layoutConfig.paragraphGap}px`,
+      }}
+    >
+      {paragraphs.map((paragraph, idx) => renderSingleBlock(paragraph, idx, bookId, layoutConfig))}
     </div>
   )
 }
@@ -93,7 +97,7 @@ function renderProseBlocks(paragraphs: string[], bookId: string) {
 /**
  * Template Padrão ("Editorial Clássico"):
  * Cabeçalho corrente acima, corpo literário serifado no centro, número da página abaixo.
- * Suporta modo Paginado (páginas em sequência) e Contínuo (texto corrido).
+ * Usa medição real no DOM para paginar sem nunca cortar ou comer palavras.
  */
 export function EditorialClassicTemplate({
   bookId,
@@ -105,17 +109,73 @@ export function EditorialClassicTemplate({
   chapter,
   paragraphs,
   layoutMode,
+  layoutConfig,
+  startPage = 1,
+  chapterStartPages = {},
   onSelectChapter,
 }: PageTemplateProps) {
   const isCover = chapter.kind === 'cover'
   const isToc = chapter.kind === 'toc'
+  const omitChrome = shouldOmitPageChrome(chapter)
+  const needsPagination = !isCover && !isToc && layoutMode === 'paginated'
+
+  const slotMeasureRef = useRef<HTMLDivElement>(null)
+  const blocksMeasureRef = useRef<HTMLDivElement>(null)
+  const [pageRanges, setPageRanges] = useState<Array<[number, number]>>([[0, paragraphs.length]])
+
+  useLayoutEffect(() => {
+    if (!needsPagination) return
+    const slotEl = slotMeasureRef.current
+    const blocksEl = blocksMeasureRef.current
+    if (!slotEl || !blocksEl) return
+
+    const maxBodyHeight = slotEl.clientHeight
+    const children = Array.from(blocksEl.children) as HTMLElement[]
+    if (children.length === 0 || maxBodyHeight <= 0) {
+      setPageRanges([[0, paragraphs.length]])
+      return
+    }
+
+    const gap = layoutConfig.paragraphGap
+    const ranges: Array<[number, number]> = []
+    let startIdx = 0
+    let usedHeight = 0
+
+    for (let i = 0; i < children.length; i++) {
+      if (children[i].dataset.fullPage === '1') {
+        if (i > startIdx) {
+          ranges.push([startIdx, i])
+        }
+        ranges.push([i, i + 1])
+        startIdx = i + 1
+        usedHeight = 0
+        continue
+      }
+
+      const elHeight = children[i].getBoundingClientRect().height
+      const added = i === startIdx ? elHeight : elHeight + gap
+
+      if (i > startIdx && usedHeight + added > maxBodyHeight) {
+        ranges.push([startIdx, i])
+        startIdx = i
+        usedHeight = elHeight
+      } else {
+        usedHeight += added
+      }
+    }
+
+    if (startIdx < children.length) {
+      ranges.push([startIdx, children.length])
+    }
+
+    setPageRanges(ranges.length > 0 ? ranges : [[0, paragraphs.length]])
+  }, [needsPagination, paragraphs, layoutConfig, bookTitle, chapter.title])
 
   if (isCover || isToc || layoutMode === 'continuous') {
     return (
-      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[24cm] w-full max-w-[17.5cm] flex-col justify-between rounded-sm border px-12 py-12 md:px-14 md:py-14">
-        {!isCover ? (
-          <header className="text-muted-foreground mb-8 flex items-center justify-between gap-4 border-b pb-3 text-xs tracking-widest uppercase">
-            <span className="truncate">{bookTitle}</span>
+      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
+        {!omitChrome ? (
+          <header className="text-muted-foreground mb-3.5 flex items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
             <span className="truncate">{chapter.title}</span>
           </header>
         ) : (
@@ -124,7 +184,7 @@ export function EditorialClassicTemplate({
 
         <div className="flex-1">
           {isCover ? (
-            <div className="flex h-full flex-col items-center justify-center space-y-6 py-16 text-center font-serif">
+            <div className="flex h-full flex-col items-center justify-center space-y-5 py-8 text-center font-serif">
               <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">
                 {bookAuthor || 'Edição do Autor'}
               </p>
@@ -132,10 +192,22 @@ export function EditorialClassicTemplate({
               {bookSubtitle && (
                 <p className="text-muted-foreground max-w-md text-lg italic">{bookSubtitle}</p>
               )}
-              <div className="bg-border my-4 h-px w-20" />
+              {paragraphs
+                .map((p) => parseImageBlock(p))
+                .filter((img): img is NonNullable<typeof img> => Boolean(img))
+                .slice(0, 1)
+                .map((img, idx) => (
+                  <img
+                    key={idx}
+                    src={resolveBookAssetUrl(bookId, img.rawSrc)}
+                    alt={img.caption || bookTitle}
+                    className="mx-auto max-h-72 rounded-md object-contain"
+                  />
+                ))}
+              <div className="bg-border my-2 h-px w-20" />
               <div className="text-muted-foreground max-w-md space-y-3 text-sm leading-relaxed">
                 {paragraphs
-                  .filter((p) => !p.trim().startsWith('#'))
+                  .filter((p) => !p.trim().startsWith('#') && !parseImageBlock(p))
                   .map((p, idx) => (
                     <p key={idx}>{renderInlineMarkdown(p.trim())}</p>
                   ))}
@@ -172,7 +244,9 @@ export function EditorialClassicTemplate({
                             >
                               <span>{ch.title}</span>
                               <span className="border-border/70 flex-1 border-b border-dotted" />
-                              <span className="text-muted-foreground text-xs">{ch.order}</span>
+                              <span className="text-muted-foreground text-xs tabular-nums">
+                                {chapterStartPages[ch.id] || ch.order}
+                              </span>
                             </button>
                           ))}
                         </div>
@@ -182,13 +256,13 @@ export function EditorialClassicTemplate({
               </div>
             </div>
           ) : (
-            renderProseBlocks(paragraphs, bookId)
+            renderProseBlocks(paragraphs, bookId, layoutConfig)
           )}
         </div>
 
-        {!isCover ? (
-          <footer className="text-muted-foreground mt-10 border-t pt-4 text-center font-serif text-xs">
-            — {chapter.order} —
+        {!omitChrome ? (
+          <footer className="text-muted-foreground mt-3 border-t pt-1.5 text-center font-serif text-xs">
+            — {startPage} —
           </footer>
         ) : (
           <div />
@@ -197,32 +271,63 @@ export function EditorialClassicTemplate({
     )
   }
 
-  // Modo Paginado: páginas reais em sequência
-  const pages = paginateParagraphs(paragraphs)
-
   return (
-    <div className="space-y-8">
-      {pages.map((page) => (
-        <article
-          key={page.pageNumber}
-          className={cn(
-            'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[24cm] w-full max-w-[17.5cm] flex-col justify-between overflow-hidden rounded-sm border px-12 py-12 md:px-14 md:py-12',
-          )}
-        >
-          <header className="text-muted-foreground mb-6 flex shrink-0 items-center justify-between gap-4 border-b pb-2.5 text-xs tracking-widest uppercase">
-            <span className="truncate">{bookTitle}</span>
-            <span className="truncate">{chapter.title}</span>
+    <>
+      {/* Hidden DOM measurement box matching exact A5 page geometry */}
+      <div aria-hidden="true" className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible">
+        <article className="flex h-[21cm] w-[14.8cm] flex-col justify-between px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
+          <header className="mb-3.5 flex shrink-0 items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
+            <span>{chapter.title}</span>
           </header>
-
-          <div className="min-h-0 flex-1 overflow-hidden">
-            {renderProseBlocks(page.paragraphs, bookId)}
-          </div>
-
-          <footer className="text-muted-foreground mt-6 shrink-0 border-t pt-3 text-center font-serif text-xs">
-            — {page.pageNumber} —
-          </footer>
+          <div ref={slotMeasureRef} className="min-h-0 flex-1" />
+          <footer className="mt-3 shrink-0 border-t pt-1.5 text-center font-serif text-xs">— 1 —</footer>
         </article>
-      ))}
-    </div>
+        <div className="w-[11.8cm]">
+          <div
+            ref={blocksMeasureRef}
+            className="flex flex-col font-serif"
+            style={{
+              fontSize: `${layoutConfig.fontSize}px`,
+              lineHeight: layoutConfig.lineHeight,
+              gap: `${layoutConfig.paragraphGap}px`,
+            }}
+          >
+            {paragraphs.map((p, idx) => renderSingleBlock(p, idx, bookId, layoutConfig))}
+          </div>
+        </div>
+      </div>
+
+      {/* Rendered A5 pages */}
+      <div className="space-y-8">
+        {pageRanges.map(([start, end], pageIdx) => (
+          <article
+            key={pageIdx}
+            className={cn(
+              'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.5cm] pt-[0.75cm] pb-[0.75cm]',
+            )}
+          >
+            {!omitChrome ? (
+              <header className="text-muted-foreground mb-3.5 flex shrink-0 items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
+                <span className="truncate">{chapter.title}</span>
+              </header>
+            ) : (
+              <div />
+            )}
+
+            <div className="min-h-0 flex-1">
+              {renderProseBlocks(paragraphs.slice(start, end), bookId, layoutConfig)}
+            </div>
+
+            {!omitChrome ? (
+              <footer className="text-muted-foreground mt-3 shrink-0 border-t pt-1.5 text-center font-serif text-xs">
+                — {startPage + pageIdx} —
+              </footer>
+            ) : (
+              <div />
+            )}
+          </article>
+        ))}
+      </div>
+    </>
   )
 }

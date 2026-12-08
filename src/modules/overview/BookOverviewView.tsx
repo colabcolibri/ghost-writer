@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, FileText, Settings2, Users } from 'lucide-react'
+import { BookOpen, Bookmark, FileDown, FileText, Settings2, Users } from 'lucide-react'
 import {
   AppDialog,
   AppSectionHeader,
@@ -35,12 +35,14 @@ interface BookOverviewViewProps {
   bundle: BookBundle
   onOpenChapter: (chapterId: string) => void
   onUpdateMeta: (nextMeta: BookMeta) => Promise<void>
+  onOpenPdfPreview: () => void
 }
 
 export function BookOverviewView({
   bundle,
   onOpenChapter,
   onUpdateMeta,
+  onOpenPdfPreview,
 }: BookOverviewViewProps) {
   const { meta, characters, tags, chaptersContent } = bundle
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -108,10 +110,20 @@ export function BookOverviewView({
               <h1 className="font-serif text-3xl font-semibold tracking-tight">{meta.title}</h1>
               {meta.subtitle && <p className="text-muted-foreground mt-1 text-sm">{meta.subtitle}</p>}
             </div>
-            <Button variant="outline" size="sm" onClick={openSettings}>
-              <Settings2 className="size-4" />
-              Configurar livro
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={onOpenPdfPreview}
+              >
+                <FileDown className="size-4" />
+                Exportar Livro (PDF)
+              </Button>
+              <Button variant="outline" size="sm" onClick={openSettings}>
+                <Settings2 className="size-4" />
+                Configurar livro
+              </Button>
+            </div>
           </div>
           {hasTarget && (
             <div className="max-w-md space-y-1.5">

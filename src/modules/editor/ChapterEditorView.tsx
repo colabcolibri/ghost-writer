@@ -1,11 +1,20 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { BookmarkPlus, BookOpenCheck, Eye, EyeOff, PenLine, Printer, User } from 'lucide-react'
 import {
-  AppDialog,
+  BookmarkPlus,
+  BookOpenCheck,
+  Eye,
+  EyeOff,
+  PenLine,
+  Printer,
+  Redo2,
+  SlidersHorizontal,
+  Undo2,
+  User,
+} from 'lucide-react'
+import {
   Badge,
   Button,
   Input,
-  Label,
   ScrollArea,
   Select,
   SelectContent,
@@ -16,9 +25,10 @@ import {
   Tabs,
   TabsList,
   TabsTrigger,
-  Textarea,
 } from '@/components'
+import { useEditorHistory } from '@/hooks/use-editor-history'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
+import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
   countWords,
@@ -26,19 +36,22 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { cn } from '@/lib/utils'
+import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
+import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
 import { BookPageRenderer, type PreviewLayoutMode } from '@/modules/editorial/page-templates'
+import {
+  DEFAULT_BOOK_LAYOUT,
+  type BookChapter,
+  type BookLayoutConfig,
+  type BookMeta,
+  type ChapterStatus,
+  type CharacterProfile,
+  type IgnoredMention,
+  type PassageMark,
+  type TagCategory,
+} from '@/types/book'
 
 export type EditorMode = 'write' | 'mapped' | 'editorial'
-import type {
-  BookChapter,
-  BookPart,
-  ChapterStatus,
-  CharacterProfile,
-  IgnoredMention,
-  PageTemplateId,
-  PassageMark,
-  TagCategory,
-} from '@/types/book'
 
 export interface JumpTarget {
   chapterId: string
@@ -52,13 +65,7 @@ interface ActiveMentionSelection {
 }
 
 interface ChapterEditorViewProps {
-  bookId: string
-  bookTitle: string
-  bookSubtitle: string
-  bookAuthor: string
-  pageTemplate?: PageTemplateId
-  parts: BookPart[]
-  allChapters: BookChapter[]
+  bookMeta: BookMeta
   chapter: BookChapter
   content: string
   characters: CharacterProfile[]
@@ -68,6 +75,7 @@ interface ChapterEditorViewProps {
   jumpTarget: JumpTarget | null
   mode: EditorMode
   layoutMode: PreviewLayoutMode
+  chapterStartPages: Record<string, number>
   onChangeMode: (mode: EditorMode) => void
   onChangeLayoutMode: (layoutMode: PreviewLayoutMode) => void
   onChangeContent: (content: string) => void
@@ -76,16 +84,12 @@ interface ChapterEditorViewProps {
   onDismissMention: (mention: { characterId: string; snippet: string }) => void
   onSelectCharacter: (characterId: string) => void
   onSelectChapter: (chapterId: string) => void
+  onUpdateLayoutConfig: (config: BookLayoutConfig) => void
+  onOpenPdfPreview: (scope: 'chapter' | 'book') => void
 }
 
 export function ChapterEditorView({
-  bookId,
-  bookTitle,
-  bookSubtitle,
-  bookAuthor,
-  pageTemplate,
-  parts,
-  allChapters,
+  bookMeta,
   chapter,
   content,
   characters,
@@ -95,6 +99,7 @@ export function ChapterEditorView({
   jumpTarget,
   mode,
   layoutMode,
+  chapterStartPages,
   onChangeMode,
   onChangeLayoutMode,
   onChangeContent,
@@ -103,68 +108,158 @@ export function ChapterEditorView({
   onDismissMention,
   onSelectCharacter,
   onSelectChapter,
+  onUpdateLayoutConfig,
+  onOpenPdfPreview,
 }: ChapterEditorViewProps) {
-  const [draftContent, setDraftContent] = useState(content)
+  const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
+
+  const {
+    value: draftContent,
+    canUndo,
+    canRedo,
+    push: pushHistory,
+    undo: undoHistory,
+    redo: redoHistory,
+    reset: resetHistory,
+  } = useEditorHistory({ initialValue: content })
+
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [selectedMention, setSelectedMention] = useState<ActiveMentionSelection | null>(null)
   const [selectedQuote, setSelectedQuote] = useState('')
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
-  const [markCategoryId, setMarkCategoryId] = useState(categories[0]?.id || '')
-  const [markNote, setMarkNote] = useState('')
   const [selectionHint, setSelectionHint] = useState(false)
+  const [masterOpen, setMasterOpen] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
   const syncTimerRef = useRef<number | null>(null)
+  const maxWaitTimerRef = useRef<number | null>(null)
   const lastCommittedRef = useRef(content)
+  const prevChapterIdRef = useRef(chapter.id)
+  const prevLengthRef = useRef(content.length)
 
-  // Sync local draft when switching chapters or when external content changes
-  useEffect(() => {
-    setDraftContent(content)
-    lastCommittedRef.current = content
-  }, [chapter.id, content])
-
-  // Flush pending draft on unmount or chapter change
-  useEffect(() => {
-    return () => {
-      if (syncTimerRef.current) {
-        window.clearTimeout(syncTimerRef.current)
-      }
-    }
-  }, [chapter.id])
-
-  function handleDraftChange(nextValue: string) {
-    setDraftContent(nextValue)
-    if (syncTimerRef.current) {
-      window.clearTimeout(syncTimerRef.current)
-    }
-    syncTimerRef.current = window.setTimeout(() => {
-      if (nextValue !== lastCommittedRef.current) {
-        lastCommittedRef.current = nextValue
-        onChangeContent(nextValue)
-      }
-    }, 1000)
-  }
-
-  function flushDraftNow() {
+  function clearSaveTimers() {
     if (syncTimerRef.current) {
       window.clearTimeout(syncTimerRef.current)
       syncTimerRef.current = null
     }
-    if (draftContent !== lastCommittedRef.current) {
-      lastCommittedRef.current = draftContent
-      onChangeContent(draftContent)
+    if (maxWaitTimerRef.current) {
+      window.clearTimeout(maxWaitTimerRef.current)
+      maxWaitTimerRef.current = null
     }
   }
 
-  // Auto-resize textarea without losing scroll position / caret
+  useEffect(() => {
+    if (prevChapterIdRef.current !== chapter.id) {
+      clearSaveTimers()
+      prevChapterIdRef.current = chapter.id
+      lastCommittedRef.current = content
+      prevLengthRef.current = content.length
+      resetHistory(content)
+      return
+    }
+    if (content !== lastCommittedRef.current) {
+      lastCommittedRef.current = content
+      prevLengthRef.current = content.length
+      resetHistory(content)
+    }
+  }, [chapter.id, content, resetHistory])
+
+  useEffect(() => {
+    return () => clearSaveTimers()
+  }, [chapter.id])
+
+  function commitValue(nextValue: string) {
+    clearSaveTimers()
+    if (nextValue !== lastCommittedRef.current) {
+      lastCommittedRef.current = nextValue
+      onChangeContent(nextValue)
+    }
+  }
+
+  function scheduleSmartSave(nextValue: string) {
+    if (syncTimerRef.current) {
+      window.clearTimeout(syncTimerRef.current)
+    }
+    syncTimerRef.current = window.setTimeout(() => {
+      commitValue(nextValue)
+    }, 2000)
+
+    if (!maxWaitTimerRef.current) {
+      maxWaitTimerRef.current = window.setTimeout(() => {
+        commitValue(nextValue)
+      }, 10000)
+    }
+  }
+
+  function handleDraftChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
+    const el = event.target
+    const nextValue = el.value
+    pushHistory({
+      value: nextValue,
+      selectionStart: el.selectionStart,
+      selectionEnd: el.selectionEnd,
+    })
+    scheduleSmartSave(nextValue)
+  }
+
+  function applySnapshot(snapshot: { value: string; selectionStart: number; selectionEnd: number } | null) {
+    if (!snapshot) return
+    scheduleSmartSave(snapshot.value)
+    window.requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (!el) return
+      el.focus()
+      el.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd)
+    })
+  }
+
+  function handleUndo() {
+    applySnapshot(undoHistory())
+  }
+
+  function handleRedo() {
+    applySnapshot(redoHistory())
+  }
+
+  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    const isMod = event.metaKey || event.ctrlKey
+    if (!isMod) return
+
+    const key = event.key.toLowerCase()
+    if (key === 'z' && !event.shiftKey) {
+      event.preventDefault()
+      handleUndo()
+    } else if ((key === 'z' && event.shiftKey) || key === 'y') {
+      event.preventDefault()
+      handleRedo()
+    } else if (key === 's') {
+      event.preventDefault()
+      commitValue(draftContent)
+    }
+  }
+
+  function flushDraftNow() {
+    commitValue(draftContent)
+  }
+
   useLayoutEffect(() => {
     const el = textareaRef.current
     if (!el || mode !== 'write') return
+
+    const shrank = draftContent.length < prevLengthRef.current
+    prevLengthRef.current = draftContent.length
+
+    if (!shrank && el.style.height && el.scrollHeight <= el.clientHeight) {
+      return
+    }
+
     const viewport = el.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
     const savedScrollTop = viewport ? viewport.scrollTop : 0
 
-    el.style.height = 'auto'
+    if (shrank || !el.style.height) {
+      el.style.height = 'auto'
+    }
     const nextHeight = Math.max(460, el.scrollHeight)
     el.style.height = `${nextHeight}px`
 
@@ -190,7 +285,7 @@ export function ChapterEditorView({
       window.clearTimeout(timer)
       window.clearTimeout(clearTimer)
     }
-  }, [jumpTarget, chapter.id])
+  }, [jumpTarget, chapter.id, onChangeMode])
 
   const words = useMemo(() => countWords(draftContent), [draftContent])
   const readingMin = useMemo(() => estimateReadingMinutes(words), [words])
@@ -202,10 +297,7 @@ export function ChapterEditorView({
     () => new Map(characters.map((c) => [c.id, c])),
     [characters],
   )
-  const paragraphs = useMemo(
-    () => draftContent.split(/\n{2,}/).filter((p) => p.trim().length > 0),
-    [draftContent],
-  )
+  const paragraphs = useMemo(() => splitMarkdownParagraphs(draftContent), [draftContent])
 
   const detectedCharactersInChapter = useMemo(() => {
     const mentions = findCharacterMentions(draftContent, characters, {
@@ -232,22 +324,7 @@ export function ChapterEditorView({
     }
     setSelectionHint(false)
     setSelectedQuote(slice)
-    setMarkCategoryId(categories[0]?.id || '')
-    setMarkNote('')
     setMarkDialogOpen(true)
-  }
-
-  function handleSaveMark(event: React.FormEvent) {
-    event.preventDefault()
-    if (!selectedQuote.trim() || !markCategoryId) return
-    onAddPassageMark({
-      categoryId: markCategoryId,
-      quote: selectedQuote.trim(),
-      note: markNote.trim(),
-    })
-    setMarkDialogOpen(false)
-    setSelectedQuote('')
-    setMarkNote('')
   }
 
   function renderParagraphWithMentions(paragraph: string) {
@@ -318,7 +395,7 @@ export function ChapterEditorView({
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Two-row Editor Toolbar: Line 1 = Title + Status, Line 2 = Mode + Actions */}
+      {/* Two-row Editor Toolbar */}
       <div className="no-print border-border/50 shrink-0 space-y-2 border-b px-5 py-2.5">
         <div className="flex items-center justify-between gap-3">
           <Input
@@ -367,18 +444,40 @@ export function ChapterEditorView({
             </TabsList>
           </Tabs>
 
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             {mode === 'write' && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 shrink-0 text-xs"
-                onClick={handleCaptureSelection}
-                title="Selecione um trecho no texto e clique para marcar"
-              >
-                <BookmarkPlus className="size-3.5" />
-                Marcar Trecho
-              </Button>
+              <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  disabled={!canUndo}
+                  onClick={handleUndo}
+                  title="Desfazer (Cmd+Z)"
+                >
+                  <Undo2 className="size-3.5" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="size-8"
+                  disabled={!canRedo}
+                  onClick={handleRedo}
+                  title="Refazer (Cmd+Shift+Z)"
+                >
+                  <Redo2 className="size-3.5" />
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 shrink-0 text-xs"
+                  onClick={handleCaptureSelection}
+                  title="Selecione um trecho no texto e clique para marcar"
+                >
+                  <BookmarkPlus className="size-3.5" />
+                  Marcar Trecho
+                </Button>
+              </>
             )}
 
             {mode === 'editorial' && (
@@ -413,10 +512,36 @@ export function ChapterEditorView({
                   variant="outline"
                   size="sm"
                   className="h-8 shrink-0 text-xs"
-                  onClick={() => window.print()}
+                  onClick={() => setMasterOpen(true)}
+                >
+                  <SlidersHorizontal className="size-3.5" />
+                  Master
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-8 shrink-0 text-xs"
+                  onClick={() => {
+                    flushDraftNow()
+                    onOpenPdfPreview('chapter')
+                  }}
+                  title="Pré-visualizar e exportar PDF deste capítulo"
                 >
                   <Printer className="size-3.5" />
-                  Exportar PDF
+                  PDF Capítulo
+                </Button>
+                <Button
+                  variant="default"
+                  size="sm"
+                  className="h-8 shrink-0 text-xs"
+                  onClick={() => {
+                    flushDraftNow()
+                    onOpenPdfPreview('book')
+                  }}
+                  title="Pré-visualizar e exportar PDF do livro inteiro"
+                >
+                  <Printer className="size-3.5" />
+                  PDF Livro
                 </Button>
               </>
             )}
@@ -424,14 +549,14 @@ export function ChapterEditorView({
         </div>
       </div>
 
-      {/* Main Canvas with single outer shadcn ScrollArea */}
+      {/* Main Canvas */}
       <ScrollArea className="min-h-0 flex-1">
         {mode === 'write' && (
           <div className="mx-auto max-w-3xl px-6 py-8">
             <div className="editorial-sheet bg-paper rounded-xl border px-8 py-9 md:px-12 md:py-10">
               <div className="mb-6 space-y-1">
                 <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
-                  {bookTitle}
+                  {bookMeta.title}
                 </p>
                 <h2 className="font-serif text-2xl font-semibold tracking-tight">{chapter.title}</h2>
               </div>
@@ -439,7 +564,8 @@ export function ChapterEditorView({
               <textarea
                 ref={textareaRef}
                 value={draftContent}
-                onChange={(e) => handleDraftChange(e.target.value)}
+                onChange={handleDraftChange}
+                onKeyDown={handleEditorKeyDown}
                 onBlur={flushDraftNow}
                 placeholder="Escreva este capítulo aqui... Selecione qualquer trecho e clique em 'Marcar Trecho' para etiquetar."
                 className="text-paper-foreground placeholder:text-muted-foreground/60 w-full resize-none overflow-hidden bg-transparent font-serif text-[18px] leading-[1.8] outline-none"
@@ -490,23 +616,21 @@ export function ChapterEditorView({
                     “{selectedMention.snippet}”
                   </span>
                 </div>
-                <div className="flex items-center gap-1.5">
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => {
-                      onDismissMention({
-                        characterId: selectedMention.character.id,
-                        snippet: selectedMention.snippet,
-                      })
-                      setSelectedMention(null)
-                    }}
-                  >
-                    <EyeOff className="size-3.5" />
-                    Não é {selectedMention.character.name}
-                  </Button>
-                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => {
+                    onDismissMention({
+                      characterId: selectedMention.character.id,
+                      snippet: selectedMention.snippet,
+                    })
+                    setSelectedMention(null)
+                  }}
+                >
+                  <EyeOff className="size-3.5" />
+                  Não é {selectedMention.character.name}
+                </Button>
               </div>
             )}
 
@@ -528,18 +652,21 @@ export function ChapterEditorView({
         )}
 
         {mode === 'editorial' && (
-          <div className="min-h-full px-4 py-10">
+          <div className="print-wrapper min-h-full px-4 py-10">
             <BookPageRenderer
-              templateId={pageTemplate}
-              bookId={bookId}
-              bookTitle={bookTitle}
-              bookSubtitle={bookSubtitle}
-              bookAuthor={bookAuthor}
-              parts={parts}
-              allChapters={allChapters}
+              templateId={bookMeta.pageTemplate}
+              bookId={bookMeta.id}
+              bookTitle={bookMeta.title}
+              bookSubtitle={bookMeta.subtitle}
+              bookAuthor={bookMeta.author}
+              parts={bookMeta.parts}
+              allChapters={bookMeta.chapters}
               chapter={chapter}
               paragraphs={paragraphs}
               layoutMode={layoutMode}
+              layoutConfig={layoutConfig}
+              startPage={chapterStartPages[chapter.id] || 1}
+              chapterStartPages={chapterStartPages}
               onSelectChapter={onSelectChapter}
             />
           </div>
@@ -560,53 +687,20 @@ export function ChapterEditorView({
         )}
       </div>
 
-      {/* Mark Passage Dialog */}
-      <AppDialog
+      <MarkPassageDialog
         open={markDialogOpen}
         onOpenChange={setMarkDialogOpen}
-        title="Marcar Trecho Específico"
-        description="Classifique este trecho para acompanhar temas, habilidades ou revisões."
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setMarkDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" form="mark-passage-form" disabled={!markCategoryId}>
-              Salvar Marcação
-            </Button>
-          </>
-        }
-      >
-        <form id="mark-passage-form" onSubmit={handleSaveMark} className="space-y-4">
-          <div className="bg-muted/60 rounded-md border p-3 font-serif text-sm italic">
-            “{selectedQuote}”
-          </div>
-          <div className="space-y-1.5">
-            <Label>Categoria</Label>
-            <Select value={markCategoryId} onValueChange={setMarkCategoryId}>
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {categories.map((cat) => (
-                  <SelectItem key={cat.id} value={cat.id}>
-                    {cat.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="mark-note">Nota editorial (opcional)</Label>
-            <Textarea
-              id="mark-note"
-              placeholder="Ex: Aqui aparece a habilidade #4 de escuta ativa..."
-              value={markNote}
-              onChange={(e) => setMarkNote(e.target.value)}
-            />
-          </div>
-        </form>
-      </AppDialog>
+        quote={selectedQuote}
+        categories={categories}
+        onSave={onAddPassageMark}
+      />
+
+      <MasterLayoutDialog
+        open={masterOpen}
+        onOpenChange={setMasterOpen}
+        layoutConfig={layoutConfig}
+        onApply={onUpdateLayoutConfig}
+      />
     </div>
   )
 }

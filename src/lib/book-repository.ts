@@ -1,4 +1,5 @@
 import type {
+  BookAsset,
   BookBundle,
   BookMeta,
   BookSummary,
@@ -23,6 +24,12 @@ export interface BookRepository {
   deleteChapter(bookId: string, chapterId: string): Promise<void>
   saveCharacters(bookId: string, characters: CharacterProfile[]): Promise<void>
   saveTags(bookId: string, tags: BookTagsData): Promise<void>
+  listAssets(bookId: string): Promise<BookAsset[]>
+  uploadAsset(bookId: string, fileName: string, dataUrl: string): Promise<BookAsset>
+  deleteAsset(bookId: string, fileName: string): Promise<void>
+  listReferences(bookId: string): Promise<BookAsset[]>
+  uploadReference(bookId: string, fileName: string, dataUrl: string): Promise<BookAsset>
+  deleteReference(bookId: string, fileName: string): Promise<void>
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -83,5 +90,41 @@ export const bookRepository: BookRepository = {
       method: 'PUT',
       body: JSON.stringify(tags),
     })
+  },
+  async listAssets(bookId) {
+    const data = await requestJson<{ assets: BookAsset[] }>(
+      `/api/books/${encodeURIComponent(bookId)}/assets`,
+    )
+    return data.assets
+  },
+  async uploadAsset(bookId, fileName, dataUrl) {
+    return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/assets`, {
+      method: 'POST',
+      body: JSON.stringify({ fileName, dataUrl }),
+    })
+  },
+  async deleteAsset(bookId, fileName) {
+    await requestJson(
+      `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(fileName)}`,
+      { method: 'DELETE' },
+    )
+  },
+  async listReferences(bookId) {
+    const data = await requestJson<{ assets: BookAsset[] }>(
+      `/api/books/${encodeURIComponent(bookId)}/references`,
+    )
+    return data.assets
+  },
+  async uploadReference(bookId, fileName, dataUrl) {
+    return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/references`, {
+      method: 'POST',
+      body: JSON.stringify({ fileName, dataUrl }),
+    })
+  },
+  async deleteReference(bookId, fileName) {
+    await requestJson(
+      `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`,
+      { method: 'DELETE' },
+    )
   },
 }

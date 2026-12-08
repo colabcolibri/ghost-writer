@@ -11,10 +11,12 @@ import {
   PanelRightOpen,
 } from 'lucide-react'
 import { AppShell, AppThemeToggle, Badge, Button, TooltipProvider } from '@/components'
+import { useBookPagination } from '@/hooks/use-book-pagination'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
+import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import { BookInspectorPanel } from '@/modules/inspector/BookInspectorPanel'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
@@ -68,6 +70,12 @@ export function App() {
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [inspectorOpen, setInspectorOpen] = useState(true)
+  const [pdfPreviewScope, setPdfPreviewScope] = useState<'chapter' | 'book' | null>(null)
+  const bookPagination = useBookPagination(
+    bundle?.meta || null,
+    bundle?.chaptersContent || {},
+    editorMode === 'editorial' || Boolean(pdfPreviewScope),
+  )
 
   useEffect(() => {
     if (initialUrl.book && !activeBookId) {
@@ -302,9 +310,10 @@ export function App() {
         }
         inspector={
           <BookInspectorPanel
+            bookId={bundle.meta.id}
             chapters={bundle.meta.chapters}
             chaptersContent={bundle.chaptersContent}
-            activeChapterId={activeChapterId}
+            activeChapterId={activeView === 'chapter' ? activeChapterId : null}
             characters={bundle.characters}
             tags={bundle.tags}
             focusedCharacterId={focusedCharacterId}
@@ -312,6 +321,16 @@ export function App() {
             onUpdateCharacters={updateCharacters}
             onUpdateTags={updateTags}
             onJumpToLocation={handleJumpToLocation}
+            onInsertMarkdown={(snippet) => {
+              if (!activeChapter) return
+              const currentText = bundle.chaptersContent[activeChapter.id] || ''
+              const separator = currentText.endsWith('\n\n')
+                ? ''
+                : currentText.endsWith('\n')
+                  ? '\n'
+                  : '\n\n'
+              updateChapterContent(activeChapter.id, `${currentText}${separator}${snippet}\n\n`)
+            }}
           />
         }
       >
@@ -320,16 +339,11 @@ export function App() {
             bundle={bundle}
             onOpenChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
+            onOpenPdfPreview={() => setPdfPreviewScope('book')}
           />
         ) : (
           <ChapterEditorView
-            bookId={bundle.meta.id}
-            bookTitle={bundle.meta.title}
-            bookSubtitle={bundle.meta.subtitle}
-            bookAuthor={bundle.meta.author}
-            pageTemplate={bundle.meta.pageTemplate}
-            parts={bundle.meta.parts}
-            allChapters={bundle.meta.chapters}
+            bookMeta={bundle.meta}
             chapter={activeChapter}
             content={bundle.chaptersContent[activeChapter.id] || ''}
             characters={bundle.characters}
@@ -339,6 +353,7 @@ export function App() {
             jumpTarget={jumpTarget}
             mode={editorMode}
             layoutMode={layoutMode}
+            chapterStartPages={bookPagination.startPages}
             onChangeMode={setEditorMode}
             onChangeLayoutMode={setLayoutMode}
             onChangeContent={(text) => updateChapterContent(activeChapter.id, text)}
@@ -347,9 +362,31 @@ export function App() {
             onDismissMention={(mention) => handleDismissMention(activeChapter.id, mention)}
             onSelectCharacter={(charId) => setFocusedCharacterId(charId)}
             onSelectChapter={handleSelectChapter}
+            onUpdateLayoutConfig={(layoutConfig) =>
+              void updateMeta({ ...bundle.meta, layoutConfig })
+            }
+            onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
           />
         )}
       </AppShell>
+
+      <PdfPreviewDialog
+        open={Boolean(pdfPreviewScope)}
+        onOpenChange={(open) => !open && setPdfPreviewScope(null)}
+        bookMeta={bundle.meta}
+        chaptersToRender={
+          pdfPreviewScope === 'chapter' && activeChapter
+            ? [activeChapter]
+            : [...bundle.meta.chapters].sort((a, b) => a.order - b.order)
+        }
+        chaptersContent={bundle.chaptersContent}
+        chapterStartPages={bookPagination.startPages}
+        title={
+          pdfPreviewScope === 'chapter' && activeChapter
+            ? `Prévia PDF — ${activeChapter.title}`
+            : `Prévia PDF — ${bundle.meta.title} (Livro completo)`
+        }
+      />
     </TooltipProvider>
   )
 }

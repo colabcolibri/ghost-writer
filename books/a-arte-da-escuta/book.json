@@ -6,7 +6,7 @@
   "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
   "targetWords": 45000,
   "createdAt": "2026-12-08T14:25:00.000Z",
-  "updatedAt": "2026-12-08T14:44:49.861Z",
+  "updatedAt": "2026-12-08T15:17:51.297Z",
   "parts": [
     {
       "id": "pre-textuais",
@@ -33,6 +33,7 @@
       "id": "02-agradecimentos",
       "partId": "pre-textuais",
       "kind": "frontmatter",
+      "hideChrome": true,
       "title": "Agradecimentos",
       "status": "ideia",
       "order": 2,
@@ -191,5 +192,11 @@
       "order": 19,
       "file": "chapters/19-cap-11-o-convite.md"
     }
-  ]
+  ],
+  "layoutConfig": {
+    "fontSize": 16,
+    "lineHeight": 1.32,
+    "paragraphGap": 8,
+    "firstLineIndent": 24
+  }
 }

@@ -124,20 +124,57 @@
 
 @media print {
   @page {
-    size: A5;
-    margin: 18mm 16mm;
+    size: 14.8cm 21cm;
+    margin: 0;
   }
+
+  html,
+  body,
+  #root,
+  main,
+  [data-slot="scroll-area"],
+  [data-slot="scroll-area-viewport"] {
+    height: auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow: visible !important;
+    display: block !important;
+    position: static !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #111111 !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
   .no-print {
     display: none !important;
   }
-  body {
-    background: white !important;
-    color: black !important;
-  }
-  .book-page {
-    box-shadow: none !important;
-    border: none !important;
+
+  .print-wrapper {
+    padding: 0 !important;
     margin: 0 !important;
+    background: transparent !important;
+  }
+
+  .book-page {
+    width: 14.8cm !important;
+    height: 21cm !important;
+    max-width: none !important;
+    margin: 0 !important;
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    break-after: page;
     page-break-after: always;
+  }
+
+  .book-page:last-child {
+    break-after: auto;
+    page-break-after: auto;
   }
 }
