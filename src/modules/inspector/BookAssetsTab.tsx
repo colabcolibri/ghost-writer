@@ -254,7 +254,7 @@ export function BookAssetsTab({
             <div
               className={
                 isGrid
-                  ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  ? 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
                   : 'space-y-3'
               }
             >
@@ -273,7 +273,7 @@ export function BookAssetsTab({
                         alt={asset.name}
                         className={cn(
                           'w-full object-contain',
-                          isGrid ? 'h-44' : 'h-32',
+                          isGrid ? 'h-52' : 'h-32',
                         )}
                       />
                       <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
@@ -360,7 +360,7 @@ export function BookAssetsTab({
             <div
               className={
                 isGrid
-                  ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  ? 'grid gap-5 sm:grid-cols-2 xl:grid-cols-3'
                   : 'space-y-3'
               }
             >
@@ -377,7 +377,7 @@ export function BookAssetsTab({
                       alt={refItem.name}
                       loading="lazy"
                       decoding="async"
-                      className={cn('w-full object-contain', isGrid ? 'h-44' : 'h-32')}
+                      className={cn('w-full object-contain', isGrid ? 'h-52' : 'h-32')}
                     />
                     <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
                       <Expand className="size-3.5" />
