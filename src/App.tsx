@@ -13,6 +13,7 @@ import {
   PanelRightOpen,
 } from 'lucide-react'
 import {
+  AppDialog,
   AppShell,
   Badge,
   Button,
@@ -31,7 +32,7 @@ import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
-import type { AssetSection } from '@/modules/inspector/BookAssetsTab'
+import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
@@ -61,9 +62,7 @@ function readInitialUrlState() {
     params.get('layout') === 'continuous' ? 'continuous' : 'paginated'
   const rawPanel = params.get('panel')
   const panel: InspectorTab =
-    rawPanel === 'marks' || rawPanel === 'assets' || rawPanel === 'search'
-      ? rawPanel
-      : 'characters'
+    rawPanel === 'marks' || rawPanel === 'search' ? rawPanel : 'characters'
   const assetsTab: AssetSection =
     params.get('assetsTab') === 'references' ? 'references' : 'assets'
   const focusedChar = params.get('char')
@@ -121,6 +120,7 @@ export function App() {
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
@@ -149,7 +149,7 @@ export function App() {
       params.set('mode', editorMode)
       if (editorMode === 'editorial') params.set('layout', layoutMode)
       params.set('panel', inspectorTab)
-      if (inspectorTab === 'assets') params.set('assetsTab', assetsSection)
+      if (activeView === 'illustrations') params.set('assetsTab', assetsSection)
       if (focusedCharacterId) params.set('char', focusedCharacterId)
       if (!sidebarOpen) params.set('sidebar', '0')
       if (!inspectorOpen) params.set('inspector', '0')
@@ -525,23 +525,11 @@ export function App() {
             tags={bundle.tags}
             focusedCharacterId={focusedCharacterId}
             activeTab={inspectorTab}
-            assetsSection={assetsSection}
             onTabChange={setInspectorTab}
-            onAssetsSectionChange={setAssetsSection}
             onFocusCharacter={setFocusedCharacterId}
             onUpdateCharacters={updateCharacters}
             onUpdateTags={updateTags}
             onJumpToLocation={handleJumpToLocation}
-            onInsertMarkdown={(snippet) => {
-              if (!activeChapter) return
-              const currentText = bundle.chaptersContent[activeChapter.id] || ''
-              const separator = currentText.endsWith('\n\n')
-                ? ''
-                : currentText.endsWith('\n')
-                  ? '\n'
-                  : '\n\n'
-              updateChapterContent(activeChapter.id, `${currentText}${separator}${snippet}\n\n`)
-            }}
           />
         }
       >
@@ -555,8 +543,11 @@ export function App() {
         ) : activeView === 'illustrations' ? (
           <BookIllustrationsView
             bundle={bundle}
+            assetsSection={assetsSection}
+            onAssetsSectionChange={setAssetsSection}
             onUpdateIllustrations={updateIllustrations}
             onOpenChapter={handleSelectChapter}
+            onJumpToLocation={handleJumpToLocation}
           />
         ) : !activeChapter ? (
           <BookOverviewView
@@ -602,6 +593,7 @@ export function App() {
               void updateMeta({ ...bundle.meta, coverConfig })
             }
             onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
+            onOpenImagePicker={() => setImagePickerOpen(true)}
           />
         )}
       </AppShell>
@@ -640,6 +632,47 @@ export function App() {
           await openBook(bundle.meta.id)
         }}
       />
+
+      <AppDialog
+        open={imagePickerOpen}
+        onOpenChange={setImagePickerOpen}
+        title={t('assets.insertTitle')}
+        description={t('assets.insertDesc')}
+        maxWidthClass="w-[92vw] sm:max-w-5xl h-[82vh]"
+        scrollable={false}
+        footer={
+          <Button variant="outline" onClick={() => setImagePickerOpen(false)}>
+            {t('common.close')}
+          </Button>
+        }
+      >
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border">
+          <BookAssetsTab
+            bookId={bundle.meta.id}
+            chapters={bundle.meta.chapters}
+            chaptersContent={bundle.chaptersContent}
+            hasActiveChapter={Boolean(activeChapter)}
+            section={assetsSection}
+            layout="grid"
+            onSectionChange={setAssetsSection}
+            onInsertMarkdown={(snippet) => {
+              if (!activeChapter) return
+              const currentText = bundle.chaptersContent[activeChapter.id] || ''
+              const separator = currentText.endsWith('\n\n')
+                ? ''
+                : currentText.endsWith('\n')
+                  ? '\n'
+                  : '\n\n'
+              updateChapterContent(activeChapter.id, `${currentText}${separator}${snippet}\n\n`)
+              setImagePickerOpen(false)
+            }}
+            onJumpToLocation={(chId, pIdx) => {
+              setImagePickerOpen(false)
+              handleJumpToLocation(chId, pIdx)
+            }}
+          />
+        </div>
+      </AppDialog>
     </TooltipProvider>
   )
 }

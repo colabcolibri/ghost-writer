@@ -30,11 +30,15 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tabs,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
 import { cn, createId } from '@/lib/utils'
+import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import type {
   BookAsset,
   BookBundle,
@@ -46,8 +50,11 @@ import type {
 
 interface BookIllustrationsViewProps {
   bundle: BookBundle
+  assetsSection: AssetSection
+  onAssetsSectionChange: (section: AssetSection) => void
   onUpdateIllustrations: (illustrations: BookIllustration[]) => Promise<void>
   onOpenChapter: (chapterId: string) => void
+  onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
 }
 
 const STATUS_META: Record<
@@ -154,10 +161,15 @@ function buildAgentBriefing(item: BookIllustration, bundle: BookBundle): string 
 
 export function BookIllustrationsView({
   bundle,
+  assetsSection,
+  onAssetsSectionChange,
   onUpdateIllustrations,
   onOpenChapter,
+  onJumpToLocation,
 }: BookIllustrationsViewProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+  const [hubTab, setHubTab] = useState<'plan' | 'gallery'>('plan')
   const { meta, characters, illustrations } = bundle
   const [assets, setAssets] = useState<BookAsset[]>([])
   const [references, setReferences] = useState<BookAsset[]>([])
@@ -332,12 +344,45 @@ export function BookIllustrationsView({
           title={t('illustrations.title')}
           subtitle={t('illustrations.subtitle')}
           action={
-            <Button size="sm" onClick={openNewDialog}>
-              <Plus className="size-4" />
-              {t('illustrations.newIllustration')}
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Tabs value={hubTab} onValueChange={(v) => setHubTab(v as 'plan' | 'gallery')}>
+                <TabsList className="h-9 p-0.5">
+                  <TabsTrigger value="plan" className="h-8 gap-1.5 px-3 text-xs">
+                    <Sparkles className="size-3.5" />
+                    {isEn ? 'Scene Plan' : 'Plano de Cenas'}
+                  </TabsTrigger>
+                  <TabsTrigger value="gallery" className="h-8 gap-1.5 px-3 text-xs">
+                    <ImageIcon className="size-3.5" />
+                    {isEn ? 'Image Gallery' : 'Galeria de Imagens'}
+                  </TabsTrigger>
+                </TabsList>
+              </Tabs>
+              {hubTab === 'plan' && (
+                <Button size="sm" onClick={openNewDialog}>
+                  <Plus className="size-4" />
+                  {t('illustrations.newIllustration')}
+                </Button>
+              )}
+            </div>
           }
         />
+
+        {hubTab === 'gallery' ? (
+          <div className="bg-card overflow-hidden rounded-xl border">
+            <BookAssetsTab
+              bookId={meta.id}
+              chapters={meta.chapters}
+              chaptersContent={bundle.chaptersContent}
+              hasActiveChapter={false}
+              section={assetsSection}
+              layout="grid"
+              onSectionChange={onAssetsSectionChange}
+              onInsertMarkdown={() => undefined}
+              onJumpToLocation={onJumpToLocation}
+            />
+          </div>
+        ) : (
+          <>
 
         {/* PRODUCTION PROGRESS BAR + STATUS SUMMARY */}
         <Card className="editorial-sheet">
@@ -594,6 +639,8 @@ export function BookIllustrationsView({
               )
             })}
           </div>
+        )}
+          </>
         )}
       </div>
 

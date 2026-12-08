@@ -97,6 +97,7 @@ interface ChapterEditorViewProps {
   onUpdateLayoutConfig: (config: BookLayoutConfig) => void
   onUpdateCoverConfig: (config: BookCoverConfig) => void
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
+  onOpenImagePicker?: () => void
 }
 
 export function ChapterEditorView({
@@ -125,6 +126,7 @@ export function ChapterEditorView({
   onUpdateLayoutConfig,
   onUpdateCoverConfig,
   onOpenPdfPreview,
+  onOpenImagePicker,
 }: ChapterEditorViewProps) {
   const { t } = useI18n()
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
@@ -520,6 +522,17 @@ export function ChapterEditorView({
                 >
                   <Redo2 className="size-3.5" />
                 </Button>
+                {onOpenImagePicker && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 gap-1.5 text-xs"
+                    onClick={onOpenImagePicker}
+                  >
+                    <Image className="size-3.5" />
+                    {t('inspector.tabImages')}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"

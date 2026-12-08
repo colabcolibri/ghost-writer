@@ -30,6 +30,7 @@ interface BookAssetsTabProps {
   chaptersContent: Record<string, string>
   hasActiveChapter: boolean
   section: AssetSection
+  layout?: 'compact' | 'grid'
   onSectionChange: (section: AssetSection) => void
   onInsertMarkdown: (snippet: string) => void
   onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
@@ -43,10 +44,12 @@ export function BookAssetsTab({
   chaptersContent,
   hasActiveChapter,
   section,
+  layout = 'compact',
   onSectionChange,
   onInsertMarkdown,
   onJumpToLocation,
 }: BookAssetsTabProps) {
+  const isGrid = layout === 'grid'
   const { t } = useI18n()
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
   const [refSearch, setRefSearch] = useState('')
@@ -248,18 +251,31 @@ export function BookAssetsTab({
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div
+              className={
+                isGrid
+                  ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  : 'space-y-3'
+              }
+            >
               {filteredAssets.map(({ asset, usages }) => {
                 const isUsed = usages.length > 0
                 return (
-                  <div key={asset.name} className="bg-card space-y-2.5 rounded-lg border p-2.5">
+                  <div key={asset.name} className="bg-card flex flex-col justify-between space-y-2.5 rounded-xl border p-3">
                     <button
                       type="button"
                       onClick={() => setLightboxAsset(asset)}
-                      className="bg-muted/40 group relative block w-full overflow-hidden rounded-md border cursor-pointer"
+                      className="bg-muted/40 group relative block w-full overflow-hidden rounded-lg border cursor-pointer"
                       title="Ampliar imagem"
                     >
-                      <img src={asset.url} alt={asset.name} className="h-32 w-full object-contain" />
+                      <img
+                        src={asset.url}
+                        alt={asset.name}
+                        className={cn(
+                          'w-full object-contain',
+                          isGrid ? 'h-44' : 'h-32',
+                        )}
+                      />
                       <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
                         <Expand className="size-3.5" />
                       </span>
@@ -341,47 +357,55 @@ export function BookAssetsTab({
               placeholder="Filtrar referências..."
               className="h-8 text-xs"
             />
-            {filteredReferences.map((refItem) => (
-              <div key={refItem.name} className="bg-card space-y-2 rounded-lg border p-2.5">
-                <button
-                  type="button"
-                  onClick={() => setLightboxAsset(refItem)}
-                  className="bg-muted/40 group relative block w-full overflow-hidden rounded-md border cursor-pointer"
-                  title="Ampliar referência"
-                >
-                  <img
-                    src={refItem.url}
-                    alt={refItem.name}
-                    loading="lazy"
-                    decoding="async"
-                    className="h-32 w-full object-contain"
-                  />
-                  <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
-                    <Expand className="size-3.5" />
-                  </span>
-                </button>
-                <div className="flex items-center justify-between gap-2">
-                  <div className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-medium" title={refItem.name}>
-                      {refItem.name}
-                    </span>
-                    {refItem.category && (
-                      <span className="text-muted-foreground text-[10px] capitalize">
-                        {refItem.category}
-                      </span>
-                    )}
-                  </div>
+            <div
+              className={
+                isGrid
+                  ? 'grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+                  : 'space-y-3'
+              }
+            >
+              {filteredReferences.map((refItem) => (
+                <div key={refItem.name} className="bg-card flex flex-col justify-between space-y-2 rounded-xl border p-3">
                   <button
                     type="button"
-                    onClick={() => setDeleteTarget(refItem)}
-                    className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
-                    title="Excluir referência"
+                    onClick={() => setLightboxAsset(refItem)}
+                    className="bg-muted/40 group relative block w-full overflow-hidden rounded-lg border cursor-pointer"
+                    title="Ampliar referência"
                   >
-                    <Trash2 className="size-3.5" />
+                    <img
+                      src={refItem.url}
+                      alt={refItem.name}
+                      loading="lazy"
+                      decoding="async"
+                      className={cn('w-full object-contain', isGrid ? 'h-44' : 'h-32')}
+                    />
+                    <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
+                      <Expand className="size-3.5" />
+                    </span>
                   </button>
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-medium" title={refItem.name}>
+                        {refItem.name}
+                      </span>
+                      {refItem.category && (
+                        <span className="text-muted-foreground text-xs capitalize">
+                          {refItem.category}
+                        </span>
+                      )}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setDeleteTarget(refItem)}
+                      className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
+                      title="Excluir referência"
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         )}
       </ScrollArea>
