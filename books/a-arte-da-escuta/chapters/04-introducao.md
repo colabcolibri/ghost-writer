@@ -1,6 +1,4 @@
-# **INTRODUÇÃO**
-
-## **A ARTE PERDIDA**
+# **A ARTE PERDIDA**
 
 Num mundo onde as conversas muitas vezes se transformam em uma cacofonia de desentendimentos e ruído, a preciosa arte de escutar está se tornando algo raro, gerando desunião e isolamento.
 

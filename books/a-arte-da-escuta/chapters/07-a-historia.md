@@ -1,6 +1,4 @@
-# **A HISTÓRIA**
-
-## **A TEIA INVISÍVEL**
+# **A TEIA INVISÍVEL**
 
 Em meio aos arranha-céus espelhados e tecnologias avançadas de Nexália, existe algo que poucos conseguem perceber – uma teia de conexões que entrelaça cada pessoa, cada conversa, cada silêncio.
 

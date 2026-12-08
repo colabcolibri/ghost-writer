@@ -1,6 +1,4 @@
-# **O MUNDO**
-
-## **BEM-VINDO A NEXÁLIA**
+# **BEM-VINDO A NEXÁLIA**
 
 *Nexália é um mundo que espelha os desafios da nossa própria realidade, onde os laços humanos se fragmentaram na aceleração da vida moderna.*
 

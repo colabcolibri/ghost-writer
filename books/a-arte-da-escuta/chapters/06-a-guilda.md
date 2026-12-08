@@ -1,6 +1,4 @@
-# **A GUILDA**
-
-## **OS ARTISTAS DA ESCUTA**
+# **OS ARTISTAS DA ESCUTA**
 
 À sombra de uma tecnocracia que consome tanto a terra quanto seus habitantes, surge a **Guilda dos Artistas da Escuta** – um coletivo audacioso nascido da urgência de reverter a maré de desconexão que ameaça a essência de nossa existência.
 

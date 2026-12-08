@@ -3,6 +3,7 @@ import {
   ArrowDown,
   ArrowUp,
   FolderPlus,
+  Image as ImageIcon,
   LayoutDashboard,
   Pencil,
   Plus,
@@ -27,9 +28,11 @@ import type { BookChapter, BookMeta, BookPart, ChapterKind } from '@/types/book'
 interface BookStructureSidebarProps {
   meta: BookMeta
   chaptersContent: Record<string, string>
-  activeView: 'overview' | 'chapter'
+  illustrationsCount: number
+  activeView: 'overview' | 'illustrations' | 'chapter'
   activeChapterId: string | null
   onSelectOverview: () => void
+  onSelectIllustrations: () => void
   onSelectChapter: (chapterId: string) => void
   onUpdateMeta: (nextMeta: BookMeta) => Promise<void>
   onCreateChapterContent: (chapterId: string, initialContent: string) => void
@@ -39,9 +42,11 @@ interface BookStructureSidebarProps {
 export function BookStructureSidebar({
   meta,
   chaptersContent,
+  illustrationsCount,
   activeView,
   activeChapterId,
   onSelectOverview,
+  onSelectIllustrations,
   onSelectChapter,
   onUpdateMeta,
   onCreateChapterContent,
@@ -210,7 +215,7 @@ export function BookStructureSidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2.5">
+      <div className="border-border/50 flex shrink-0 flex-col gap-1 border-b px-2.5 py-2">
         <button
           type="button"
           onClick={onSelectOverview}
@@ -227,6 +232,24 @@ export function BookStructureSidebar({
           </span>
           <span className="text-xs tabular-nums opacity-80">
             {formatNumber(totalWords)} palavras
+          </span>
+        </button>
+        <button
+          type="button"
+          onClick={onSelectIllustrations}
+          className={cn(
+            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
+            activeView === 'illustrations'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <ImageIcon className="size-3.5" />
+            Plano de Ilustrações
+          </span>
+          <span className="text-xs tabular-nums opacity-80">
+            {illustrationsCount}
           </span>
         </button>
       </div>

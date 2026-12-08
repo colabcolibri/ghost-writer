@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
 import type {
   BookBundle,
+  BookIllustration,
   BookMeta,
   BookSummary,
   BookTagsData,
@@ -141,6 +142,21 @@ export function useBookStudio() {
     [activeBookId],
   )
 
+  const updateIllustrations = useCallback(
+    async (illustrations: BookIllustration[]) => {
+      if (!activeBookId) return
+      setBundle((prev) => (prev ? { ...prev, illustrations } : prev))
+      setSaveState('saving')
+      try {
+        await bookRepository.saveIllustrations(activeBookId, illustrations)
+        setSaveState('saved')
+      } catch {
+        setSaveState('error')
+      }
+    },
+    [activeBookId],
+  )
+
   const deleteChapter = useCallback(
     async (chapterId: string) => {
       if (!activeBookId || !bundle) return
@@ -182,5 +198,6 @@ export function useBookStudio() {
     deleteChapter,
     updateCharacters,
     updateTags,
+    updateIllustrations,
   }
 }

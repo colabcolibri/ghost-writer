@@ -19,6 +19,7 @@ import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/e
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import type { AssetSection } from '@/modules/inspector/BookAssetsTab'
+import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
@@ -29,8 +30,9 @@ import type { BookChapter } from '@/types/book'
 function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search)
   const book = params.get('book')
-  const view: 'overview' | 'chapter' =
-    params.get('view') === 'overview' ? 'overview' : 'chapter'
+  const rawView = params.get('view')
+  const view: 'overview' | 'illustrations' | 'chapter' =
+    rawView === 'overview' || rawView === 'illustrations' ? rawView : 'chapter'
   const chapter = params.get('chapter')
   const rawMode = params.get('mode')
   const mode: EditorMode =
@@ -82,9 +84,10 @@ export function App() {
     deleteChapter,
     updateCharacters,
     updateTags,
+    updateIllustrations,
   } = useBookStudio()
 
-  const [activeView, setActiveView] = useState<'overview' | 'chapter'>(initialUrl.view)
+  const [activeView, setActiveView] = useState<'overview' | 'illustrations' | 'chapter'>(initialUrl.view)
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialUrl.chapter)
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
@@ -340,9 +343,11 @@ export function App() {
           <BookStructureSidebar
             meta={bundle.meta}
             chaptersContent={bundle.chaptersContent}
+            illustrationsCount={bundle.illustrations.length}
             activeView={activeView}
             activeChapterId={activeChapterId}
             onSelectOverview={() => setActiveView('overview')}
+            onSelectIllustrations={() => setActiveView('illustrations')}
             onSelectChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
             onCreateChapterContent={updateChapterContent}
@@ -379,7 +384,20 @@ export function App() {
           />
         }
       >
-        {activeView === 'overview' || !activeChapter ? (
+        {activeView === 'overview' ? (
+          <BookOverviewView
+            bundle={bundle}
+            onOpenChapter={handleSelectChapter}
+            onUpdateMeta={updateMeta}
+            onOpenPdfPreview={() => setPdfPreviewScope('book')}
+          />
+        ) : activeView === 'illustrations' ? (
+          <BookIllustrationsView
+            bundle={bundle}
+            onUpdateIllustrations={updateIllustrations}
+            onOpenChapter={handleSelectChapter}
+          />
+        ) : !activeChapter ? (
           <BookOverviewView
             bundle={bundle}
             onOpenChapter={handleSelectChapter}

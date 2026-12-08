@@ -20,14 +20,16 @@ export const Textarea = React.forwardRef<
   HTMLTextAreaElement,
   React.TextareaHTMLAttributes<HTMLTextAreaElement>
 >(({ className, ...props }, ref) => (
-  <textarea
-    ref={ref}
-    className={cn(
-      'border-input bg-background placeholder:text-muted-foreground focus-visible:ring-ring/50 flex min-h-20 w-full rounded-md border px-3 py-2 text-sm shadow-xs transition-colors focus-visible:ring-2 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50',
-      className,
-    )}
-    {...props}
-  />
+  <div className="border-input bg-background focus-within:ring-ring/50 flex w-full overflow-hidden rounded-md border shadow-xs transition-colors focus-within:ring-2 has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-50">
+    <textarea
+      ref={ref}
+      className={cn(
+        'placeholder:text-muted-foreground min-h-20 w-full resize-none bg-transparent px-3 py-2 text-sm focus:outline-none disabled:cursor-not-allowed',
+        className,
+      )}
+      {...props}
+    />
+  </div>
 ))
 Textarea.displayName = 'Textarea'
 

@@ -20,6 +20,14 @@ export interface BookLayoutConfig {
   firstLineIndent: number
 }
 
+export interface BookAgentContext {
+  genreAndAudience?: string
+  writingVoice?: string
+  worldRules?: string
+  imageStyleGuide?: string
+  editorialGuidelines?: string
+}
+
 export const DEFAULT_BOOK_LAYOUT: BookLayoutConfig = {
   fontSize: 15,
   lineHeight: 1.38,
@@ -63,6 +71,7 @@ export interface BookMeta {
   pageTemplate?: PageTemplateId
   layoutConfig?: BookLayoutConfig
   coverConfig?: BookCoverConfig
+  agentContext?: BookAgentContext
   createdAt: string
   updatedAt: string
   parts: BookPart[]
@@ -132,10 +141,29 @@ export interface BookAsset {
   size?: number
 }
 
+export type IllustrationStatus = 'planejada' | 'em_revisao' | 'gerada' | 'aprovada'
+export type IllustrationAspect = '3:4' | '1:1' | '16:9' | '4:3'
+
+export interface BookIllustration {
+  id: string
+  title: string
+  chapterId?: string
+  placement?: string
+  status: IllustrationStatus
+  aspectRatio: IllustrationAspect
+  description: string
+  characterIds: string[]
+  referenceFiles: string[]
+  assetName?: string
+  promptNotes?: string
+  updatedAt: string
+}
+
 export interface BookBundle {
   meta: BookMeta
   characters: CharacterProfile[]
   tags: BookTagsData
+  illustrations: BookIllustration[]
   chaptersContent: Record<string, string>
 }
 

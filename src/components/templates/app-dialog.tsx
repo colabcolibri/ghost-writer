@@ -7,6 +7,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
+import { ScrollArea } from '@/components/ui/scroll-area'
+import { cn } from '@/lib/utils'
 
 export interface AppDialogProps {
   open: boolean
@@ -16,6 +18,7 @@ export interface AppDialogProps {
   children: ReactNode
   footer?: ReactNode
   maxWidthClass?: string
+  scrollable?: boolean
 }
 
 export function AppDialog({
@@ -26,16 +29,29 @@ export function AppDialog({
   children,
   footer,
   maxWidthClass = 'max-w-lg',
+  scrollable = true,
 }: AppDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className={maxWidthClass}>
-        <DialogHeader>
+      <DialogContent
+        className={cn(maxWidthClass, 'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0')}
+      >
+        <DialogHeader className="shrink-0 px-6 pt-6 pr-12 pb-3">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        <div className="py-1">{children}</div>
-        {footer && <DialogFooter>{footer}</DialogFooter>}
+
+        {scrollable ? (
+          <ScrollArea className="max-h-[65vh] w-full">
+            <div className="px-6 py-2">{children}</div>
+          </ScrollArea>
+        ) : (
+          <div className="px-6 py-2">{children}</div>
+        )}
+
+        {footer && (
+          <DialogFooter className="shrink-0 px-6 pt-3 pb-6">{footer}</DialogFooter>
+        )}
       </DialogContent>
     </Dialog>
   )

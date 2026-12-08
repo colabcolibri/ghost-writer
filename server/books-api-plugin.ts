@@ -126,6 +126,7 @@ async function loadBookBundle(booksRoot: string, bookId: string) {
     path.join(bookDir, 'tags.json'),
     { categories: [], marks: [] },
   )
+  const illustrations = await readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), [])
 
   const chaptersContent: Record<string, string> = {}
   for (const ch of meta.chapters) {
@@ -136,7 +137,7 @@ async function loadBookBundle(booksRoot: string, bookId: string) {
     }
   }
 
-  return { meta, characters, tags, chaptersContent }
+  return { meta, characters, tags, illustrations, chaptersContent }
 }
 
 function slugifyId(title: string): string {
@@ -279,6 +280,7 @@ export function booksApiPlugin(): Plugin {
 
             await writeJson(path.join(bookDir, 'book.json'), meta)
             await writeJson(path.join(bookDir, 'characters.json'), [])
+            await writeJson(path.join(bookDir, 'illustrations.json'), [])
             await writeJson(path.join(bookDir, 'tags.json'), {
               categories: [
                 { id: 'arco', name: 'Arco Narrativo', color: '#2563eb', description: 'Momentos-chave da trama' },
@@ -348,6 +350,13 @@ export function booksApiPlugin(): Plugin {
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'tags') {
             const tags = await readBody<unknown>(req)
             await writeJson(path.join(bookDir, 'tags.json'), tags)
+            return sendJson(res, 200, { ok: true })
+          }
+
+          // PUT /api/books/:bookId/illustrations
+          if (method === 'PUT' && parts.length === 2 && parts[1] === 'illustrations') {
+            const illustrations = await readBody<unknown[]>(req)
+            await writeJson(path.join(bookDir, 'illustrations.json'), illustrations)
             return sendJson(res, 200, { ok: true })
           }
 

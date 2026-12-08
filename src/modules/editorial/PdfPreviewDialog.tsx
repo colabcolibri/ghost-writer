@@ -46,6 +46,7 @@ export function PdfPreviewDialog({
       title={title}
       description="Pré-visualização exata em formato A5 (14,8 × 21 cm). O PDF gerado será idêntico a estas páginas."
       maxWidthClass="max-w-4xl"
+      scrollable={false}
       footer={
         <div className="flex w-full items-center justify-between">
           <span className="text-muted-foreground text-xs">

@@ -1,6 +1,7 @@
 import type {
   BookAsset,
   BookBundle,
+  BookIllustration,
   BookMeta,
   BookSummary,
   BookTagsData,
@@ -24,6 +25,7 @@ export interface BookRepository {
   deleteChapter(bookId: string, chapterId: string): Promise<void>
   saveCharacters(bookId: string, characters: CharacterProfile[]): Promise<void>
   saveTags(bookId: string, tags: BookTagsData): Promise<void>
+  saveIllustrations(bookId: string, illustrations: BookIllustration[]): Promise<void>
   listAssets(bookId: string): Promise<BookAsset[]>
   uploadAsset(bookId: string, fileName: string, dataUrl: string): Promise<BookAsset>
   deleteAsset(bookId: string, fileName: string): Promise<void>
@@ -89,6 +91,12 @@ export const bookRepository: BookRepository = {
     await requestJson(`/api/books/${encodeURIComponent(bookId)}/tags`, {
       method: 'PUT',
       body: JSON.stringify(tags),
+    })
+  },
+  async saveIllustrations(bookId, illustrations) {
+    await requestJson(`/api/books/${encodeURIComponent(bookId)}/illustrations`, {
+      method: 'PUT',
+      body: JSON.stringify(illustrations),
     })
   },
   async listAssets(bookId) {

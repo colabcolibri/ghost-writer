@@ -1,6 +1,4 @@
-# **O CONVITE**
-
-## **O CHAMADO**
+# **O CHAMADO**
 
 A arte da escuta desvanece como um sussurro em nosso mundo, cada vez mais acelerado e ensurdecedor. Mas em algum lugar, ainda existem aqueles que conseguem ouvir o inaudível.
 

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, FileDown, FileText, Settings2, Users } from 'lucide-react'
+import { BookOpen, Bookmark, FileDown, FileText, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppDialog,
   AppSectionHeader,
@@ -19,6 +19,10 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
   Textarea,
 } from '@/components'
 import { buildCharacterMap } from '@/lib/character-detector'
@@ -29,7 +33,46 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
-import type { BookBundle, BookMeta, PageTemplateId } from '@/types/book'
+import type { BookAgentContext, BookBundle, BookMeta, PageTemplateId } from '@/types/book'
+
+const AGENT_CONTEXT_FIELDS: Array<{
+  key: keyof BookAgentContext
+  label: string
+  placeholder: string
+  rows: number
+}> = [
+  {
+    key: 'imageStyleGuide',
+    label: 'Estilo de geração de imagens do livro',
+    placeholder:
+      'Ex.: Estética Tecno-Antigo, pintura digital com textura de aquarela/guache, iluminação quente âmbar e latão...',
+    rows: 3,
+  },
+  {
+    key: 'genreAndAudience',
+    label: 'Gênero e público-alvo',
+    placeholder: 'Ex.: Ficção filosófica / fábula iniciática para adultos e jovens adultos...',
+    rows: 2,
+  },
+  {
+    key: 'writingVoice',
+    label: 'Voz narrativa e estilo de escrita',
+    placeholder: 'Ex.: Primeira pessoa poética e sensorial, ritmo contemplativo, metáforas de som e silêncio...',
+    rows: 3,
+  },
+  {
+    key: 'worldRules',
+    label: 'Regras do mundo e ambientação',
+    placeholder: 'Ex.: Nexália no encontro de três rios, Guilda dos Escutadores, tecnologia acústica antiga...',
+    rows: 3,
+  },
+  {
+    key: 'editorialGuidelines',
+    label: 'Diretrizes editoriais e restrições',
+    placeholder: 'Ex.: Formato A5, evitar jargão corporativo explícito no texto literário...',
+    rows: 2,
+  },
+]
 
 interface BookOverviewViewProps {
   bundle: BookBundle
@@ -46,6 +89,7 @@ export function BookOverviewView({
 }: BookOverviewViewProps) {
   const { meta, characters, tags, chaptersContent } = bundle
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsTab, setSettingsTab] = useState<'general' | 'agents'>('general')
   const [title, setTitle] = useState(meta.title)
   const [subtitle, setSubtitle] = useState(meta.subtitle)
   const [author, setAuthor] = useState(meta.author)
@@ -54,6 +98,7 @@ export function BookOverviewView({
     meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID,
   )
   const [description, setDescription] = useState(meta.description)
+  const [agentContext, setAgentContext] = useState<BookAgentContext>(meta.agentContext || {})
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
 
   const chapterStats = orderedChapters.map((ch) => {
@@ -76,19 +121,30 @@ export function BookOverviewView({
     tags.ignoredMentions || [],
   )
 
-  function openSettings() {
+  function openSettings(tab: 'general' | 'agents' = 'general') {
     setTitle(meta.title)
     setSubtitle(meta.subtitle)
     setAuthor(meta.author)
     setTargetWords(String(meta.targetWords || 0))
     setPageTemplate(meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID)
     setDescription(meta.description)
+    setAgentContext(meta.agentContext || {})
+    setSettingsTab(tab)
     setSettingsOpen(true)
+  }
+
+  function updateAgentField(key: keyof BookAgentContext, value: string) {
+    setAgentContext((prev) => ({ ...prev, [key]: value }))
   }
 
   async function handleSaveSettings(event: React.FormEvent) {
     event.preventDefault()
     if (!title.trim()) return
+    const cleanedAgentContext: BookAgentContext = {}
+    for (const field of AGENT_CONTEXT_FIELDS) {
+      const val = agentContext[field.key]?.trim()
+      if (val) cleanedAgentContext[field.key] = val
+    }
     await onUpdateMeta({
       ...meta,
       title: title.trim(),
@@ -97,6 +153,7 @@ export function BookOverviewView({
       targetWords: Math.max(0, Number(targetWords) || 0),
       pageTemplate,
       description: description.trim(),
+      agentContext: Object.keys(cleanedAgentContext).length > 0 ? cleanedAgentContext : undefined,
     })
     setSettingsOpen(false)
   }
@@ -119,7 +176,7 @@ export function BookOverviewView({
                 <FileDown className="size-4" />
                 Exportar Livro (PDF)
               </Button>
-              <Button variant="outline" size="sm" onClick={openSettings}>
+              <Button variant="outline" size="sm" onClick={() => openSettings('general')}>
                 <Settings2 className="size-4" />
                 Configurar livro
               </Button>
@@ -201,6 +258,44 @@ export function BookOverviewView({
         </Card>
 
         <Card className="editorial-sheet">
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <Sparkles className="text-primary size-4" />
+              <CardTitle className="text-base">Declarações Gerais (Contexto para Agentes)</CardTitle>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => openSettings('agents')}>
+              Editar declarações
+            </Button>
+          </CardHeader>
+          <CardContent>
+            {AGENT_CONTEXT_FIELDS.every((f) => !meta.agentContext?.[f.key]?.trim()) ? (
+              <p className="text-muted-foreground text-xs">
+                Nenhuma declaração geral definida ainda. Configure o estilo visual de imagens, voz
+                narrativa e regras do mundo para orientar agentes que trabalharem neste livro.
+              </p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-2">
+                {AGENT_CONTEXT_FIELDS.map((field) => {
+                  const value = meta.agentContext?.[field.key]?.trim()
+                  if (!value) return null
+                  return (
+                    <div
+                      key={field.key}
+                      className="space-y-1 rounded-lg border p-3.5"
+                    >
+                      <p className="text-xs font-medium">{field.label}</p>
+                      <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-line">
+                        {value}
+                      </p>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="editorial-sheet">
           <CardHeader>
             <CardTitle className="text-base">Presença de Personagens no Livro</CardTitle>
           </CardHeader>
@@ -248,7 +343,8 @@ export function BookOverviewView({
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         title="Configurações do Livro"
-        description="Ajuste título, subtítulo, sinopse e meta de palavras (use 0 para ocultar a meta)."
+        description="Ajuste dados gerais do livro e declarações de estilo usadas por agentes."
+        maxWidthClass="max-w-2xl"
         footer={
           <>
             <Button variant="outline" onClick={() => setSettingsOpen(false)}>
@@ -260,71 +356,98 @@ export function BookOverviewView({
           </>
         }
       >
-        <form id="book-settings-form" onSubmit={handleSaveSettings} className="space-y-3.5">
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-book-title">Título</Label>
-            <Input
-              id="edit-book-title"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-book-subtitle">Subtítulo</Label>
-            <Input
-              id="edit-book-subtitle"
-              value={subtitle}
-              onChange={(e) => setSubtitle(e.target.value)}
-            />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-book-author">Autor</Label>
-              <Input
-                id="edit-book-author"
-                value={author}
-                onChange={(e) => setAuthor(e.target.value)}
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="edit-book-target">Meta de palavras</Label>
-              <Input
-                id="edit-book-target"
-                type="number"
-                min={0}
-                step={1000}
-                value={targetWords}
-                onChange={(e) => setTargetWords(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label>Template de Página (Prévia & PDF)</Label>
-            <Select
-              value={pageTemplate}
-              onValueChange={(v) => setPageTemplate(v as PageTemplateId)}
-            >
-              <SelectTrigger>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {Object.values(PAGE_TEMPLATES).map((tpl) => (
-                  <SelectItem key={tpl.id} value={tpl.id}>
-                    {tpl.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-book-desc">Sinopse / Premissa</Label>
-            <Textarea
-              id="edit-book-desc"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-            />
-          </div>
+        <form id="book-settings-form" onSubmit={handleSaveSettings} className="space-y-4">
+          <Tabs
+            value={settingsTab}
+            onValueChange={(v) => setSettingsTab(v as 'general' | 'agents')}
+          >
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="general">Dados do Livro</TabsTrigger>
+              <TabsTrigger value="agents">Declarações & Estilo (Agentes)</TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="general" className="mt-4 space-y-3.5">
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-book-title">Título</Label>
+                <Input
+                  id="edit-book-title"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-book-subtitle">Subtítulo</Label>
+                <Input
+                  id="edit-book-subtitle"
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-book-author">Autor</Label>
+                  <Input
+                    id="edit-book-author"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="edit-book-target">Meta de palavras</Label>
+                  <Input
+                    id="edit-book-target"
+                    type="number"
+                    min={0}
+                    step={1000}
+                    value={targetWords}
+                    onChange={(e) => setTargetWords(e.target.value)}
+                  />
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>Template de Página (Prévia & PDF)</Label>
+                <Select
+                  value={pageTemplate}
+                  onValueChange={(v) => setPageTemplate(v as PageTemplateId)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {Object.values(PAGE_TEMPLATES).map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="edit-book-desc">Sinopse / Premissa</Label>
+                <Textarea
+                  id="edit-book-desc"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
+              </div>
+            </TabsContent>
+
+            <TabsContent value="agents" className="mt-4 space-y-3.5">
+              {AGENT_CONTEXT_FIELDS.map((field) => (
+                <div key={field.key} className="space-y-1.5">
+                  <Label htmlFor={`agent-ctx-${field.key}`}>{field.label}</Label>
+                  <Textarea
+                    id={`agent-ctx-${field.key}`}
+                    rows={field.rows}
+                    value={agentContext[field.key] || ''}
+                    onChange={(e) => updateAgentField(field.key, e.target.value)}
+                    placeholder={field.placeholder}
+                  />
+                </div>
+              ))}
+            </TabsContent>
+          </Tabs>
         </form>
       </AppDialog>
     </ScrollArea>
