@@ -268,7 +268,7 @@ export function BookLibraryView({
     <div className="bg-background flex h-screen flex-col overflow-hidden">
       <header className="bg-card/95 shrink-0 border-b backdrop-blur-xs">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <BrandLogo subtitle={t('library.subtitle')} />
+          <BrandLogo />
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" onClick={onBackHome}>
               <ArrowLeft className="size-4" />
