@@ -238,8 +238,6 @@ export function App() {
     return (
       <TooltipProvider>
         <PublicHomeView
-          theme={theme}
-          onToggleTheme={toggleTheme}
           onOpenStory={(storyId) => {
             setStudioMode(false)
             setPublicStoryId(storyId)

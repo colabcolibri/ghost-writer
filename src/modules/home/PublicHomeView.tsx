@@ -8,12 +8,10 @@ import {
   PenTool,
 } from 'lucide-react'
 import {
-  AppThemeToggle,
   BrandLogo,
   Button,
   ScrollArea,
 } from '@/components'
-import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import {
   fetchPublishedCatalog,
@@ -24,8 +22,6 @@ import { formatNumber } from '@/lib/text-metrics'
 import { HomeStudioShowcase } from '@/modules/home/HomeStudioShowcase'
 
 interface PublicHomeViewProps {
-  theme: ThemeMode
-  onToggleTheme: () => void
   onOpenStory: (storyId: string) => void
   onOpenStudio: () => void
 }
@@ -42,8 +38,6 @@ const MCP_CONFIG_SNIPPET = `{
 }`
 
 export function PublicHomeView({
-  theme,
-  onToggleTheme,
   onOpenStory,
   onOpenStudio,
 }: PublicHomeViewProps) {
@@ -109,7 +103,7 @@ export function PublicHomeView({
   ]
 
   return (
-    <div className="bg-background relative flex h-full flex-col overflow-hidden">
+    <div className="dark bg-background text-foreground relative flex h-full flex-col overflow-hidden">
       {/* Subtle tactile paper grain + warm top light */}
       <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-40" />
       <div
@@ -158,7 +152,6 @@ export function PublicHomeView({
               {t('home.openStudio')}
             </Button>
             <AppLanguageToggle showLabel={false} />
-            <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
           </div>
         </div>
       </header>
