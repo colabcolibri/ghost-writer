@@ -1,0 +1,142 @@
+<p align="center">
+  <img src="public/gw-logo.jpg" alt="GW — Ghost Writer" width="92" style="border-radius: 18px;" />
+</p>
+
+<h1 align="center">GW — Ghost Writer</h1>
+
+<p align="center">
+  <strong>A local-first storytelling studio &amp; context workspace built for authors writing alongside their own AI agents.</strong>
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> •
+  <a href="#getting-started">Getting Started</a> •
+  <a href="#example-story">Example Story</a> •
+  <a href="#roadmap">Roadmap</a> •
+  <a href="https://sergioluciano.com">Author</a>
+</p>
+
+---
+
+## Why GW?
+
+Writing a full book with AI usually breaks down as the manuscript grows: tone drifts, characters change details, world rules get forgotten, and visual style becomes inconsistent.
+
+**GW (Ghost Writer)** solves this by acting as a clean, file-based studio that holds the **living memory of your book** right beside your Markdown chapters — so both **you** and **your favorite AI assistant** can write, edit, organize, and illustrate the same story without losing the thread.
+
+- **You stay in control:** write and edit directly in the studio, or ask your AI agent to draft, revise, or illustrate scenes inside the project folder.
+- **No lock-in:** everything is stored locally as human-readable JSON and Markdown files under `books/`.
+- **Bring your own AI:** GW does not force built-in models or custom agents — it is designed to work with whatever AI assistant or coding/writing agent you already use.
+
+---
+
+## Features
+
+### 1. Editorial Writing Studio
+- **Part & Chapter Structure:** organize frontmatter (cover, acknowledgments, table of contents), parts, and chapters with collapsible sidebar sections and persistent state.
+- **Distraction-Free & Mapped Modes:** write in clean Markdown with autosave, Undo/Redo history, inline passage marks, and global search.
+- **Automatic Character Detection:** tracks character mentions across every chapter with aliases, case-sensitivity, and exclusion rules.
+
+### 2. Shared Context for AI Agents
+- **General Declarations (`agentContext`):** store genre & audience, narrative voice, world rules, visual style guide, and editorial constraints in `book.json` so any AI agent has full context before writing a single word.
+- **Illustration Plan (`illustrations.json`):** track every planned scene (`Planned`, `In Review`, `Generated`, `Approved`), link characters and reference images, and copy a complete Markdown briefing for an image or writing agent with one click.
+
+### 3. A5 Typesetting & PDF Export
+- **Live Editorial Preview:** DOM-measured continuous pagination in **A5 format (14.8 × 21 cm)** with adjustable typography, line height, and indentation.
+- **Visual Cover Editor:** 4 cover layouts with customizable typography and light/dark text tones.
+- **1:1 PDF Export:** print-ready PDF generation matching the live paginated preview.
+
+### 4. Preview Story Reader (Beta)
+- **Full-Viewport (`100vh`) Reading Experience:** fixed header and chapter navigation footer with smooth internal scrolling.
+- **Reader Comfort:** Paper, Sepia, and Night themes, adjustable font size (`14px–24px`), interactive table of contents, and automatic progress saving.
+- **Bilingual UI & Independent Book Languages:** switch the interface (`PT | EN`) independently from the story's own language editions.
+
+---
+
+## Example Story Included
+
+GW ships with a complete sample book — ***A Arte da Escuta / The Art of Listening (The Invisible Web)*** — available in both **Portuguese (`pt-BR`)** and **English (`en`)**, including:
+- 19 structured sections & chapters
+- Full character sheets and reference galleries
+- 13 planned illustration scenes and approved cover art
+
+You can explore it both in the **Preview Reader** (`?story=a-arte-da-escuta`) and inside the **Studio** (`?studio=1`).
+
+---
+
+## Getting Started
+
+GW is intended for people who already have some familiarity with AI assistants (or want to start using them) to build stories locally. You can hand this repository directly to your AI agent to set up, or run it yourself:
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18+)
+- [pnpm](https://pnpm.io/)
+
+### Run Locally
+
+```bash
+git clone https://github.com/colabcolibri/ghost-writer.git
+cd ghost-writer
+pnpm install
+pnpm start
+```
+
+Open the local URL shown in your terminal:
+- **Public Home:** `/`
+- **Preview Reader:** `/?story=a-arte-da-escuta`
+- **Writing Studio:** `/?studio=1`
+
+### Build Static Preview
+
+```bash
+pnpm run build
+```
+
+This compiles all books in `books/` (including chapters, translations, characters, illustrations, and assets) into `public/published/` and builds the production bundle into `dist/`.
+
+---
+
+## Project Structure
+
+```text
+├── books/                     # Your books (JSON metadata + Markdown chapters + assets)
+│   └── a-arte-da-escuta/
+│       ├── book.json          # Metadata, cover config, agentContext, translations
+│       ├── characters.json    # Character profiles & visual references
+│       ├── illustrations.json # Scene-by-scene illustration plan
+│       ├── chapters/          # Original Markdown chapters
+│       ├── translations/      # Translated editions (e.g. en/chapters/*.md)
+│       └── assets/            # Final book illustrations & cover art
+├── scripts/
+│   └── publish-stories.mjs    # Compiles books/ into static reader bundles
+├── server/
+│   └── books-api-plugin.ts    # Local Vite dev API for reading & saving books
+└── src/
+    ├── i18n/                  # Typed internationalization (pt-BR & en)
+    └── modules/               # Home, Reader, Library, Overview, Editor, Illustrations
+```
+
+---
+
+## Roadmap
+
+Today you can already have your own AI agent work alongside you directly inside the local project folder. Planned next milestones:
+
+1. **Connector for Your Own AI (MCP)** — a lightweight MCP server so your favorite AI assistant can read and update chapters, character sheets, and illustrations directly without relying on local folder access.
+2. **Change Tracking & Revisions** — clearly inspect what you and your AI changed in each chapter with side-by-side review and approval.
+3. **Direct Illustration Handoff** — let your agent pull structured scene briefings and deliver finished artwork straight back into the book.
+4. **Full Web Publishing** — evolve the preview reader into a smoother publishing flow for sharing finished stories online.
+
+---
+
+## Tech Stack
+
+- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui (Radix Primitives)
+- **PDF Generation:** jsPDF + DOM-measured A5 pagination
+- **Local Persistence:** Vite middleware filesystem API (`books/`)
+
+---
+
+## Author
+
+Created by **Sérgio Luciano Jr.** — [sergioluciano.com](https://sergioluciano.com)
