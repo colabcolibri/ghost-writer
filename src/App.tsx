@@ -28,6 +28,7 @@ import { useBookPagination } from '@/hooks/use-book-pagination'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
+import { captureMarkAnchor } from '@/lib/mark-anchoring'
 import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
@@ -317,6 +318,7 @@ export function App() {
           categoryId: mark.categoryId,
           quote: mark.quote,
           note: mark.note,
+          ...captureMarkAnchor(bundle.chaptersContent[chapterId] || '', mark.quote),
           createdAt: new Date().toISOString(),
         },
         ...bundle.tags.marks,

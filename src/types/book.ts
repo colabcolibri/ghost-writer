@@ -142,6 +142,9 @@ export interface PassageMark {
   categoryId: string
   quote: string
   note: string
+  prefix?: string
+  suffix?: string
+  paragraphIndex?: number
   createdAt: string
 }
 

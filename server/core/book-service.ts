@@ -828,16 +828,48 @@ export async function deleteIllustration(booksRoot: string, bookId: string, illu
 export async function addMark(
   booksRoot: string,
   bookId: string,
-  mark: { id?: string; chapterId: string; categoryId: string; quote: string; note?: string },
+  mark: { id?: string; chapterId: string; categoryId: string; quote?: string; note?: string },
 ) {
   const tags = await readTags(booksRoot, bookId)
   const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  const cleanQuote = (mark.quote || '').trim()
+
+  // Capture stand-off anchor if quote is provided and exists in chapter
+  let anchor: { prefix?: string; suffix?: string; paragraphIndex?: number } = {}
+  if (cleanQuote) {
+    try {
+      const ch = await readChapter(booksRoot, bookId, mark.chapterId)
+      const paragraphs = (ch.content || '')
+        .split(/\r?\n\s*\r?\n/)
+        .map((p: string) => p.trim())
+        .filter(Boolean)
+      const normQuote = cleanQuote.replace(/\s+/g, ' ').toLowerCase()
+      for (let i = 0; i < paragraphs.length; i += 1) {
+        const norm = paragraphs[i].replace(/\s+/g, ' ')
+        const idx = norm.toLowerCase().indexOf(normQuote)
+        if (idx !== -1) {
+          const prefix = norm.slice(Math.max(0, idx - 36), idx).trim()
+          const suffix = norm.slice(idx + normQuote.length, idx + normQuote.length + 36).trim()
+          anchor = {
+            ...(prefix ? { prefix } : {}),
+            ...(suffix ? { suffix } : {}),
+            paragraphIndex: i,
+          }
+          break
+        }
+      }
+    } catch {
+      // Chapter may not exist yet; keep note unanchored safely
+    }
+  }
+
   const entry = {
     id: mark.id || `mark-${Date.now()}`,
     chapterId: mark.chapterId,
     categoryId: mark.categoryId,
-    quote: mark.quote,
+    quote: cleanQuote,
     note: mark.note || '',
+    ...anchor,
     createdAt: new Date().toISOString(),
   }
   const nextMarks = [...marks, entry]

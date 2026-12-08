@@ -135,13 +135,14 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_add_mark',
     {
-      title: 'Adicionar anotação/marcação de trecho',
-      description: 'Adiciona uma nova marcação de trecho em tags.json sem sobrescrever as existentes.',
+      title: 'Adicionar anotação/marcação de trecho ou nota de capítulo',
+      description:
+        'Adiciona uma nota em tags.json sem sobrescrever as existentes. Se quote for omitido/vazio, cria uma Nota de Capítulo; se fornecido, captura âncoras stand-off automaticamente.',
       inputSchema: {
         bookId: z.string().min(1),
         chapterId: z.string().min(1),
         categoryId: z.string().min(1),
-        quote: z.string().min(1),
+        quote: z.string().optional(),
         note: z.string().optional(),
       },
       annotations: { readOnlyHint: false, openWorldHint: false },

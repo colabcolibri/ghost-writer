@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, Bookmark, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Bookmark, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import {
   AppDialog,
   AppImageLightbox,
@@ -23,6 +23,7 @@ import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
+import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { cn, createId } from '@/lib/utils'
 import type {
   BookAsset,
@@ -236,11 +237,21 @@ export function BookInspectorPanel({
   }
 
   const [editingMark, setEditingMark] = useState<PassageMark | null>(null)
+  const [creatingNote, setCreatingNote] = useState(false)
   const [markCategoryId, setMarkCategoryId] = useState('')
   const [markQuote, setMarkQuote] = useState('')
   const [markNote, setMarkNote] = useState('')
 
+  function openNewChapterNoteDialog() {
+    setEditingMark(null)
+    setCreatingNote(true)
+    setMarkCategoryId(tags.categories[0]?.id ?? '')
+    setMarkQuote('')
+    setMarkNote('')
+  }
+
   function openEditMarkDialog(mark: PassageMark) {
+    setCreatingNote(false)
     setEditingMark(mark)
     setMarkCategoryId(mark.categoryId)
     setMarkQuote(mark.quote)
@@ -249,7 +260,37 @@ export function BookInspectorPanel({
 
   async function handleSaveMarkEdit(event: React.FormEvent) {
     event.preventDefault()
-    if (!editingMark || !markQuote.trim()) return
+    if (!markQuote.trim() && !markNote.trim()) return
+
+    if (creatingNote) {
+      const targetChapterId = activeChapterId || chapters[0]?.id
+      if (!targetChapterId) return
+      const cleanQuote = markQuote.trim()
+      const anchor = cleanQuote
+        ? captureMarkAnchor(chaptersContent[targetChapterId] || '', cleanQuote)
+        : {}
+      const newMark: PassageMark = {
+        id: createId('mark'),
+        chapterId: targetChapterId,
+        categoryId: markCategoryId || tags.categories[0]?.id || '',
+        quote: cleanQuote,
+        note: markNote.trim(),
+        ...anchor,
+        createdAt: new Date().toISOString(),
+      }
+      await onUpdateTags({
+        ...tags,
+        marks: [newMark, ...tags.marks],
+      })
+      setCreatingNote(false)
+      return
+    }
+
+    if (!editingMark) return
+    const cleanQuote = markQuote.trim()
+    const anchor = cleanQuote
+      ? captureMarkAnchor(chaptersContent[editingMark.chapterId] || '', cleanQuote)
+      : { prefix: undefined, suffix: undefined, paragraphIndex: undefined }
     await onUpdateTags({
       ...tags,
       marks: tags.marks.map((m) =>
@@ -257,8 +298,9 @@ export function BookInspectorPanel({
           ? {
               ...m,
               categoryId: markCategoryId || m.categoryId,
-              quote: markQuote.trim(),
+              quote: cleanQuote,
               note: markNote.trim(),
+              ...anchor,
             }
           : m,
       ),
@@ -526,10 +568,16 @@ export function BookInspectorPanel({
                 ))}
               </SelectContent>
             </Select>
-            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCatDialogOpen(true)}>
-              <Plus className="size-3.5" />
-              {t('inspector.newCategory')}
-            </Button>
+            <div className="flex shrink-0 items-center gap-1">
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={openNewChapterNoteDialog}>
+                <Plus className="size-3.5" />
+                {t('inspector.newChapterNote')}
+              </Button>
+              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setCatDialogOpen(true)}>
+                <Plus className="size-3.5" />
+                {t('inspector.newCategory')}
+              </Button>
+            </div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1 p-3">
@@ -542,20 +590,33 @@ export function BookInspectorPanel({
                 {filteredMarks.map((mark) => {
                   const category = categoriesById.get(mark.categoryId)
                   const ch = chaptersById.get(mark.chapterId)
+                  const anchor = resolveMarkAnchor(mark, chaptersContent[mark.chapterId] || '')
                   return (
                     <div
                       key={mark.id}
-                      className="space-y-1.5 border-l-2 pl-3 py-0.5"
+                      className="space-y-2 border-l-2 pl-3 py-0.5"
                       style={{ borderLeftColor: category?.color || '#64748b' }}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span
-                          className="text-xs font-medium"
-                          style={{ color: category?.color || '#64748b' }}
-                        >
-                          {category?.name || t('inspector.tagFallback')}
-                        </span>
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span
+                            className="text-xs font-medium"
+                            style={{ color: category?.color || '#64748b' }}
+                          >
+                            {category?.name || t('inspector.tagFallback')}
+                          </span>
+                          {anchor.status === 'chapter' && (
+                            <Badge variant="outline" className="px-1.5 text-xs">
+                              {t('inspector.chapterNoteBadge')}
+                            </Badge>
+                          )}
+                          {anchor.status === 'fuzzy' && (
+                            <Badge variant="secondary" className="px-1.5 text-xs">
+                              {t('inspector.fuzzyAnchorBadge')}
+                            </Badge>
+                          )}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => openEditMarkDialog(mark)}
@@ -574,14 +635,31 @@ export function BookInspectorPanel({
                           </button>
                         </div>
                       </div>
-                      <p className="font-serif text-sm italic leading-relaxed">“{mark.quote}”</p>
+                      {anchor.status === 'unanchored' && (
+                        <div className="flex items-start justify-between gap-2 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-300">
+                          <span className="flex items-start gap-1.5">
+                            <AlertTriangle className="mt-0.5 size-3.5 shrink-0" />
+                            <span>{t('inspector.unanchoredWarning')}</span>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openEditMarkDialog(mark)}
+                            className="shrink-0 font-medium underline underline-offset-2 cursor-pointer"
+                          >
+                            {t('inspector.reanchorAction')}
+                          </button>
+                        </div>
+                      )}
+                      {mark.quote && (
+                        <p className="font-serif text-sm italic leading-relaxed">“{mark.quote}”</p>
+                      )}
                       {mark.note && (
                         <p className="text-muted-foreground text-sm leading-relaxed">{mark.note}</p>
                       )}
                       {ch && (
                         <button
                           type="button"
-                          onClick={() => onJumpToLocation(ch.id)}
+                          onClick={() => onJumpToLocation(ch.id, anchor.paragraphIndex)}
                           className="text-primary text-xs hover:underline cursor-pointer"
                         >
                           {t('inspector.goToChapter', { title: ch.title })}
@@ -830,18 +908,31 @@ export function BookInspectorPanel({
       </AppDialog>
 
       <AppDialog
-        open={Boolean(editingMark)}
+        open={Boolean(editingMark) || creatingNote}
         onOpenChange={(open) => {
-          if (!open) setEditingMark(null)
+          if (!open) {
+            setEditingMark(null)
+            setCreatingNote(false)
+          }
         }}
-        title={t('inspector.editMarkTitle')}
-        description={t('inspector.editMarkDesc')}
+        title={creatingNote ? t('inspector.newChapterNoteTitle') : t('inspector.editMarkTitle')}
+        description={creatingNote ? t('inspector.newChapterNoteDesc') : t('inspector.editMarkDesc')}
         footer={
           <>
-            <Button variant="outline" onClick={() => setEditingMark(null)}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setEditingMark(null)
+                setCreatingNote(false)
+              }}
+            >
               {t('common.cancel')}
             </Button>
-            <Button type="submit" form="edit-mark-form" disabled={!markQuote.trim()}>
+            <Button
+              type="submit"
+              form="edit-mark-form"
+              disabled={!markQuote.trim() && !markNote.trim()}
+            >
               {t('common.saveChanges')}
             </Button>
           </>
@@ -870,7 +961,6 @@ export function BookInspectorPanel({
               value={markQuote}
               onChange={(e) => setMarkQuote(e.target.value)}
               rows={3}
-              required
             />
           </div>
           <div className="space-y-1.5">
