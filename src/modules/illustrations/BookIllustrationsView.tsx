@@ -416,7 +416,7 @@ export function BookIllustrationsView({
           </div>
         </div>
 
-        {/* STUDIO GALLERY GRID */}
+        {/* STUDIO LIST (NO OVERFLOW, CLEAN HIERARCHY) */}
         {filtered.length === 0 ? (
           <Card className="editorial-sheet">
             <CardContent className="flex flex-col items-center justify-center gap-3 py-14 text-center">
@@ -425,7 +425,7 @@ export function BookIllustrationsView({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="space-y-3">
             {filtered.map((item, idx) => {
               const chapter = item.chapterId ? chapterById.get(item.chapterId) : undefined
               const asset = item.assetName ? assetByName.get(item.assetName) : undefined
@@ -438,90 +438,79 @@ export function BookIllustrationsView({
               return (
                 <Card
                   key={item.id}
-                  className="editorial-sheet group flex flex-col overflow-hidden transition-all hover:border-primary/40"
+                  className="editorial-sheet group overflow-hidden transition-colors hover:border-primary/40"
                 >
-                  {/* VISUAL HEADER */}
-                  <div className="bg-muted/25 relative aspect-[16/10] w-full overflow-hidden border-b">
-                    {asset ? (
-                      <>
-                        <img
-                          src={asset.url}
-                          alt={item.title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-                        />
+                  <CardContent className="flex flex-col gap-4 p-4 sm:flex-row sm:items-start">
+                    {/* COMPACT THUMBNAIL */}
+                    <div className="w-24 shrink-0">
+                      {asset ? (
                         <button
                           type="button"
                           onClick={() => setLightboxUrl({ url: asset.url, title: item.title })}
-                          className="bg-background/85 text-foreground absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs opacity-0 shadow-sm backdrop-blur-xs transition-opacity group-hover:opacity-100 cursor-pointer"
+                          className="group/img relative block aspect-[3/4] w-full overflow-hidden rounded-lg border bg-muted/20 cursor-pointer"
+                          title={t('illustrations.expand')}
                         >
-                          <Expand className="size-3" />
-                          {t('illustrations.expand')}
+                          <img
+                            src={asset.url}
+                            alt={item.title}
+                            className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-[1.03]"
+                          />
+                          <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover/img:opacity-100">
+                            <Expand className="size-3" />
+                          </span>
                         </button>
-                      </>
-                    ) : (
-                      <button
-                        type="button"
-                        onClick={() => openEditDialog(item)}
-                        className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center transition-colors hover:bg-muted/40 cursor-pointer"
-                      >
-                        <div className="bg-background/80 text-muted-foreground flex size-10 items-center justify-center rounded-full border shadow-xs">
-                          <ImageIcon className="size-4" />
-                        </div>
-                        <span className="text-muted-foreground text-xs">
-                          {t('illustrations.notGeneratedYet')}
-                        </span>
-                      </button>
-                    )}
-
-                    <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5">
-                      <span className="bg-background/90 text-foreground rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold shadow-xs backdrop-blur-xs">
-                        #{sceneNumber}
-                      </span>
-                      <Badge
-                        variant={statusMeta.badgeVariant}
-                        className="bg-background/90 text-foreground gap-1.5 shadow-xs backdrop-blur-xs"
-                      >
-                        <span className={cn('size-1.5 rounded-full', statusMeta.dotClass)} />
-                        {t(statusMeta.labelKey)}
-                      </Badge>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => openEditDialog(item)}
+                          className="bg-muted/20 hover:bg-muted/40 flex aspect-[3/4] w-full flex-col items-center justify-center gap-1 rounded-lg border border-dashed p-2 text-center transition-colors cursor-pointer"
+                        >
+                          <span className="text-muted-foreground font-mono text-xs font-semibold">
+                            #{sceneNumber}
+                          </span>
+                          <ImageIcon className="text-muted-foreground/70 size-4" />
+                          <span className="text-muted-foreground font-mono text-[10px]">
+                            {item.aspectRatio}
+                          </span>
+                        </button>
+                      )}
                     </div>
 
-                    <span className="bg-background/90 text-muted-foreground pointer-events-none absolute top-2.5 right-2.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] shadow-xs backdrop-blur-xs">
-                      {item.aspectRatio}
-                    </span>
-                  </div>
-
-                  {/* CARD BODY */}
-                  <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4">
-                    <div className="space-y-2.5">
-                      <div className="space-y-1">
+                    {/* CENTER CONTENT */}
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Badge variant={statusMeta.badgeVariant} className="gap-1.5">
+                          <span className={cn('size-1.5 rounded-full', statusMeta.dotClass)} />
+                          {t(statusMeta.labelKey)}
+                        </Badge>
                         {chapter && (
                           <button
                             type="button"
                             onClick={() => onOpenChapter(chapter.id)}
-                            className="text-primary block truncate text-left text-xs font-medium hover:underline cursor-pointer"
+                            className="text-primary truncate text-xs font-medium hover:underline cursor-pointer"
                           >
                             {chapter.title}
                           </button>
                         )}
-                        <h3 className="line-clamp-2 font-serif text-lg leading-snug font-semibold">
-                          {item.title}
-                        </h3>
                         {item.placement && (
-                          <p className="text-muted-foreground text-xs">{item.placement}</p>
+                          <span className="text-muted-foreground text-xs">· {item.placement}</span>
                         )}
                       </div>
 
-                      <p className="text-foreground/85 line-clamp-3 text-xs leading-relaxed">
+                      <h3 className="font-serif text-lg leading-snug font-semibold">
+                        {item.title}
+                      </h3>
+
+                      <p className="text-muted-foreground text-xs leading-relaxed">
                         {item.description}
                       </p>
 
                       {(linkedChars.length > 0 || item.referenceFiles.length > 0) && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                          {linkedChars.slice(0, 3).map((ch) => (
+                          {linkedChars.map((ch) => (
                             <span
                               key={ch.id}
-                              className="bg-muted/50 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px]"
+                              className="bg-muted/40 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px]"
                             >
                               <span
                                 className="size-1.5 rounded-full"
@@ -530,13 +519,8 @@ export function BookIllustrationsView({
                               {ch.name}
                             </span>
                           ))}
-                          {linkedChars.length > 3 && (
-                            <span className="text-muted-foreground text-[11px]">
-                              +{linkedChars.length - 3}
-                            </span>
-                          )}
                           {item.referenceFiles.length > 0 && (
-                            <span className="text-muted-foreground ml-auto inline-flex items-center gap-1 text-[11px]">
+                            <span className="text-muted-foreground inline-flex items-center gap-1 px-1.5 text-[11px]">
                               <Layers className="size-3" />
                               {item.referenceFiles.length} refs
                             </span>
@@ -545,15 +529,15 @@ export function BookIllustrationsView({
                       )}
                     </div>
 
-                    {/* FOOTER ACTIONS */}
-                    <div className="flex items-center justify-between gap-2 border-t pt-3">
+                    {/* RIGHT ACTIONS */}
+                    <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t pt-3 sm:w-40 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
                       <Select
                         value={item.status}
                         onValueChange={(v) =>
                           void handleQuickStatus(item, v as IllustrationStatus)
                         }
                       >
-                        <SelectTrigger className="h-7 w-28 text-xs">
+                        <SelectTrigger className="h-8 w-36 text-xs">
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
@@ -569,14 +553,14 @@ export function BookIllustrationsView({
                         <Button
                           variant="outline"
                           size="sm"
-                          className="h-7 px-2.5 text-xs"
+                          className="h-8 px-2.5 text-xs"
                           onClick={() => void handleCopyBrief(item)}
                           title={t('illustrations.copyBriefTitle')}
                         >
                           {copiedId === item.id ? (
-                            <Check className="size-3 text-emerald-600" />
+                            <Check className="size-3.5 text-emerald-600" />
                           ) : (
-                            <Copy className="size-3" />
+                            <Copy className="size-3.5" />
                           )}
                           {copiedId === item.id
                             ? t('illustrations.copiedBrief')
@@ -585,7 +569,7 @@ export function BookIllustrationsView({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="size-7"
+                          className="size-8"
                           title={t('illustrations.editTitle')}
                           onClick={() => openEditDialog(item)}
                         >
@@ -594,7 +578,7 @@ export function BookIllustrationsView({
                         <Button
                           variant="ghost"
                           size="icon"
-                          className="text-destructive size-7"
+                          className="text-destructive size-8"
                           title={t('illustrations.deleteTitle')}
                           onClick={() => setDeleteTarget(item)}
                         >
