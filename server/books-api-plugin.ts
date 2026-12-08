@@ -1,6 +1,8 @@
+import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
+import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
 import {
   ASSET_MIME_TYPES,
@@ -10,7 +12,6 @@ import {
   listBooks,
   loadBookBundle,
   resolveBookDir,
-  resolveBooksRoot,
   resolveSafeImagePath,
   sanitizeSegment,
   saveChapter,
@@ -20,7 +21,16 @@ import {
   updateBookMeta,
   type BookMetaFile,
 } from './core/book-service.ts'
+import {
+  getDefaultBooksRoot,
+  readAppConfig,
+  resolveEffectiveBooksRoot,
+  writeAppConfig,
+  type GwAppConfig,
+} from './core/config-store.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
+
+const execFileAsync = promisify(execFile)
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status
@@ -111,11 +121,11 @@ export function booksApiPlugin(): Plugin {
   return {
     name: 'atelie-books-api',
     configureServer(server) {
-      const booksRoot = resolveBooksRoot(path.resolve(server.config.root, 'books'))
+      const projectRoot = server.config.root
 
       server.middlewares.use('/mcp', async (req, res) => {
         try {
-          await handleMcpHttpRequest(req, res, booksRoot)
+          await handleMcpHttpRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Erro interno no MCP'
           if (!res.headersSent) {
@@ -132,8 +142,51 @@ export function booksApiPlugin(): Plugin {
 
           // GET /api/books/config
           if (method === 'GET' && parts.length === 1 && parts[0] === 'config') {
-            return sendJson(res, 200, { booksRoot })
+            const [booksRoot, config] = await Promise.all([
+              resolveEffectiveBooksRoot(projectRoot),
+              readAppConfig(projectRoot),
+            ])
+            return sendJson(res, 200, {
+              booksRoot,
+              defaultBooksRoot: getDefaultBooksRoot(projectRoot),
+              envOverride: Boolean(process.env.GW_BOOKS_DIR?.trim()),
+              config,
+            })
           }
+
+          // PUT /api/books/config
+          if (method === 'PUT' && parts.length === 1 && parts[0] === 'config') {
+            const body = await readBody<GwAppConfig>(req)
+            if (body.booksDir?.trim()) {
+              await fs.mkdir(path.resolve(body.booksDir.trim()), { recursive: true })
+            }
+            const config = await writeAppConfig(projectRoot, body)
+            const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            return sendJson(res, 200, {
+              booksRoot,
+              defaultBooksRoot: getDefaultBooksRoot(projectRoot),
+              envOverride: Boolean(process.env.GW_BOOKS_DIR?.trim()),
+              config,
+            })
+          }
+
+          // POST /api/books/pick-folder
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'pick-folder') {
+            if (process.platform !== 'darwin') {
+              return sendJson(res, 200, { path: null, unsupported: true })
+            }
+            try {
+              const { stdout } = await execFileAsync('osascript', [
+                '-e',
+                'POSIX path of (choose folder with prompt "Escolha a pasta onde salvar os livros")',
+              ])
+              return sendJson(res, 200, { path: stdout.trim().replace(/\/+$/, '') || null })
+            } catch {
+              return sendJson(res, 200, { path: null })
+            }
+          }
+
+          const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
 
           // GET /api/books
           if (method === 'GET' && parts.length === 0) {
@@ -150,7 +203,12 @@ export function booksApiPlugin(): Plugin {
               description?: string
               targetWords?: number
             }>(req)
-            const created = await createBook(booksRoot, body)
+            const config = await readAppConfig(projectRoot)
+            const created = await createBook(booksRoot, {
+              ...body,
+              author: body.author?.trim() || config.defaultAuthor,
+              targetWords: body.targetWords || config.defaultTargetWords,
+            })
             return sendJson(res, 201, created)
           }
 

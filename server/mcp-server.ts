@@ -2,21 +2,21 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { resolveBooksRoot } from './core/book-service.ts'
+import { resolveEffectiveBooksRoot } from './core/config-store.ts'
 import { createGhostWriterMcpServer } from './mcp/create-server.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.resolve(__dirname, '..')
-const BOOKS_ROOT = resolveBooksRoot(path.resolve(PROJECT_ROOT, 'books'))
 const DEFAULT_HOST = '127.0.0.1'
 const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '6011', 10)
 
 async function startStdio(): Promise<void> {
-  const server = createGhostWriterMcpServer(BOOKS_ROOT)
+  const booksRoot = await resolveEffectiveBooksRoot(PROJECT_ROOT)
+  const server = createGhostWriterMcpServer(booksRoot)
   const transport = new StdioServerTransport()
   await server.connect(transport)
-  console.error(`[ghost-writer-mcp] running on stdio (books: ${BOOKS_ROOT})`)
+  console.error(`[ghost-writer-mcp] running on stdio (books: ${booksRoot})`)
 }
 
 async function startHttp(): Promise<void> {
@@ -24,7 +24,7 @@ async function startHttp(): Promise<void> {
     try {
       const url = new URL(req.url || '/', `http://${DEFAULT_HOST}:${DEFAULT_PORT}`)
       if (url.pathname === '/mcp') {
-        await handleMcpHttpRequest(req, res, BOOKS_ROOT)
+        await handleMcpHttpRequest(req, res, () => resolveEffectiveBooksRoot(PROJECT_ROOT))
         return
       }
       if (url.pathname === '/health') {
@@ -49,7 +49,7 @@ async function startHttp(): Promise<void> {
   await new Promise<void>((resolve) => {
     httpServer.listen(DEFAULT_PORT, DEFAULT_HOST, () => {
       console.error(
-        `[ghost-writer-mcp] running at http://${DEFAULT_HOST}:${DEFAULT_PORT}/mcp (books: ${BOOKS_ROOT})`,
+        `[ghost-writer-mcp] running at http://${DEFAULT_HOST}:${DEFAULT_PORT}/mcp`,
       )
       resolve()
     })

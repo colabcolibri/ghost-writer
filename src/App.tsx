@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Settings,
 } from 'lucide-react'
 import { AppShell, AppThemeToggle, Badge, Button, TooltipProvider } from '@/components'
 import { useBookPagination } from '@/hooks/use-book-pagination'
@@ -25,6 +26,7 @@ import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrations
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
+import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
@@ -85,6 +87,7 @@ export function App() {
     loadingBook,
     saveState,
     error,
+    refreshBooks,
     openBook,
     closeBook,
     createBook,
@@ -103,6 +106,7 @@ export function App() {
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
@@ -257,6 +261,7 @@ export function App() {
           onOpenStylesheet={() => navigate('/stylesheet')}
           onOpenBook={openBook}
           onCreateBook={createBook}
+          onRefreshBooks={refreshBooks}
         />
       </TooltipProvider>
     )
@@ -399,6 +404,15 @@ export function App() {
               >
                 <Palette className="size-4" />
               </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                title="Configurações Gerais"
+                onClick={() => setSettingsOpen(true)}
+              >
+                <Settings className="size-4" />
+              </Button>
               <AppThemeToggle theme={theme} onToggle={toggleTheme} />
               <Button
                 variant="ghost"
@@ -529,6 +543,14 @@ export function App() {
             ? t('app.pdfTitleChapter', { title: activeChapter.title })
             : t('app.pdfTitleBook', { title: bundle.meta.title })
         }
+      />
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        onSaved={() => {
+          void refreshBooks()
+        }}
       />
     </TooltipProvider>
   )

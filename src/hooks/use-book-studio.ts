@@ -190,6 +190,7 @@ export function useBookStudio() {
     loadingBook,
     saveState,
     error,
+    refreshBooks,
     openBook,
     closeBook,
     createBook,

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { ArrowLeft, BookOpen, FileText, FolderOpen, Palette, Plus, Users } from 'lucide-react'
+import { ArrowLeft, BookOpen, FileText, FolderOpen, Palette, Plus, Settings, Users } from 'lucide-react'
 import {
   AppButton,
   AppCard,
@@ -20,6 +20,7 @@ import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
+import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import type { BookSummary } from '@/types/book'
 
 interface BookLibraryViewProps {
@@ -31,6 +32,7 @@ interface BookLibraryViewProps {
   onOpenStylesheet: () => void
   onOpenBook: (bookId: string) => void
   onCreateBook: (input: CreateBookInput) => Promise<void>
+  onRefreshBooks: () => Promise<void>
 }
 
 export function BookLibraryView({
@@ -42,6 +44,7 @@ export function BookLibraryView({
   onOpenStylesheet,
   onOpenBook,
   onCreateBook,
+  onRefreshBooks,
 }: BookLibraryViewProps) {
   const { t } = useI18n()
   const [dialogOpen, setDialogOpen] = useState(false)
@@ -51,6 +54,7 @@ export function BookLibraryView({
   const [targetWords, setTargetWords] = useState('45000')
   const [creating, setCreating] = useState(false)
   const [booksRoot, setBooksRoot] = useState<string | null>(null)
+  const [settingsOpen, setSettingsOpen] = useState(false)
 
   useEffect(() => {
     void bookRepository.getConfig().then((cfg) => setBooksRoot(cfg.booksRoot))
@@ -90,6 +94,10 @@ export function BookLibraryView({
               <Palette className="size-4" />
               {t('library.stylesheet')}
             </Button>
+            <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
+              <Settings className="size-4" />
+              Configurações
+            </Button>
             <AppLanguageToggle />
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
             <AppButton leftIcon={<Plus className="size-4" />} onClick={() => setDialogOpen(true)}>
@@ -106,13 +114,15 @@ export function BookLibraryView({
             subtitle="Seus manuscritos, personagens e anotações salvos automaticamente no seu computador."
             action={
               booksRoot ? (
-                <div
-                  className="bg-muted/70 text-muted-foreground flex max-w-sm items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px]"
-                  title="Pasta ativa (configure via GW_BOOKS_DIR)"
+                <button
+                  type="button"
+                  onClick={() => setSettingsOpen(true)}
+                  className="bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted flex max-w-sm items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] transition-colors cursor-pointer"
+                  title="Clique para alterar a pasta dos livros"
                 >
                   <FolderOpen className="size-3.5 shrink-0" />
                   <span className="truncate">{booksRoot}</span>
-                </div>
+                </button>
               ) : undefined
             }
           />
@@ -259,6 +269,15 @@ export function BookLibraryView({
           </div>
         </form>
       </AppDialog>
+
+      <SettingsDialog
+        open={settingsOpen}
+        onOpenChange={setSettingsOpen}
+        onSaved={(next) => {
+          setBooksRoot(next.booksRoot)
+          void onRefreshBooks()
+        }}
+      />
     </div>
   )
 }

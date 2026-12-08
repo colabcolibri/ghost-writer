@@ -16,8 +16,23 @@ export interface CreateBookInput {
   targetWords?: number
 }
 
+export interface GwAppConfig {
+  booksDir?: string
+  defaultAuthor?: string
+  defaultTargetWords?: number
+}
+
+export interface StudioRuntimeConfig {
+  booksRoot: string | null
+  defaultBooksRoot?: string
+  envOverride?: boolean
+  config: GwAppConfig
+}
+
 export interface BookRepository {
-  getConfig(): Promise<{ booksRoot: string | null }>
+  getConfig(): Promise<StudioRuntimeConfig>
+  saveConfig(config: GwAppConfig): Promise<StudioRuntimeConfig>
+  pickFolder(): Promise<{ path: string | null; unsupported?: boolean }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
   getBook(bookId: string): Promise<BookBundle>
@@ -94,9 +109,25 @@ async function fetchStaticBundleFallback(bookId: string): Promise<
 export const bookRepository: BookRepository = {
   async getConfig() {
     try {
-      return await requestJson<{ booksRoot: string }>('/api/books/config')
+      return await requestJson<StudioRuntimeConfig>('/api/books/config')
     } catch {
-      return { booksRoot: null }
+      return { booksRoot: null, config: {} }
+    }
+  },
+  async saveConfig(config) {
+    return requestJson<StudioRuntimeConfig>('/api/books/config', {
+      method: 'PUT',
+      body: JSON.stringify(config),
+    })
+  },
+  async pickFolder() {
+    try {
+      return await requestJson<{ path: string | null; unsupported?: boolean }>(
+        '/api/books/pick-folder',
+        { method: 'POST' },
+      )
+    } catch {
+      return { path: null, unsupported: true }
     }
   },
   async listBooks() {

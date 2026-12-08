@@ -29,7 +29,7 @@ async function readJsonBody(req: IncomingMessage): Promise<unknown> {
 export async function handleMcpHttpRequest(
   req: IncomingMessage,
   res: ServerResponse,
-  booksRoot: string,
+  booksRootOrResolver: string | (() => Promise<string>),
 ): Promise<void> {
   const origin = typeof req.headers.origin === 'string' ? req.headers.origin : undefined
   if (!isLocalOrigin(origin)) {
@@ -53,6 +53,10 @@ export async function handleMcpHttpRequest(
     return
   }
 
+  const booksRoot =
+    typeof booksRootOrResolver === 'function'
+      ? await booksRootOrResolver()
+      : booksRootOrResolver
   const parsedBody = req.method === 'POST' ? await readJsonBody(req) : undefined
   const server = createGhostWriterMcpServer(booksRoot)
   const transport = new StreamableHTTPServerTransport({
