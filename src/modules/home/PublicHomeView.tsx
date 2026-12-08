@@ -434,9 +434,18 @@ export function PublicHomeView({
                   {t('home.mcpSubtitle')}
                 </p>
                 <div className="text-muted-foreground space-y-2 border-l pl-4 text-sm">
-                  <p>{t('home.mcpPoint1')}</p>
-                  <p>{t('home.mcpPoint2')}</p>
-                  <p>{t('home.mcpPoint3')}</p>
+                  <p>
+                    {t('home.mcpPoint1')}
+                    <sup className="text-primary ml-1 font-semibold">*</sup>
+                  </p>
+                  <p>
+                    {t('home.mcpPoint2')}
+                    <sup className="text-primary ml-1 font-semibold">*</sup>
+                  </p>
+                  <p>
+                    {t('home.mcpPoint3')}
+                    <sup className="text-primary ml-1 font-semibold">*</sup>
+                  </p>
                 </div>
               </div>
 
@@ -473,6 +482,15 @@ export function PublicHomeView({
                   </div>
                 </div>
               </div>
+            </div>
+
+            <div className="border-border/60 bg-surface/50 mt-10 rounded-2xl border px-6 py-5">
+              <p className="text-muted-foreground text-base leading-relaxed">
+                <span className="text-primary font-serif mr-1.5 font-semibold italic">
+                  * {t('home.mcpFootnoteLabel')}
+                </span>
+                {t('home.mcpFootnoteBody')}
+              </p>
             </div>
           </section>
 

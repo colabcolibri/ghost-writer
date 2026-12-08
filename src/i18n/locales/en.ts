@@ -88,6 +88,9 @@ export const en: TranslationDict = {
     mcpPoint1: 'Strict path sandbox inside your books folder — no cloud lock-in',
     mcpPoint2: 'Surgical passage edits without rewriting entire chapters',
     mcpPoint3: 'Unified Git snapshot per book or collection on every mutation',
+    mcpFootnoteLabel: 'In plain words:',
+    mcpFootnoteBody:
+      'your drafts stay privately on your own computer, your AI only edits the exact passage you asked for (without touching the rest of the chapter), and every change saves an automatic backup so you can undo anything whenever you want.',
     statusLive: 'Live',
     statusNext: 'Next',
     exampleBilingual: 'PT-BR & EN',

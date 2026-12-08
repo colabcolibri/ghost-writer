@@ -86,6 +86,9 @@ export const ptBR = {
     mcpPoint1: 'Sandbox estrito na pasta de livros — zero nuvem obrigatória',
     mcpPoint2: 'Edição cirúrgica por trecho sem reescrever capítulos inteiros',
     mcpPoint3: 'Histórico Git unificado por livro ou coleção a cada mutação',
+    mcpFootnoteLabel: 'Ou seja:',
+    mcpFootnoteBody:
+      'seus textos ficam guardados só no seu computador, a IA altera apenas o parágrafo que você pediu (sem bagunçar o resto do capítulo) e cada mudança cria uma cópia de segurança automática para você voltar atrás quando quiser.',
     statusLive: 'Disponível',
     statusNext: 'Em breve',
     exampleBilingual: 'PT-BR & EN',
