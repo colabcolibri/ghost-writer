@@ -43,10 +43,31 @@ async function publishAll() {
 
   const catalog = []
 
+  // Collect both standalone books (books/<id>/book.json) and collection tomes (books/<col>/tomes/<id>/book.json)
+  const bookSources = []
   for (const entry of bookEntries) {
-    if (!entry.isDirectory()) continue
-    const bookId = entry.name
-    const bookDir = path.join(BOOKS_DIR, bookId)
+    if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+    const entryDir = path.join(BOOKS_DIR, entry.name)
+    try {
+      await fs.access(path.join(entryDir, 'book.json'))
+      bookSources.push({ bookId: entry.name, bookDir: entryDir })
+      continue
+    } catch {
+      // Not a standalone book — check if it's a collection with tomes/
+    }
+    try {
+      const tomesDir = path.join(entryDir, 'tomes')
+      const tomeEntries = await fs.readdir(tomesDir, { withFileTypes: true })
+      for (const tome of tomeEntries) {
+        if (!tome.isDirectory() || tome.name.startsWith('.')) continue
+        bookSources.push({ bookId: tome.name, bookDir: path.join(tomesDir, tome.name) })
+      }
+    } catch {
+      // Ignore non-book folders
+    }
+  }
+
+  for (const { bookId, bookDir } of bookSources) {
     const metaPath = path.join(bookDir, 'book.json')
 
     let meta

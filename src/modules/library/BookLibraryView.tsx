@@ -343,11 +343,11 @@ export function BookLibraryView({
                         <Badge variant="secondary" className="text-xs">
                           {t('collections.tomesCount', { count: col.tomes.length })}
                         </Badge>
-                        {col.sharedCharacters > 0 && (
+                        {col.sharedCharacterCount > 0 && (
                           <Badge variant="outline" className="text-xs">
                             <Users className="mr-1 size-3" />
                             {t('collections.sharedCharactersCount', {
-                              count: col.sharedCharacters,
+                              count: col.sharedCharacterCount,
                             })}
                           </Badge>
                         )}
@@ -372,7 +372,7 @@ export function BookLibraryView({
                   </div>
                   <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
                     {col.tomes.map((tome) => {
-                      const summary = bookById.get(tome.id)
+                      const summary = bookById.get(tome.bookId)
                       if (!summary) return null
                       return renderBookCard(summary, tome.order, tome.label)
                     })}

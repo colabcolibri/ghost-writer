@@ -1,13 +1,7 @@
 export interface CollectionTomeSummary {
-  id: string
+  bookId: string
   order: number
   label?: string
-  title: string
-  subtitle?: string
-  updatedAt: string
-  chapterCount: number
-  totalWords: number
-  targetWords: number
 }
 
 export interface CollectionSummary {
@@ -15,7 +9,8 @@ export interface CollectionSummary {
   title: string
   subtitle: string
   description: string
-  sharedCharacters: number
+  updatedAt: string
+  sharedCharacterCount: number
   tomes: CollectionTomeSummary[]
 }
 
