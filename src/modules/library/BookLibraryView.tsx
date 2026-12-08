@@ -47,7 +47,7 @@ export function BookLibraryView({
   onCreateBook,
   onRefreshBooks,
 }: BookLibraryViewProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [dialogOpen, setDialogOpen] = useState(false)
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
@@ -211,7 +211,12 @@ export function BookLibraryView({
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <Users className="size-3.5 shrink-0" />
-              {pluralize(book.characterCount, 'personagem', 'personagens')}
+              {pluralize(
+                book.characterCount,
+                t('library.characterSingular'),
+                t('library.charactersCount'),
+                locale,
+              )}
             </span>
             <div className="flex items-center gap-1.5">
               {!book.collectionId && (
@@ -247,16 +252,28 @@ export function BookLibraryView({
             <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
               <span>
                 {hasTarget
-                  ? `${formatNumber(book.totalWords)} de ${formatNumber(book.targetWords)} palavras`
-                  : `${formatNumber(book.totalWords)} palavras`}
+                  ? t('library.wordsOfTarget', {
+                      total: formatNumber(book.totalWords, locale),
+                      target: formatNumber(book.targetWords, locale),
+                    })
+                  : t('library.wordsOnly', {
+                      total: formatNumber(book.totalWords, locale),
+                    })}
               </span>
               <span className="flex shrink-0 items-center gap-1">
                 <FileText className="size-3.5" />
-                {pluralize(book.chapterCount, 'capítulo', 'capítulos')}
+                {pluralize(
+                  book.chapterCount,
+                  t('library.chapterSingular'),
+                  t('library.chaptersCount'),
+                  locale,
+                )}
               </span>
             </div>
             <p className="text-muted-foreground/80 text-xs">
-              Atualizado em {formatRelativeDate(book.updatedAt)}
+              {t('library.updatedAt', {
+                date: formatRelativeDate(book.updatedAt, locale),
+              })}
             </p>
           </div>
         </div>
@@ -341,7 +358,9 @@ export function BookLibraryView({
                         <Layers className="text-primary size-4" />
                         <h3 className="font-serif text-xl font-medium">{col.title}</h3>
                         <Badge variant="secondary" className="text-xs">
-                          {t('collections.tomesCount', { count: col.tomes.length })}
+                          {col.tomes.length === 1
+                            ? t('collections.tomesCountSingular', { count: 1 })
+                            : t('collections.tomesCount', { count: col.tomes.length })}
                         </Badge>
                         {col.sharedCharacterCount > 0 && (
                           <Badge variant="outline" className="text-xs">
@@ -400,41 +419,41 @@ export function BookLibraryView({
       <AppDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        title="Novo Livro"
-        description="Crie um novo projeto de livro para organizar capítulos, personagens e trechos."
+        title={t('library.dialogTitle')}
+        description={t('library.dialogDesc')}
         footer={
           <>
             <Button variant="outline" onClick={() => setDialogOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="create-book-form" disabled={creating || !title.trim()}>
-              {creating ? 'Criando...' : 'Criar Livro'}
+              {creating ? t('library.creating') : t('library.createButton')}
             </Button>
           </>
         }
       >
         <form id="create-book-form" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="book-title">Título do livro</Label>
+            <Label htmlFor="book-title">{t('library.fieldTitle')}</Label>
             <Input
               id="book-title"
-              placeholder="Ex: A Arte da Escuta"
+              placeholder={t('library.titlePlaceholder')}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               required
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="book-subtitle">Subtítulo</Label>
+            <Label htmlFor="book-subtitle">{t('library.fieldSubtitle')}</Label>
             <Input
               id="book-subtitle"
-              placeholder="Uma jornada..."
+              placeholder={t('library.subtitlePlaceholder')}
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="book-target">Meta de palavras</Label>
+            <Label htmlFor="book-target">{t('library.fieldTargetWords')}</Label>
             <Input
               id="book-target"
               type="number"
@@ -445,10 +464,10 @@ export function BookLibraryView({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="book-description">Premissa / Sinopse curta</Label>
+            <Label htmlFor="book-description">{t('library.fieldDescription')}</Label>
             <Textarea
               id="book-description"
-              placeholder="Sobre o que é este livro?"
+              placeholder={t('library.descPlaceholder')}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
             />

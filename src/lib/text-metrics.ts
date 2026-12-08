@@ -20,18 +20,23 @@ export function estimateReadingMinutes(wordCount: number): number {
   return Math.max(1, Math.round(wordCount / 220))
 }
 
-export function formatNumber(value: number): string {
-  return new Intl.NumberFormat('pt-BR').format(value)
+export function formatNumber(value: number, locale = 'pt-BR'): string {
+  return new Intl.NumberFormat(locale === 'en' ? 'en-US' : 'pt-BR').format(value)
 }
 
-export function pluralize(count: number, singular: string, plural: string): string {
-  return `${formatNumber(count)} ${count === 1 ? singular : plural}`
+export function pluralize(
+  count: number,
+  singular: string,
+  plural: string,
+  locale = 'pt-BR',
+): string {
+  return `${formatNumber(count, locale)} ${count === 1 ? singular : plural}`
 }
 
-export function formatRelativeDate(isoDate: string): string {
+export function formatRelativeDate(isoDate: string, locale = 'pt-BR'): string {
   const date = new Date(isoDate)
   if (Number.isNaN(date.getTime())) return ''
-  return new Intl.DateTimeFormat('pt-BR', {
+  return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
     day: '2-digit',
     month: 'short',
     hour: '2-digit',
