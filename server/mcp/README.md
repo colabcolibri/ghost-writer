@@ -88,7 +88,7 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
   - `gw_get_chapter`, `gw_save_chapter` (com `kind`, `hideChrome`, `preset`, `lang`), `gw_replace_in_chapter`, `gw_delete_chapter`
 - **Mundo, Notas & Arte (`server/mcp/tools/world.ts`):**
   - `gw_get_characters`, `gw_upsert_character`, `gw_delete_character`, `gw_save_characters`
-  - `gw_get_tags`, `gw_add_mark`, `gw_delete_mark`, `gw_save_tags`
+  - `gw_get_tags`, `gw_add_mark`, `gw_update_mark`, `gw_delete_mark`, `gw_upsert_tag_category`, `gw_delete_tag_category`, `gw_save_tags`
   - `gw_get_illustrations`, `gw_upsert_illustration`, `gw_delete_illustration`, `gw_save_illustrations`
   - `gw_list_images` *(lista `assets/` e `referencias/imagens/`)*
 - **Histórico & Rollback por livro (`server/mcp/tools/history.ts`):**

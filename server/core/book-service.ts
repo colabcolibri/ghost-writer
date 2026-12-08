@@ -852,3 +852,63 @@ export async function deleteMark(booksRoot: string, bookId: string, markId: stri
   await saveTags(booksRoot, bookId, { ...tags, marks: nextMarks })
   return { deleted: markId, count: nextMarks.length }
 }
+
+export async function updateMark(
+  booksRoot: string,
+  bookId: string,
+  markId: string,
+  patch: { chapterId?: string; categoryId?: string; quote?: string; note?: string },
+) {
+  const tags = await readTags(booksRoot, bookId)
+  const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  const idx = marks.findIndex((m) => String(m.id || '') === markId)
+  if (idx === -1) throw new Error(`Nota/marcação "${markId}" não encontrada.`)
+
+  const current = marks[idx]
+  const updated = {
+    ...current,
+    ...(patch.chapterId !== undefined ? { chapterId: patch.chapterId } : {}),
+    ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
+    ...(patch.quote !== undefined ? { quote: patch.quote } : {}),
+    ...(patch.note !== undefined ? { note: patch.note } : {}),
+  }
+  const nextMarks = [...marks]
+  nextMarks[idx] = updated
+  await saveTags(booksRoot, bookId, { ...tags, marks: nextMarks })
+  return { ok: true, mark: updated }
+}
+
+export async function upsertTagCategory(
+  booksRoot: string,
+  bookId: string,
+  category: { id?: string; name: string; color?: string; description?: string },
+) {
+  const tags = await readTags(booksRoot, bookId)
+  const categories = (tags.categories || []) as Array<Record<string, unknown>>
+  const catId = category.id?.trim() || `cat-${Date.now()}`
+  const idx = categories.findIndex((c) => String(c.id || '') === catId)
+  const entry = {
+    id: catId,
+    name: category.name.trim(),
+    color: category.color?.trim() || '#2563eb',
+    description: category.description?.trim() || '',
+  }
+  const nextCategories = [...categories]
+  let action: 'inserted' | 'updated' = 'inserted'
+  if (idx === -1) {
+    nextCategories.push(entry)
+  } else {
+    nextCategories[idx] = { ...categories[idx], ...entry }
+    action = 'updated'
+  }
+  await saveTags(booksRoot, bookId, { ...tags, categories: nextCategories })
+  return { ok: true, action, category: entry, count: nextCategories.length }
+}
+
+export async function deleteTagCategory(booksRoot: string, bookId: string, categoryId: string) {
+  const tags = await readTags(booksRoot, bookId)
+  const categories = (tags.categories || []) as Array<Record<string, unknown>>
+  const nextCategories = categories.filter((c) => String(c.id || '') !== categoryId)
+  await saveTags(booksRoot, bookId, { ...tags, categories: nextCategories })
+  return { deleted: categoryId, count: nextCategories.length }
+}

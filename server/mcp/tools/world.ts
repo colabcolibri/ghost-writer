@@ -7,6 +7,7 @@ import {
   deleteCharacter,
   deleteIllustration,
   deleteMark,
+  deleteTagCategory,
   readCharacters,
   readIllustrations,
   readTags,
@@ -14,8 +15,10 @@ import {
   saveCharacters,
   saveIllustrations,
   saveTags,
+  updateMark,
   upsertCharacter,
   upsertIllustration,
+  upsertTagCategory,
 } from '../../core/book-service.ts'
 import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 
@@ -155,6 +158,32 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_update_mark',
+    {
+      title: 'Editar anotação/marcação de trecho',
+      description: 'Atualiza categoria, trecho citado, capítulo ou comentário de uma marcação existente em tags.json.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        markId: z.string().min(1),
+        chapterId: z.string().min(1).optional(),
+        categoryId: z.string().min(1).optional(),
+        quote: z.string().min(1).optional(),
+        note: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, markId, chapterId, categoryId, quote, note }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] update_mark: ${markId}`, async () =>
+          updateMark(booksRoot, bookId, markId, { chapterId, categoryId, quote, note }),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_delete_mark',
     {
       title: 'Remover anotação/marcação',
@@ -177,6 +206,53 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_upsert_tag_category',
+    {
+      title: 'Criar ou editar categoria de notas',
+      description: 'Insere ou atualiza uma categoria de anotações em tags.json.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        id: z.string().min(1).optional(),
+        name: z.string().min(1),
+        color: z.string().optional(),
+        description: z.string().optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, id, name, color, description }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] upsert_tag_category: ${name}`, async () =>
+          upsertTagCategory(booksRoot, bookId, { id, name, color, description }),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_tag_category',
+    {
+      title: 'Remover categoria de notas',
+      description: 'Remove uma categoria de anotações de tags.json pelo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        categoryId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, categoryId }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_tag_category: ${categoryId}`, async () =>
+          deleteTagCategory(booksRoot, bookId, categoryId),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_save_tags',
     {
       title: 'Salvar anotações e tags completas',
@@ -186,6 +262,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
         tags: z.object({
           categories: z.array(z.record(z.string(), z.unknown())),
           marks: z.array(z.record(z.string(), z.unknown())),
+          ignoredMentions: z.array(z.record(z.string(), z.unknown())).optional(),
         }),
       },
       annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
