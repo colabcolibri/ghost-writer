@@ -16,6 +16,13 @@ export const ptBR = {
     languageLabel: 'Idioma da interface',
     uiLanguageShort: 'Interface',
     uiLanguageTitle: 'Idioma da interface (menus e botões)',
+    selectReferences: 'Selecionar referências',
+    selectedCount: '{count} selecionadas',
+    searchReferencesPh: 'Buscar imagem por nome ou pasta...',
+    allCategories: 'Todas',
+    generalCategory: 'Geral',
+    noReferencesFound: 'Nenhuma imagem encontrada para esta busca.',
+    loadMore: 'Carregar mais ({count} restantes)',
   },
   home: {
     navResources: 'Recursos',

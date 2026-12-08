@@ -151,6 +151,52 @@ function slugifyId(title: string): string {
   )
 }
 
+function resolveSafeImagePath(baseDir: string, rawSegments: string[]): string | null {
+  const decoded = rawSegments
+    .map((seg) => decodeURIComponent(seg))
+    .filter((seg) => seg && seg !== '.' && seg !== '..' && !seg.includes('/') && !seg.includes('\\'))
+  if (decoded.length === 0) return null
+  const resolvedBase = path.resolve(baseDir)
+  const resolvedTarget = path.resolve(resolvedBase, ...decoded)
+  if (!resolvedTarget.startsWith(resolvedBase + path.sep)) return null
+  return resolvedTarget
+}
+
+async function collectImagesRecursive(
+  baseDir: string,
+  currentDir: string,
+  bookId: string,
+  routeKey: 'assets' | 'references',
+): Promise<Array<{ name: string; url: string; size: number; category?: string }>> {
+  const entries = await fs.readdir(currentDir, { withFileTypes: true })
+  const results: Array<{ name: string; url: string; size: number; category?: string }> = []
+
+  for (const entry of entries) {
+    const fullPath = path.join(currentDir, entry.name)
+    if (entry.isDirectory()) {
+      const nested = await collectImagesRecursive(baseDir, fullPath, bookId, routeKey)
+      results.push(...nested)
+      continue
+    }
+    if (!entry.isFile()) continue
+    const ext = path.extname(entry.name).toLowerCase()
+    if (!ASSET_MIME_TYPES[ext]) continue
+    const stat = await fs.stat(fullPath)
+    const relPath = path.relative(baseDir, fullPath).split(path.sep).join('/')
+    const firstSlash = relPath.indexOf('/')
+    const category = firstSlash > 0 ? relPath.slice(0, firstSlash) : undefined
+    const encodedPath = relPath.split('/').map(encodeURIComponent).join('/')
+    results.push({
+      name: relPath,
+      url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodedPath}`,
+      size: stat.size,
+      category,
+    })
+  }
+
+  return results
+}
+
 async function handleImageDirectoryRoute(
   req: IncomingMessage,
   res: ServerResponse,
@@ -164,57 +210,56 @@ async function handleImageDirectoryRoute(
 
   if (method === 'GET' && parts.length === 2) {
     await fs.mkdir(targetDir, { recursive: true })
-    const entries = await fs.readdir(targetDir, { withFileTypes: true })
-    const assets = []
-    for (const entry of entries) {
-      if (!entry.isFile()) continue
-      const ext = path.extname(entry.name).toLowerCase()
-      if (!ASSET_MIME_TYPES[ext]) continue
-      const stat = await fs.stat(path.join(targetDir, entry.name))
-      assets.push({
-        name: entry.name,
-        url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodeURIComponent(entry.name)}`,
-        size: stat.size,
-      })
-    }
+    const assets = await collectImagesRecursive(targetDir, targetDir, bookId, routeKey)
     sendJson(res, 200, { assets })
     return true
   }
 
   if (method === 'POST' && parts.length === 2) {
-    const body = await readBody<{ fileName: string; dataUrl: string }>(req)
+    const body = await readBody<{ fileName: string; dataUrl: string; category?: string }>(req)
     const rawName = path.basename(body.fileName || `img-${Date.now()}.png`)
     const safeName = rawName
       .toLowerCase()
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9._-]+/g, '-')
+    const safeCategory = body.category ? sanitizeSegment(body.category) : ''
     const base64Match = body.dataUrl.match(/^data:[^;]+;base64,(.+)$/)
     if (!base64Match) {
       sendJson(res, 400, { error: 'Formato de imagem inválido' })
       return true
     }
-    await fs.mkdir(targetDir, { recursive: true })
-    await fs.writeFile(path.join(targetDir, safeName), Buffer.from(base64Match[1], 'base64'))
+    const destDir = safeCategory ? path.join(targetDir, safeCategory) : targetDir
+    await fs.mkdir(destDir, { recursive: true })
+    await fs.writeFile(path.join(destDir, safeName), Buffer.from(base64Match[1], 'base64'))
+    const relName = safeCategory ? `${safeCategory}/${safeName}` : safeName
+    const encodedPath = relName.split('/').map(encodeURIComponent).join('/')
     sendJson(res, 201, {
-      name: safeName,
-      url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodeURIComponent(safeName)}`,
+      name: relName,
+      category: safeCategory || undefined,
+      url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodedPath}`,
     })
     return true
   }
 
-  if (method === 'DELETE' && parts.length === 3) {
-    const fileName = path.basename(decodeURIComponent(parts[2]))
-    await fs.rm(path.join(targetDir, fileName), { force: true })
+  if (method === 'DELETE' && parts.length >= 3) {
+    const targetPath = resolveSafeImagePath(targetDir, parts.slice(2))
+    if (targetPath) {
+      await fs.rm(targetPath, { force: true })
+    }
     sendJson(res, 200, { ok: true })
     return true
   }
 
-  if (method === 'GET' && parts.length === 3) {
-    const fileName = path.basename(decodeURIComponent(parts[2]))
-    const ext = path.extname(fileName).toLowerCase()
+  if (method === 'GET' && parts.length >= 3) {
+    const targetPath = resolveSafeImagePath(targetDir, parts.slice(2))
+    if (!targetPath) {
+      sendJson(res, 404, { error: 'Imagem não encontrada' })
+      return true
+    }
+    const ext = path.extname(targetPath).toLowerCase()
     const mime = ASSET_MIME_TYPES[ext] || 'application/octet-stream'
-    const buffer = await fs.readFile(path.join(targetDir, fileName))
+    const buffer = await fs.readFile(targetPath)
     res.statusCode = 200
     res.setHeader('Content-Type', mime)
     res.end(buffer)

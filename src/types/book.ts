@@ -150,6 +150,7 @@ export interface BookAsset {
   name: string
   url: string
   size?: number
+  category?: string
 }
 
 export type IllustrationStatus = 'planejada' | 'em_revisao' | 'gerada' | 'aprovada'

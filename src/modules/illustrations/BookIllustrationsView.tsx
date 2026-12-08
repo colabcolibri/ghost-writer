@@ -14,6 +14,7 @@ import {
 import {
   AppConfirmDialog,
   AppDialog,
+  AppReferencePicker,
   AppSectionHeader,
   Badge,
   Button,
@@ -268,12 +269,6 @@ export function BookIllustrationsView({
   function toggleChar(id: string) {
     setCharacterIds((prev) =>
       prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    )
-  }
-
-  function toggleRef(name: string) {
-    setReferenceFiles((prev) =>
-      prev.includes(name) ? prev.filter((x) => x !== name) : [...prev, name],
     )
   }
 
@@ -732,31 +727,11 @@ export function BookIllustrationsView({
           {references.length > 0 && (
             <div className="space-y-1.5">
               <Label>{t('illustrations.fieldReferences')}</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {references.map((ref) => {
-                  const selected = referenceFiles.includes(ref.name)
-                  return (
-                    <button
-                      key={ref.name}
-                      type="button"
-                      onClick={() => toggleRef(ref.name)}
-                      className={cn(
-                        'inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer',
-                        selected
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-background hover:bg-accent',
-                      )}
-                    >
-                      <img
-                        src={ref.url}
-                        alt={ref.name}
-                        className="size-4 rounded-sm object-cover"
-                      />
-                      {ref.name}
-                    </button>
-                  )
-                })}
-              </div>
+              <AppReferencePicker
+                references={references}
+                selectedNames={referenceFiles}
+                onChange={setReferenceFiles}
+              />
             </div>
           )}
 

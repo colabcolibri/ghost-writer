@@ -46,6 +46,7 @@ export function BookAssetsTab({
   onJumpToLocation,
 }: BookAssetsTabProps) {
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
+  const [refSearch, setRefSearch] = useState('')
   const [assets, setAssets] = useState<BookAsset[]>([])
   const [references, setReferences] = useState<BookAsset[]>([])
   const [loading, setLoading] = useState(true)
@@ -93,6 +94,16 @@ export function BookAssetsTab({
     if (usageFilter === 'unused') return assetsWithUsage.filter((a) => a.usages.length === 0)
     return assetsWithUsage
   }, [assetsWithUsage, usageFilter])
+
+  const filteredReferences = useMemo(() => {
+    const q = refSearch.trim().toLowerCase()
+    if (!q) return references
+    return references.filter(
+      (r) =>
+        r.name.toLowerCase().includes(q) ||
+        (r.category && r.category.toLowerCase().includes(q)),
+    )
+  }, [references, refSearch])
 
   async function handleFileSelect(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0]
@@ -319,7 +330,13 @@ export function BookAssetsTab({
           </div>
         ) : (
           <div className="space-y-3">
-            {references.map((refItem) => (
+            <Input
+              value={refSearch}
+              onChange={(e) => setRefSearch(e.target.value)}
+              placeholder="Filtrar referências..."
+              className="h-8 text-xs"
+            />
+            {filteredReferences.map((refItem) => (
               <div key={refItem.name} className="bg-card space-y-2 rounded-lg border p-2.5">
                 <button
                   type="button"
@@ -330,6 +347,8 @@ export function BookAssetsTab({
                   <img
                     src={refItem.url}
                     alt={refItem.name}
+                    loading="lazy"
+                    decoding="async"
                     className="h-32 w-full object-contain"
                   />
                   <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover:opacity-100">
@@ -337,9 +356,16 @@ export function BookAssetsTab({
                   </span>
                 </button>
                 <div className="flex items-center justify-between gap-2">
-                  <span className="truncate text-xs font-medium" title={refItem.name}>
-                    {refItem.name}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <span className="block truncate text-xs font-medium" title={refItem.name}>
+                      {refItem.name}
+                    </span>
+                    {refItem.category && (
+                      <span className="text-muted-foreground text-[10px] capitalize">
+                        {refItem.category}
+                      </span>
+                    )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setDeleteTarget(refItem)}

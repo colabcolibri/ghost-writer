@@ -18,6 +18,13 @@ export const en: TranslationDict = {
     languageLabel: 'Interface language',
     uiLanguageShort: 'UI',
     uiLanguageTitle: 'Interface language (menus and buttons)',
+    selectReferences: 'Select references',
+    selectedCount: '{count} selected',
+    searchReferencesPh: 'Search image by name or folder...',
+    allCategories: 'All',
+    generalCategory: 'General',
+    noReferencesFound: 'No reference images match your search.',
+    loadMore: 'Load more ({count} remaining)',
   },
   home: {
     navResources: 'Features',
