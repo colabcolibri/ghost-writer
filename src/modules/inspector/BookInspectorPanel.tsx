@@ -29,6 +29,7 @@ import type {
   BookChapter,
   BookTagsData,
   CharacterProfile,
+  PassageMark,
   TagCategory,
 } from '@/types/book'
 
@@ -232,6 +233,37 @@ export function BookInspectorPanel({
     setCatName('')
     setCatDescription('')
     setCatDialogOpen(false)
+  }
+
+  const [editingMark, setEditingMark] = useState<PassageMark | null>(null)
+  const [markCategoryId, setMarkCategoryId] = useState('')
+  const [markQuote, setMarkQuote] = useState('')
+  const [markNote, setMarkNote] = useState('')
+
+  function openEditMarkDialog(mark: PassageMark) {
+    setEditingMark(mark)
+    setMarkCategoryId(mark.categoryId)
+    setMarkQuote(mark.quote)
+    setMarkNote(mark.note)
+  }
+
+  async function handleSaveMarkEdit(event: React.FormEvent) {
+    event.preventDefault()
+    if (!editingMark || !markQuote.trim()) return
+    await onUpdateTags({
+      ...tags,
+      marks: tags.marks.map((m) =>
+        m.id === editingMark.id
+          ? {
+              ...m,
+              categoryId: markCategoryId || m.categoryId,
+              quote: markQuote.trim(),
+              note: markNote.trim(),
+            }
+          : m,
+      ),
+    })
+    setEditingMark(null)
   }
 
   async function handleDeleteMark(markId: string) {
@@ -449,7 +481,7 @@ export function BookInspectorPanel({
                             <div className="flex items-center gap-1.5">
                               <p className="truncate text-xs font-medium">{character.name}</p>
                               {character.scope === 'collection' && (
-                                <Badge variant="outline" className="h-4 px-1 text-[10px]">
+                                <Badge variant="outline" className="px-1.5 text-xs">
                                   {t('inspector.collectionBadge')}
                                 </Badge>
                               )}
@@ -523,17 +555,29 @@ export function BookInspectorPanel({
                         >
                           {category?.name || t('inspector.tagFallback')}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteMark(mark.id)}
-                          className="text-muted-foreground hover:text-destructive cursor-pointer"
-                          title={t('inspector.removeMarkTitle')}
-                        >
-                          <Trash2 className="size-3" />
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openEditMarkDialog(mark)}
+                            className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                            title={t('inspector.editMarkTitle')}
+                          >
+                            <Pencil className="size-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteMark(mark.id)}
+                            className="text-muted-foreground hover:text-destructive cursor-pointer p-0.5"
+                            title={t('inspector.removeMarkTitle')}
+                          >
+                            <Trash2 className="size-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <p className="font-serif text-xs italic leading-relaxed">“{mark.quote}”</p>
-                      {mark.note && <p className="text-muted-foreground text-xs">{mark.note}</p>}
+                      <p className="font-serif text-sm italic leading-relaxed">“{mark.quote}”</p>
+                      {mark.note && (
+                        <p className="text-muted-foreground text-sm leading-relaxed">{mark.note}</p>
+                      )}
                       {ch && (
                         <button
                           type="button"
@@ -780,6 +824,62 @@ export function BookInspectorPanel({
               value={catDescription}
               onChange={(e) => setCatDescription(e.target.value)}
               placeholder="Quando usar esta etiqueta?"
+            />
+          </div>
+        </form>
+      </AppDialog>
+
+      <AppDialog
+        open={Boolean(editingMark)}
+        onOpenChange={(open) => {
+          if (!open) setEditingMark(null)
+        }}
+        title={t('inspector.editMarkTitle')}
+        description={t('inspector.editMarkDesc')}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditingMark(null)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" form="edit-mark-form" disabled={!markQuote.trim()}>
+              {t('common.saveChanges')}
+            </Button>
+          </>
+        }
+      >
+        <form id="edit-mark-form" onSubmit={handleSaveMarkEdit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>{t('inspector.markCategoryLabel')}</Label>
+            <Select value={markCategoryId} onValueChange={setMarkCategoryId}>
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {tags.categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-mark-quote">{t('inspector.markQuoteLabel')}</Label>
+            <Textarea
+              id="edit-mark-quote"
+              value={markQuote}
+              onChange={(e) => setMarkQuote(e.target.value)}
+              rows={3}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-mark-note">{t('inspector.markNoteLabel')}</Label>
+            <Textarea
+              id="edit-mark-note"
+              value={markNote}
+              onChange={(e) => setMarkNote(e.target.value)}
+              rows={3}
             />
           </div>
         </form>
