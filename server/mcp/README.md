@@ -1,13 +1,30 @@
-# Ghost Writer MCP Server (Streamable HTTP em `127.0.0.1`)
+# Ghost Writer MCP Server (`Streamable HTTP` & `stdio`)
 
-Servidor MCP local sem autenticação para agentes de IA lerem e editarem livros em `books/` com segurança (bind estrito em `127.0.0.1`, validação de origem local, schemas `zod` e reutilização da camada `server/core/book-service.ts`).
+Servidor MCP local sem autenticação para agentes de IA lerem e editarem livros com segurança:
+- Bind estrito em `127.0.0.1` + validação de origem local (proteção contra *DNS rebinding*, sem precisar de token).
+- Sandbox de caminho estrito dentro da pasta de livros configurada (`books/` por padrão, ou `GW_BOOKS_DIR`).
+- Escrita atômica e validação `zod` compartilhando a mesma camada de serviço (`server/core/book-service.ts`) do Studio.
 
-## Como subir
+---
 
-- **Junto com o Studio (`pnpm run dev`):** sobe na porta **6010** (`http://127.0.0.1:6010`), já expondo o endpoint MCP em `http://127.0.0.1:6010/mcp`.
-- **Servidor MCP standalone (`pnpm run mcp`):** sobe em `http://127.0.0.1:6011/mcp` (porta configurável via `MCP_PORT`).
+## 1. Como subir o servidor
 
-## Configuração padrão MCP (`mcpServers`)
+### Opção A — Junto com o Studio (`pnpm run dev`, recomendado)
+O Studio sobe em `http://127.0.0.1:6010` e **já expõe o endpoint MCP automaticamente** em:
+- `http://127.0.0.1:6010/mcp`
+
+> **Dica:** você pode gerenciar esse serviço com 1 clique (start, stop, portas e logs) usando o **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)**.
+
+### Opção B — Servidor MCP standalone (`pnpm run mcp`)
+Sobe apenas o servidor MCP (sem abrir o Studio) na porta `6011`:
+- Endpoint MCP: `http://127.0.0.1:6011/mcp` (configurável via `MCP_PORT`)
+- Healthcheck: `http://127.0.0.1:6011/health`
+
+---
+
+## 2. Como conectar no cliente MCP (Antigravity, Cursor, Claude, VS Code)
+
+### Modo padrão: Streamable HTTP (sem path hardcoded)
 
 ```json
 {
@@ -19,4 +36,50 @@ Servidor MCP local sem autenticação para agentes de IA lerem e editarem livros
 }
 ```
 
-*(Se preferir rodar apenas o servidor MCP sem o Studio, use `"url": "http://127.0.0.1:6011/mcp"`.)*
+*(Se estiver usando o modo standalone `pnpm run mcp`, aponte para `"url": "http://127.0.0.1:6011/mcp"`.)*
+
+### Fallback: `stdio` (para clientes que não suportam HTTP)
+Se o seu cliente MCP exigir comando local `stdio` em vez de `url`, passe a flag `--stdio` (requer Node.js v22+):
+
+```json
+{
+  "mcpServers": {
+    "ghost-writer": {
+      "command": "node",
+      "args": ["/caminho/para/ghost-writer/server/mcp-server.ts", "--stdio"]
+    }
+  }
+}
+```
+
+---
+
+## 3. Pasta onde os livros são salvos (`GW_BOOKS_DIR`)
+
+Por padrão, tanto o Studio quanto o MCP leem e gravam em `./books` dentro do repositório.  
+Para salvar os livros em outra pasta (ex.: `~/Documents/MeusLivros`), defina `GW_BOOKS_DIR`:
+
+```bash
+GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
+```
+
+---
+
+## 4. Tools e Resources disponíveis
+
+- **Resource:**
+  - `gw://guide/formatting` — manual de sintaxe Markdown editorial (imagens laterais, tamanhos, `[center]`/`[right]`/`[left]`, citações `>`, listas) e fluxo recomendado.
+- **Livros (`server/mcp/tools/books.ts`):**
+  - `gw_list_books` *(read-only)*
+  - `gw_get_book_overview` *(read-only — retorna estrutura e contagem de palavras sem despejar o texto todo)*
+  - `gw_update_book_meta`
+- **Capítulos (`server/mcp/tools/chapters.ts`):**
+  - `gw_get_chapter` *(read-only)*
+  - `gw_save_chapter`
+  - `gw_replace_in_chapter` *(edição cirúrgica de trechos)*
+  - `gw_delete_chapter` *(marcada com `destructiveHint: true`)*
+- **Mundo & Arte (`server/mcp/tools/world.ts`):**
+  - `gw_get_characters` / `gw_save_characters`
+  - `gw_get_tags` / `gw_save_tags`
+  - `gw_get_illustrations` / `gw_save_illustrations`
+  - `gw_list_images` *(read-only — lista `assets/` e `referencias/imagens/`)*

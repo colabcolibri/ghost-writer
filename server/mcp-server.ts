@@ -2,12 +2,13 @@ import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
+import { resolveBooksRoot } from './core/book-service.ts'
 import { createGhostWriterMcpServer } from './mcp/create-server.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.resolve(__dirname, '..')
-const BOOKS_ROOT = path.resolve(PROJECT_ROOT, 'books')
+const BOOKS_ROOT = resolveBooksRoot(path.resolve(PROJECT_ROOT, 'books'))
 const DEFAULT_HOST = '127.0.0.1'
 const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '6011', 10)
 

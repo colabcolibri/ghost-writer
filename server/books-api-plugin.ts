@@ -10,6 +10,7 @@ import {
   listBooks,
   loadBookBundle,
   resolveBookDir,
+  resolveBooksRoot,
   resolveSafeImagePath,
   sanitizeSegment,
   saveChapter,
@@ -110,7 +111,7 @@ export function booksApiPlugin(): Plugin {
   return {
     name: 'atelie-books-api',
     configureServer(server) {
-      const booksRoot = path.resolve(server.config.root, 'books')
+      const booksRoot = resolveBooksRoot(path.resolve(server.config.root, 'books'))
 
       server.middlewares.use('/mcp', async (req, res) => {
         try {

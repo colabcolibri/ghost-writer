@@ -64,6 +64,11 @@ export const ASSET_MIME_TYPES: Record<string, string> = {
   '.gif': 'image/gif',
 }
 
+export function resolveBooksRoot(defaultRoot: string): string {
+  const customDir = process.env.GW_BOOKS_DIR?.trim()
+  return customDir ? path.resolve(customDir) : path.resolve(defaultRoot)
+}
+
 export function sanitizeSegment(segment: string): string {
   const cleaned = segment.replace(/[^a-zA-Z0-9_-]/g, '')
   if (!cleaned || cleaned !== segment) {

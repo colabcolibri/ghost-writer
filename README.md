@@ -11,6 +11,7 @@
 <p align="center">
   <a href="#features">Features</a> •
   <a href="#getting-started">Getting Started</a> •
+  <a href="#connect-your-ai-via-mcp">MCP</a> •
   <a href="#example-story">Example Story</a> •
   <a href="#roadmap">Roadmap</a> •
   <a href="https://sergioluciano.com">Author</a>
@@ -78,13 +79,53 @@ GW is intended for people who already have some familiarity with AI assistants (
 git clone https://github.com/colabcolibri/ghost-writer.git
 cd ghost-writer
 pnpm install
-pnpm start
+pnpm run dev
 ```
 
-Open the local URL shown in your terminal:
-- **Public Home:** `/`
-- **Preview Reader:** `/?story=a-arte-da-escuta`
-- **Writing Studio:** `/?studio=1`
+The Studio runs at `http://127.0.0.1:6010`:
+- **Public Home:** `http://127.0.0.1:6010/`
+- **Preview Reader:** `http://127.0.0.1:6010/?story=a-arte-da-escuta`
+- **Writing Studio:** `http://127.0.0.1:6010/?studio=1`
+- **Embedded MCP Endpoint:** `http://127.0.0.1:6010/mcp`
+
+### Recommended: Manage Locally with Barão Launcher
+
+If you don't want to keep terminal tabs open to start/stop GW and watch logs, we recommend using **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** — a lightweight desktop service manager (macOS, Windows, Linux):
+
+1. Download or install **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** from GitHub.
+2. Add a new app pointing to your `ghost-writer` folder with command `pnpm run dev` and port `6010`.
+3. Start/stop the Studio with one click — your Writing Studio (`http://127.0.0.1:6010`) and MCP server (`http://127.0.0.1:6010/mcp`) stay online together.
+
+### Custom Books Folder (`GW_BOOKS_DIR`)
+
+By default, GW reads and saves books inside `./books` in the repository. To store your manuscripts in another directory (e.g. `~/Documents/MyBooks` or a synced folder), set `GW_BOOKS_DIR`:
+
+```bash
+GW_BOOKS_DIR=/path/to/your/books pnpm run dev
+```
+
+---
+
+## Connect Your AI via MCP
+
+GW includes a local **Model Context Protocol (MCP)** server with zero authentication (bound strictly to `127.0.0.1` with local-origin checks) so AI agents can inspect structure, read/edit chapters surgically, and update character sheets or illustration plans safely.
+
+### Streamable HTTP (Default — No Hardcoded Paths)
+
+When the Studio is running (`pnpm run dev` or via Barão Launcher), point your MCP client (Antigravity, Cursor, Claude, VS Code) to:
+
+```json
+{
+  "mcpServers": {
+    "ghost-writer": {
+      "url": "http://127.0.0.1:6010/mcp"
+    }
+  }
+}
+```
+
+Or run the standalone MCP server without opening the Studio (`pnpm run mcp` on `http://127.0.0.1:6011/mcp`).  
+For `stdio` fallback (`node server/mcp-server.ts --stdio`) and the full tool catalog, see [server/mcp/README.md](server/mcp/README.md).
 
 ### Build Static Preview
 
@@ -110,7 +151,11 @@ This compiles all books in `books/` (including chapters, translations, character
 ├── scripts/
 │   └── publish-stories.mjs    # Compiles books/ into static reader bundles
 ├── server/
-│   └── books-api-plugin.ts    # Local Vite dev API for reading & saving books
+│   ├── core/
+│   │   └── book-service.ts    # Shared persistence & path-sandboxed book service
+│   ├── mcp/                   # MCP tools, resources, Streamable HTTP handler & guide
+│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books & /mcp)
+│   └── mcp-server.ts          # Standalone MCP server (HTTP 6011 or --stdio)
 └── src/
     ├── i18n/                  # Typed internationalization (pt-BR & en)
     └── modules/               # Home, Reader, Library, Overview, Editor, Illustrations
@@ -120,9 +165,9 @@ This compiles all books in `books/` (including chapters, translations, character
 
 ## Roadmap
 
-Today you can already have your own AI agent work alongside you directly inside the local project folder. Planned next milestones:
+Today you can already connect your AI agent via local MCP or have it work directly inside `books/`. Planned next milestones:
 
-1. **Connector for Your Own AI (MCP)** — a lightweight MCP server so your favorite AI assistant can read and update chapters, character sheets, and illustrations directly without relying on local folder access.
+1. **Connector for Your Own AI (MCP)** — ✅ Available via Streamable HTTP (`127.0.0.1:6010/mcp`) and `--stdio` fallback (`server/mcp/README.md`).
 2. **Change Tracking & Revisions** — clearly inspect what you and your AI changed in each chapter with side-by-side review and approval.
 3. **Direct Illustration Handoff** — let your agent pull structured scene briefings and deliver finished artwork straight back into the book.
 4. **Full Web Publishing** — evolve the preview reader into a smoother publishing flow for sharing finished stories online.
@@ -133,7 +178,7 @@ Today you can already have your own AI agent work alongside you directly inside 
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui (Radix Primitives)
 - **PDF Generation:** jsPDF + DOM-measured A5 pagination
-- **Local Persistence:** Vite middleware filesystem API (`books/`)
+- **Local Persistence & AI Bridge:** Vite middleware API + MCP (`@modelcontextprotocol/sdk` + `zod`) sharing `server/core/book-service.ts`
 
 ---
 
