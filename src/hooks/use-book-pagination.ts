@@ -12,6 +12,13 @@ export interface BookPaginationSummary {
   totalPages: number
 }
 
+function getOuterHeight(el: HTMLElement): number {
+  const style = window.getComputedStyle(el)
+  const mt = Number.parseFloat(style.marginTop) || 0
+  const mb = Number.parseFloat(style.marginBottom) || 0
+  return el.getBoundingClientRect().height + mt + mb
+}
+
 function measureChapterPagesInDom(
   chapter: BookChapter,
   content: string,
@@ -37,7 +44,8 @@ function measureChapterPagesInDom(
     if (img) {
       const box = document.createElement('div')
       box.dataset.fullPage = img.mode === 'full-page' ? '1' : '0'
-      box.style.height = img.mode === 'opening' ? '300px' : '220px'
+      box.className = img.mode === 'opening' ? 'my-4' : 'my-3'
+      box.style.height = img.mode === 'opening' ? '340px' : '260px'
       measurerEl.appendChild(box)
       continue
     }
@@ -88,7 +96,7 @@ function measureChapterPagesInDom(
       continue
     }
 
-    const h = children[i].getBoundingClientRect().height
+    const h = getOuterHeight(children[i])
     const added = i === startIdx ? h : h + layout.paragraphGap
     if (i > startIdx && usedHeight + added > slotHeight) {
       pages += 1
@@ -129,18 +137,18 @@ export function useBookPagination(
     host.setAttribute('aria-hidden', 'true')
     host.className = 'no-print pointer-events-none fixed -left-[9999px] top-0 invisible'
     host.innerHTML = `
-      <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
-        <header class="mb-3.5 flex shrink-0 items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase"><span>T</span></header>
+      <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
+        <header class="mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase"><span>T</span></header>
         <div id="slot-ref" class="min-h-0 flex-1"></div>
-        <footer class="mt-3 shrink-0 border-t pt-1.5 text-center font-serif text-xs">— 1 —</footer>
+        <footer class="mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
       </article>
-      <div class="w-[11.8cm]"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
+      <div class="w-[12.1cm]"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
     `
     document.body.appendChild(host)
 
     const slotEl = host.querySelector('#slot-ref') as HTMLElement | null
     const blocksEl = host.querySelector('#blocks-ref') as HTMLElement | null
-    const slotHeight = slotEl ? slotEl.clientHeight : 620
+    const slotHeight = slotEl ? Math.floor(slotEl.clientHeight) - 4 : 620
 
     const startPages: Record<string, number> = {}
     const pageCounts: Record<string, number> = {}

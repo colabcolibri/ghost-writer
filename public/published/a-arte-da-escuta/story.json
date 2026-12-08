@@ -567,7 +567,7 @@
       "chapterId": "11-cap-03-teatro-dos-sussurros",
       "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
       "status": "gerada",
-      "aspectRatio": "3:4",
+      "aspectRatio": "4:3",
       "description": "Interior circular do Teatro dos Sussurros: no centro do Círculo da Ressonância em espiral, Sylas gira uma rosa entre os dedos falando para cerca de vinte ouvintes; Eco observa em silêncio encostado à parede sombreada, enquanto Cadenza, Lumina, Auris e Aria compõem o espaço.",
       "characterIds": [
         "sylas",
@@ -592,7 +592,7 @@
       "chapterId": "12-cap-04-observador-observado",
       "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
       "status": "gerada",
-      "aspectRatio": "3:4",
+      "aspectRatio": "4:3",
       "description": "Na porta entreaberta do Teatro dos Sussurros, Nilo (alto, magro, cabelos cacheados e óculos de armação colorida, olhar maravilhado e exausto) hesita diante do círculo iluminado e é abordado suavemente por Eco nas sombras calmas da entrada.",
       "characterIds": [
         "nilo",

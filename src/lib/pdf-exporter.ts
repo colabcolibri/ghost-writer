@@ -53,10 +53,12 @@ export async function exportDomPagesToPdf(
         print-color-adjust: exact;
       }
       .book-page {
+        box-sizing: border-box !important;
         width: 14.8cm !important;
         height: 21cm !important;
         max-width: none !important;
         margin: 0 !important;
+        overflow: hidden !important;
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
@@ -88,11 +90,24 @@ export async function exportDomPagesToPdf(
     })
   }
 
+  const waitFonts = doc.fonts?.ready ? doc.fonts.ready : Promise.resolve()
+  const waitImages = Promise.all(
+    Array.from(doc.querySelectorAll('img')).map(
+      (img) =>
+        new Promise<void>((resolve) => {
+          if (img.complete) {
+            resolve()
+            return
+          }
+          img.addEventListener('load', () => resolve(), { once: true })
+          img.addEventListener('error', () => resolve(), { once: true })
+        }),
+    ),
+  )
+
+  await Promise.all([waitFonts, waitImages])
   await new Promise<void>((resolve) => {
-    const waitFonts = doc.fonts?.ready ? doc.fonts.ready : Promise.resolve()
-    void waitFonts.then(() => {
-      window.setTimeout(resolve, 180)
-    })
+    window.setTimeout(resolve, 120)
   })
 
   win.focus()

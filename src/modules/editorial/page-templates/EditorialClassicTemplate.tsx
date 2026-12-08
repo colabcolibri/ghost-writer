@@ -9,6 +9,13 @@ import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
+function getOuterHeight(el: HTMLElement): number {
+  const style = window.getComputedStyle(el)
+  const mt = Number.parseFloat(style.marginTop) || 0
+  const mb = Number.parseFloat(style.marginBottom) || 0
+  return el.getBoundingClientRect().height + mt + mb
+}
+
 function renderSingleBlock(paragraph: string, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
   const trimmed = paragraph.trim()
   const img = parseImageBlock(trimmed)
@@ -131,46 +138,70 @@ export function EditorialClassicTemplate({
     const blocksEl = blocksMeasureRef.current
     if (!slotEl || !blocksEl) return
 
-    const maxBodyHeight = slotEl.clientHeight
-    const children = Array.from(blocksEl.children) as HTMLElement[]
-    if (children.length === 0 || maxBodyHeight <= 0) {
-      setPageRanges([[0, paragraphs.length]])
-      return
-    }
+    const paginate = () => {
+      const maxBodyHeight = Math.floor(slotEl.clientHeight) - 4
+      const children = Array.from(blocksEl.children) as HTMLElement[]
+      if (children.length === 0 || maxBodyHeight <= 0) {
+        setPageRanges([[0, paragraphs.length]])
+        return
+      }
 
-    const gap = layoutConfig.paragraphGap
-    const ranges: Array<[number, number]> = []
-    let startIdx = 0
-    let usedHeight = 0
+      const gap = layoutConfig.paragraphGap
+      const ranges: Array<[number, number]> = []
+      let startIdx = 0
+      let usedHeight = 0
 
-    for (let i = 0; i < children.length; i++) {
-      if (children[i].dataset.fullPage === '1') {
-        if (i > startIdx) {
-          ranges.push([startIdx, i])
+      for (let i = 0; i < children.length; i++) {
+        if (children[i].dataset.fullPage === '1') {
+          if (i > startIdx) {
+            ranges.push([startIdx, i])
+          }
+          ranges.push([i, i + 1])
+          startIdx = i + 1
+          usedHeight = 0
+          continue
         }
-        ranges.push([i, i + 1])
-        startIdx = i + 1
-        usedHeight = 0
-        continue
+
+        const elHeight = getOuterHeight(children[i])
+        const added = i === startIdx ? elHeight : elHeight + gap
+
+        if (i > startIdx && usedHeight + added > maxBodyHeight) {
+          ranges.push([startIdx, i])
+          startIdx = i
+          usedHeight = elHeight
+        } else {
+          usedHeight += added
+        }
       }
 
-      const elHeight = children[i].getBoundingClientRect().height
-      const added = i === startIdx ? elHeight : elHeight + gap
-
-      if (i > startIdx && usedHeight + added > maxBodyHeight) {
-        ranges.push([startIdx, i])
-        startIdx = i
-        usedHeight = elHeight
-      } else {
-        usedHeight += added
+      if (startIdx < children.length) {
+        ranges.push([startIdx, children.length])
       }
+
+      setPageRanges(ranges.length > 0 ? ranges : [[0, paragraphs.length]])
     }
 
-    if (startIdx < children.length) {
-      ranges.push([startIdx, children.length])
-    }
+    paginate()
 
-    setPageRanges(ranges.length > 0 ? ranges : [[0, paragraphs.length]])
+    let cancelled = false
+    const observer = new ResizeObserver(() => {
+      if (!cancelled) paginate()
+    })
+    observer.observe(blocksEl)
+    Array.from(blocksEl.querySelectorAll('img')).forEach((img) => {
+      if (!img.complete) {
+        img.addEventListener('load', paginate, { once: true })
+        img.addEventListener('error', paginate, { once: true })
+      }
+    })
+    void document.fonts?.ready.then(() => {
+      if (!cancelled) paginate()
+    })
+
+    return () => {
+      cancelled = true
+      observer.disconnect()
+    }
   }, [needsPagination, paragraphs, layoutConfig, bookTitle, chapter.title])
 
   if (isCover) {
@@ -188,9 +219,9 @@ export function EditorialClassicTemplate({
 
   if (isToc || layoutMode === 'continuous') {
     return (
-      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
+      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
         {!omitChrome ? (
-          <header className="text-muted-foreground mb-3.5 flex items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
+          <header className="text-muted-foreground mb-2 flex items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
             <span className="truncate">{chapter.title}</span>
           </header>
         ) : (
@@ -276,7 +307,7 @@ export function EditorialClassicTemplate({
         </div>
 
         {!omitChrome ? (
-          <footer className="text-muted-foreground mt-3 border-t pt-1.5 text-center font-serif text-xs">
+          <footer className="text-muted-foreground mt-2 border-t pt-1 text-center font-serif text-[11px]">
             — {startPage} —
           </footer>
         ) : (
@@ -290,14 +321,22 @@ export function EditorialClassicTemplate({
     <>
       {/* Hidden DOM measurement box matching exact A5 page geometry */}
       <div aria-hidden="true" className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible">
-        <article className="flex h-[21cm] w-[14.8cm] flex-col justify-between px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
-          <header className="mb-3.5 flex shrink-0 items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
-            <span>{chapter.title}</span>
-          </header>
+        <article className="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
+          {!omitChrome ? (
+            <header className="mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+              <span className="truncate">{chapter.title}</span>
+            </header>
+          ) : (
+            <div />
+          )}
           <div ref={slotMeasureRef} className="min-h-0 flex-1" />
-          <footer className="mt-3 shrink-0 border-t pt-1.5 text-center font-serif text-xs">— 1 —</footer>
+          {!omitChrome ? (
+            <footer className="mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
+          ) : (
+            <div />
+          )}
         </article>
-        <div className="w-[11.8cm]">
+        <div className="w-[12.1cm]">
           <div
             ref={blocksMeasureRef}
             className="flex flex-col font-serif"
@@ -318,23 +357,23 @@ export function EditorialClassicTemplate({
           <article
             key={pageIdx}
             className={cn(
-              'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.5cm] pt-[0.75cm] pb-[0.75cm]',
+              'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]',
             )}
           >
             {!omitChrome ? (
-              <header className="text-muted-foreground mb-3.5 flex shrink-0 items-center justify-center border-b pb-1.5 text-xs tracking-widest uppercase">
+              <header className="text-muted-foreground mb-2 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
                 <span className="truncate">{chapter.title}</span>
               </header>
             ) : (
               <div />
             )}
 
-            <div className="min-h-0 flex-1">
+            <div className="min-h-0 flex-1 overflow-hidden">
               {renderProseBlocks(paragraphs.slice(start, end), bookId, layoutConfig)}
             </div>
 
             {!omitChrome ? (
-              <footer className="text-muted-foreground mt-3 shrink-0 border-t pt-1.5 text-center font-serif text-xs">
+              <footer className="text-muted-foreground mt-2 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
                 — {startPage + pageIdx} —
               </footer>
             ) : (
