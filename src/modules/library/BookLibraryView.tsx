@@ -77,6 +77,7 @@ export function BookLibraryView({
   const [promoteTitle, setPromoteTitle] = useState('')
   const [promoteSubtitle, setPromoteSubtitle] = useState('')
   const [promoting, setPromoting] = useState(false)
+  const [promoteError, setPromoteError] = useState<string | null>(null)
 
   const refreshCollections = useCallback(async () => {
     try {
@@ -156,6 +157,7 @@ export function BookLibraryView({
     event.preventDefault()
     if (!promoteBook || !promoteTitle.trim()) return
     setPromoting(true)
+    setPromoteError(null)
     try {
       await collectionRepository.promoteBook({
         bookId: promoteBook.id,
@@ -166,6 +168,8 @@ export function BookLibraryView({
       setPromoteTitle('')
       setPromoteSubtitle('')
       await Promise.all([onRefreshBooks(), refreshCollections()])
+    } catch (err) {
+      setPromoteError(err instanceof Error ? err.message : String(err))
     } finally {
       setPromoting(false)
     }
@@ -572,7 +576,10 @@ export function BookLibraryView({
       <AppDialog
         open={Boolean(promoteBook)}
         onOpenChange={(open) => {
-          if (!open) setPromoteBook(null)
+          if (!open) {
+            setPromoteBook(null)
+            setPromoteError(null)
+          }
         }}
         title={t('collections.promoteTitle')}
         description={t('collections.promoteDesc', { title: promoteBook?.title ?? '' })}
@@ -609,6 +616,9 @@ export function BookLibraryView({
               onChange={(e) => setPromoteSubtitle(e.target.value)}
             />
           </div>
+          {promoteError && (
+            <p className="text-destructive text-xs">{promoteError}</p>
+          )}
         </form>
       </AppDialog>
     </div>

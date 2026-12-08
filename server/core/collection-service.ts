@@ -123,12 +123,51 @@ export async function promoteBookToCollection(
   const colDir = resolveCollectionDir(booksRoot, colId)
   const tomesDir = path.join(colDir, 'tomes')
   const targetBookDir = path.join(tomesDir, meta.id)
+  const sameSlug = path.resolve(colDir) === path.resolve(loc.bookDir)
 
-  await fs.mkdir(tomesDir, { recursive: true })
-  await fs.rename(loc.bookDir, targetBookDir)
+  if (!sameSlug) {
+    const targetExists = await fs
+      .access(colDir)
+      .then(() => true)
+      .catch(() => false)
+    if (targetExists) {
+      throw new Error(`Já existe uma pasta ou coleção chamada "${colId}". Escolha outro nome.`)
+    }
+  }
 
-  // Remove nested .git inside tome so the collection root owns the unified Git repo
-  await fs.rm(path.join(targetBookDir, '.git'), { recursive: true, force: true })
+  // Stage through a sibling temp dir so promoting with the same slug (e.g. a-arte-da-escuta)
+  // never tries to rename a directory into itself (EINVAL).
+  const stagingDir = path.join(booksRoot, `.gw-promote-${meta.id}-${Date.now()}`)
+  await fs.rename(loc.bookDir, stagingDir)
+
+  try {
+    await fs.mkdir(tomesDir, { recursive: true })
+    await fs.rename(stagingDir, targetBookDir)
+  } catch (err) {
+    // Rollback atomically if anything fails during move
+    const stagingStillExists = await fs
+      .access(stagingDir)
+      .then(() => true)
+      .catch(() => false)
+    if (stagingStillExists) {
+      await fs.rm(colDir, { recursive: true, force: true }).catch(() => undefined)
+      await fs.rename(stagingDir, loc.bookDir).catch(() => undefined)
+    }
+    throw err
+  }
+
+  // Remove leftover empty nested tomes/ if a previous failed attempt created it
+  await fs.rm(path.join(targetBookDir, 'tomes'), { recursive: true, force: true }).catch(() => undefined)
+
+  // Preserve standalone book's full Git history at the collection root
+  const oldGitDir = path.join(targetBookDir, '.git')
+  const hasOldGit = await fs
+    .access(oldGitDir)
+    .then(() => true)
+    .catch(() => false)
+  if (hasOldGit) {
+    await fs.rename(oldGitDir, path.join(colDir, '.git'))
+  }
 
   const now = new Date().toISOString()
   const col: CollectionFile = {
