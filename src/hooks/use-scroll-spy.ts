@@ -53,13 +53,22 @@ export function useScrollSpy({
       if (items.length === 0) return
 
       const viewportTop = viewport.getBoundingClientRect().top
+      const currentIdx = items.findIndex(
+        (el) => el.getAttribute(itemAttribute) === activeIdRef.current,
+      )
+      const currentTop =
+        currentIdx >= 0 ? items[currentIdx].getBoundingClientRect().top - viewportTop : null
+
       let candidateId: string | null = null
 
-      for (const el of items) {
+      for (let i = 0; i < items.length; i++) {
+        const el = items[i]
         const id = el.getAttribute(itemAttribute)
         if (!id) continue
         const relativeTop = el.getBoundingClientRect().top - viewportTop
-        if (relativeTop <= topOffsetPx) {
+        const threshold =
+          currentIdx >= 0 && i <= currentIdx ? topOffsetPx + 28 : topOffsetPx
+        if (relativeTop <= threshold) {
           candidateId = id
         } else {
           break
@@ -68,6 +77,16 @@ export function useScrollSpy({
 
       if (!candidateId) {
         candidateId = items[0]?.getAttribute(itemAttribute) || null
+      }
+
+      // Hysteresis: if current item is still in the deadzone near topOffsetPx, keep it
+      if (
+        currentTop !== null &&
+        currentTop > topOffsetPx &&
+        currentTop <= topOffsetPx + 28 &&
+        activeIdRef.current
+      ) {
+        return
       }
 
       if (candidateId && candidateId !== activeIdRef.current) {

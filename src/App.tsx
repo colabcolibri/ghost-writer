@@ -106,6 +106,7 @@ export function App() {
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
+  const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
@@ -436,7 +437,9 @@ export function App() {
             chaptersContent={bundle.chaptersContent}
             illustrationsCount={bundle.illustrations.length}
             activeView={activeView}
-            activeChapterId={activeChapterId}
+            activeChapterId={
+              editorMode === 'mapped' && scrollSpyChapterId ? scrollSpyChapterId : activeChapterId
+            }
             onSelectOverview={() => setActiveView('overview')}
             onSelectIllustrations={() => setActiveView('illustrations')}
             onSelectChapter={handleSelectChapter}
@@ -510,15 +513,21 @@ export function App() {
             mode={editorMode}
             layoutMode={layoutMode}
             chapterStartPages={bookPagination.startPages}
-            onChangeMode={setEditorMode}
+            onChangeMode={(nextMode) => {
+              setEditorMode(nextMode)
+              if (nextMode !== 'mapped') setScrollSpyChapterId(null)
+            }}
             onChangeLayoutMode={setLayoutMode}
             onChangeContent={(text) => updateChapterContent(activeChapter.id, text)}
             onUpdateChapterMeta={(patch) => handleUpdateChapterMeta(activeChapter.id, patch)}
             onAddPassageMark={(mark) => handleAddPassageMark(activeChapter.id, mark)}
             onDismissMention={(mention) => handleDismissMention(activeChapter.id, mention)}
             onSelectCharacter={(charId) => setFocusedCharacterId(charId)}
-            onSelectChapter={handleSelectChapter}
-            onSyncActiveChapter={(chapterId) => setActiveChapterId(chapterId)}
+            onSelectChapter={(id) => {
+              setScrollSpyChapterId(null)
+              handleSelectChapter(id)
+            }}
+            onSyncActiveChapter={(chapterId) => setScrollSpyChapterId(chapterId)}
             onUpdateLayoutConfig={(layoutConfig) =>
               void updateMeta({ ...bundle.meta, layoutConfig })
             }

@@ -93,7 +93,7 @@ interface ChapterEditorViewProps {
   onDismissMention: (mention: { characterId: string; snippet: string }) => void
   onSelectCharacter: (characterId: string) => void
   onSelectChapter: (chapterId: string) => void
-  onSyncActiveChapter?: (chapterId: string) => void
+  onSyncActiveChapter?: (chapterId: string | null) => void
   onUpdateLayoutConfig: (config: BookLayoutConfig) => void
   onUpdateCoverConfig: (config: BookCoverConfig) => void
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
@@ -150,7 +150,6 @@ export function ChapterEditorView({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
-  const skipScrollSyncRef = useRef(false)
   const syncTimerRef = useRef<number | null>(null)
   const maxWaitTimerRef = useRef<number | null>(null)
   const lastCommittedRef = useRef(content)
@@ -306,6 +305,9 @@ export function ChapterEditorView({
     }
   }, [jumpTarget, chapter.id, onChangeMode])
 
+  const onSyncActiveChapterRef = useRef(onSyncActiveChapter)
+  onSyncActiveChapterRef.current = onSyncActiveChapter
+
   const { suppressFor } = useScrollSpy({
     enabled: mode === 'mapped' && mappedScope === 'book' && Boolean(onSyncActiveChapter),
     containerRef: mappedContainerRef,
@@ -313,15 +315,13 @@ export function ChapterEditorView({
     itemAttribute: 'data-mapped-chapter-id',
     activeId: chapter.id,
     onActiveChange: (nextId) => {
-      skipScrollSyncRef.current = true
-      onSyncActiveChapter?.(nextId)
+      onSyncActiveChapterRef.current?.(nextId)
     },
   })
 
   useEffect(() => {
-    if (mode !== 'mapped' || mappedScope !== 'book') return
-    if (skipScrollSyncRef.current) {
-      skipScrollSyncRef.current = false
+    if (mode !== 'mapped' || mappedScope !== 'book') {
+      onSyncActiveChapterRef.current?.(null)
       return
     }
     const timer = window.setTimeout(() => {
