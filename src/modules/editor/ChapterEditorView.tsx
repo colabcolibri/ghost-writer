@@ -28,6 +28,7 @@ import {
   TabsTrigger,
 } from '@/components'
 import { useEditorHistory } from '@/hooks/use-editor-history'
+import { useScrollSpy } from '@/hooks/use-scroll-spy'
 import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
 import { getChapterSectionGroup } from '@/lib/editorial-sections'
@@ -305,6 +306,18 @@ export function ChapterEditorView({
     }
   }, [jumpTarget, chapter.id, onChangeMode])
 
+  const { suppressFor } = useScrollSpy({
+    enabled: mode === 'mapped' && mappedScope === 'book' && Boolean(onSyncActiveChapter),
+    containerRef: mappedContainerRef,
+    itemSelector: '[data-mapped-chapter-id]',
+    itemAttribute: 'data-mapped-chapter-id',
+    activeId: chapter.id,
+    onActiveChange: (nextId) => {
+      skipScrollSyncRef.current = true
+      onSyncActiveChapter?.(nextId)
+    },
+  })
+
   useEffect(() => {
     if (mode !== 'mapped' || mappedScope !== 'book') return
     if (skipScrollSyncRef.current) {
@@ -315,41 +328,13 @@ export function ChapterEditorView({
       const target = mappedContainerRef.current?.querySelector(
         `[data-mapped-chapter-id="${chapter.id}"]`,
       )
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      if (target) {
+        suppressFor(550)
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
     }, 60)
     return () => window.clearTimeout(timer)
-  }, [mode, mappedScope, chapter.id])
-
-  useEffect(() => {
-    if (mode !== 'mapped' || mappedScope !== 'book' || !onSyncActiveChapter) return
-    const container = mappedContainerRef.current
-    if (!container) return
-    const viewport = container.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
-    const items = Array.from(container.querySelectorAll('[data-mapped-chapter-id]')) as HTMLElement[]
-    if (items.length === 0) return
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((e) => e.isIntersecting)
-          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
-        const first = visible[0]?.target as HTMLElement | undefined
-        const nextId = first?.dataset.mappedChapterId
-        if (nextId && nextId !== chapter.id) {
-          skipScrollSyncRef.current = true
-          onSyncActiveChapter(nextId)
-        }
-      },
-      {
-        root: viewport,
-        rootMargin: '-12% 0px -72% 0px',
-        threshold: 0,
-      },
-    )
-
-    items.forEach((el) => observer.observe(el))
-    return () => observer.disconnect()
-  }, [mode, mappedScope, chapter.id, onSyncActiveChapter, bookMeta.chapters.length])
+  }, [mode, mappedScope, chapter.id, suppressFor])
 
   const words = useMemo(() => countWords(draftContent), [draftContent])
   const readingMin = useMemo(() => estimateReadingMinutes(words), [words])
