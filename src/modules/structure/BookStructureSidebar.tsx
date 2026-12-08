@@ -4,7 +4,6 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
-  FolderPlus,
   Image as ImageIcon,
   LayoutDashboard,
   Pencil,
@@ -24,6 +23,7 @@ import {
   SelectValue,
 } from '@/components'
 import {
+  getChapterSectionGroup,
   getPresetsByGroup,
   getSectionPreset,
   type SectionGroup,
@@ -32,7 +32,7 @@ import {
 import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
 import { useI18n } from '@/i18n'
 import { cn, createId } from '@/lib/utils'
-import type { BookChapter, BookMeta, BookPart, ChapterKind } from '@/types/book'
+import type { BookChapter, BookMeta, ChapterKind } from '@/types/book'
 
 interface BookStructureSidebarProps {
   meta: BookMeta
@@ -74,13 +74,11 @@ export function BookStructureSidebar({
 }: BookStructureSidebarProps) {
   const { t } = useI18n()
   const [chapterDialogOpen, setChapterDialogOpen] = useState(false)
-  const [partDialogOpen, setPartDialogOpen] = useState(false)
   const [newChapterGroup, setNewChapterGroup] = useState<SectionGroup>('text')
   const [newChapterPresetId, setNewChapterPresetId] = useState<SectionPresetId>('capitulo')
   const [newChapterTitle, setNewChapterTitle] = useState('')
   const [newChapterPartId, setNewChapterPartId] = useState(meta.parts[0]?.id || '')
   const [newChapterHideChrome, setNewChapterHideChrome] = useState(false)
-  const [newPartTitle, setNewPartTitle] = useState('')
 
   // Edit chapter dialog
   const [editingChapter, setEditingChapter] = useState<BookChapter | null>(null)
@@ -88,10 +86,6 @@ export function BookStructureSidebar({
   const [editChPartId, setEditChPartId] = useState('')
   const [editChKind, setEditChKind] = useState<ChapterKind>('chapter')
   const [editChHideChrome, setEditChHideChrome] = useState(false)
-
-  // Edit part dialog
-  const [editingPart, setEditingPart] = useState<BookPart | null>(null)
-  const [editPartTitle, setEditPartTitle] = useState('')
 
   const [collapsedPartIds, setCollapsedPartIds] = useState<string[]>(() =>
     readCollapsedParts(meta.id),
@@ -177,26 +171,6 @@ export function BookStructureSidebar({
     onSelectChapter(id)
   }
 
-  async function handleAddPart(event: React.FormEvent) {
-    event.preventDefault()
-    if (!newPartTitle.trim()) return
-    const id = createId('parte')
-    const nextMeta: BookMeta = {
-      ...meta,
-      parts: [
-        ...meta.parts,
-        {
-          id,
-          title: newPartTitle.trim(),
-          order: meta.parts.length + 1,
-        },
-      ],
-    }
-    await onUpdateMeta(nextMeta)
-    setNewPartTitle('')
-    setPartDialogOpen(false)
-  }
-
   function openEditChapter(chapter: BookChapter) {
     setEditingChapter(chapter)
     setEditChTitle(chapter.title)
@@ -230,69 +204,26 @@ export function BookStructureSidebar({
     await onDeleteChapter(id)
   }
 
-  async function moveChapter(partId: string, chapterId: string, direction: -1 | 1) {
-    const partChapters = meta.chapters
-      .filter((ch) => ch.partId === partId)
+  async function moveChapterInGroup(group: SectionGroup, chapterId: string, direction: -1 | 1) {
+    const groupChapters = meta.chapters
+      .filter((ch) => getChapterSectionGroup(ch.kind) === group)
       .sort((a, b) => a.order - b.order)
-    const idx = partChapters.findIndex((ch) => ch.id === chapterId)
+    const idx = groupChapters.findIndex((ch) => ch.id === chapterId)
     const targetIdx = idx + direction
-    if (idx === -1 || targetIdx < 0 || targetIdx >= partChapters.length) return
+    if (idx === -1 || targetIdx < 0 || targetIdx >= groupChapters.length) return
 
-    const swapped = [...partChapters]
+    const swapped = [...groupChapters]
     const [moved] = swapped.splice(idx, 1)
     swapped.splice(targetIdx, 0, moved)
 
-    const orderByPart = new Map<string, number>()
-    let globalOrder = 1
-    for (const part of orderedParts) {
-      const list =
-        part.id === partId
-          ? swapped
-          : meta.chapters.filter((ch) => ch.partId === part.id).sort((a, b) => a.order - b.order)
-      for (const ch of list) {
-        orderByPart.set(ch.id, globalOrder++)
-      }
-    }
+    const orderById = new Map<string, number>()
+    const existingOrders = groupChapters.map((c) => c.order).sort((a, b) => a - b)
+    swapped.forEach((ch, i) => orderById.set(ch.id, existingOrders[i] ?? i + 1))
 
-    const nextChapters = meta.chapters.map((ch) => ({
-      ...ch,
-      order: orderByPart.get(ch.id) ?? ch.order,
-    }))
-    await onUpdateMeta({ ...meta, chapters: nextChapters })
-  }
-
-  async function movePart(partId: string, direction: -1 | 1) {
-    const idx = orderedParts.findIndex((p) => p.id === partId)
-    const targetIdx = idx + direction
-    if (idx === -1 || targetIdx < 0 || targetIdx >= orderedParts.length) return
-    const nextParts = [...orderedParts]
-    const [moved] = nextParts.splice(idx, 1)
-    nextParts.splice(targetIdx, 0, moved)
-    await onUpdateMeta({
-      ...meta,
-      parts: nextParts.map((p, i) => ({ ...p, order: i + 1 })),
-    })
-  }
-
-  async function handleSavePartEdit(event: React.FormEvent) {
-    event.preventDefault()
-    if (!editingPart || !editPartTitle.trim()) return
-    const nextParts = meta.parts.map((p) =>
-      p.id === editingPart.id ? { ...p, title: editPartTitle.trim() } : p,
+    const nextChapters = meta.chapters.map((ch) =>
+      orderById.has(ch.id) ? { ...ch, order: orderById.get(ch.id)! } : ch,
     )
-    await onUpdateMeta({ ...meta, parts: nextParts })
-    setEditingPart(null)
-  }
-
-  async function handleDeleteEditingPart() {
-    if (!editingPart) return
-    const hasChapters = meta.chapters.some((ch) => ch.partId === editingPart.id)
-    if (hasChapters) return
-    const nextParts = meta.parts
-      .filter((p) => p.id !== editingPart.id)
-      .map((p, i) => ({ ...p, order: i + 1 }))
-    await onUpdateMeta({ ...meta, parts: nextParts })
-    setEditingPart(null)
+    await onUpdateMeta({ ...meta, chapters: nextChapters })
   }
 
   return (
@@ -353,32 +284,29 @@ export function BookStructureSidebar({
           >
             <Plus className="size-3.5" />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-6"
-            title={t('sidebar.newPart')}
-            onClick={() => setPartDialogOpen(true)}
-          >
-            <FolderPlus className="size-3.5" />
-          </Button>
         </div>
       </div>
 
       <ScrollArea className="min-h-0 flex-1 px-2 py-2">
         <div className="space-y-4">
-          {orderedParts.map((part, partIdx) => {
+          {(
+            [
+              { id: 'pre', label: t('sidebar.groupPre') },
+              { id: 'text', label: t('sidebar.groupText') },
+              { id: 'post', label: t('sidebar.groupPost') },
+            ] as const
+          ).map((group) => {
             const chapters = meta.chapters
-              .filter((ch) => ch.partId === part.id)
+              .filter((ch) => getChapterSectionGroup(ch.kind) === group.id)
               .sort((a, b) => a.order - b.order)
-            const isCollapsed = collapsedPartIds.includes(part.id)
+            const isCollapsed = collapsedPartIds.includes(group.id)
 
             return (
-              <div key={part.id} className="space-y-0.5">
+              <div key={group.id} className="space-y-0.5">
                 <div className="group flex items-center justify-between gap-1 px-1.5 py-1">
                   <button
                     type="button"
-                    onClick={() => togglePart(part.id)}
+                    onClick={() => togglePart(group.id)}
                     aria-expanded={!isCollapsed}
                     className="text-muted-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-medium transition-colors cursor-pointer"
                   >
@@ -387,46 +315,24 @@ export function BookStructureSidebar({
                     ) : (
                       <ChevronDown className="size-3.5 shrink-0 opacity-70" />
                     )}
-                    <span className="truncate">{part.title}</span>
+                    <span className="truncate">{group.label}</span>
                     {isCollapsed && (
                       <span className="ml-auto shrink-0 text-[11px] tabular-nums opacity-60">
                         {chapters.length}
                       </span>
                     )}
                   </button>
-                  <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                    {partIdx > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => void movePart(part.id, -1)}
-                        className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                        title="Mover parte para cima"
-                      >
-                        <ArrowUp className="size-3" />
-                      </button>
-                    )}
-                    {partIdx < orderedParts.length - 1 && (
-                      <button
-                        type="button"
-                        onClick={() => void movePart(part.id, 1)}
-                        className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                        title="Mover parte para baixo"
-                      >
-                        <ArrowDown className="size-3" />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditingPart(part)
-                        setEditPartTitle(part.title)
-                      }}
-                      className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                      title="Editar parte"
-                    >
-                      <Pencil className="size-3" />
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      handleSelectNewGroup(group.id)
+                      setChapterDialogOpen(true)
+                    }}
+                    className="text-muted-foreground hover:text-foreground p-0.5 opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
+                    title={t('sidebar.newChapter')}
+                  >
+                    <Plus className="size-3.5" />
+                  </button>
                 </div>
 
                 {!isCollapsed &&
@@ -436,71 +342,69 @@ export function BookStructureSidebar({
                     </p>
                   ) : (
                     chapters.map((chapter, chIdx) => {
-                    const words = countWords(chaptersContent[chapter.id] || '')
-                    const status = CHAPTER_STATUS_META[chapter.status]
-                    const isActive = activeView === 'chapter' && activeChapterId === chapter.id
+                      const words = countWords(chaptersContent[chapter.id] || '')
+                      const status = CHAPTER_STATUS_META[chapter.status]
+                      const isActive = activeView === 'chapter' && activeChapterId === chapter.id
 
-                    return (
-                      <div
-                        key={chapter.id}
-                        className={cn(
-                          'group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-xs transition-colors',
-                          isActive
-                            ? 'bg-accent text-accent-foreground font-medium'
-                            : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground',
-                        )}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => onSelectChapter(chapter.id)}
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                      return (
+                        <div
+                          key={chapter.id}
+                          className={cn(
+                            'group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-xs transition-colors',
+                            isActive
+                              ? 'bg-accent text-accent-foreground border-primary border-l-2 font-medium'
+                              : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground',
+                          )}
                         >
-                          <span
-                            className={cn('size-1.5 shrink-0 rounded-full', status.dotClass)}
-                            title={status.label}
-                          />
-                          <span className="truncate">{chapter.title}</span>
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => onSelectChapter(chapter.id)}
+                            className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                          >
+                            <span
+                              className={cn('size-1.5 shrink-0 rounded-full', status.dotClass)}
+                              title={t(`status.${chapter.status}`)}
+                            />
+                            <span className="truncate">{chapter.title}</span>
+                          </button>
 
-                        <div className="flex shrink-0 items-center gap-0.5">
-                          <div className="hidden items-center gap-0.5 group-hover:flex">
-                            {chIdx > 0 && (
+                          <div className="flex shrink-0 items-center gap-0.5">
+                            <div className="hidden items-center gap-0.5 group-hover:flex">
+                              {chIdx > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => void moveChapterInGroup(group.id, chapter.id, -1)}
+                                  className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
+                                >
+                                  <ArrowUp className="size-3" />
+                                </button>
+                              )}
+                              {chIdx < chapters.length - 1 && (
+                                <button
+                                  type="button"
+                                  onClick={() => void moveChapterInGroup(group.id, chapter.id, 1)}
+                                  className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
+                                >
+                                  <ArrowDown className="size-3" />
+                                </button>
+                              )}
                               <button
                                 type="button"
-                                onClick={() => void moveChapter(part.id, chapter.id, -1)}
+                                onClick={() => openEditChapter(chapter)}
                                 className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                                title="Subir"
+                                title={t('common.edit')}
                               >
-                                <ArrowUp className="size-3" />
+                                <Pencil className="size-3" />
                               </button>
-                            )}
-                            {chIdx < chapters.length - 1 && (
-                              <button
-                                type="button"
-                                onClick={() => void moveChapter(part.id, chapter.id, 1)}
-                                className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                                title="Descer"
-                              >
-                                <ArrowDown className="size-3" />
-                              </button>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => openEditChapter(chapter)}
-                              className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                              title="Editar item"
-                            >
-                              <Pencil className="size-3" />
-                            </button>
+                            </div>
+                            <span className="text-muted-foreground text-xs tabular-nums group-hover:hidden">
+                              {formatNumber(words)}
+                            </span>
                           </div>
-                          <span className="text-muted-foreground text-xs tabular-nums group-hover:hidden">
-                            {formatNumber(words)}
-                          </span>
                         </div>
-                      </div>
-                    )
-                  })
-                ))}
+                      )
+                    })
+                  ))}
               </div>
             )
           })}
@@ -511,14 +415,14 @@ export function BookStructureSidebar({
       <AppDialog
         open={chapterDialogOpen}
         onOpenChange={setChapterDialogOpen}
-        title="Novo Capítulo"
+        title={t('sidebar.newChapter')}
         footer={
           <>
             <Button variant="outline" onClick={() => setChapterDialogOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="add-chapter-form" disabled={!newChapterTitle.trim()}>
-              Criar Capítulo
+              {t('sidebar.createItemButton')}
             </Button>
           </>
         }
@@ -615,7 +519,7 @@ export function BookStructureSidebar({
       <AppDialog
         open={Boolean(editingChapter)}
         onOpenChange={(open) => !open && setEditingChapter(null)}
-        title="Editar Item da Estrutura"
+        title={t('sidebar.editItemTitle')}
         footer={
           <div className="flex w-full items-center justify-between">
             <Button
@@ -625,14 +529,14 @@ export function BookStructureSidebar({
               onClick={() => void handleDeleteEditingChapter()}
             >
               <Trash2 className="size-3.5" />
-              Excluir
+              {t('common.delete')}
             </Button>
             <div className="flex gap-2">
               <Button variant="outline" onClick={() => setEditingChapter(null)}>
-                Cancelar
+                {t('common.cancel')}
               </Button>
               <Button type="submit" form="edit-chapter-form" disabled={!editChTitle.trim()}>
-                Salvar
+                {t('common.save')}
               </Button>
             </div>
           </div>
@@ -689,82 +593,6 @@ export function BookStructureSidebar({
             />
             <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
-        </form>
-      </AppDialog>
-
-      {/* Nova Parte */}
-      <AppDialog
-        open={partDialogOpen}
-        onOpenChange={setPartDialogOpen}
-        title="Nova Parte do Livro"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setPartDialogOpen(false)}>
-              Cancelar
-            </Button>
-            <Button type="submit" form="add-part-form" disabled={!newPartTitle.trim()}>
-              Criar Parte
-            </Button>
-          </>
-        }
-      >
-        <form id="add-part-form" onSubmit={handleAddPart} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="new-part-title">Nome da parte</Label>
-            <Input
-              id="new-part-title"
-              placeholder="Ex: Parte II — A Guilda"
-              value={newPartTitle}
-              onChange={(e) => setNewPartTitle(e.target.value)}
-              required
-            />
-          </div>
-        </form>
-      </AppDialog>
-
-      {/* Editar Parte */}
-      <AppDialog
-        open={Boolean(editingPart)}
-        onOpenChange={(open) => !open && setEditingPart(null)}
-        title="Editar Parte"
-        footer={
-          <div className="flex w-full items-center justify-between">
-            <Button
-              type="button"
-              variant="destructive"
-              size="sm"
-              disabled={
-                editingPart
-                  ? meta.chapters.some((ch) => ch.partId === editingPart.id)
-                  : true
-              }
-              title="Mova ou exclua os capítulos antes de excluir a parte"
-              onClick={() => void handleDeleteEditingPart()}
-            >
-              <Trash2 className="size-3.5" />
-              Excluir
-            </Button>
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => setEditingPart(null)}>
-                Cancelar
-              </Button>
-              <Button type="submit" form="edit-part-form" disabled={!editPartTitle.trim()}>
-                Salvar
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <form id="edit-part-form" onSubmit={handleSavePartEdit} className="space-y-3.5">
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-part-title">Nome da parte</Label>
-            <Input
-              id="edit-part-title"
-              value={editPartTitle}
-              onChange={(e) => setEditPartTitle(e.target.value)}
-              required
-            />
-          </div>
         </form>
       </AppDialog>
     </div>

@@ -333,12 +333,14 @@ export function BookInspectorPanel({
                     </p>
                   )}
 
-                  {focusedEntry.character.excludeContexts &&
-                    focusedEntry.character.excludeContexts.length > 0 && (
-                      <div className="text-muted-foreground text-xs">
-                        Ignorando: {focusedEntry.character.excludeContexts.join(', ')}
-                      </div>
-                    )}
+                      {focusedEntry.character.excludeContexts &&
+                        focusedEntry.character.excludeContexts.length > 0 && (
+                          <div className="text-muted-foreground text-xs">
+                            {t('inspector.ignoringContexts', {
+                              list: focusedEntry.character.excludeContexts.join(', '),
+                            })}
+                          </div>
+                        )}
 
                   {(focusedEntry.character.visualStyle ||
                     (focusedEntry.character.referenceImages &&
@@ -427,12 +429,12 @@ export function BookInspectorPanel({
               <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
                 <span className="text-muted-foreground text-xs">
                   {activeChapterId
-                    ? `${activeMentionCounts.size} citados neste capítulo`
-                    : `${characters.length} personagens`}
+                    ? t('inspector.citedInChapterCount', { count: activeMentionCounts.size })
+                    : t('inspector.totalCharactersCount', { count: characters.length })}
                 </span>
                 <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={openNewCharacterDialog}>
                   <Plus className="size-3.5" />
-                  Novo
+                  {t('inspector.newCharacter')}
                 </Button>
               </div>
 
@@ -468,8 +470,8 @@ export function BookInspectorPanel({
                           className="shrink-0 text-xs"
                         >
                           {inCurrent > 0
-                            ? `${inCurrent} neste capítulo`
-                            : `${totalMentions} no livro`}
+                            ? t('inspector.inThisChapterCount', { count: inCurrent })
+                            : t('inspector.inBookCount', { count: totalMentions })}
                         </Badge>
                       </button>
                     )
@@ -488,7 +490,7 @@ export function BookInspectorPanel({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">Todas as categorias</SelectItem>
+                <SelectItem value="all">{t('inspector.allCategories')}</SelectItem>
                 {tags.categories.map((cat) => (
                   <SelectItem key={cat.id} value={cat.id}>
                     {cat.name}
@@ -498,14 +500,14 @@ export function BookInspectorPanel({
             </Select>
             <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCatDialogOpen(true)}>
               <Plus className="size-3.5" />
-              Categoria
+              {t('inspector.newCategory')}
             </Button>
           </div>
 
           <ScrollArea className="min-h-0 flex-1 p-3">
             {filteredMarks.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-xs">
-                Nenhum trecho marcado ainda. Selecione um texto no editor e clique em “Marcar Trecho”.
+                {t('inspector.emptyMarks')}
               </p>
             ) : (
               <div className="space-y-3">
@@ -523,13 +525,13 @@ export function BookInspectorPanel({
                           className="text-xs font-medium"
                           style={{ color: category?.color || '#64748b' }}
                         >
-                          {category?.name || 'Etiqueta'}
+                          {category?.name || t('inspector.tagFallback')}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleDeleteMark(mark.id)}
                           className="text-muted-foreground hover:text-destructive cursor-pointer"
-                          title="Remover marcação"
+                          title={t('inspector.removeMarkTitle')}
                         >
                           <Trash2 className="size-3" />
                         </button>
@@ -542,7 +544,7 @@ export function BookInspectorPanel({
                           onClick={() => onJumpToLocation(ch.id)}
                           className="text-primary text-xs hover:underline cursor-pointer"
                         >
-                          Ir para {ch.title}
+                          {t('inspector.goToChapter', { title: ch.title })}
                         </button>
                       )}
                     </div>
@@ -575,7 +577,7 @@ export function BookInspectorPanel({
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar palavra ou trecho no livro..."
+                placeholder={t('inspector.searchPlaceholder')}
                 className="h-8 pl-8 text-xs"
               />
             </div>
@@ -584,11 +586,11 @@ export function BookInspectorPanel({
           <ScrollArea className="min-h-0 flex-1 p-2.5">
             {searchQuery.trim().length < 2 ? (
               <p className="text-muted-foreground py-8 text-center text-xs">
-                Digite pelo menos 2 letras para buscar em todos os capítulos.
+                {t('inspector.searchMinChars')}
               </p>
             ) : searchResults.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-xs">
-                Nenhum resultado para “{searchQuery}”.
+                {t('inspector.searchNoResults', { query: searchQuery })}
               </p>
             ) : (
               <div className="space-y-1">
@@ -619,15 +621,15 @@ export function BookInspectorPanel({
       <AppDialog
         open={charDialogOpen}
         onOpenChange={setCharDialogOpen}
-        title={editingCharId ? 'Editar Personagem' : 'Novo Personagem'}
-        description="Detecção sensível a maiúsculas por padrão. Use 'Ignorar expressões' para evitar falsos positivos (ex: rio Nilo)."
+        title={editingCharId ? t('inspector.editCharacterTitle') : t('inspector.newCharacterTitle')}
+        description={t('inspector.characterDialogDesc')}
         footer={
           <>
             <Button variant="outline" onClick={() => setCharDialogOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="char-form" disabled={!charName.trim()}>
-              Salvar
+              {t('common.save')}
             </Button>
           </>
         }
@@ -635,7 +637,7 @@ export function BookInspectorPanel({
         <form id="char-form" onSubmit={handleSaveCharacter} className="space-y-3.5">
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label htmlFor="char-name">Nome</Label>
+              <Label htmlFor="char-name">{t('inspector.charNameLabel')}</Label>
               <Input
                 id="char-name"
                 value={charName}
@@ -645,7 +647,7 @@ export function BookInspectorPanel({
               />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="char-role">Papel / Arquétipo</Label>
+              <Label htmlFor="char-role">{t('inspector.charRoleLabel')}</Label>
               <Input
                 id="char-role"
                 value={charRole}
@@ -655,7 +657,7 @@ export function BookInspectorPanel({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="char-aliases">Apelidos / Variações (separados por vírgula)</Label>
+            <Label htmlFor="char-aliases">{t('inspector.charAliasesLabel')}</Label>
             <Input
               id="char-aliases"
               value={charAliases}

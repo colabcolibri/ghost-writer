@@ -518,6 +518,7 @@ export function App() {
             onDismissMention={(mention) => handleDismissMention(activeChapter.id, mention)}
             onSelectCharacter={(charId) => setFocusedCharacterId(charId)}
             onSelectChapter={handleSelectChapter}
+            onSyncActiveChapter={(chapterId) => setActiveChapterId(chapterId)}
             onUpdateLayoutConfig={(layoutConfig) =>
               void updateMeta({ ...bundle.meta, layoutConfig })
             }

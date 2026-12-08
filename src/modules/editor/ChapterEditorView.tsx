@@ -30,6 +30,7 @@ import {
 import { useEditorHistory } from '@/hooks/use-editor-history'
 import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
+import { getChapterSectionGroup } from '@/lib/editorial-sections'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
@@ -91,6 +92,7 @@ interface ChapterEditorViewProps {
   onDismissMention: (mention: { characterId: string; snippet: string }) => void
   onSelectCharacter: (characterId: string) => void
   onSelectChapter: (chapterId: string) => void
+  onSyncActiveChapter?: (chapterId: string) => void
   onUpdateLayoutConfig: (config: BookLayoutConfig) => void
   onUpdateCoverConfig: (config: BookCoverConfig) => void
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
@@ -118,6 +120,7 @@ export function ChapterEditorView({
   onDismissMention,
   onSelectCharacter,
   onSelectChapter,
+  onSyncActiveChapter,
   onUpdateLayoutConfig,
   onUpdateCoverConfig,
   onOpenPdfPreview,
@@ -146,6 +149,7 @@ export function ChapterEditorView({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
+  const skipScrollSyncRef = useRef(false)
   const syncTimerRef = useRef<number | null>(null)
   const maxWaitTimerRef = useRef<number | null>(null)
   const lastCommittedRef = useRef(content)
@@ -303,6 +307,10 @@ export function ChapterEditorView({
 
   useEffect(() => {
     if (mode !== 'mapped' || mappedScope !== 'book') return
+    if (skipScrollSyncRef.current) {
+      skipScrollSyncRef.current = false
+      return
+    }
     const timer = window.setTimeout(() => {
       const target = mappedContainerRef.current?.querySelector(
         `[data-mapped-chapter-id="${chapter.id}"]`,
@@ -312,10 +320,36 @@ export function ChapterEditorView({
     return () => window.clearTimeout(timer)
   }, [mode, mappedScope, chapter.id])
 
-  const orderedParts = useMemo(
-    () => [...bookMeta.parts].sort((a, b) => a.order - b.order),
-    [bookMeta.parts],
-  )
+  useEffect(() => {
+    if (mode !== 'mapped' || mappedScope !== 'book' || !onSyncActiveChapter) return
+    const container = mappedContainerRef.current
+    if (!container) return
+    const viewport = container.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
+    const items = Array.from(container.querySelectorAll('[data-mapped-chapter-id]')) as HTMLElement[]
+    if (items.length === 0) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        const first = visible[0]?.target as HTMLElement | undefined
+        const nextId = first?.dataset.mappedChapterId
+        if (nextId && nextId !== chapter.id) {
+          skipScrollSyncRef.current = true
+          onSyncActiveChapter(nextId)
+        }
+      },
+      {
+        root: viewport,
+        rootMargin: '-12% 0px -72% 0px',
+        threshold: 0,
+      },
+    )
+
+    items.forEach((el) => observer.observe(el))
+    return () => observer.disconnect()
+  }, [mode, mappedScope, chapter.id, onSyncActiveChapter, bookMeta.chapters.length])
 
   const words = useMemo(() => countWords(draftContent), [draftContent])
   const readingMin = useMemo(() => estimateReadingMinutes(words), [words])
@@ -602,7 +636,7 @@ export function ChapterEditorView({
                   title={t('editor.pdfPreviewTitle')}
                 >
                   <Printer className="size-3.5" />
-                  PDF Capítulo
+                  {t('editor.pdfChapterButton')}
                 </Button>
                 <Button
                   variant="default"
@@ -612,10 +646,10 @@ export function ChapterEditorView({
                     flushDraftNow()
                     onOpenPdfPreview('book')
                   }}
-                  title="Pré-visualizar e exportar PDF do livro inteiro"
+                  title={t('editor.pdfBookTitle')}
                 >
                   <Printer className="size-3.5" />
-                  PDF Livro
+                  {t('editor.pdfBookButton')}
                 </Button>
               </>
             )}
@@ -641,7 +675,7 @@ export function ChapterEditorView({
                 onChange={handleDraftChange}
                 onKeyDown={handleEditorKeyDown}
                 onBlur={flushDraftNow}
-                placeholder="Escreva este capítulo aqui... Selecione qualquer trecho e clique em 'Marcar Trecho' para etiquetar."
+                placeholder={t('editor.writePlaceholder')}
                 className="text-paper-foreground placeholder:text-muted-foreground/60 w-full resize-none overflow-hidden bg-transparent font-serif text-[18px] leading-[1.8] outline-none"
               />
             </div>
@@ -733,16 +767,22 @@ export function ChapterEditorView({
               </div>
             ) : (
               <div className="space-y-8">
-                {orderedParts.map((part) => {
+                {(
+                  [
+                    { id: 'pre', label: t('sidebar.groupPre') },
+                    { id: 'text', label: t('sidebar.groupText') },
+                    { id: 'post', label: t('sidebar.groupPost') },
+                  ] as const
+                ).map((group) => {
                   const partChapters = bookMeta.chapters
-                    .filter((ch) => ch.partId === part.id)
+                    .filter((ch) => getChapterSectionGroup(ch.kind) === group.id)
                     .sort((a, b) => a.order - b.order)
                   if (partChapters.length === 0) return null
                   return (
-                    <section key={part.id} className="space-y-4">
+                    <section key={group.id} className="space-y-4">
                       <div className="flex items-center gap-3 px-1">
                         <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
-                          {part.title}
+                          {group.label}
                         </span>
                         <Separator className="flex-1" />
                       </div>
@@ -838,7 +878,7 @@ export function ChapterEditorView({
       {/* Slim Footer */}
       <div className="no-print border-border/50 text-muted-foreground flex items-center justify-between border-t px-5 py-1.5 text-xs">
         <span>
-          {formatNumber(words)} palavras · ~{readingMin} min de leitura
+          {t('editor.footerStats', { words: formatNumber(words), min: readingMin })}
         </span>
         {selectionHint ? (
           <span className="text-primary font-medium">

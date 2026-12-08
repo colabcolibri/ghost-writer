@@ -191,7 +191,7 @@ export async function createBook(
   const id = slugifyId(input.title)
   const bookDir = resolveBookDir(booksRoot, id)
   const now = new Date().toISOString()
-  const partId = 'parte-1'
+  const partId = 'textual'
   const chapterId = 'cap-01'
   const meta: BookMetaFile = {
     id,
@@ -202,11 +202,16 @@ export async function createBook(
     targetWords: input.targetWords || 40000,
     createdAt: now,
     updatedAt: now,
-    parts: [{ id: partId, title: 'Parte I — Abertura', order: 1 }],
+    parts: [
+      { id: 'pre-textuais', title: 'Pré-textual', order: 1 },
+      { id: 'textual', title: 'Textual', order: 2 },
+      { id: 'pos-textuais', title: 'Pós-textual', order: 3 },
+    ],
     chapters: [
       {
         id: chapterId,
         partId,
+        kind: 'chapter',
         title: 'Capítulo 1',
         status: 'rascunho',
         order: 1,

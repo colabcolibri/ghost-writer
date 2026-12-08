@@ -178,3 +178,9 @@ export function getSectionPreset(id?: string): SectionPreset | undefined {
 export function getPresetsByGroup(group: SectionGroup): SectionPreset[] {
   return SECTION_PRESETS.filter((preset) => preset.group === group)
 }
+
+export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
+  if (kind === 'cover' || kind === 'toc' || kind === 'frontmatter') return 'pre'
+  if (kind === 'backmatter') return 'post'
+  return 'text'
+}
