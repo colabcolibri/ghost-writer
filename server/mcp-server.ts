@@ -1,40 +1,66 @@
+import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
-import { registerEditorialResources } from './mcp/resources.ts'
-import { registerBookTools } from './mcp/tools/books.ts'
-import { registerChapterTools } from './mcp/tools/chapters.ts'
-import { registerWorldTools } from './mcp/tools/world.ts'
+import { createGhostWriterMcpServer } from './mcp/create-server.ts'
+import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.resolve(__dirname, '..')
 const BOOKS_ROOT = path.resolve(PROJECT_ROOT, 'books')
+const DEFAULT_HOST = '127.0.0.1'
+const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '3044', 10)
 
-const server = new McpServer(
-  {
-    name: 'ghost-writer-mcp',
-    version: '1.0.0',
-  },
-  {
-    instructions: [
-      'Você está conectado ao Ghost Writer (Ateliê de Livros) via MCP local.',
-      'Comece listando os livros com gw_list_books e inspecionando a estrutura com gw_get_book_overview.',
-      'Leia apenas os capítulos necessários com gw_get_chapter e prefira gw_replace_in_chapter para edições pontuais.',
-      'Consulte o resource gw://guide/formatting antes de inserir imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
-    ].join(' '),
-  },
-)
-
-registerEditorialResources(server)
-registerBookTools(server, BOOKS_ROOT)
-registerChapterTools(server, BOOKS_ROOT)
-registerWorldTools(server, BOOKS_ROOT)
-
-async function main(): Promise<void> {
+async function startStdio(): Promise<void> {
+  const server = createGhostWriterMcpServer(BOOKS_ROOT)
   const transport = new StdioServerTransport()
   await server.connect(transport)
   console.error(`[ghost-writer-mcp] running on stdio (books: ${BOOKS_ROOT})`)
+}
+
+async function startHttp(): Promise<void> {
+  const httpServer = http.createServer(async (req, res) => {
+    try {
+      const url = new URL(req.url || '/', `http://${DEFAULT_HOST}:${DEFAULT_PORT}`)
+      if (url.pathname === '/mcp') {
+        await handleMcpHttpRequest(req, res, BOOKS_ROOT)
+        return
+      }
+      if (url.pathname === '/health') {
+        res.statusCode = 200
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ ok: true, service: 'ghost-writer-mcp', endpoint: '/mcp' }))
+        return
+      }
+      res.statusCode = 404
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
+      res.end(JSON.stringify({ error: 'Not found. Connect MCP clients to /mcp.' }))
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Internal server error'
+      if (!res.headersSent) {
+        res.statusCode = 500
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        res.end(JSON.stringify({ error: message }))
+      }
+    }
+  })
+
+  await new Promise<void>((resolve) => {
+    httpServer.listen(DEFAULT_PORT, DEFAULT_HOST, () => {
+      console.error(
+        `[ghost-writer-mcp] running at http://${DEFAULT_HOST}:${DEFAULT_PORT}/mcp (books: ${BOOKS_ROOT})`,
+      )
+      resolve()
+    })
+  })
+}
+
+async function main(): Promise<void> {
+  if (process.argv.includes('--stdio')) {
+    await startStdio()
+    return
+  }
+  await startHttp()
 }
 
 main().catch((error) => {

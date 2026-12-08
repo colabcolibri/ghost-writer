@@ -19,6 +19,7 @@ import {
   updateBookMeta,
   type BookMetaFile,
 } from './core/book-service.ts'
+import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 function sendJson(res: ServerResponse, status: number, payload: unknown): void {
   res.statusCode = status
@@ -110,6 +111,17 @@ export function booksApiPlugin(): Plugin {
     name: 'atelie-books-api',
     configureServer(server) {
       const booksRoot = path.resolve(server.config.root, 'books')
+
+      server.middlewares.use('/mcp', async (req, res) => {
+        try {
+          await handleMcpHttpRequest(req, res, booksRoot)
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Erro interno no MCP'
+          if (!res.headersSent) {
+            sendJson(res, 500, { error: message })
+          }
+        }
+      })
 
       server.middlewares.use('/api/books', async (req, res) => {
         try {
