@@ -18,7 +18,8 @@ import { createId } from '@/lib/utils'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
-import { BookInspectorPanel } from '@/modules/inspector/BookInspectorPanel'
+import type { AssetSection } from '@/modules/inspector/BookAssetsTab'
+import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
@@ -36,7 +37,28 @@ function readInitialUrlState() {
     rawMode === 'mapped' || rawMode === 'editorial' ? rawMode : 'write'
   const layoutMode: PreviewLayoutMode =
     params.get('layout') === 'continuous' ? 'continuous' : 'paginated'
-  return { book, view, chapter, mode, layoutMode }
+  const rawPanel = params.get('panel')
+  const panel: InspectorTab =
+    rawPanel === 'marks' || rawPanel === 'assets' || rawPanel === 'search'
+      ? rawPanel
+      : 'characters'
+  const assetsTab: AssetSection =
+    params.get('assetsTab') === 'references' ? 'references' : 'assets'
+  const focusedChar = params.get('char')
+  const sidebarOpen = params.get('sidebar') !== '0'
+  const inspectorOpen = params.get('inspector') !== '0'
+  return {
+    book,
+    view,
+    chapter,
+    mode,
+    layoutMode,
+    panel,
+    assetsTab,
+    focusedChar,
+    sidebarOpen,
+    inspectorOpen,
+  }
 }
 
 export function App() {
@@ -66,10 +88,12 @@ export function App() {
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialUrl.chapter)
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
-  const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(null)
+  const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
+  const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
+  const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
-  const [sidebarOpen, setSidebarOpen] = useState(true)
-  const [inspectorOpen, setInspectorOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(initialUrl.sidebarOpen)
+  const [inspectorOpen, setInspectorOpen] = useState(initialUrl.inspectorOpen)
   const [pdfPreviewScope, setPdfPreviewScope] = useState<'chapter' | 'book' | null>(null)
   const bookPagination = useBookPagination(
     bundle?.meta || null,
@@ -92,13 +116,30 @@ export function App() {
       if (activeChapterId) params.set('chapter', activeChapterId)
       params.set('mode', editorMode)
       if (editorMode === 'editorial') params.set('layout', layoutMode)
+      params.set('panel', inspectorTab)
+      if (inspectorTab === 'assets') params.set('assetsTab', assetsSection)
+      if (focusedCharacterId) params.set('char', focusedCharacterId)
+      if (!sidebarOpen) params.set('sidebar', '0')
+      if (!inspectorOpen) params.set('inspector', '0')
     }
     const qs = params.toString()
     const nextUrl = qs ? `/?${qs}` : '/'
     if (window.location.pathname + window.location.search !== nextUrl) {
       window.history.replaceState({}, '', nextUrl)
     }
-  }, [route, bundle?.meta.id, activeView, activeChapterId, editorMode, layoutMode])
+  }, [
+    route,
+    bundle?.meta.id,
+    activeView,
+    activeChapterId,
+    editorMode,
+    layoutMode,
+    inspectorTab,
+    assetsSection,
+    focusedCharacterId,
+    sidebarOpen,
+    inspectorOpen,
+  ])
 
   useEffect(() => {
     const onPopState = () => setRoute(window.location.pathname)
@@ -317,6 +358,10 @@ export function App() {
             characters={bundle.characters}
             tags={bundle.tags}
             focusedCharacterId={focusedCharacterId}
+            activeTab={inspectorTab}
+            assetsSection={assetsSection}
+            onTabChange={setInspectorTab}
+            onAssetsSectionChange={setAssetsSection}
             onFocusCharacter={setFocusedCharacterId}
             onUpdateCharacters={updateCharacters}
             onUpdateTags={updateTags}
@@ -364,6 +409,9 @@ export function App() {
             onSelectChapter={handleSelectChapter}
             onUpdateLayoutConfig={(layoutConfig) =>
               void updateMeta({ ...bundle.meta, layoutConfig })
+            }
+            onUpdateCoverConfig={(coverConfig) =>
+              void updateMeta({ ...bundle.meta, coverConfig })
             }
             onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
           />

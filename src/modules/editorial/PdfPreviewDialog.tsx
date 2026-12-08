@@ -79,6 +79,7 @@ export function PdfPreviewDialog({
               paragraphs={splitMarkdownParagraphs(chaptersContent[ch.id] || '')}
               layoutMode="paginated"
               layoutConfig={layoutConfig}
+              coverConfig={bookMeta.coverConfig}
               startPage={chapterStartPages[ch.id] || 1}
               chapterStartPages={chapterStartPages}
               onSelectChapter={() => {}}

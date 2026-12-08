@@ -5,8 +5,17 @@
   "author": "Sérgio Luciano Jr.",
   "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
   "targetWords": 45000,
+  "coverConfig": {
+    "layout": "imagem-topo",
+    "title": "A Teia Invisível",
+    "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
+    "author": "Sérgio Luciano Jr.",
+    "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
+    "imageName": "capa-nilo-nexalia.jpg",
+    "textTone": "light"
+  },
   "createdAt": "2026-12-08T14:25:00.000Z",
-  "updatedAt": "2026-12-08T15:17:51.297Z",
+  "updatedAt": "2026-12-08T15:56:49.916Z",
   "parts": [
     {
       "id": "pre-textuais",

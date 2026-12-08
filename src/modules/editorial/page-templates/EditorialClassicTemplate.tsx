@@ -5,6 +5,7 @@ import {
   resolveBookAssetUrl,
 } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
+import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
@@ -110,6 +111,7 @@ export function EditorialClassicTemplate({
   paragraphs,
   layoutMode,
   layoutConfig,
+  coverConfig,
   startPage = 1,
   chapterStartPages = {},
   onSelectChapter,
@@ -171,7 +173,20 @@ export function EditorialClassicTemplate({
     setPageRanges(ranges.length > 0 ? ranges : [[0, paragraphs.length]])
   }, [needsPagination, paragraphs, layoutConfig, bookTitle, chapter.title])
 
-  if (isCover || isToc || layoutMode === 'continuous') {
+  if (isCover) {
+    return (
+      <CoverPageRenderer
+        bookId={bookId}
+        bookTitle={bookTitle}
+        bookSubtitle={bookSubtitle}
+        bookAuthor={bookAuthor}
+        paragraphs={paragraphs}
+        coverConfig={coverConfig}
+      />
+    )
+  }
+
+  if (isToc || layoutMode === 'continuous') {
     return (
       <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.5cm] pt-[0.75cm] pb-[0.75cm]">
         {!omitChrome ? (

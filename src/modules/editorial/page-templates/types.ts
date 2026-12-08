@@ -1,4 +1,10 @@
-import type { BookChapter, BookLayoutConfig, BookPart, PageTemplateId } from '@/types/book'
+import type {
+  BookChapter,
+  BookCoverConfig,
+  BookLayoutConfig,
+  BookPart,
+  PageTemplateId,
+} from '@/types/book'
 
 export type PreviewLayoutMode = 'paginated' | 'continuous'
 
@@ -13,6 +19,7 @@ export interface PageTemplateProps {
   paragraphs: string[]
   layoutMode: PreviewLayoutMode
   layoutConfig: BookLayoutConfig
+  coverConfig?: BookCoverConfig
   startPage?: number
   chapterStartPages?: Record<string, number>
   onSelectChapter: (chapterId: string) => void

@@ -1,4 +1,4 @@
-# **SLIDE 4 \- A GUILDA**
+# **A GUILDA**
 
 ## **OS ARTISTAS DA ESCUTA**
 

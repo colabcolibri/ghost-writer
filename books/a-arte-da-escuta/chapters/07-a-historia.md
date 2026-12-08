@@ -1,4 +1,4 @@
-# **SLIDE 5 \- A HISTÓRIA**
+# **A HISTÓRIA**
 
 ## **A TEIA INVISÍVEL**
 

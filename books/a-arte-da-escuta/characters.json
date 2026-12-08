@@ -1,5 +1,19 @@
 [
   {
+    "id": "nilo",
+    "name": "Nilo",
+    "aliases": [],
+    "excludeContexts": ["rio Nilo"],
+    "caseSensitive": true,
+    "role": "O Protagonista",
+    "color": "#0284c7",
+    "summary": "Programador sênior de interfaces em Nexália que começa a perceber os fios invisíveis da escuta e os Véus Coletivos.",
+    "traits": "Introspectivo, observador, sensível ao não-dito nas conversas",
+    "notes": "Protagonista da jornada em A Teia Invisível.",
+    "visualStyle": "Homem de ~35 anos, cabelo escuro levemente bagunçado, barba por fazer, jaqueta de linho oliva-terrosa sobre suéter tricotado, bolsa transversal de couro gasto.",
+    "referenceImages": ["ficha-nilo.jpg", "nilo-e-veus-ref.jpg"]
+  },
+  {
     "id": "eco",
     "name": "Eco",
     "aliases": ["Guardião", "O Guardião"],
@@ -7,7 +21,9 @@
     "color": "#2563eb",
     "summary": "Guardião das tradições e do silêncio profundo dentro da Guilda dos Artistas da Escuta.",
     "traits": "Sereno, atento ao não-dito, protetor da escuta interior",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "4º mais alto. Homem negro maduro, cabelo crespo volumoso grisalho, barba curta, cachecol azul-acinzentado, casaco marrom terroso, bengala entalhada com cristal âmbar.",
+    "referenceImages": ["ficha-eco.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   },
   {
     "id": "cadenza",
@@ -17,7 +33,9 @@
     "color": "#9333ea",
     "summary": "Rege o ritmo, a cadência e a harmonia entre as vozes e os silêncios.",
     "traits": "Musical, precisa, sensível às pausas e entonações",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "3ª mais alta. Mulher de cabelo ondulado escuro na altura dos ombros, olhos expressivos, blazer escuro sobre camisa branca de gola alta, batuta de latão e madeira.",
+    "referenceImages": ["ficha-cadenza.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   },
   {
     "id": "lumina",
@@ -27,7 +45,9 @@
     "color": "#d97706",
     "summary": "Estudiosa das origens da escuta e dos registros ancestrais de Nexália.",
     "traits": "Curiosa, analítica, conecta teoria e prática",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "5ª na escala de altura. Jovem de cabelos cacheados azul-petróleo escuro, óculos redondos, fita no pescoço, blusa branca bufante, colete escuro, livro azul antigo.",
+    "referenceImages": ["ficha-lumina.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   },
   {
     "id": "auris",
@@ -37,7 +57,9 @@
     "color": "#059669",
     "summary": "Enxerga e tece os fios invisíveis que ligam histórias, pessoas e comunidades.",
     "traits": "Empático, conector, atento aos padrões relacionais",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "2º mais alto. Homem maduro de cabelo e barba grisalhos bem aparados, colete marrom risca-de-giz sobre camisa branca, cachimbo e relógio de bolso antigo dourado.",
+    "referenceImages": ["ficha-auris.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   },
   {
     "id": "sylas",
@@ -47,7 +69,9 @@
     "color": "#dc2626",
     "summary": "Observa a dinâmica de poder e a tensão entre a tecnocracia de Nexália e a Guilda.",
     "traits": "Lúcido, estratégico, enxerga o tabuleiro inteiro",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "1º mais alto da Guilda. Homem negro jovem, boina bordô, paletó e colete escuros com lapela bordô, flor rosa na lapela, astrolábio de latão no cinto.",
+    "referenceImages": ["ficha-sylas.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   },
   {
     "id": "aria",
@@ -57,6 +81,8 @@
     "color": "#db2777",
     "summary": "Traduz o indizível em metáforas, imagens e linguagem viva.",
     "traits": "Sensível, lírica, capta a essência emocional",
-    "notes": "Ver ficha completa em referencias/personagens.md"
+    "notes": "Ver ficha completa em referencias/personagens.md",
+    "visualStyle": "6ª (menor da Guilda). Jovem de longos cabelos ruivos acobreados vibrantes, blusa verde-sálvia com colares, saia longa terracota estampada, pequena ampulheta de latão.",
+    "referenceImages": ["ficha-aria.jpg", "npcs-guilda-ref.webp", "escala-altura-guilda.jpg"]
   }
 ]

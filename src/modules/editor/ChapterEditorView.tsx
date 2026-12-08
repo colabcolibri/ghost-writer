@@ -4,6 +4,7 @@ import {
   BookOpenCheck,
   Eye,
   EyeOff,
+  Image,
   PenLine,
   Printer,
   Redo2,
@@ -36,12 +37,14 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { cn } from '@/lib/utils'
+import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
 import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
 import { BookPageRenderer, type PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import {
   DEFAULT_BOOK_LAYOUT,
   type BookChapter,
+  type BookCoverConfig,
   type BookLayoutConfig,
   type BookMeta,
   type ChapterStatus,
@@ -85,6 +88,7 @@ interface ChapterEditorViewProps {
   onSelectCharacter: (characterId: string) => void
   onSelectChapter: (chapterId: string) => void
   onUpdateLayoutConfig: (config: BookLayoutConfig) => void
+  onUpdateCoverConfig: (config: BookCoverConfig) => void
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
 }
 
@@ -109,6 +113,7 @@ export function ChapterEditorView({
   onSelectCharacter,
   onSelectChapter,
   onUpdateLayoutConfig,
+  onUpdateCoverConfig,
   onOpenPdfPreview,
 }: ChapterEditorViewProps) {
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
@@ -129,6 +134,7 @@ export function ChapterEditorView({
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
   const [selectionHint, setSelectionHint] = useState(false)
   const [masterOpen, setMasterOpen] = useState(false)
+  const [coverOpen, setCoverOpen] = useState(false)
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
@@ -508,6 +514,17 @@ export function ChapterEditorView({
                     Contínuo
                   </button>
                 </div>
+                {chapter.kind === 'cover' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-8 shrink-0 text-xs"
+                    onClick={() => setCoverOpen(true)}
+                  >
+                    <Image className="size-3.5" />
+                    Configurar Capa
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
@@ -665,6 +682,7 @@ export function ChapterEditorView({
               paragraphs={paragraphs}
               layoutMode={layoutMode}
               layoutConfig={layoutConfig}
+              coverConfig={bookMeta.coverConfig}
               startPage={chapterStartPages[chapter.id] || 1}
               chapterStartPages={chapterStartPages}
               onSelectChapter={onSelectChapter}
@@ -700,6 +718,13 @@ export function ChapterEditorView({
         onOpenChange={setMasterOpen}
         layoutConfig={layoutConfig}
         onApply={onUpdateLayoutConfig}
+      />
+
+      <CoverConfigDialog
+        open={coverOpen}
+        onOpenChange={setCoverOpen}
+        bookMeta={bookMeta}
+        onSave={onUpdateCoverConfig}
       />
     </div>
   )

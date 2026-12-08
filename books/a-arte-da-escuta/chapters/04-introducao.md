@@ -1,4 +1,4 @@
-# **SLIDE 2 \- INTRODUÇÃO**
+# **INTRODUÇÃO**
 
 ## **A ARTE PERDIDA**
 

@@ -14,6 +14,7 @@ export * from './ui/tooltip'
 // Templates compostos sobre o base
 export * from './templates/app-button'
 export * from './templates/app-card'
+export * from './templates/app-confirm-dialog'
 export * from './templates/app-dialog'
 export * from './templates/app-empty-state'
 export * from './templates/app-section-header'

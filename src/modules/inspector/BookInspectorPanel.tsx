@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Bookmark, Image, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import {
   AppDialog,
@@ -18,16 +18,20 @@ import {
   TabsTrigger,
   Textarea,
 } from '@/components'
+import { bookRepository } from '@/lib/book-repository'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
-import { createId } from '@/lib/utils'
-import { BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
+import { cn, createId } from '@/lib/utils'
+import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import type {
+  BookAsset,
   BookChapter,
   BookTagsData,
   CharacterProfile,
   TagCategory,
 } from '@/types/book'
+
+export type InspectorTab = 'characters' | 'marks' | 'assets' | 'search'
 
 interface BookInspectorPanelProps {
   bookId: string
@@ -37,6 +41,10 @@ interface BookInspectorPanelProps {
   characters: CharacterProfile[]
   tags: BookTagsData
   focusedCharacterId: string | null
+  activeTab: InspectorTab
+  assetsSection: AssetSection
+  onTabChange: (tab: InspectorTab) => void
+  onAssetsSectionChange: (section: AssetSection) => void
   onFocusCharacter: (characterId: string | null) => void
   onUpdateCharacters: (characters: CharacterProfile[]) => Promise<void>
   onUpdateTags: (tags: BookTagsData) => Promise<void>
@@ -54,13 +62,16 @@ export function BookInspectorPanel({
   characters,
   tags,
   focusedCharacterId,
+  activeTab,
+  assetsSection,
+  onTabChange,
+  onAssetsSectionChange,
   onFocusCharacter,
   onUpdateCharacters,
   onUpdateTags,
   onJumpToLocation,
   onInsertMarkdown,
 }: BookInspectorPanelProps) {
-  const [tab, setTab] = useState<'characters' | 'marks' | 'assets' | 'search'>('characters')
   const [searchQuery, setSearchQuery] = useState('')
   const [charDialogOpen, setCharDialogOpen] = useState(false)
   const [catDialogOpen, setCatDialogOpen] = useState(false)
@@ -74,6 +85,14 @@ export function BookInspectorPanel({
   const [charRole, setCharRole] = useState('')
   const [charColor, setCharColor] = useState(CHARACTER_COLORS[0])
   const [charSummary, setCharSummary] = useState('')
+  const [charVisualStyle, setCharVisualStyle] = useState('')
+  const [charRefImages, setCharRefImages] = useState<string[]>([])
+  const [availableRefs, setAvailableRefs] = useState<BookAsset[]>([])
+  const [refLightbox, setRefLightbox] = useState<BookAsset | null>(null)
+
+  useEffect(() => {
+    void bookRepository.listReferences(bookId).then(setAvailableRefs).catch(() => {})
+  }, [bookId])
 
   // Tag category form state
   const [catName, setCatName] = useState('')
@@ -128,6 +147,8 @@ export function BookInspectorPanel({
     setCharRole('')
     setCharColor(CHARACTER_COLORS[characters.length % CHARACTER_COLORS.length])
     setCharSummary('')
+    setCharVisualStyle('')
+    setCharRefImages([])
     setCharDialogOpen(true)
   }
 
@@ -139,7 +160,15 @@ export function BookInspectorPanel({
     setCharRole(char.role)
     setCharColor(char.color)
     setCharSummary(char.summary)
+    setCharVisualStyle(char.visualStyle || '')
+    setCharRefImages(char.referenceImages || [])
     setCharDialogOpen(true)
+  }
+
+  function toggleCharRefImage(fileName: string) {
+    setCharRefImages((prev) =>
+      prev.includes(fileName) ? prev.filter((n) => n !== fileName) : [...prev, fileName],
+    )
   }
 
   async function handleSaveCharacter(event: React.FormEvent) {
@@ -165,6 +194,8 @@ export function BookInspectorPanel({
               role: charRole.trim(),
               color: charColor,
               summary: charSummary.trim(),
+              visualStyle: charVisualStyle.trim(),
+              referenceImages: charRefImages,
             }
           : c,
       )
@@ -179,6 +210,8 @@ export function BookInspectorPanel({
         role: charRole.trim(),
         color: charColor,
         summary: charSummary.trim(),
+        visualStyle: charVisualStyle.trim(),
+        referenceImages: charRefImages,
         traits: '',
         notes: '',
       }
@@ -219,10 +252,10 @@ export function BookInspectorPanel({
   return (
     <div className="flex h-full flex-col">
       <Tabs
-        value={focusedEntry ? 'characters' : tab}
+        value={focusedEntry ? 'characters' : activeTab}
         onValueChange={(v) => {
           onFocusCharacter(null)
-          setTab(v as 'characters' | 'marks' | 'assets' | 'search')
+          onTabChange(v as InspectorTab)
         }}
         className="flex h-full flex-col"
       >
@@ -303,6 +336,44 @@ export function BookInspectorPanel({
                         Ignorando: {focusedEntry.character.excludeContexts.join(', ')}
                       </div>
                     )}
+
+                  {(focusedEntry.character.visualStyle ||
+                    (focusedEntry.character.referenceImages &&
+                      focusedEntry.character.referenceImages.length > 0)) && (
+                    <div className="bg-card space-y-2 rounded-lg border p-2.5">
+                      <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                        Referência Visual
+                      </p>
+                      {focusedEntry.character.visualStyle && (
+                        <p className="text-muted-foreground text-xs leading-relaxed">
+                          {focusedEntry.character.visualStyle}
+                        </p>
+                      )}
+                      {focusedEntry.character.referenceImages &&
+                        focusedEntry.character.referenceImages.length > 0 && (
+                          <div className="grid grid-cols-2 gap-2 pt-1">
+                            {focusedEntry.character.referenceImages.map((fileName) => {
+                              const refUrl = `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`
+                              return (
+                                <button
+                                  key={fileName}
+                                  type="button"
+                                  onClick={() => setRefLightbox({ name: fileName, url: refUrl })}
+                                  className="bg-muted/40 overflow-hidden rounded border hover:border-primary cursor-pointer"
+                                  title={fileName}
+                                >
+                                  <img
+                                    src={refUrl}
+                                    alt={fileName}
+                                    className="h-16 w-full object-cover"
+                                  />
+                                </button>
+                              )
+                            })}
+                          </div>
+                        )}
+                    </div>
+                  )}
 
                   <div className="space-y-3 pt-1">
                     <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
@@ -483,8 +554,13 @@ export function BookInspectorPanel({
         <TabsContent value="assets" className="mt-0 flex min-h-0 flex-1 flex-col">
           <BookAssetsTab
             bookId={bookId}
+            chapters={chapters}
+            chaptersContent={chaptersContent}
             hasActiveChapter={Boolean(activeChapterId)}
+            section={assetsSection}
+            onSectionChange={onAssetsSectionChange}
             onInsertMarkdown={onInsertMarkdown}
+            onJumpToLocation={onJumpToLocation}
           />
         </TabsContent>
 
@@ -619,7 +695,61 @@ export function BookInspectorPanel({
               placeholder="Quem é esse personagem e o que ele representa na história?"
             />
           </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="char-visual">Estilo visual (para IA e ilustradores)</Label>
+            <Textarea
+              id="char-visual"
+              value={charVisualStyle}
+              onChange={(e) => setCharVisualStyle(e.target.value)}
+              placeholder="Ex: Roupa, idade, traços marcantes, objetos..."
+            />
+          </div>
+          {availableRefs.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>Imagens de referência associadas</Label>
+              <div className="flex flex-wrap gap-1.5">
+                {availableRefs.map((refItem) => {
+                  const selected = charRefImages.includes(refItem.name)
+                  return (
+                    <button
+                      key={refItem.name}
+                      type="button"
+                      onClick={() => toggleCharRefImage(refItem.name)}
+                      className={cn(
+                        'rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer',
+                        selected
+                          ? 'bg-primary text-primary-foreground border-primary'
+                          : 'bg-background text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {refItem.name}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
         </form>
+      </AppDialog>
+
+      {/* Character Reference Lightbox */}
+      <AppDialog
+        open={Boolean(refLightbox)}
+        onOpenChange={(open) => !open && setRefLightbox(null)}
+        title={refLightbox?.name || 'Referência Visual'}
+        description="Imagem de referência associada ao personagem."
+        maxWidthClass="max-w-3xl"
+        footer={<Button onClick={() => setRefLightbox(null)}>Fechar</Button>}
+      >
+        {refLightbox && (
+          <div className="bg-muted/30 flex justify-center rounded-lg border p-3">
+            <img
+              src={refLightbox.url}
+              alt={refLightbox.name}
+              className="max-h-[65vh] rounded object-contain"
+            />
+          </div>
+        )}
       </AppDialog>
 
       {/* Tag Category Modal */}

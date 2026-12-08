@@ -1,6 +1,17 @@
 export type ChapterStatus = 'ideia' | 'rascunho' | 'revisao' | 'pronto'
 export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter'
 export type PageTemplateId = 'editorial-classico'
+export type CoverLayoutId = 'imagem-cheia' | 'imagem-topo' | 'imagem-central' | 'tipografico'
+
+export interface BookCoverConfig {
+  layout: CoverLayoutId
+  title?: string
+  subtitle?: string
+  author?: string
+  tagline?: string
+  imageName?: string
+  textTone?: 'light' | 'dark'
+}
 
 export interface BookLayoutConfig {
   fontSize: number
@@ -51,6 +62,7 @@ export interface BookMeta {
   targetWords: number
   pageTemplate?: PageTemplateId
   layoutConfig?: BookLayoutConfig
+  coverConfig?: BookCoverConfig
   createdAt: string
   updatedAt: string
   parts: BookPart[]
@@ -81,6 +93,8 @@ export interface CharacterProfile {
   summary: string
   traits: string
   notes: string
+  visualStyle?: string
+  referenceImages?: string[]
 }
 
 export interface IgnoredMention {

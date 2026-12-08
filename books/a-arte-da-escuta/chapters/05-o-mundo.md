@@ -1,4 +1,4 @@
-# **SLIDE 3 \- O MUNDO**
+# **O MUNDO**
 
 ## **BEM-VINDO A NEXÁLIA**
 
