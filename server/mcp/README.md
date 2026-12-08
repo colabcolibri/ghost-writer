@@ -24,6 +24,18 @@ Sobe apenas o servidor MCP (sem abrir o Studio) na porta `6011`:
 
 ## 2. Como conectar no cliente MCP (Antigravity, Cursor, Claude, VS Code)
 
+### Jeito mais fácil: cole este prompt na sua IA (ou copie direto em **Configurações** no Studio)
+
+```text
+Quero conectar você ao meu servidor MCP local do Ghost Writer (Ateliê de Livros).
+Endpoint Streamable HTTP: http://127.0.0.1:6010/mcp
+
+1. Antes de alterar qualquer arquivo, me pergunte se prefiro instalar globalmente ou apenas nesta pasta/projeto.
+2. Configure o servidor "ghost-writer" em Streamable HTTP ("url": "http://127.0.0.1:6010/mcp") — ou fallback --stdio se o cliente não suportar HTTP.
+3. Valide testando "gw_list_books" e lendo "gw://guide/formatting".
+4. Me explique onde salvou, o que foi validado e o que você consegue fazer com meus livros.
+```
+
 ### Modo padrão: Streamable HTTP (sem path hardcoded)
 
 ```json

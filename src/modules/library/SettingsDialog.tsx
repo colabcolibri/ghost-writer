@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, FolderOpen, RotateCcw } from 'lucide-react'
+import { Check, Copy, FolderOpen, RotateCcw, Sparkles } from 'lucide-react'
 import { AppDialog, Button, Input, Label } from '@/components'
 import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
+import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
 
 interface SettingsDialogProps {
   open: boolean
@@ -14,6 +15,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(false)
   const [copiedMcp, setCopiedMcp] = useState(false)
+  const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   const [booksDir, setBooksDir] = useState('')
@@ -81,6 +83,14 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
     void navigator.clipboard.writeText(mcpUrl).then(() => {
       setCopiedMcp(true)
       window.setTimeout(() => setCopiedMcp(false), 1800)
+    })
+  }
+
+  function handleCopyPrompt() {
+    const prompt = buildMcpSetupPrompt(mcpUrl, booksDir || defaultBooksRoot)
+    void navigator.clipboard.writeText(prompt).then(() => {
+      setCopiedPrompt(true)
+      window.setTimeout(() => setCopiedPrompt(false), 2000)
     })
   }
 
@@ -168,10 +178,9 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
           </div>
         </div>
 
-        <div className="bg-muted/40 space-y-1.5 rounded-lg border p-3">
-          <Label className="text-xs">Endpoint MCP local (Streamable HTTP)</Label>
+        <div className="bg-muted/40 space-y-2.5 rounded-lg border p-3">
           <div className="flex items-center justify-between gap-2">
-            <code className="truncate font-mono text-xs">{mcpUrl}</code>
+            <Label className="text-xs">Endpoint MCP local (Streamable HTTP)</Label>
             <Button
               type="button"
               variant="ghost"
@@ -180,8 +189,34 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               onClick={handleCopyMcp}
             >
               {copiedMcp ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-              {copiedMcp ? 'Copiado' : 'Copiar'}
+              {copiedMcp ? 'URL copiada' : 'Copiar URL'}
             </Button>
+          </div>
+          <code className="block truncate font-mono text-xs">{mcpUrl}</code>
+
+          <div className="border-border/60 border-t pt-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <div className="space-y-0.5">
+                <p className="text-xs font-medium">Prompt pronto para sua IA</p>
+                <p className="text-muted-foreground text-[11px]">
+                  Cole na sua IA: ela pergunta se instala global ou local, configura e valida o MCP.
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                className="h-8 shrink-0 gap-1.5 text-xs"
+                onClick={handleCopyPrompt}
+              >
+                {copiedPrompt ? (
+                  <Check className="size-3.5 text-emerald-600" />
+                ) : (
+                  <Sparkles className="size-3.5" />
+                )}
+                {copiedPrompt ? 'Prompt copiado!' : 'Copiar prompt'}
+              </Button>
+            </div>
           </div>
         </div>
 
