@@ -280,16 +280,17 @@ export function BookHistoryDialog({
         onOpenChange={onOpenChange}
         title={t('history.title')}
         description={scope === 'collection' ? t('history.descCollection') : t('history.descBook')}
-        maxWidthClass="max-w-6xl"
+        maxWidthClass="w-[94vw] sm:max-w-6xl h-[85vh]"
+        scrollable={false}
         footer={
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.close')}
           </Button>
         }
       >
-        <div className="space-y-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
           {/* Manual commit bar */}
-          <form onSubmit={handleCreateSnapshot} className="flex gap-2">
+          <form onSubmit={handleCreateSnapshot} className="flex shrink-0 gap-2">
             <Input
               value={note}
               onChange={(e) => setNote(e.target.value)}
@@ -308,7 +309,7 @@ export function BookHistoryDialog({
           </form>
 
           {/* GitHub-Desktop 3-pane layout: Commits | Changed Files | Diff */}
-          <div className="grid h-[60vh] min-h-[400px] gap-3 overflow-hidden lg:grid-cols-[230px_240px_1fr]">
+          <div className="grid min-h-0 flex-1 gap-3 overflow-hidden lg:grid-cols-[240px_260px_1fr]">
             {/* Pane 1: Timeline / Commits */}
             <div className="bg-surface/60 flex min-h-0 flex-col overflow-hidden rounded-xl border">
               <div className="border-b px-3 py-2 text-xs font-medium">
