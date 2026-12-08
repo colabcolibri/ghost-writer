@@ -41,11 +41,13 @@ export const en: TranslationDict = {
     heroTitleAccent: 'keep their memory.',
     heroSubtitle:
       'A local-first editorial atelier for writing full books and multi-tome series alongside your own AI — preserving voice, cast, artwork, and every version of the manuscript.',
-    heroArtCaption: 'Illustrated edition · The Art of Listening',
+    heroArtCaption: 'Included example · "The Art of Listening"',
     studioSectionEyebrow: 'The Atelier',
     studioSectionTitle: 'The writer’s desk, reimagined for working with AI agents.',
-    galleryEyebrow: 'World & Art Direction',
-    galleryTitle: 'Books crafted with atmosphere, lore, and a unified visual hand.',
+    galleryEyebrow: 'Real example · The Art of Listening',
+    galleryTitle: 'See what happens when writing and art direction walk together.',
+    galleryDesc:
+      'These plates come from the sample book The Art of Listening, included with GW — showing how you can keep one cohesive visual style, mood, and cast from first page to last.',
     editorialQuote: '“Writing alongside AI should never mean losing a book’s soul — it should feel like having an entire editorial atelier beside you.”',
     whyGwNote:
       'GW stands for Ghost Writer: a simple structure for AI to work behind the scenes with you.',
@@ -59,22 +61,22 @@ export const en: TranslationDict = {
     showcaseTabMcp: 'MCP Agent + Git',
     showcaseTabSeries: 'Collections & Tomes',
     showcaseTabA5: 'A5 Typesetting',
-    bentoEyebrow: 'Built for real manuscripts',
-    bentoTitle: 'Every detail of the studio designed to keep your entire story coherent',
+    bentoEyebrow: 'For storytellers',
+    bentoTitle: 'What changes when your story has a home of its own.',
     bentoSubtitle:
       'No prompts lost in endless chats. Everything lives cleanly inside your book folder — human-readable and directly operable by AI agents.',
-    bentoWritingTitle: 'Fixed editorial structure & continuous Mapped Mode',
+    bentoWritingTitle: 'Write with the flow of reading a real book',
     bentoWritingDesc:
-      'Separate Frontmatter, grouped Body Parts, and Backmatter. Scroll continuously in Mapped Sequence with live sidebar scroll-spy sync.',
-    bentoHistoryTitle: 'Invisible internal Git, 1-click visual rollback',
+      'From cover to afterword, every section stays in its rightful place. When you want to feel the pace of the whole story, scroll straight through in sequence while the sidebar follows along.',
+    bentoHistoryTitle: 'Explore bold edits without fear of losing what worked',
     bentoHistoryDesc:
-      'Every agent edit creates an automatic save point. Inspect diffs and restore any snapshot with an automatic safety backup.',
-    bentoSeriesTitle: 'Multi-tome series with a shared cast',
+      'Ask your AI to rewrite a scene or test a different turn. Every step is quietly saved behind the scenes so you can review what changed and step back in one click.',
+    bentoSeriesTitle: 'When one book asks for a sequel',
     bentoSeriesDesc:
-      'Promote any standalone book into Tome I, add sequels in order, and share characters across the entire collection.',
-    bentoArtTitle: 'Art direction & illustrations wired to every scene',
+      'A growing story should never have to start from scratch. Group volumes into a collection and carry your characters from one tome to the next with the same living memory.',
+    bentoArtTitle: 'Watch your words take shape on real pages',
     bentoArtDesc:
-      'Organize visual references, approve scenes, and export one-click Markdown briefings so every illustration shares the same visual DNA.',
+      'Fine-tune typography, explore cover layouts, read comfortably in paper or night mode, and export a print-ready A5 edition whenever your manuscript is ready.',
     mcpEyebrow: 'Bring Your Own AI · Zero Lock-in',
     mcpTitle: 'Connect the AI agent you already love in seconds',
     mcpSubtitle:

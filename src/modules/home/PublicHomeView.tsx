@@ -72,39 +72,39 @@ export function PublicHomeView({
   const editorialChapters = [
     {
       roman: 'I',
-      eyebrow: isEn ? 'Manuscript & Sequence' : 'Manuscrito & Sequência',
+      eyebrow: isEn ? 'Flow & Rhythm' : 'Ritmo & Fluxo',
       title: t('home.bentoWritingTitle'),
       desc: t('home.bentoWritingDesc'),
-      meta: isEn
-        ? 'Frontmatter · Body Parts · Backmatter · Mapped Scroll-Spy'
-        : 'Pré-textual · Corpo por Partes · Pós-textual · Modo Mapeado Contínuo',
+      note: isEn
+        ? 'No lost tabs, no broken focus in the middle of a scene.'
+        : 'Sem abas perdidas, sem quebrar o foco no meio de uma cena.',
     },
     {
       roman: 'II',
-      eyebrow: isEn ? 'Series & Shared Lore' : 'Séries & Elenco Compartilhado',
+      eyebrow: isEn ? 'Worlds & Sequels' : 'Universos & Continuações',
       title: t('home.bentoSeriesTitle'),
       desc: t('home.bentoSeriesDesc'),
-      meta: isEn
-        ? 'Collections · Tome I, II, III · Shared characters.json · Safe promotion'
-        : 'Coleções · Tomo I, II, III · characters.json compartilhado · Migração segura',
+      note: isEn
+        ? 'Tome I, Tome II, and as many volumes as your story asks for.'
+        : 'Tomo I, Tomo II e quantos volumes a sua história pedir.',
     },
     {
       roman: 'III',
-      eyebrow: isEn ? 'Version Safety' : 'Memória & Rollback',
+      eyebrow: isEn ? 'Freedom to Experiment' : 'Liberdade para testar',
       title: t('home.bentoHistoryTitle'),
       desc: t('home.bentoHistoryDesc'),
-      meta: isEn
-        ? 'Per-book or per-collection .git · Visual diffs · Auto safety snapshots'
-        : '.git por livro ou coleção · Diff visual · Safety snapshot antes de restaurar',
+      note: isEn
+        ? 'Automatic history and safe restore — without ever touching code.'
+        : 'Histórico automático e restauração segura, sem precisar entender de código.',
     },
     {
       roman: 'IV',
-      eyebrow: isEn ? 'A5 Print & Reader' : 'Diagramação A5 & Leitor',
-      title: t('home.pillarEditorialTitle'),
-      desc: t('home.pillarEditorialDesc'),
-      meta: isEn
-        ? '14.8 × 21 cm A5 · 4 Cover Layouts · 1:1 PDF Export · Bilingual Reader'
-        : 'Formato A5 14,8 × 21 cm · 4 Capas · PDF 1:1 · Leitor Bilíngue',
+      eyebrow: isEn ? 'From Draft to Book' : 'Do rascunho ao livro pronto',
+      title: t('home.bentoArtTitle'),
+      desc: t('home.bentoArtDesc'),
+      note: isEn
+        ? 'Page-by-page preview faithful to the printed A5 edition.'
+        : 'Prévia fiel ao livro impresso, página por página.',
     },
   ]
 
@@ -283,8 +283,8 @@ export function PublicHomeView({
                   {t('home.galleryTitle')}
                 </h2>
               </div>
-              <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
-                {t('home.bentoArtDesc')}
+              <p className="text-muted-foreground max-w-md text-sm leading-relaxed">
+                {t('home.galleryDesc')}
               </p>
             </div>
 
@@ -298,11 +298,15 @@ export function PublicHomeView({
                     className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 </div>
-                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                <figcaption className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
                   <span className="font-serif italic">
-                    {isEn ? 'Plate I — The Confluence of Three Rivers' : 'Prancha I — A Confluência dos Três Rios'}
+                    {isEn
+                      ? 'Example · The Art of Listening — The Confluence of Three Rivers'
+                      : 'Exemplo · A Arte da Escuta — A Confluência dos Três Rios'}
                   </span>
-                  <span className="font-mono text-[10px] uppercase">assets/mundo-nexalia.webp</span>
+                  <span className="shrink-0 text-[11px] opacity-75">
+                    {isEn ? 'World art' : 'Arte de universo'}
+                  </span>
                 </figcaption>
               </figure>
 
@@ -315,11 +319,15 @@ export function PublicHomeView({
                     className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] md:aspect-[4/3.55]"
                   />
                 </div>
-                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                <figcaption className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
                   <span className="font-serif italic">
-                    {isEn ? 'Plate II — The Listening Artists' : 'Prancha II — A Guilda da Escuta'}
+                    {isEn
+                      ? 'Example · The Art of Listening — The Listening Guild'
+                      : 'Exemplo · A Arte da Escuta — A Guilda da Escuta'}
                   </span>
-                  <span className="font-mono text-[10px] uppercase">characters.json</span>
+                  <span className="shrink-0 text-[11px] opacity-75">
+                    {isEn ? 'Cast study' : 'Estudo de elenco'}
+                  </span>
                 </figcaption>
               </figure>
 
@@ -332,11 +340,15 @@ export function PublicHomeView({
                     className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 </div>
-                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                <figcaption className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
                   <span className="font-serif italic">
-                    {isEn ? 'Plate III — Festival of Lanterns' : 'Prancha III — O Festival das Luzes'}
+                    {isEn
+                      ? 'Example · The Art of Listening — Festival of Lanterns'
+                      : 'Exemplo · A Arte da Escuta — O Festival das Luzes'}
                   </span>
-                  <span className="font-mono text-[10px] uppercase">cap-01</span>
+                  <span className="shrink-0 text-[11px] opacity-75">
+                    {isEn ? 'Chapter 1' : 'Capítulo 1'}
+                  </span>
                 </figcaption>
               </figure>
 
@@ -349,11 +361,15 @@ export function PublicHomeView({
                     className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
                   />
                 </div>
-                <figcaption className="text-muted-foreground flex items-center justify-between text-xs">
+                <figcaption className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
                   <span className="font-serif italic">
-                    {isEn ? 'Plate IV — The Theater of Whispers' : 'Prancha IV — O Teatro dos Sussurros'}
+                    {isEn
+                      ? 'Example · The Art of Listening — The Theater of Whispers'
+                      : 'Exemplo · A Arte da Escuta — O Teatro dos Sussurros'}
                   </span>
-                  <span className="font-mono text-[10px] uppercase">cap-03</span>
+                  <span className="shrink-0 text-[11px] opacity-75">
+                    {isEn ? 'Chapter 3' : 'Capítulo 3'}
+                  </span>
                 </figcaption>
               </figure>
             </div>
@@ -391,8 +407,8 @@ export function PublicHomeView({
                     <p className="text-muted-foreground max-w-2xl text-sm leading-relaxed sm:text-base">
                       {item.desc}
                     </p>
-                    <p className="text-foreground/70 pt-1 font-mono text-[11px] tracking-wide">
-                      {item.meta}
+                    <p className="text-primary/85 font-serif pt-1 text-sm italic">
+                      {item.note}
                     </p>
                   </div>
                 </div>

@@ -39,11 +39,13 @@ export const ptBR = {
     heroTitleAccent: 'ganham memória.',
     heroSubtitle:
       'Um ateliê editorial local-first para escrever livros e séries inteiras ao lado da sua IA — preservando voz, elenco, ilustrações e cada versão do texto.',
-    heroArtCaption: 'Edição ilustrada · A Arte da Escuta',
+    heroArtCaption: 'Exemplo incluso · Livro "A Arte da Escuta"',
     studioSectionEyebrow: 'O Ateliê',
     studioSectionTitle: 'A mesa do escritor, redesenhada para trabalhar com agentes.',
-    galleryEyebrow: 'Universo & Direção de Arte',
-    galleryTitle: 'Livros que nascem com atmosfera, mundo e traço coerente.',
+    galleryEyebrow: 'Exemplo real · A Arte da Escuta',
+    galleryTitle: 'Veja o que nasce quando texto e direção de arte andam juntos.',
+    galleryDesc:
+      'Estas ilustrações são do livro de exemplo A Arte da Escuta, já incluso no GW — mostrando como você pode manter o mesmo traço, atmosfera e personagens coerentes do começo ao fim da sua obra.',
     editorialQuote: '“Escrever junto com uma IA não deveria significar perder a alma do livro — mas ganhar um ateliê inteiro ao seu redor.”',
     whyGwNote:
       'GW vem de Ghost Writer: uma estrutura simples para a IA trabalhar nos bastidores ao seu lado.',
@@ -57,22 +59,22 @@ export const ptBR = {
     showcaseTabMcp: 'Agente MCP + Git',
     showcaseTabSeries: 'Coleções & Tomos',
     showcaseTabA5: 'Diagramação A5',
-    bentoEyebrow: 'Feito para obras de verdade',
-    bentoTitle: 'Cada detalhe do estúdio desenhado para manter sua história inteira coerente',
+    bentoEyebrow: 'Para quem escreve',
+    bentoTitle: 'O que muda quando sua história ganha casa própria.',
     bentoSubtitle:
       'Sem prompts perdidos em chats infinitos. Tudo vive estruturado na pasta do livro, legível por humanos e operável por agentes.',
-    bentoWritingTitle: 'Estrutura editorial fixa & Modo Mapeado contínuo',
+    bentoWritingTitle: 'Escreva como quem lê um livro de verdade',
     bentoWritingDesc:
-      'Separe Pré-textual, Corpo por Partes e Pós-textual. Role o livro em sequência no Modo Mapeado com sincronia automática no sumário lateral.',
-    bentoHistoryTitle: 'Git interno invisível, rollback visual em 1 clique',
+      'Da capa ao posfácio, cada parte da obra fica no seu lugar. Quando quiser sentir o ritmo da narrativa inteira, basta rolar o texto em sequência e deixar o sumário acompanhar seus passos.',
+    bentoHistoryTitle: 'Experimente sem medo de estragar o que já estava bom',
     bentoHistoryDesc:
-      'Cada alteração do seu agente gera um ponto de salvamento automático. Compare mudanças e volte atrás com safety snapshot garantido.',
-    bentoSeriesTitle: 'Séries em Tomos com elenco compartilhado',
+      'Peça à sua IA para reescrever uma cena ou testar outro rumo. Cada passo fica guardado nos bastidores para você comparar o que mudou e voltar atrás com um clique.',
+    bentoSeriesTitle: 'Quando um livro pede uma continuação',
     bentoSeriesDesc:
-      'Promova qualquer livro avulso para Tomo I, crie continuações em sequência e compartilhe personagens por toda a coleção.',
-    bentoArtTitle: 'Direção de arte & ilustrações conectadas às cenas',
+      'Uma história que cresce não precisa recomeçar do zero. Agrupe volumes em uma coleção e leve seus personagens de um tomo ao outro com a mesma memória viva.',
+    bentoArtTitle: 'Veja suas palavras vestirem papel de verdade',
     bentoArtDesc:
-      'Organize referências visuais, aprove cenas e gere briefings completos em Markdown para manter o mesmo traço do início ao fim.',
+      'Ajuste a tipografia, experimente capas, leia com calma em modo papel ou noturno e exporte seu livro diagramado em A5 — pronto para imprimir ou compartilhar.',
     mcpEyebrow: 'Traga sua própria IA · Zero Lock-in',
     mcpTitle: 'Conecte o agente que você já ama em segundos',
     mcpSubtitle:
