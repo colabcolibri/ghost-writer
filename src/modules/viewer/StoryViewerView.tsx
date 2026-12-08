@@ -28,6 +28,7 @@ import {
   renderInlineMarkdown,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
+  TEXT_ALIGN_CLASS,
   WEB_BESIDE_WIDTH_CLASS,
   WEB_IMAGE_HEIGHT_CLASS,
 } from '@/lib/markdown-utils'
@@ -470,7 +471,10 @@ export function StoryViewerView({
                     return (
                       <h1
                         key={idx}
-                        className="mb-5 font-serif text-2xl font-semibold tracking-tight sm:mb-6 sm:text-3xl md:text-4xl"
+                        className={cn(
+                          'mb-5 font-serif text-2xl font-semibold tracking-tight sm:mb-6 sm:text-3xl md:text-4xl',
+                          block.align && TEXT_ALIGN_CLASS[block.align],
+                        )}
                       >
                         {stripMarkdownFormatting(block.text)}
                       </h1>
@@ -480,7 +484,10 @@ export function StoryViewerView({
                     return (
                       <h2
                         key={idx}
-                        className="mt-7 mb-4 font-serif text-xl font-semibold tracking-tight sm:mt-8 sm:mb-5 sm:text-2xl"
+                        className={cn(
+                          'mt-7 mb-4 font-serif text-xl font-semibold tracking-tight sm:mt-8 sm:mb-5 sm:text-2xl',
+                          block.align && TEXT_ALIGN_CLASS[block.align],
+                        )}
                       >
                         {stripMarkdownFormatting(block.text)}
                       </h2>
@@ -488,7 +495,13 @@ export function StoryViewerView({
                   }
                   if (block.type === 'heading' && block.level === 3) {
                     return (
-                      <h3 key={idx} className="mt-6 mb-3 font-serif text-xl font-semibold">
+                      <h3
+                        key={idx}
+                        className={cn(
+                          'mt-6 mb-3 font-serif text-xl font-semibold',
+                          block.align && TEXT_ALIGN_CLASS[block.align],
+                        )}
+                      >
                         {stripMarkdownFormatting(block.text)}
                       </h3>
                     )
@@ -501,6 +514,7 @@ export function StoryViewerView({
                         className={cn(
                           'my-6 border-l-2 border-current/25 pl-4 italic space-y-2',
                           themeStyle.muted,
+                          block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
                         {block.lines.map((line, lineIdx) => (
@@ -521,7 +535,13 @@ export function StoryViewerView({
                   }
 
                   return (
-                    <p key={idx} className="mb-5 text-pretty">
+                    <p
+                      key={idx}
+                      className={cn(
+                        'mb-5 text-pretty',
+                        block.align && TEXT_ALIGN_CLASS[block.align],
+                      )}
+                    >
                       {renderInlineMarkdown(block.text)}
                     </p>
                   )

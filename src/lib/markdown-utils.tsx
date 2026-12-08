@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
 export type IllustrationSize = 'sm' | 'md' | 'lg'
+export type TextAlign = 'left' | 'center' | 'right'
 
 export interface ParsedImageBlock {
   caption: string
@@ -12,12 +13,18 @@ export interface ParsedImageBlock {
 
 export type EditorialBlock =
   | { type: 'divider' }
-  | { type: 'heading'; level: 1 | 2 | 3; text: string }
-  | { type: 'blockquote'; lines: string[] }
+  | { type: 'heading'; level: 1 | 2 | 3; text: string; align?: TextAlign }
+  | { type: 'blockquote'; lines: string[]; align?: TextAlign }
   | { type: 'list'; items: string[] }
   | { type: 'image'; image: ParsedImageBlock }
   | { type: 'image-beside'; image: ParsedImageBlock; text: string }
-  | { type: 'paragraph'; text: string }
+  | { type: 'paragraph'; text: string; align?: TextAlign }
+
+export const TEXT_ALIGN_CLASS: Record<TextAlign, string> = {
+  left: 'text-left',
+  center: 'text-center',
+  right: 'text-right',
+}
 
 export const EDITORIAL_IMAGE_HEIGHT_CLASS: Record<IllustrationSize, string> = {
   sm: 'max-h-40',
@@ -126,8 +133,23 @@ export function formatImageMarkdown(
   return `![${alt}](assets/${fileName})`
 }
 
+function extractTextAlign(raw: string): { align?: TextAlign; content: string } {
+  const match = raw.match(/^\[(left|center|right|esquerda|centralizado|direita)\]\s*/i)
+  if (!match) return { content: raw }
+
+  const token = match[1].toLowerCase()
+  const align: TextAlign =
+    token === 'center' || token === 'centralizado'
+      ? 'center'
+      : token === 'right' || token === 'direita'
+        ? 'right'
+        : 'left'
+
+  return { align, content: raw.slice(match[0].length).trim() }
+}
+
 function isSimpleProseParagraph(raw: string): boolean {
-  const t = raw.trim()
+  const { content: t } = extractTextAlign(raw.trim())
   if (!t) return false
   if (t === '---' || t === '***') return false
   if (t.startsWith('# ') || t.startsWith('## ') || t.startsWith('### ')) return false
@@ -138,13 +160,16 @@ function isSimpleProseParagraph(raw: string): boolean {
 
 /**
  * Single source of truth for grouping raw markdown paragraphs into renderable
- * editorial blocks (including side-by-side image+text pairs, blockquotes, and lists).
+ * editorial blocks (including side-by-side image+text pairs, blockquotes, lists, and text alignment).
  */
 export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
   const blocks: EditorialBlock[] = []
 
   for (let i = 0; i < paragraphs.length; i++) {
-    const trimmed = paragraphs[i].trim()
+    const rawTrimmed = paragraphs[i].trim()
+    if (!rawTrimmed) continue
+
+    const { align, content: trimmed } = extractTextAlign(rawTrimmed)
     if (!trimmed) continue
 
     if (trimmed === '---' || trimmed === '***') {
@@ -167,15 +192,15 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
     }
 
     if (trimmed.startsWith('# ')) {
-      blocks.push({ type: 'heading', level: 1, text: trimmed.slice(2) })
+      blocks.push({ type: 'heading', level: 1, text: trimmed.slice(2), align })
       continue
     }
     if (trimmed.startsWith('## ')) {
-      blocks.push({ type: 'heading', level: 2, text: trimmed.slice(3) })
+      blocks.push({ type: 'heading', level: 2, text: trimmed.slice(3), align })
       continue
     }
     if (trimmed.startsWith('### ')) {
-      blocks.push({ type: 'heading', level: 3, text: trimmed.slice(4) })
+      blocks.push({ type: 'heading', level: 3, text: trimmed.slice(4), align })
       continue
     }
 
@@ -184,7 +209,7 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
         .split('\n')
         .map((line) => line.replace(/^>\s?/, '').trim())
         .filter(Boolean)
-      blocks.push({ type: 'blockquote', lines })
+      blocks.push({ type: 'blockquote', lines, align })
       continue
     }
 
@@ -197,7 +222,7 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
       continue
     }
 
-    blocks.push({ type: 'paragraph', text: trimmed })
+    blocks.push({ type: 'paragraph', text: trimmed, align })
   }
 
   return blocks

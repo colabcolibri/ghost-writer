@@ -4,6 +4,7 @@ import {
   groupEditorialBlocks,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
+  TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
 import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookMeta } from '@/types/book'
 
@@ -69,9 +70,10 @@ function measureChapterPagesInDom(
     if (block.type === 'blockquote') {
       const bq = document.createElement('blockquote')
       bq.className = 'my-3 space-y-1.5 border-l-2 pl-3.5 italic'
+      const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
       for (const line of block.lines) {
         const p = document.createElement('p')
-        p.className = 'text-justify'
+        p.className = alignClass
         p.textContent = stripMarkdownFormatting(line)
         bq.appendChild(p)
       }
@@ -110,8 +112,10 @@ function measureChapterPagesInDom(
       continue
     }
     const el = document.createElement('p')
-    el.className = 'text-justify'
-    el.style.textIndent = `${layout.firstLineIndent}px`
+    el.className = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
+    const indentPx =
+      block.align === 'center' || block.align === 'right' ? 0 : layout.firstLineIndent
+    el.style.textIndent = `${indentPx}px`
     el.textContent = stripMarkdownFormatting(block.text)
     measurerEl.appendChild(el)
   }

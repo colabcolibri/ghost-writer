@@ -6,6 +6,7 @@ import {
   parseImageBlock,
   renderInlineMarkdown,
   resolveBookAssetUrl,
+  TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
@@ -94,34 +95,53 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
 
   if (block.type === 'heading' && block.level === 1) {
     return (
-      <h1 key={idx} className="mt-1 mb-3 text-center text-2xl font-semibold">
+      <h1
+        key={idx}
+        className={cn(
+          'mt-1 mb-3 text-2xl font-semibold',
+          block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
+        )}
+      >
         {renderInlineMarkdown(block.text)}
       </h1>
     )
   }
   if (block.type === 'heading' && block.level === 2) {
     return (
-      <h2 key={idx} className="mt-2 mb-1.5 text-center text-lg font-medium italic">
+      <h2
+        key={idx}
+        className={cn(
+          'mt-2 mb-1.5 text-lg font-medium italic',
+          block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
+        )}
+      >
         {renderInlineMarkdown(block.text)}
       </h2>
     )
   }
   if (block.type === 'heading' && block.level === 3) {
     return (
-      <h3 key={idx} className="mt-1.5 mb-1 text-center text-base font-medium">
+      <h3
+        key={idx}
+        className={cn(
+          'mt-1.5 mb-1 text-base font-medium',
+          block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
+        )}
+      >
         {renderInlineMarkdown(block.text)}
       </h3>
     )
   }
 
   if (block.type === 'blockquote') {
+    const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
     return (
       <blockquote
         key={idx}
         className="text-muted-foreground border-border my-3 space-y-1.5 border-l-2 pl-3.5 italic"
       >
         {block.lines.map((line, lineIdx) => (
-          <p key={lineIdx} className="text-justify">
+          <p key={lineIdx} className={alignClass}>
             {renderInlineMarkdown(line)}
           </p>
         ))}
@@ -139,8 +159,14 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
     )
   }
 
+  const indentPx =
+    block.align === 'center' || block.align === 'right' ? 0 : layoutConfig.firstLineIndent
   return (
-    <p key={idx} className="text-justify" style={{ textIndent: `${layoutConfig.firstLineIndent}px` }}>
+    <p
+      key={idx}
+      className={block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'}
+      style={{ textIndent: `${indentPx}px` }}
+    >
       {renderInlineMarkdown(block.text)}
     </p>
   )
