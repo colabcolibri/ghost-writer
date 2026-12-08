@@ -500,9 +500,11 @@ export function App() {
             bookMeta={bundle.meta}
             chapter={activeChapter}
             content={bundle.chaptersContent[activeChapter.id] || ''}
+            chaptersContent={bundle.chaptersContent}
             characters={bundle.characters}
             categories={bundle.tags.categories}
             chapterMarks={bundle.tags.marks.filter((m) => m.chapterId === activeChapter.id)}
+            allMarks={bundle.tags.marks}
             ignoredMentions={bundle.tags.ignoredMentions || []}
             jumpTarget={jumpTarget}
             mode={editorMode}

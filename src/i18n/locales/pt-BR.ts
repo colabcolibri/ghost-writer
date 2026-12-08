@@ -397,6 +397,13 @@ export const ptBR = {
     configureCover: 'Configurar Capa',
     masterLayout: 'Master',
     pdfPreviewTitle: 'Pré-visualizar e exportar PDF deste capítulo',
+    mappedScopeChapter: 'Capítulo',
+    mappedScopeBook: 'Sequência completa',
+    mappedInChapter: 'Neste capítulo:',
+    mappedNoCharacters: 'nenhum personagem citado',
+    mappedMarksCount: '{count} marcações',
+    mappedEditChapter: 'Editar capítulo',
+    mappedEmptyChapter: 'Capítulo vazio.',
   },
   inspector: {
     tabCast: 'Elenco',

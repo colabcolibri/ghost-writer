@@ -398,6 +398,13 @@ export const en: TranslationDict = {
     configureCover: 'Configure Cover',
     masterLayout: 'Master',
     pdfPreviewTitle: 'Preview and export PDF for this chapter',
+    mappedScopeChapter: 'Chapter',
+    mappedScopeBook: 'Full sequence',
+    mappedInChapter: 'In this chapter:',
+    mappedNoCharacters: 'no characters cited',
+    mappedMarksCount: '{count} marks',
+    mappedEditChapter: 'Edit chapter',
+    mappedEmptyChapter: 'Empty chapter.',
   },
   inspector: {
     tabCast: 'Cast',

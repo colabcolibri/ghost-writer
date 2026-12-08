@@ -56,6 +56,7 @@ import {
 } from '@/types/book'
 
 export type EditorMode = 'write' | 'mapped' | 'editorial'
+export type MappedScope = 'chapter' | 'book'
 
 export interface JumpTarget {
   chapterId: string
@@ -72,9 +73,11 @@ interface ChapterEditorViewProps {
   bookMeta: BookMeta
   chapter: BookChapter
   content: string
+  chaptersContent?: Record<string, string>
   characters: CharacterProfile[]
   categories: TagCategory[]
   chapterMarks: PassageMark[]
+  allMarks?: PassageMark[]
   ignoredMentions: IgnoredMention[]
   jumpTarget: JumpTarget | null
   mode: EditorMode
@@ -97,9 +100,11 @@ export function ChapterEditorView({
   bookMeta,
   chapter,
   content,
+  chaptersContent,
   characters,
   categories,
   chapterMarks,
+  allMarks,
   ignoredMentions,
   jumpTarget,
   mode,
@@ -131,6 +136,7 @@ export function ChapterEditorView({
   } = useEditorHistory({ initialValue: content })
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
+  const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
   const [selectedMention, setSelectedMention] = useState<ActiveMentionSelection | null>(null)
   const [selectedQuote, setSelectedQuote] = useState('')
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
@@ -295,6 +301,22 @@ export function ChapterEditorView({
     }
   }, [jumpTarget, chapter.id, onChangeMode])
 
+  useEffect(() => {
+    if (mode !== 'mapped' || mappedScope !== 'book') return
+    const timer = window.setTimeout(() => {
+      const target = mappedContainerRef.current?.querySelector(
+        `[data-mapped-chapter-id="${chapter.id}"]`,
+      )
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 60)
+    return () => window.clearTimeout(timer)
+  }, [mode, mappedScope, chapter.id])
+
+  const orderedParts = useMemo(
+    () => [...bookMeta.parts].sort((a, b) => a.order - b.order),
+    [bookMeta.parts],
+  )
+
   const words = useMemo(() => countWords(draftContent), [draftContent])
   const readingMin = useMemo(() => estimateReadingMinutes(words), [words])
   const categoriesById = useMemo(
@@ -335,13 +357,17 @@ export function ChapterEditorView({
     setMarkDialogOpen(true)
   }
 
-  function renderParagraphWithMentions(paragraph: string) {
+  function renderParagraphWithMentions(
+    paragraph: string,
+    targetChapterId = chapter.id,
+    targetMarks = chapterMarks,
+  ) {
     const mentions = findCharacterMentions(paragraph, characters, {
-      chapterId: chapter.id,
+      chapterId: targetChapterId,
       ignoredMentions,
     })
 
-    const matchedMark = chapterMarks.find(
+    const matchedMark = targetMarks.find(
       (m) => m.quote.trim().length > 8 && paragraph.includes(m.quote.trim()),
     )
     const markCategory = matchedMark ? categoriesById.get(matchedMark.categoryId) : undefined
@@ -488,6 +514,35 @@ export function ChapterEditorView({
               </>
             )}
 
+            {mode === 'mapped' && (
+              <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
+                <button
+                  type="button"
+                  onClick={() => setMappedScope('chapter')}
+                  className={cn(
+                    'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                    mappedScope === 'chapter'
+                      ? 'bg-background text-foreground shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t('editor.mappedScopeChapter')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMappedScope('book')}
+                  className={cn(
+                    'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                    mappedScope === 'book'
+                      ? 'bg-background text-foreground shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {t('editor.mappedScopeBook')}
+                </button>
+              </div>
+            )}
+
             {mode === 'editorial' && (
               <>
                 <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
@@ -597,9 +652,11 @@ export function ChapterEditorView({
           <div ref={mappedContainerRef} className="mx-auto max-w-3xl space-y-4 px-6 py-8">
             <div className="bg-card/80 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2.5 text-xs">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="text-muted-foreground mr-1">Neste capítulo:</span>
+                <span className="text-muted-foreground mr-1">{t('editor.mappedInChapter')}</span>
                 {detectedCharactersInChapter.length === 0 ? (
-                  <span className="text-muted-foreground italic">nenhum personagem citado</span>
+                  <span className="text-muted-foreground italic">
+                    {t('editor.mappedNoCharacters')}
+                  </span>
                 ) : (
                   detectedCharactersInChapter.map(({ character, count }) => (
                     <button
@@ -621,7 +678,12 @@ export function ChapterEditorView({
                   ))
                 )}
               </div>
-              <Badge variant="outline">{chapterMarks.length} marcações</Badge>
+              <Badge variant="outline">
+                {t('editor.mappedMarksCount', {
+                  count:
+                    mappedScope === 'book' && allMarks ? allMarks.length : chapterMarks.length,
+                })}
+              </Badge>
             </div>
 
             {selectedMention && (
@@ -629,7 +691,7 @@ export function ChapterEditorView({
                 <div className="flex items-center gap-2">
                   <User className="size-3.5" style={{ color: selectedMention.character.color }} />
                   <span>
-                    Citação de <strong>{selectedMention.character.name}</strong>
+                    <strong>{selectedMention.character.name}</strong>
                   </span>
                   <span className="text-muted-foreground hidden sm:inline">
                     “{selectedMention.snippet}”
@@ -648,25 +710,105 @@ export function ChapterEditorView({
                   }}
                 >
                   <EyeOff className="size-3.5" />
-                  Não é {selectedMention.character.name}
+                  {selectedMention.character.name}
                 </Button>
               </div>
             )}
 
-            <div className="editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-9 font-serif text-[18px] leading-[1.8] md:px-12">
-              {paragraphs.map((paragraph, idx) => (
-                <p
-                  key={idx}
-                  data-paragraph-index={idx}
-                  className={cn(
-                    'rounded-md whitespace-pre-wrap transition-all duration-500',
-                    highlightedParagraph === idx && 'bg-primary/10 ring-primary/30 px-2 py-1 ring-2',
-                  )}
-                >
-                  {renderParagraphWithMentions(paragraph)}
-                </p>
-              ))}
-            </div>
+            {mappedScope === 'chapter' ? (
+              <div className="editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-9 font-serif text-[18px] leading-[1.8] md:px-12">
+                {paragraphs.map((paragraph, idx) => (
+                  <p
+                    key={idx}
+                    data-paragraph-index={idx}
+                    className={cn(
+                      'rounded-md whitespace-pre-wrap transition-all duration-500',
+                      highlightedParagraph === idx &&
+                        'bg-primary/10 ring-primary/30 px-2 py-1 ring-2',
+                    )}
+                  >
+                    {renderParagraphWithMentions(paragraph)}
+                  </p>
+                ))}
+              </div>
+            ) : (
+              <div className="space-y-8">
+                {orderedParts.map((part) => {
+                  const partChapters = bookMeta.chapters
+                    .filter((ch) => ch.partId === part.id)
+                    .sort((a, b) => a.order - b.order)
+                  if (partChapters.length === 0) return null
+                  return (
+                    <section key={part.id} className="space-y-4">
+                      <div className="flex items-center gap-3 px-1">
+                        <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
+                          {part.title}
+                        </span>
+                        <Separator className="flex-1" />
+                      </div>
+
+                      {partChapters.map((ch) => {
+                        const isActive = ch.id === chapter.id
+                        const rawText = isActive
+                          ? draftContent
+                          : chaptersContent?.[ch.id] ?? ''
+                        const chParagraphs = splitMarkdownParagraphs(rawText)
+                        const chMarks = (allMarks || chapterMarks).filter(
+                          (m) => m.chapterId === ch.id,
+                        )
+                        return (
+                          <div
+                            key={ch.id}
+                            data-mapped-chapter-id={ch.id}
+                            className={cn(
+                              'editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-8 font-serif text-[18px] leading-[1.8] md:px-12',
+                              isActive && 'ring-primary/25 ring-2',
+                            )}
+                          >
+                            <div className="border-border/60 flex items-center justify-between gap-2 border-b pb-3 font-sans">
+                              <h3 className="font-serif text-lg font-semibold">{ch.title}</h3>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 text-xs"
+                                onClick={() => {
+                                  onSelectChapter(ch.id)
+                                  onChangeMode('write')
+                                }}
+                              >
+                                <PenLine className="size-3.5" />
+                                {t('editor.mappedEditChapter')}
+                              </Button>
+                            </div>
+                            {chParagraphs.length === 0 ? (
+                              <p className="text-muted-foreground text-sm italic">
+                                {t('editor.mappedEmptyChapter')}
+                              </p>
+                            ) : (
+                              chParagraphs.map((paragraph, idx) => (
+                                <p
+                                  key={idx}
+                                  data-paragraph-index={isActive ? idx : undefined}
+                                  className={cn(
+                                    'rounded-md whitespace-pre-wrap transition-all duration-500',
+                                    isActive &&
+                                      highlightedParagraph === idx &&
+                                      'bg-primary/10 ring-primary/30 px-2 py-1 ring-2',
+                                  )}
+                                >
+                                  {renderParagraphWithMentions(paragraph, ch.id, chMarks)}
+                                </p>
+                              ))
+                            )}
+                          </div>
+                        )
+                      })}
+                    </section>
+                  )
+                })}
+              </div>
+            )}
           </div>
         )}
 
