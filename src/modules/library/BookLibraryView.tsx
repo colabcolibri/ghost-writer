@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { ArrowLeft, BookOpen, FileText, Palette, Plus, Users } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, BookOpen, FileText, FolderOpen, Palette, Plus, Users } from 'lucide-react'
 import {
   AppButton,
   AppCard,
@@ -18,7 +18,7 @@ import {
 } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
-import type { CreateBookInput } from '@/lib/book-repository'
+import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
 import type { BookSummary } from '@/types/book'
 
@@ -50,6 +50,11 @@ export function BookLibraryView({
   const [description, setDescription] = useState('')
   const [targetWords, setTargetWords] = useState('45000')
   const [creating, setCreating] = useState(false)
+  const [booksRoot, setBooksRoot] = useState<string | null>(null)
+
+  useEffect(() => {
+    void bookRepository.getConfig().then((cfg) => setBooksRoot(cfg.booksRoot))
+  }, [])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -99,6 +104,17 @@ export function BookLibraryView({
           <AppSectionHeader
             title="Sua Biblioteca"
             subtitle="Seus manuscritos, personagens e anotações salvos automaticamente no seu computador."
+            action={
+              booksRoot ? (
+                <div
+                  className="bg-muted/70 text-muted-foreground flex max-w-sm items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px]"
+                  title="Pasta ativa (configure via GW_BOOKS_DIR)"
+                >
+                  <FolderOpen className="size-3.5 shrink-0" />
+                  <span className="truncate">{booksRoot}</span>
+                </div>
+              ) : undefined
+            }
           />
 
           {loading ? (

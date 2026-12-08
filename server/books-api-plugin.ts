@@ -130,6 +130,11 @@ export function booksApiPlugin(): Plugin {
           const parts = url.pathname.split('/').filter(Boolean)
           const method = req.method || 'GET'
 
+          // GET /api/books/config
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'config') {
+            return sendJson(res, 200, { booksRoot })
+          }
+
           // GET /api/books
           if (method === 'GET' && parts.length === 0) {
             const books = await listBooks(booksRoot)

@@ -3,6 +3,7 @@ import { Expand, ImagePlus, Plus, Trash2, Upload } from 'lucide-react'
 import {
   AppConfirmDialog,
   AppDialog,
+  AppImageLightbox,
   Badge,
   Button,
   Input,
@@ -451,49 +452,34 @@ export function BookAssetsTab({
         </form>
       </AppDialog>
 
-      {/* Lightbox Modal (Header + Body + Footer) */}
-      <AppDialog
+      {/* Lightbox Modal (Shared AppImageLightbox) */}
+      <AppImageLightbox
         open={Boolean(lightboxAsset)}
-        onOpenChange={(open) => !open && setLightboxAsset(null)}
+        onClose={() => setLightboxAsset(null)}
         title={lightboxAsset?.name || 'Imagem'}
         description={
           section === 'assets'
             ? 'Ilustração do livro (pasta assets/)'
             : 'Referência visual para direção de arte (não entra no PDF)'
         }
-        maxWidthClass="max-w-3xl"
-        footer={
-          <div className="flex w-full items-center justify-between">
-            <span className="text-muted-foreground text-xs">{lightboxAsset?.name}</span>
-            <div className="flex gap-2">
-              {section === 'assets' && hasActiveChapter && lightboxAsset && (
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const target = lightboxAsset
-                    setLightboxAsset(null)
-                    openInsertDialog(target)
-                  }}
-                >
-                  <Plus className="size-4" />
-                  Inserir no capítulo
-                </Button>
-              )}
-              <Button onClick={() => setLightboxAsset(null)}>Fechar</Button>
-            </div>
-          </div>
+        imageUrl={lightboxAsset?.url}
+        alt={lightboxAsset?.name}
+        extraFooter={
+          section === 'assets' && hasActiveChapter && lightboxAsset ? (
+            <Button
+              variant="outline"
+              onClick={() => {
+                const target = lightboxAsset
+                setLightboxAsset(null)
+                openInsertDialog(target)
+              }}
+            >
+              <Plus className="size-4" />
+              Inserir no capítulo
+            </Button>
+          ) : undefined
         }
-      >
-        {lightboxAsset && (
-          <div className="bg-muted/30 flex justify-center rounded-lg border p-3">
-            <img
-              src={lightboxAsset.url}
-              alt={lightboxAsset.name}
-              className="max-h-[65vh] rounded object-contain"
-            />
-          </div>
-        )}
-      </AppDialog>
+      />
 
       {/* Confirm Delete Modal */}
       <AppConfirmDialog

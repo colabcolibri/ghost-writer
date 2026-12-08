@@ -1,10 +1,15 @@
 import { useState } from 'react'
-import { ArrowLeft, BookOpen, Feather, Palette, Plus, Sparkles } from 'lucide-react'
+import { BookOpen, Feather, Image, Palette, Plus, Sparkles, Trash2 } from 'lucide-react'
 import {
   AppButton,
   AppCard,
+  AppConfirmDialog,
   AppDialog,
   AppEmptyState,
+  AppFilterBar,
+  AppImageLightbox,
+  AppPageHeader,
+  AppPanelSection,
   AppSectionHeader,
   AppStatCard,
   AppThemeToggle,
@@ -47,32 +52,26 @@ const COLOR_TOKENS = [
 
 export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewProps) {
   const [sampleDialogOpen, setSampleDialogOpen] = useState(false)
+  const [sampleConfirmOpen, setSampleConfirmOpen] = useState(false)
+  const [sampleLightboxOpen, setSampleLightboxOpen] = useState(false)
+  const [filterValue, setFilterValue] = useState<'all' | 'draft' | 'done'>('all')
+  const [filterSearch, setFilterSearch] = useState('')
   const [selectValue, setSelectValue] = useState('rascunho')
 
   return (
     <div className="bg-background flex h-screen flex-col overflow-hidden">
-      <header className="bg-card/95 shrink-0 border-b backdrop-blur-xs">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="sm" onClick={onBack}>
-              <ArrowLeft className="size-4" />
-              Voltar
-            </Button>
-            <Separator orientation="vertical" className="h-5" />
-            <div className="flex items-center gap-2">
-              <Palette className="text-primary size-4" />
-              <h1 className="text-base font-semibold tracking-tight">
-                Stylesheet & Design System
-              </h1>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2">
+      <AppPageHeader
+        title="Stylesheet & Design System"
+        subtitle="Tokens, templates compostos e padrões editoriais"
+        leading={<Palette className="text-primary size-4 shrink-0" />}
+        onBack={onBack}
+        actions={
+          <>
             <Badge variant="outline">Modo: {theme === 'dark' ? 'Escuro' : 'Claro'}</Badge>
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
-          </div>
-        </div>
-      </header>
+          </>
+        }
+      />
 
       <ScrollArea className="min-h-0 flex-1">
         <main className="mx-auto max-w-6xl space-y-10 px-6 py-10">
@@ -259,6 +258,102 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
                 </AppButton>
               }
             />
+
+            <AppPanelSection
+              title="AppPanelSection & AppFilterBar"
+              description="Barra única de busca + filtros em pill reutilizada em Ilustrações, Acervo e Inspetor."
+              badge={<Badge variant="secondary">DRY</Badge>}
+              actions={
+                <div className="flex flex-wrap gap-2">
+                  <Button variant="outline" size="sm" onClick={() => setSampleLightboxOpen(true)}>
+                    <Image className="size-3.5" />
+                    AppImageLightbox
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => setSampleConfirmOpen(true)}>
+                    <Trash2 className="size-3.5" />
+                    AppConfirmDialog
+                  </Button>
+                </div>
+              }
+            >
+              <AppFilterBar
+                value={filterValue}
+                onChange={setFilterValue}
+                searchValue={filterSearch}
+                onSearchChange={setFilterSearch}
+                searchPlaceholder="Filtrar cenas ou referências..."
+                options={[
+                  { value: 'all', label: 'Todos', count: 13 },
+                  { value: 'draft', label: 'Planejados', count: 8 },
+                  { value: 'done', label: 'Gerados', count: 5 },
+                ]}
+              />
+            </AppPanelSection>
+          </section>
+
+          <Separator />
+
+          {/* 4. Referência Editorial & Markdown */}
+          <section className="space-y-4">
+            <AppSectionHeader
+              title="4. Referência Editorial (Leitor Web + PDF A5)"
+              subtitle="Sintaxe finita suportada pelo parser único em src/lib/markdown-utils.tsx."
+            />
+
+            <div className="grid gap-4 lg:grid-cols-2">
+              <AppPanelSection
+                title="Blocos & Alinhamentos"
+                description="Use prefixos simples no início do parágrafo."
+              >
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>&gt; Citação ou epígrafe em itálico com barra lateral</code>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>[center] Texto centralizado (sem recuo)</code>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>[right] Assinatura ou data à direita</code>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>[left] Parágrafo alinhado à esquerda</code>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>- Item de lista simples</code>
+                  </div>
+                </div>
+              </AppPanelSection>
+
+              <AppPanelSection
+                title="Posicionamento e Tamanhos de Imagem"
+                description="5 posições × 3 tamanhos (pequena, media, grande)."
+              >
+                <div className="space-y-2 font-mono text-xs">
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>![Legenda](assets/cena.webp)</code>
+                    <p className="text-muted-foreground mt-0.5 font-sans">Centralizada (padrão)</p>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>![Legenda|esquerda,pequena](assets/nilo.webp)</code>
+                    <p className="text-muted-foreground mt-0.5 font-sans">
+                      Ao lado esquerdo do parágrafo seguinte
+                    </p>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>![Legenda|direita,media](assets/eco.webp)</code>
+                    <p className="text-muted-foreground mt-0.5 font-sans">
+                      Ao lado direito do parágrafo seguinte
+                    </p>
+                  </div>
+                  <div className="bg-muted/50 rounded border p-2">
+                    <code>![Legenda|abertura](assets/capa.webp)</code>
+                    <p className="text-muted-foreground mt-0.5 font-sans">
+                      Destaque de abertura ou pagina-inteira
+                    </p>
+                  </div>
+                </div>
+              </AppPanelSection>
+            </div>
           </section>
         </main>
       </ScrollArea>
@@ -277,6 +372,24 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
           <Textarea placeholder="Escreva uma nota..." />
         </div>
       </AppDialog>
+
+      <AppImageLightbox
+        open={sampleLightboxOpen}
+        onClose={() => setSampleLightboxOpen(false)}
+        title="Exemplo de AppImageLightbox"
+        description="Modal único para inspecionar ilustrações e referências em alta resolução."
+        imageUrl="gw-logo.jpg"
+        alt="Ghost Writer Logo"
+      />
+
+      <AppConfirmDialog
+        open={sampleConfirmOpen}
+        onOpenChange={setSampleConfirmOpen}
+        title="Confirmar ação destrutiva?"
+        description="Exemplo de AppConfirmDialog reutilizável para exclusões."
+        confirmLabel="Confirmar"
+        onConfirm={() => setSampleConfirmOpen(false)}
+      />
     </div>
   )
 }

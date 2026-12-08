@@ -17,6 +17,7 @@ export interface CreateBookInput {
 }
 
 export interface BookRepository {
+  getConfig(): Promise<{ booksRoot: string | null }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
   getBook(bookId: string): Promise<BookBundle>
@@ -91,6 +92,13 @@ async function fetchStaticBundleFallback(bookId: string): Promise<
 }
 
 export const bookRepository: BookRepository = {
+  async getConfig() {
+    try {
+      return await requestJson<{ booksRoot: string }>('/api/books/config')
+    } catch {
+      return { booksRoot: null }
+    }
+  },
   async listBooks() {
     try {
       const data = await requestJson<{ books: BookSummary[] }>('/api/books')

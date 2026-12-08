@@ -14,6 +14,7 @@ import {
 import {
   AppConfirmDialog,
   AppDialog,
+  AppImageLightbox,
   AppReferencePicker,
   AppSectionHeader,
   Badge,
@@ -893,24 +894,14 @@ export function BookIllustrationsView({
         )}
       </AppDialog>
 
-      <AppDialog
+      <AppImageLightbox
         open={Boolean(lightboxUrl)}
-        onOpenChange={(open) => !open && setLightboxUrl(null)}
+        onClose={() => setLightboxUrl(null)}
         title={lightboxUrl?.title || 'Imagem'}
-        footer={
-          <Button variant="outline" onClick={() => setLightboxUrl(null)}>
-            {t('common.close')}
-          </Button>
-        }
-      >
-        {lightboxUrl && (
-          <img
-            src={lightboxUrl.url}
-            alt={lightboxUrl.title}
-            className="max-h-[70vh] w-full rounded-lg object-contain"
-          />
-        )}
-      </AppDialog>
+        imageUrl={lightboxUrl?.url}
+        alt={lightboxUrl?.title}
+        closeLabel={t('common.close')}
+      />
 
       <AppConfirmDialog
         open={Boolean(deleteTarget)}

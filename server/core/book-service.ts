@@ -299,7 +299,15 @@ export async function updateBookMeta(
   return { updatedAt: meta.updatedAt }
 }
 
-export async function readChapter(booksRoot: string, bookId: string, chapterId: string) {
+function resolveChapterPath(bookDir: string, chapterFile: string, lang?: string): string {
+  if (!lang?.trim()) {
+    return path.join(bookDir, chapterFile)
+  }
+  const safeLang = sanitizeSegment(lang.trim())
+  return path.join(bookDir, 'translations', safeLang, chapterFile)
+}
+
+export async function readChapter(booksRoot: string, bookId: string, chapterId: string, lang?: string) {
   const bookDir = resolveBookDir(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
@@ -311,14 +319,14 @@ export async function readChapter(booksRoot: string, bookId: string, chapterId: 
     const validIds = meta.chapters.map((c) => c.id).join(', ')
     throw new Error(`Capítulo "${safeChapterId}" não encontrado. IDs válidos: ${validIds}`)
   }
-  const chapterPath = path.join(bookDir, chapter.file)
+  const chapterPath = resolveChapterPath(bookDir, chapter.file, lang)
   let content = ''
   try {
     content = await fs.readFile(chapterPath, 'utf-8')
   } catch {
     content = ''
   }
-  return { chapter, content, wordCount: countWords(content) }
+  return { chapter, lang: lang?.trim() || 'original', content, wordCount: countWords(content) }
 }
 
 export async function saveChapter(
@@ -326,8 +334,8 @@ export async function saveChapter(
   bookId: string,
   chapterId: string,
   content: string,
-  options?: { title?: string; partId?: string; status?: string },
-): Promise<{ updatedAt: string; wordCount: number }> {
+  options?: { title?: string; partId?: string; status?: string; lang?: string },
+): Promise<{ updatedAt: string; wordCount: number; lang: string }> {
   const bookDir = resolveBookDir(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const metaPath = path.join(bookDir, 'book.json')
@@ -335,11 +343,11 @@ export async function saveChapter(
 
   const existing = meta?.chapters.find((c) => c.id === safeChapterId)
   const relFile = existing?.file || `chapters/${safeChapterId}.md`
-  const chapterPath = path.join(bookDir, relFile)
+  const chapterPath = resolveChapterPath(bookDir, relFile, options?.lang)
   await writeFileAtomic(chapterPath, content)
 
   const updatedAt = new Date().toISOString()
-  if (meta) {
+  if (meta && !options?.lang?.trim()) {
     if (existing) {
       if (options?.title !== undefined) existing.title = options.title
       if (options?.partId !== undefined) existing.partId = options.partId
@@ -359,7 +367,7 @@ export async function saveChapter(
     await writeJson(metaPath, meta)
   }
 
-  return { updatedAt, wordCount: countWords(content) }
+  return { updatedAt, wordCount: countWords(content), lang: options?.lang?.trim() || 'original' }
 }
 
 export async function replaceInChapter(
@@ -369,14 +377,15 @@ export async function replaceInChapter(
   search: string,
   replace: string,
   replaceAll = false,
-): Promise<{ replacements: number; updatedAt: string; wordCount: number }> {
+  lang?: string,
+): Promise<{ replacements: number; updatedAt: string; wordCount: number; lang: string }> {
   if (!search) {
     throw new Error('O texto de busca (search) não pode ser vazio.')
   }
-  const { content } = await readChapter(booksRoot, bookId, chapterId)
+  const { content } = await readChapter(booksRoot, bookId, chapterId, lang)
   const occurrences = content.split(search).length - 1
   if (occurrences === 0) {
-    throw new Error(`Trecho não encontrado no capítulo "${chapterId}".`)
+    throw new Error(`Trecho não encontrado no capítulo "${chapterId}" (${lang || 'original'}).`)
   }
   if (!replaceAll && occurrences > 1) {
     throw new Error(
@@ -385,11 +394,18 @@ export async function replaceInChapter(
   }
 
   const nextContent = replaceAll ? content.split(search).join(replace) : content.replace(search, replace)
-  const { updatedAt, wordCount } = await saveChapter(booksRoot, bookId, chapterId, nextContent)
+  const { updatedAt, wordCount, lang: savedLang } = await saveChapter(
+    booksRoot,
+    bookId,
+    chapterId,
+    nextContent,
+    { lang },
+  )
   return {
     replacements: replaceAll ? occurrences : 1,
     updatedAt,
     wordCount,
+    lang: savedLang,
   }
 }
 

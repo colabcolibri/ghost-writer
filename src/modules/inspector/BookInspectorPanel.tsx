@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { ArrowLeft, Bookmark, Image, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import {
   AppDialog,
+  AppImageLightbox,
   Badge,
   Button,
   Input,
@@ -733,24 +734,14 @@ export function BookInspectorPanel({
       </AppDialog>
 
       {/* Character Reference Lightbox */}
-      <AppDialog
+      <AppImageLightbox
         open={Boolean(refLightbox)}
-        onOpenChange={(open) => !open && setRefLightbox(null)}
+        onClose={() => setRefLightbox(null)}
         title={refLightbox?.name || 'Referência Visual'}
         description="Imagem de referência associada ao personagem."
-        maxWidthClass="max-w-3xl"
-        footer={<Button onClick={() => setRefLightbox(null)}>Fechar</Button>}
-      >
-        {refLightbox && (
-          <div className="bg-muted/30 flex justify-center rounded-lg border p-3">
-            <img
-              src={refLightbox.url}
-              alt={refLightbox.name}
-              className="max-h-[65vh] rounded object-contain"
-            />
-          </div>
-        )}
-      </AppDialog>
+        imageUrl={refLightbox?.url}
+        alt={refLightbox?.name}
+      />
 
       {/* Tag Category Modal */}
       <AppDialog

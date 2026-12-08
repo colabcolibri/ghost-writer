@@ -13,16 +13,17 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
     'gw_get_chapter',
     {
       title: 'Ler capítulo',
-      description: 'Lê o conteúdo Markdown e os metadados de um capítulo específico.',
+      description: 'Lê o conteúdo Markdown e os metadados de um capítulo específico (ou sua tradução via lang).',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
         chapterId: z.string().min(1).describe('ID do capítulo (ex: 09-cap-01-festival-das-luzes)'),
+        lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Omita para o original.'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, chapterId }) => {
+    async ({ bookId, chapterId, lang }) => {
       try {
-        const data = await readChapter(booksRoot, bookId, chapterId)
+        const data = await readChapter(booksRoot, bookId, chapterId, lang)
         return jsonResult(data)
       } catch (err) {
         return errorResult(err)
@@ -43,15 +44,17 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         title: z.string().optional().describe('Novo título do capítulo (obrigatório ao criar capítulo novo)'),
         partId: z.string().optional().describe('ID da parte no book.json'),
         status: z.string().optional().describe('Status do capítulo (ex: rascunho, revisao, pronto)'),
+        lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Salva em translations/<lang>/chapters/.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, chapterId, content, title, partId, status }) => {
+    async ({ bookId, chapterId, content, title, partId, status, lang }) => {
       try {
         const result = await saveChapter(booksRoot, bookId, chapterId, content, {
           title,
           partId,
           status,
+          lang,
         })
         return jsonResult({ ok: true, ...result })
       } catch (err) {
@@ -72,10 +75,11 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         search: z.string().min(1).describe('Trecho exato a localizar no capítulo'),
         replace: z.string().describe('Novo texto que substituirá o trecho'),
         replaceAll: z.boolean().optional().describe('Substituir todas as ocorrências (padrão: false)'),
+        lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Omita para o original.'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ bookId, chapterId, search, replace, replaceAll }) => {
+    async ({ bookId, chapterId, search, replace, replaceAll, lang }) => {
       try {
         const result = await replaceInChapter(
           booksRoot,
@@ -84,6 +88,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
           search,
           replace,
           replaceAll ?? false,
+          lang,
         )
         return jsonResult({ ok: true, ...result })
       } catch (err) {
