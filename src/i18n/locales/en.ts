@@ -43,7 +43,9 @@ export const en: TranslationDict = {
       'A local-first editorial atelier for writing full books and multi-tome series alongside your own AI — preserving voice, cast, artwork, and every version of the manuscript.',
     heroArtCaption: 'Included example · "The Art of Listening"',
     studioSectionEyebrow: 'The Atelier',
-    studioSectionTitle: 'The writer’s desk, reimagined for working with AI agents.',
+    studioSectionTitle: 'The writer’s desk, built for creating in partnership with AI.',
+    studioSectionSubtitle:
+      'GW doesn’t replace your voice — it gives you and your own AI the shared workspace, living memory, and guardrails to co-write the same manuscript without losing the thread.',
     galleryEyebrow: 'Real example · The Art of Listening',
     galleryTitle: 'See what happens when writing and art direction walk together.',
     galleryDesc:

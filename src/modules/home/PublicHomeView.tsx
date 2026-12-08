@@ -268,6 +268,9 @@ export function PublicHomeView({
               <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl md:text-5xl">
                 {t('home.studioSectionTitle')}
               </h2>
+              <p className="text-muted-foreground mx-auto max-w-xl text-sm leading-relaxed sm:text-base">
+                {t('home.studioSectionSubtitle')}
+              </p>
             </div>
 
             <HomeStudioShowcase />

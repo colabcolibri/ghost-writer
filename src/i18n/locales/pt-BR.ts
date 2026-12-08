@@ -41,7 +41,9 @@ export const ptBR = {
       'Um ateliê editorial local-first para escrever livros e séries inteiras ao lado da sua IA — preservando voz, elenco, ilustrações e cada versão do texto.',
     heroArtCaption: 'Exemplo incluso · Livro "A Arte da Escuta"',
     studioSectionEyebrow: 'O Ateliê',
-    studioSectionTitle: 'A mesa do escritor, redesenhada para trabalhar com agentes.',
+    studioSectionTitle: 'A mesa do escritor, preparada para criar em parceria com a IA.',
+    studioSectionSubtitle:
+      'O GW não tenta escrever no seu lugar — ele oferece a base, a memória e os trilhos para você e sua própria IA trabalharem lado a lado no mesmo manuscrito, sem perder o tom nem o rumo.',
     galleryEyebrow: 'Exemplo real · A Arte da Escuta',
     galleryTitle: 'Veja o que nasce quando texto e direção de arte andam juntos.',
     galleryDesc:
