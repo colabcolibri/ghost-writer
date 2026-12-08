@@ -19,6 +19,7 @@ import {
   TabsTrigger,
   Textarea,
 } from '@/components'
+import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
@@ -73,6 +74,7 @@ export function BookInspectorPanel({
   onJumpToLocation,
   onInsertMarkdown,
 }: BookInspectorPanelProps) {
+  const { t } = useI18n()
   const [searchQuery, setSearchQuery] = useState('')
   const [charDialogOpen, setCharDialogOpen] = useState(false)
   const [catDialogOpen, setCatDialogOpen] = useState(false)
@@ -262,21 +264,21 @@ export function BookInspectorPanel({
       >
         <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2">
           <TabsList className="h-8 w-full p-0.5">
-            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Personagens">
+            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabCastTitle')}>
               <Users className="size-3.5 shrink-0" />
-              <span className="truncate">Elenco</span>
+              <span className="truncate">{t('inspector.tabCast')}</span>
             </TabsTrigger>
-            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Marcações">
+            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabNotesTitle')}>
               <Bookmark className="size-3.5 shrink-0" />
-              <span className="truncate">Notas</span>
+              <span className="truncate">{t('inspector.tabNotes')}</span>
             </TabsTrigger>
-            <TabsTrigger value="assets" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Ilustrações">
+            <TabsTrigger value="assets" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabImagesTitle')}>
               <Image className="size-3.5 shrink-0" />
-              <span className="truncate">Imagens</span>
+              <span className="truncate">{t('inspector.tabImages')}</span>
             </TabsTrigger>
-            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-1.5 text-xs" title="Buscar no livro">
+            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabSearchTitle')}>
               <Search className="size-3.5 shrink-0" />
-              <span className="truncate">Busca</span>
+              <span className="truncate">{t('inspector.tabSearch')}</span>
             </TabsTrigger>
           </TabsList>
         </div>
@@ -292,7 +294,7 @@ export function BookInspectorPanel({
                   className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
                 >
                   <ArrowLeft className="size-3.5" />
-                  Todos os personagens
+                  {t('inspector.allCharacters')}
                 </button>
                 <Button
                   variant="ghost"
@@ -301,7 +303,7 @@ export function BookInspectorPanel({
                   onClick={() => openEditCharacterDialog(focusedEntry.character)}
                 >
                   <Pencil className="size-3" />
-                  Editar
+                  {t('common.edit')}
                 </Button>
               </div>
 
@@ -319,8 +321,8 @@ export function BookInspectorPanel({
                         {focusedEntry.character.name}
                       </p>
                       <p className="text-muted-foreground mt-1 text-xs">
-                        {focusedEntry.character.role || 'Personagem'} · {focusedEntry.totalMentions}{' '}
-                        citações
+                        {focusedEntry.character.role || t('inspector.characterFallbackRole')} · {focusedEntry.totalMentions}{' '}
+                        {t('inspector.mentionsLabel')}
                       </p>
                     </div>
                   </div>
@@ -343,7 +345,7 @@ export function BookInspectorPanel({
                       focusedEntry.character.referenceImages.length > 0)) && (
                     <div className="bg-card space-y-2 rounded-lg border p-2.5">
                       <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                        Referência Visual
+                        {t('inspector.visualReference')}
                       </p>
                       {focusedEntry.character.visualStyle && (
                         <p className="text-muted-foreground text-xs leading-relaxed">

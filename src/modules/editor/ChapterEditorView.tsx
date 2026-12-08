@@ -28,6 +28,7 @@ import {
   TabsTrigger,
 } from '@/components'
 import { useEditorHistory } from '@/hooks/use-editor-history'
+import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
@@ -116,6 +117,7 @@ export function ChapterEditorView({
   onUpdateCoverConfig,
   onOpenPdfPreview,
 }: ChapterEditorViewProps) {
+  const { t } = useI18n()
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
   const {
@@ -419,7 +421,7 @@ export function ChapterEditorView({
             <SelectContent>
               {(Object.keys(CHAPTER_STATUS_META) as ChapterStatus[]).map((statusKey) => (
                 <SelectItem key={statusKey} value={statusKey}>
-                  {CHAPTER_STATUS_META[statusKey].label}
+                  {t(`status.${statusKey}`)}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -437,15 +439,15 @@ export function ChapterEditorView({
             <TabsList className="h-8 shrink-0 p-0.5">
               <TabsTrigger value="write" className="h-7 px-3 text-xs">
                 <PenLine className="size-3.5" />
-                Escrever
+                {t('editor.modeWrite')}
               </TabsTrigger>
               <TabsTrigger value="mapped" className="h-7 px-3 text-xs">
                 <Eye className="size-3.5" />
-                Mapeado
+                {t('editor.modeMapped')}
               </TabsTrigger>
               <TabsTrigger value="editorial" className="h-7 px-3 text-xs">
                 <BookOpenCheck className="size-3.5" />
-                Prévia
+                {t('editor.modeEditorial')}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -459,7 +461,7 @@ export function ChapterEditorView({
                   className="size-8"
                   disabled={!canUndo}
                   onClick={handleUndo}
-                  title="Desfazer (Cmd+Z)"
+                  title={t('editor.undoTitle')}
                 >
                   <Undo2 className="size-3.5" />
                 </Button>
@@ -469,7 +471,7 @@ export function ChapterEditorView({
                   className="size-8"
                   disabled={!canRedo}
                   onClick={handleRedo}
-                  title="Refazer (Cmd+Shift+Z)"
+                  title={t('editor.redoTitle')}
                 >
                   <Redo2 className="size-3.5" />
                 </Button>
@@ -478,10 +480,10 @@ export function ChapterEditorView({
                   size="sm"
                   className="h-8 shrink-0 text-xs"
                   onClick={handleCaptureSelection}
-                  title="Selecione um trecho no texto e clique para marcar"
+                  title={t('editor.markPassageTitle')}
                 >
                   <BookmarkPlus className="size-3.5" />
-                  Marcar Trecho
+                  {t('editor.markPassage')}
                 </Button>
               </>
             )}
@@ -499,7 +501,7 @@ export function ChapterEditorView({
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    Páginas
+                    {t('editor.layoutPaginated')}
                   </button>
                   <button
                     type="button"
@@ -511,7 +513,7 @@ export function ChapterEditorView({
                         : 'text-muted-foreground hover:text-foreground',
                     )}
                   >
-                    Contínuo
+                    {t('editor.layoutContinuous')}
                   </button>
                 </div>
                 {chapter.kind === 'cover' && (
@@ -522,7 +524,7 @@ export function ChapterEditorView({
                     onClick={() => setCoverOpen(true)}
                   >
                     <Image className="size-3.5" />
-                    Configurar Capa
+                    {t('editor.configureCover')}
                   </Button>
                 )}
                 <Button
@@ -532,7 +534,7 @@ export function ChapterEditorView({
                   onClick={() => setMasterOpen(true)}
                 >
                   <SlidersHorizontal className="size-3.5" />
-                  Master
+                  {t('editor.masterLayout')}
                 </Button>
                 <Button
                   variant="outline"
@@ -542,7 +544,7 @@ export function ChapterEditorView({
                     flushDraftNow()
                     onOpenPdfPreview('chapter')
                   }}
-                  title="Pré-visualizar e exportar PDF deste capítulo"
+                  title={t('editor.pdfPreviewTitle')}
                 >
                   <Printer className="size-3.5" />
                   PDF Capítulo

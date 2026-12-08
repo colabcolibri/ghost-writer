@@ -15,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components'
+import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
 import { buildImageUsageMap, getIllustrationModeLabel } from '@/lib/image-usage'
 import { formatImageMarkdown, type IllustrationMode, type IllustrationSize } from '@/lib/markdown-utils'
@@ -46,6 +47,7 @@ export function BookAssetsTab({
   onInsertMarkdown,
   onJumpToLocation,
 }: BookAssetsTabProps) {
+  const { t } = useI18n()
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
   const [refSearch, setRefSearch] = useState('')
   const [assets, setAssets] = useState<BookAsset[]>([])
@@ -169,7 +171,7 @@ export function BookAssetsTab({
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            Do Livro ({assets.length})
+            {t('assets.tabBook')} ({assets.length})
           </button>
           <button
             type="button"
@@ -181,7 +183,7 @@ export function BookAssetsTab({
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
-            Referências ({references.length})
+            {t('assets.tabReferences')} ({references.length})
           </button>
         </div>
 
@@ -190,9 +192,9 @@ export function BookAssetsTab({
             <div className="flex items-center gap-1">
               {(
                 [
-                  { id: 'all', label: `Todas (${assets.length})` },
-                  { id: 'used', label: `Em uso (${usedCount})` },
-                  { id: 'unused', label: `Livres (${unusedCount})` },
+                  { id: 'all', label: `${t('assets.filterAll')} (${assets.length})` },
+                  { id: 'used', label: `${t('assets.filterUsed')} (${usedCount})` },
+                  { id: 'unused', label: `${t('assets.filterUnused')} (${unusedCount})` },
                 ] as const
               ).map((pill) => (
                 <button
@@ -211,7 +213,7 @@ export function BookAssetsTab({
               ))}
             </div>
           ) : (
-            <span className="text-muted-foreground text-xs">Não entram no PDF</span>
+            <span className="text-muted-foreground text-xs">{t('assets.referencesNote')}</span>
           )}
 
           <input
@@ -229,20 +231,20 @@ export function BookAssetsTab({
             onClick={() => fileInputRef.current?.click()}
           >
             <Upload className="size-3.5" />
-            {uploading ? 'Enviando...' : 'Enviar'}
+            {uploading ? t('assets.uploading') : t('assets.upload')}
           </Button>
         </div>
       </div>
 
       <ScrollArea className="min-h-0 flex-1 p-3">
         {loading ? (
-          <p className="text-muted-foreground py-8 text-center text-xs">Carregando imagens...</p>
+          <p className="text-muted-foreground py-8 text-center text-xs">{t('assets.loading')}</p>
         ) : section === 'assets' ? (
           filteredAssets.length === 0 ? (
             <div className="space-y-3 py-8 text-center">
               <ImagePlus className="text-muted-foreground mx-auto size-8 opacity-60" />
               <p className="text-muted-foreground text-xs">
-                Nenhuma ilustração encontrada neste filtro.
+                {t('assets.emptyFiltered')}
               </p>
             </div>
           ) : (
@@ -388,22 +390,22 @@ export function BookAssetsTab({
       <AppDialog
         open={Boolean(insertTarget)}
         onOpenChange={(open) => !open && setInsertTarget(null)}
-        title="Inserir Ilustração no Capítulo"
-        description="Escolha como esta imagem aparecerá na Prévia e no PDF."
+        title={t('assets.insertTitle')}
+        description={t('assets.insertDesc')}
         footer={
           <>
             <Button variant="outline" onClick={() => setInsertTarget(null)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="insert-image-form">
-              Inserir no texto
+              {t('assets.insertButton')}
             </Button>
           </>
         }
       >
         <form id="insert-image-form" onSubmit={handleConfirmInsert} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Posição na página</Label>
+            <Label>{t('assets.positionLabel')}</Label>
             <Select
               value={mode}
               onValueChange={(v) => {
@@ -417,36 +419,36 @@ export function BookAssetsTab({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="inline">Centralizada no texto</SelectItem>
-                <SelectItem value="left">À esquerda do texto</SelectItem>
-                <SelectItem value="right">À direita do texto</SelectItem>
-                <SelectItem value="opening">Abertura / Destaque</SelectItem>
-                <SelectItem value="full-page">Página inteira dedicada</SelectItem>
+                <SelectItem value="inline">{t('assets.posInline')}</SelectItem>
+                <SelectItem value="left">{t('assets.posLeft')}</SelectItem>
+                <SelectItem value="right">{t('assets.posRight')}</SelectItem>
+                <SelectItem value="opening">{t('assets.posOpening')}</SelectItem>
+                <SelectItem value="full-page">{t('assets.posFullPage')}</SelectItem>
               </SelectContent>
             </Select>
           </div>
           {mode !== 'full-page' && (
             <div className="space-y-1.5">
-              <Label>Tamanho</Label>
+              <Label>{t('assets.sizeLabel')}</Label>
               <Select value={size} onValueChange={(v) => setSize(v as IllustrationSize)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="sm">Pequena</SelectItem>
-                  <SelectItem value="md">Média (padrão)</SelectItem>
-                  <SelectItem value="lg">Grande</SelectItem>
+                  <SelectItem value="sm">{t('assets.sizeSm')}</SelectItem>
+                  <SelectItem value="md">{t('assets.sizeMd')}</SelectItem>
+                  <SelectItem value="lg">{t('assets.sizeLg')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           )}
           <div className="space-y-1.5">
-            <Label htmlFor="img-caption">Legenda (opcional)</Label>
+            <Label htmlFor="img-caption">{t('assets.captionLabel')}</Label>
             <Input
               id="img-caption"
               value={caption}
               onChange={(e) => setCaption(e.target.value)}
-              placeholder="Ex: Os Artistas da Escuta reunidos em Nexália"
+              placeholder={t('assets.captionPh')}
             />
           </div>
         </form>
@@ -456,11 +458,9 @@ export function BookAssetsTab({
       <AppImageLightbox
         open={Boolean(lightboxAsset)}
         onClose={() => setLightboxAsset(null)}
-        title={lightboxAsset?.name || 'Imagem'}
+        title={lightboxAsset?.name || 'Image'}
         description={
-          section === 'assets'
-            ? 'Ilustração do livro (pasta assets/)'
-            : 'Referência visual para direção de arte (não entra no PDF)'
+          section === 'assets' ? t('assets.lightboxBookDesc') : t('assets.lightboxRefDesc')
         }
         imageUrl={lightboxAsset?.url}
         alt={lightboxAsset?.name}
@@ -475,7 +475,7 @@ export function BookAssetsTab({
               }}
             >
               <Plus className="size-4" />
-              Inserir no capítulo
+              {t('assets.insertInChapter')}
             </Button>
           ) : undefined
         }
@@ -485,9 +485,9 @@ export function BookAssetsTab({
       <AppConfirmDialog
         open={Boolean(deleteTarget)}
         onOpenChange={(open) => !open && setDeleteTarget(null)}
-        title="Excluir imagem?"
-        description={`O arquivo "${deleteTarget?.name || ''}" será removido permanentemente da pasta do livro.`}
-        confirmLabel="Excluir imagem"
+        title={t('assets.deleteTitle')}
+        description={t('assets.deleteDesc', { name: deleteTarget?.name || '' })}
+        confirmLabel={t('assets.deleteConfirm')}
         onConfirm={async () => {
           if (deleteTarget) {
             await handleDelete(deleteTarget)
