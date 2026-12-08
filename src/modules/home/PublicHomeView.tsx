@@ -167,7 +167,7 @@ export function PublicHomeView({
         <main className="relative mx-auto max-w-6xl px-5 sm:px-8">
           {/* ACT I — ARTISTIC EDITORIAL HERO (SPACIOUS, SCULPTURAL, ZERO CLUTTER) */}
           <section className="grid min-h-[calc(100vh-5rem)] items-center gap-12 py-14 lg:grid-cols-12 lg:gap-10 lg:py-20">
-            <div className="animate-gw-fade-up space-y-8 lg:col-span-6">
+            <div className="animate-gw-fade-up space-y-8 lg:col-span-7">
               <div className="flex items-center gap-3">
                 <span className="bg-primary/60 h-px w-8" aria-hidden />
                 <span className="text-muted-foreground text-[11px] font-medium tracking-[0.24em] uppercase">
@@ -175,10 +175,11 @@ export function PublicHomeView({
                 </span>
               </div>
 
-              <h1 className="font-serif text-[clamp(3.15rem,6.6vw,5.4rem)] leading-[0.98] font-normal tracking-[-0.025em] text-balance">
-                {t('home.heroTitle')}
-                <br />
-                <span className="text-primary italic">{t('home.heroTitleAccent')}</span>
+              <h1 className="font-serif text-[clamp(2.5rem,4.6vw,4.4rem)] leading-[1.02] font-normal tracking-[-0.025em]">
+                <span className="block sm:whitespace-nowrap">{t('home.heroTitle')}</span>
+                <span className="text-primary block italic sm:whitespace-nowrap">
+                  {t('home.heroTitleAccent')}
+                </span>
               </h1>
 
               <p className="text-muted-foreground max-w-md text-base leading-[1.7] text-pretty sm:text-lg">
@@ -211,7 +212,7 @@ export function PublicHomeView({
             </div>
 
             {/* Right — Artistic Diptych Composition (Artwork + Physical Book Edition) */}
-            <div className="animate-gw-fade-up relative mx-auto w-full max-w-lg lg:col-span-6 lg:max-w-none">
+            <div className="animate-gw-fade-up relative mx-auto w-full max-w-lg lg:col-span-5 lg:max-w-none">
               <div className="relative pl-6 pb-8 sm:pl-14 sm:pb-10">
                 {/* Main atmospheric artwork frame */}
                 <div className="gallery-frame border-border/70 relative overflow-hidden rounded-2xl border">
