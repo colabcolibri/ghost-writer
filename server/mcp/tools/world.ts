@@ -10,7 +10,7 @@ import {
   deleteTagCategory,
   readCharacters,
   readIllustrations,
-  readTags,
+  readTagsWithAnchorStatus,
   resolveBookDir,
   saveCharacters,
   saveIllustrations,
@@ -124,7 +124,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId }) => {
       try {
-        const tags = await readTags(booksRoot, bookId)
+        const tags = await readTagsWithAnchorStatus(booksRoot, bookId)
         return jsonResult(tags)
       } catch (err) {
         return errorResult(err)

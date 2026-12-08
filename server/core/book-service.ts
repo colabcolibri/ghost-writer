@@ -505,6 +505,11 @@ export async function saveChapter(
     await writeJson(metaPath, meta)
   }
 
+  // Silently keep stand-off note anchors synced whenever original chapter content changes
+  if (!options?.lang?.trim()) {
+    await reanchorChapterMarks(booksRoot, bookId, safeChapterId, finalContent).catch(() => undefined)
+  }
+
   return { updatedAt, wordCount: countWords(finalContent), lang: options?.lang?.trim() || 'original' }
 }
 
@@ -539,6 +544,12 @@ export async function replaceInChapter(
     nextContent,
     { lang },
   )
+  if (!lang?.trim()) {
+    await reanchorChapterMarks(booksRoot, bookId, chapterId, nextContent, {
+      search,
+      replace,
+    }).catch(() => undefined)
+  }
   return {
     replacements: replaceAll ? occurrences : 1,
     updatedAt,
@@ -825,6 +836,185 @@ export async function deleteIllustration(booksRoot: string, bookId: string, illu
   return { deleted: illustrationId, count: next.length }
 }
 
+function splitParagraphsForAnchor(content: string): string[] {
+  return content
+    .split(/\r?\n\s*\r?\n/)
+    .map((p) => p.trim())
+    .filter(Boolean)
+}
+
+function normalizeAnchorText(value: string): string {
+  return value.replace(/\s+/g, ' ').trim().toLowerCase()
+}
+
+function tokenizeAnchorText(value: string): string[] {
+  return value
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .split(/[^a-z0-9]+/i)
+    .filter((w) => w.length >= 3)
+}
+
+function computeAnchorInContent(
+  content: string,
+  quote: string,
+): { prefix?: string; suffix?: string; paragraphIndex?: number } {
+  const cleanQuote = quote.trim()
+  if (!cleanQuote || !content) return {}
+  const paragraphs = splitParagraphsForAnchor(content)
+  const normQuote = normalizeAnchorText(cleanQuote)
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    const norm = paragraphs[i].replace(/\s+/g, ' ').trim()
+    const idx = norm.toLowerCase().indexOf(normQuote)
+    if (idx !== -1) {
+      const prefix = norm.slice(Math.max(0, idx - 36), idx).trim()
+      const suffix = norm.slice(idx + normQuote.length, idx + normQuote.length + 36).trim()
+      return {
+        ...(prefix ? { prefix } : {}),
+        ...(suffix ? { suffix } : {}),
+        paragraphIndex: i,
+      }
+    }
+  }
+  return {}
+}
+
+function evaluateMarkAnchorInContent(
+  mark: Record<string, unknown>,
+  content: string,
+): { anchorStatus: 'chapter' | 'exact' | 'fuzzy' | 'unanchored'; resolvedParagraphIndex?: number } {
+  const cleanQuote = String(mark.quote || '').trim()
+  if (!cleanQuote) return { anchorStatus: 'chapter' }
+  if (!content) return { anchorStatus: 'unanchored' }
+
+  const paragraphs = splitParagraphsForAnchor(content)
+  const normQuote = normalizeAnchorText(cleanQuote)
+  const savedIdx = typeof mark.paragraphIndex === 'number' ? mark.paragraphIndex : undefined
+
+  let bestExact: number | undefined
+  let bestDist = Number.POSITIVE_INFINITY
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    if (normalizeAnchorText(paragraphs[i]).includes(normQuote)) {
+      const dist = savedIdx !== undefined ? Math.abs(i - savedIdx) : i
+      if (dist < bestDist) {
+        bestDist = dist
+        bestExact = i
+      }
+    }
+  }
+  if (bestExact !== undefined) {
+    return { anchorStatus: 'exact', resolvedParagraphIndex: bestExact }
+  }
+
+  const uniqueTokens = Array.from(new Set(tokenizeAnchorText(cleanQuote)))
+  if (uniqueTokens.length === 0) return { anchorStatus: 'unanchored' }
+  const normPrefix = mark.prefix ? normalizeAnchorText(String(mark.prefix)) : ''
+  const normSuffix = mark.suffix ? normalizeAnchorText(String(mark.suffix)) : ''
+
+  let bestScore = 0
+  let bestFuzzy: number | undefined
+  for (let i = 0; i < paragraphs.length; i += 1) {
+    const normPara = normalizeAnchorText(paragraphs[i])
+    const tokenSet = new Set(tokenizeAnchorText(normPara))
+    if (tokenSet.size === 0) continue
+    let hits = 0
+    for (const tok of uniqueTokens) {
+      if (tokenSet.has(tok)) hits += 1
+    }
+    let score = hits / uniqueTokens.length
+    if (normPrefix.length >= 6 && normPara.includes(normPrefix)) score += 0.2
+    if (normSuffix.length >= 6 && normPara.includes(normSuffix)) score += 0.2
+    if (savedIdx !== undefined && Math.abs(i - savedIdx) <= 1) score += 0.08
+    if (score > bestScore) {
+      bestScore = score
+      bestFuzzy = i
+    }
+  }
+  if (bestFuzzy !== undefined && bestScore >= 0.55) {
+    return { anchorStatus: 'fuzzy', resolvedParagraphIndex: bestFuzzy }
+  }
+  return { anchorStatus: 'unanchored' }
+}
+
+async function reanchorChapterMarks(
+  booksRoot: string,
+  bookId: string,
+  chapterId: string,
+  content: string,
+  replacement?: { search: string; replace: string },
+): Promise<void> {
+  const tags = await readTags(booksRoot, bookId)
+  const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  let changed = false
+
+  const nextMarks = marks.map((mark) => {
+    if (String(mark.chapterId || '') !== chapterId) return mark
+    let quote = String(mark.quote || '').trim()
+    if (!quote) return mark
+
+    // Auto-heal quote when a surgical replacement directly edited the quoted text
+    if (replacement && replacement.search && quote.includes(replacement.search)) {
+      const healed = quote.split(replacement.search).join(replacement.replace).trim()
+      if (healed && healed !== quote) {
+        quote = healed
+        changed = true
+      }
+    }
+
+    const fresh = computeAnchorInContent(content, quote)
+    if (fresh.paragraphIndex !== undefined) {
+      if (
+        fresh.paragraphIndex !== mark.paragraphIndex ||
+        fresh.prefix !== mark.prefix ||
+        fresh.suffix !== mark.suffix ||
+        quote !== mark.quote
+      ) {
+        changed = true
+        return {
+          ...mark,
+          quote,
+          ...fresh,
+        }
+      }
+    } else if (quote !== mark.quote) {
+      return { ...mark, quote }
+    }
+    return mark
+  })
+
+  if (changed) {
+    await saveTags(booksRoot, bookId, { ...tags, marks: nextMarks })
+  }
+}
+
+export async function readTagsWithAnchorStatus(booksRoot: string, bookId: string) {
+  const tags = await readTags(booksRoot, bookId)
+  const marks = (tags.marks || []) as Array<Record<string, unknown>>
+  const chapterCache = new Map<string, string>()
+
+  const enrichedMarks = await Promise.all(
+    marks.map(async (mark) => {
+      const chId = String(mark.chapterId || '')
+      let content = chapterCache.get(chId)
+      if (content === undefined && chId) {
+        try {
+          const ch = await readChapter(booksRoot, bookId, chId)
+          content = ch.content || ''
+        } catch {
+          content = ''
+        }
+        chapterCache.set(chId, content)
+      }
+      const status = evaluateMarkAnchorInContent(mark, content || '')
+      return { ...mark, ...status }
+    }),
+  )
+
+  const unanchoredCount = enrichedMarks.filter((m) => m.anchorStatus === 'unanchored').length
+  return { ...tags, marks: enrichedMarks, unanchoredCount }
+}
+
 export async function addMark(
   booksRoot: string,
   bookId: string,
@@ -834,30 +1024,11 @@ export async function addMark(
   const marks = (tags.marks || []) as Array<Record<string, unknown>>
   const cleanQuote = (mark.quote || '').trim()
 
-  // Capture stand-off anchor if quote is provided and exists in chapter
   let anchor: { prefix?: string; suffix?: string; paragraphIndex?: number } = {}
   if (cleanQuote) {
     try {
       const ch = await readChapter(booksRoot, bookId, mark.chapterId)
-      const paragraphs = (ch.content || '')
-        .split(/\r?\n\s*\r?\n/)
-        .map((p: string) => p.trim())
-        .filter(Boolean)
-      const normQuote = cleanQuote.replace(/\s+/g, ' ').toLowerCase()
-      for (let i = 0; i < paragraphs.length; i += 1) {
-        const norm = paragraphs[i].replace(/\s+/g, ' ')
-        const idx = norm.toLowerCase().indexOf(normQuote)
-        if (idx !== -1) {
-          const prefix = norm.slice(Math.max(0, idx - 36), idx).trim()
-          const suffix = norm.slice(idx + normQuote.length, idx + normQuote.length + 36).trim()
-          anchor = {
-            ...(prefix ? { prefix } : {}),
-            ...(suffix ? { suffix } : {}),
-            paragraphIndex: i,
-          }
-          break
-        }
-      }
+      anchor = computeAnchorInContent(ch.content || '', cleanQuote)
     } catch {
       // Chapter may not exist yet; keep note unanchored safely
     }
@@ -897,12 +1068,30 @@ export async function updateMark(
   if (idx === -1) throw new Error(`Nota/marcação "${markId}" não encontrada.`)
 
   const current = marks[idx]
+  const nextChapterId = patch.chapterId !== undefined ? patch.chapterId : String(current.chapterId || '')
+  const nextQuote = patch.quote !== undefined ? patch.quote.trim() : String(current.quote || '').trim()
+
+  let anchorPatch: { prefix?: string; suffix?: string; paragraphIndex?: number } = {}
+  if (patch.quote !== undefined || patch.chapterId !== undefined) {
+    if (nextQuote && nextChapterId) {
+      try {
+        const ch = await readChapter(booksRoot, bookId, nextChapterId)
+        anchorPatch = computeAnchorInContent(ch.content || '', nextQuote)
+      } catch {
+        anchorPatch = {}
+      }
+    } else {
+      anchorPatch = { prefix: undefined, suffix: undefined, paragraphIndex: undefined }
+    }
+  }
+
   const updated = {
     ...current,
     ...(patch.chapterId !== undefined ? { chapterId: patch.chapterId } : {}),
     ...(patch.categoryId !== undefined ? { categoryId: patch.categoryId } : {}),
-    ...(patch.quote !== undefined ? { quote: patch.quote } : {}),
+    ...(patch.quote !== undefined ? { quote: nextQuote } : {}),
     ...(patch.note !== undefined ? { note: patch.note } : {}),
+    ...anchorPatch,
   }
   const nextMarks = [...marks]
   nextMarks[idx] = updated
