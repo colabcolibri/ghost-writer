@@ -575,6 +575,52 @@ export function PublicHomeView({
             </section>
           )}
 
+          {/* AUTHOR'S NOTE — EXPERIMENTAL & OPEN SOURCE */}
+          <section className="border-border/60 border-t py-24 md:py-28">
+            <div className="grid gap-10 md:grid-cols-12 md:items-start">
+              <div className="space-y-4 md:col-span-5">
+                <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+                  {t('home.authorNoteEyebrow')}
+                </p>
+                <h2 className="font-serif text-3xl leading-[1.14] font-normal tracking-tight text-balance">
+                  {t('home.authorNoteTitle')}
+                </h2>
+              </div>
+
+              <div className="border-border/70 space-y-5 md:col-span-7 md:border-l md:pl-10">
+                <p className="text-foreground/90 text-base leading-[1.8]">
+                  {t('home.authorNoteP1')}
+                </p>
+                <p className="text-muted-foreground text-base leading-[1.8]">
+                  {t('home.authorNoteP2')}
+                </p>
+                <div className="flex flex-wrap items-center gap-3 pt-2 text-sm">
+                  <span className="font-serif text-foreground italic">
+                    —{' '}
+                    <a
+                      href={CREATOR_SITE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="underline-offset-4 hover:underline"
+                    >
+                      {t('home.creatorName')}
+                    </a>
+                  </span>
+                  <span className="text-muted-foreground opacity-40">·</span>
+                  <a
+                    href={GITHUB_REPO_URL}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs transition-colors"
+                  >
+                    {t('common.openSource')} ({t('home.githubLabel')})
+                    <ArrowUpRight className="size-3.5" />
+                  </a>
+                </div>
+              </div>
+            </div>
+          </section>
+
           {/* COLOPHON — MINIMAL FINAL INVITATION */}
           <section className="border-border/60 border-t py-24 text-center md:py-32">
             <div className="mx-auto flex max-w-xl flex-col items-center space-y-6">

@@ -94,6 +94,12 @@ export const ptBR = {
     exampleBilingual: 'PT-BR & EN',
     exampleIllustrated: 'Ilustrado',
     finalCtaBadge: 'Open Source & Local-First',
+    authorNoteEyebrow: 'Nota do criador · Experimental & Código Aberto',
+    authorNoteTitle: 'Feito por quem gosta de contar histórias — e quer continuar no centro delas.',
+    authorNoteP1:
+      'O GW é um projeto experimental e de código aberto, livre para qualquer pessoa usar, adaptar e começar a escrever. Ele nasceu de uma necessidade real: organizar minha própria escrita com o apoio da IA, sem abrir mão da minha voz nem da minha identidade.',
+    authorNoteP2:
+      'Foi pensado para escritores independentes — pessoas com desejo genuíno de contar histórias, mas sem uma grande estrutura editorial por trás. É uma investigação aberta sobre como a IA pode fazer parte do processo criativo mantendo o autor humano sempre no centro da obra.',
     canvasLeftTitle: 'Tudo o que a IA precisa saber',
     canvasItem1Title: 'Voz, Regras & Estilo Visual',
     canvasItem1Desc: 'Defina o tom da escrita, as leis do mundo e a estética das ilustrações.',

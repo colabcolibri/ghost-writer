@@ -96,6 +96,12 @@ export const en: TranslationDict = {
     exampleBilingual: 'PT-BR & EN',
     exampleIllustrated: 'Illustrated',
     finalCtaBadge: 'Open Source & Local-First',
+    authorNoteEyebrow: 'Author’s Note · Experimental & Open Source',
+    authorNoteTitle: 'Built by someone who loves telling stories — and wants to stay at the center of them.',
+    authorNoteP1:
+      'GW is an experimental, open-source project — free for anyone to download, adapt, and start writing with. It grew out of a personal need: organizing my own writing alongside AI without giving up my voice or my identity as an author.',
+    authorNoteP2:
+      'It is crafted for independent writers — people with a genuine desire to tell stories, even without a big editorial structure behind them. It is an open exploration of how AI can be part of the creative process while keeping the human writer at the heart of the work.',
     canvasLeftTitle: 'Everything your AI needs to know',
     canvasItem1Title: 'Voice, World Rules & Art Style',
     canvasItem1Desc: 'Set the writing tone, universe laws, and visual direction in one place.',
