@@ -1,0 +1,87 @@
+import type {
+  BookBundle,
+  BookMeta,
+  BookSummary,
+  BookTagsData,
+  CharacterProfile,
+} from '@/types/book'
+
+export interface CreateBookInput {
+  title: string
+  subtitle?: string
+  author?: string
+  description?: string
+  targetWords?: number
+}
+
+export interface BookRepository {
+  listBooks(): Promise<BookSummary[]>
+  createBook(input: CreateBookInput): Promise<{ id: string }>
+  getBook(bookId: string): Promise<BookBundle>
+  saveMeta(bookId: string, meta: BookMeta): Promise<void>
+  saveChapter(bookId: string, chapterId: string, content: string): Promise<void>
+  deleteChapter(bookId: string, chapterId: string): Promise<void>
+  saveCharacters(bookId: string, characters: CharacterProfile[]): Promise<void>
+  saveTags(bookId: string, tags: BookTagsData): Promise<void>
+}
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  })
+  if (!response.ok) {
+    const err = await response.json().catch(() => ({ error: response.statusText }))
+    throw new Error(err.error || 'Falha na requisição')
+  }
+  return response.json() as Promise<T>
+}
+
+export const bookRepository: BookRepository = {
+  async listBooks() {
+    const data = await requestJson<{ books: BookSummary[] }>('/api/books')
+    return data.books
+  },
+  async createBook(input) {
+    return requestJson<{ id: string }>('/api/books', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+  async getBook(bookId) {
+    return requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
+  },
+  async saveMeta(bookId, meta) {
+    await requestJson(`/api/books/${encodeURIComponent(bookId)}/meta`, {
+      method: 'PUT',
+      body: JSON.stringify(meta),
+    })
+  },
+  async saveChapter(bookId, chapterId, content) {
+    await requestJson(
+      `/api/books/${encodeURIComponent(bookId)}/chapters/${encodeURIComponent(chapterId)}`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ content }),
+      },
+    )
+  },
+  async deleteChapter(bookId, chapterId) {
+    await requestJson(
+      `/api/books/${encodeURIComponent(bookId)}/chapters/${encodeURIComponent(chapterId)}`,
+      { method: 'DELETE' },
+    )
+  },
+  async saveCharacters(bookId, characters) {
+    await requestJson(`/api/books/${encodeURIComponent(bookId)}/characters`, {
+      method: 'PUT',
+      body: JSON.stringify(characters),
+    })
+  },
+  async saveTags(bookId, tags) {
+    await requestJson(`/api/books/${encodeURIComponent(bookId)}/tags`, {
+      method: 'PUT',
+      body: JSON.stringify(tags),
+    })
+  },
+}

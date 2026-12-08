@@ -1,0 +1,664 @@
+import { useMemo, useState } from 'react'
+import { ArrowLeft, Bookmark, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import {
+  AppDialog,
+  Badge,
+  Button,
+  Input,
+  Label,
+  ScrollArea,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+} from '@/components'
+import { searchBookContent } from '@/lib/book-search'
+import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
+import { createId } from '@/lib/utils'
+import type {
+  BookChapter,
+  BookTagsData,
+  CharacterProfile,
+  TagCategory,
+} from '@/types/book'
+
+interface BookInspectorPanelProps {
+  chapters: BookChapter[]
+  chaptersContent: Record<string, string>
+  activeChapterId: string | null
+  characters: CharacterProfile[]
+  tags: BookTagsData
+  focusedCharacterId: string | null
+  onFocusCharacter: (characterId: string | null) => void
+  onUpdateCharacters: (characters: CharacterProfile[]) => Promise<void>
+  onUpdateTags: (tags: BookTagsData) => Promise<void>
+  onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
+}
+
+const CHARACTER_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#db2777']
+
+export function BookInspectorPanel({
+  chapters,
+  chaptersContent,
+  activeChapterId,
+  characters,
+  tags,
+  focusedCharacterId,
+  onFocusCharacter,
+  onUpdateCharacters,
+  onUpdateTags,
+  onJumpToLocation,
+}: BookInspectorPanelProps) {
+  const [tab, setTab] = useState<'characters' | 'marks' | 'search'>('characters')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [charDialogOpen, setCharDialogOpen] = useState(false)
+  const [catDialogOpen, setCatDialogOpen] = useState(false)
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all')
+
+  // Character form state
+  const [editingCharId, setEditingCharId] = useState<string | null>(null)
+  const [charName, setCharName] = useState('')
+  const [charAliases, setCharAliases] = useState('')
+  const [charExcludeContexts, setCharExcludeContexts] = useState('')
+  const [charRole, setCharRole] = useState('')
+  const [charColor, setCharColor] = useState(CHARACTER_COLORS[0])
+  const [charSummary, setCharSummary] = useState('')
+
+  // Tag category form state
+  const [catName, setCatName] = useState('')
+  const [catColor, setCatColor] = useState('#059669')
+  const [catDescription, setCatDescription] = useState('')
+
+  const ignoredMentions = tags.ignoredMentions || []
+  const activeText = activeChapterId ? chaptersContent[activeChapterId] || '' : ''
+
+  const activeMentionCounts = useMemo(() => {
+    const mentions = findCharacterMentions(activeText, characters, {
+      chapterId: activeChapterId || undefined,
+      ignoredMentions,
+    })
+    const counts = new Map<string, number>()
+    for (const m of mentions) {
+      counts.set(m.characterId, (counts.get(m.characterId) || 0) + 1)
+    }
+    return counts
+  }, [activeText, characters, activeChapterId, ignoredMentions])
+
+  const characterMap = useMemo(
+    () => buildCharacterMap(chapters, chaptersContent, characters, ignoredMentions),
+    [chapters, chaptersContent, characters, ignoredMentions],
+  )
+
+  const searchResults = useMemo(
+    () => searchBookContent(searchQuery, chapters, chaptersContent),
+    [searchQuery, chapters, chaptersContent],
+  )
+
+  const categoriesById = useMemo(
+    () => new Map(tags.categories.map((c) => [c.id, c])),
+    [tags.categories],
+  )
+  const chaptersById = useMemo(
+    () => new Map(chapters.map((c) => [c.id, c])),
+    [chapters],
+  )
+
+  const filteredMarks = useMemo(() => {
+    return tags.marks.filter((m) =>
+      selectedCategoryFilter === 'all' ? true : m.categoryId === selectedCategoryFilter,
+    )
+  }, [tags.marks, selectedCategoryFilter])
+
+  function openNewCharacterDialog() {
+    setEditingCharId(null)
+    setCharName('')
+    setCharAliases('')
+    setCharExcludeContexts('')
+    setCharRole('')
+    setCharColor(CHARACTER_COLORS[characters.length % CHARACTER_COLORS.length])
+    setCharSummary('')
+    setCharDialogOpen(true)
+  }
+
+  function openEditCharacterDialog(char: CharacterProfile) {
+    setEditingCharId(char.id)
+    setCharName(char.name)
+    setCharAliases(char.aliases.join(', '))
+    setCharExcludeContexts((char.excludeContexts || []).join(', '))
+    setCharRole(char.role)
+    setCharColor(char.color)
+    setCharSummary(char.summary)
+    setCharDialogOpen(true)
+  }
+
+  async function handleSaveCharacter(event: React.FormEvent) {
+    event.preventDefault()
+    if (!charName.trim()) return
+    const aliases = charAliases
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    const excludeContexts = charExcludeContexts
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+
+    if (editingCharId) {
+      const next = characters.map((c) =>
+        c.id === editingCharId
+          ? {
+              ...c,
+              name: charName.trim(),
+              aliases,
+              excludeContexts,
+              role: charRole.trim(),
+              color: charColor,
+              summary: charSummary.trim(),
+            }
+          : c,
+      )
+      await onUpdateCharacters(next)
+    } else {
+      const newChar: CharacterProfile = {
+        id: createId('char'),
+        name: charName.trim(),
+        aliases,
+        excludeContexts,
+        caseSensitive: true,
+        role: charRole.trim(),
+        color: charColor,
+        summary: charSummary.trim(),
+        traits: '',
+        notes: '',
+      }
+      await onUpdateCharacters([...characters, newChar])
+    }
+    setCharDialogOpen(false)
+  }
+
+  async function handleSaveCategory(event: React.FormEvent) {
+    event.preventDefault()
+    if (!catName.trim()) return
+    const nextCategory: TagCategory = {
+      id: createId('cat'),
+      name: catName.trim(),
+      color: catColor,
+      description: catDescription.trim(),
+    }
+    await onUpdateTags({
+      ...tags,
+      categories: [...tags.categories, nextCategory],
+    })
+    setCatName('')
+    setCatDescription('')
+    setCatDialogOpen(false)
+  }
+
+  async function handleDeleteMark(markId: string) {
+    await onUpdateTags({
+      ...tags,
+      marks: tags.marks.filter((m) => m.id !== markId),
+    })
+  }
+
+  const focusedEntry = focusedCharacterId
+    ? characterMap.find((e) => e.character.id === focusedCharacterId)
+    : null
+
+  return (
+    <div className="flex h-full flex-col">
+      <Tabs
+        value={focusedEntry ? 'characters' : tab}
+        onValueChange={(v) => {
+          onFocusCharacter(null)
+          setTab(v as 'characters' | 'marks' | 'search')
+        }}
+        className="flex h-full flex-col"
+      >
+        <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2.5">
+          <TabsList className="h-8 w-full p-0.5">
+            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-2 text-xs">
+              <Users className="size-3.5 shrink-0" />
+              Personagens
+            </TabsTrigger>
+            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-2 text-xs">
+              <Bookmark className="size-3.5 shrink-0" />
+              Marcações
+            </TabsTrigger>
+            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-2 text-xs">
+              <Search className="size-3.5 shrink-0" />
+              Buscar
+            </TabsTrigger>
+          </TabsList>
+        </div>
+
+        {/* TAB 1: PERSONAGENS */}
+        <TabsContent value="characters" className="mt-0 flex min-h-0 flex-1 flex-col">
+          {focusedEntry ? (
+            <>
+              <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
+                <button
+                  type="button"
+                  onClick={() => onFocusCharacter(null)}
+                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
+                >
+                  <ArrowLeft className="size-3.5" />
+                  Todos os personagens
+                </button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 text-xs"
+                  onClick={() => openEditCharacterDialog(focusedEntry.character)}
+                >
+                  <Pencil className="size-3" />
+                  Editar
+                </Button>
+              </div>
+
+              <ScrollArea className="min-h-0 flex-1 p-3.5">
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2.5">
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                      style={{ backgroundColor: focusedEntry.character.color }}
+                    >
+                      {focusedEntry.character.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <div>
+                      <p className="text-sm font-semibold leading-none">
+                        {focusedEntry.character.name}
+                      </p>
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {focusedEntry.character.role || 'Personagem'} · {focusedEntry.totalMentions}{' '}
+                        citações
+                      </p>
+                    </div>
+                  </div>
+
+                  {focusedEntry.character.summary && (
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      {focusedEntry.character.summary}
+                    </p>
+                  )}
+
+                  {focusedEntry.character.excludeContexts &&
+                    focusedEntry.character.excludeContexts.length > 0 && (
+                      <div className="text-muted-foreground text-xs">
+                        Ignorando: {focusedEntry.character.excludeContexts.join(', ')}
+                      </div>
+                    )}
+
+                  <div className="space-y-3 pt-1">
+                    <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                      Onde aparece no texto
+                    </p>
+                    {focusedEntry.chapters.length === 0 ? (
+                      <p className="text-muted-foreground text-xs italic">
+                        Nenhuma citação encontrada nos capítulos.
+                      </p>
+                    ) : (
+                      focusedEntry.chapters.map((ch) => (
+                        <div key={ch.chapterId} className="space-y-1.5">
+                          <p className="text-xs font-medium">
+                            {ch.chapterTitle}{' '}
+                            <span className="text-muted-foreground font-normal">({ch.count})</span>
+                          </p>
+                          <div className="space-y-1">
+                            {ch.occurrences.map((occ) => (
+                              <button
+                                key={occ.id}
+                                type="button"
+                                onClick={() => onJumpToLocation(occ.chapterId, occ.paragraphIndex)}
+                                className="hover:bg-accent/60 block w-full rounded-md px-2.5 py-1.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
+                              >
+                                <span className="text-muted-foreground">{occ.before}</span>
+                                <mark
+                                  className="rounded px-0.5 font-medium"
+                                  style={{
+                                    backgroundColor: `${focusedEntry.character.color}22`,
+                                    color: focusedEntry.character.color,
+                                  }}
+                                >
+                                  {occ.matchedText}
+                                </mark>
+                                <span className="text-muted-foreground">{occ.after}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </ScrollArea>
+            </>
+          ) : (
+            <>
+              <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
+                <span className="text-muted-foreground text-xs">
+                  {activeChapterId
+                    ? `${activeMentionCounts.size} citados neste capítulo`
+                    : `${characters.length} personagens`}
+                </span>
+                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={openNewCharacterDialog}>
+                  <Plus className="size-3.5" />
+                  Novo
+                </Button>
+              </div>
+
+              <ScrollArea className="min-h-0 flex-1 px-2 py-2">
+                <div className="space-y-0.5">
+                  {characterMap.map(({ character, totalMentions }) => {
+                    const inCurrent = activeMentionCounts.get(character.id) || 0
+                    return (
+                      <button
+                        key={character.id}
+                        type="button"
+                        onClick={() => onFocusCharacter(character.id)}
+                        className="hover:bg-accent/60 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer"
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <span
+                            className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
+                            style={{ backgroundColor: character.color }}
+                          >
+                            {character.name.slice(0, 1).toUpperCase()}
+                          </span>
+                          <div className="min-w-0">
+                            <p className="truncate text-xs font-medium">{character.name}</p>
+                            {character.role && (
+                              <p className="text-muted-foreground truncate text-xs">
+                                {character.role}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <Badge
+                          variant={inCurrent > 0 ? 'secondary' : 'outline'}
+                          className="shrink-0 text-xs"
+                        >
+                          {inCurrent > 0
+                            ? `${inCurrent} neste capítulo`
+                            : `${totalMentions} no livro`}
+                        </Badge>
+                      </button>
+                    )
+                  })}
+                </div>
+              </ScrollArea>
+            </>
+          )}
+        </TabsContent>
+
+        {/* TAB 2: TRECHOS MARCADOS */}
+        <TabsContent value="marks" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <div className="border-border/50 flex items-center justify-between gap-2 border-b px-3 py-2">
+            <Select value={selectedCategoryFilter} onValueChange={setSelectedCategoryFilter}>
+              <SelectTrigger className="h-7 flex-1 border-transparent bg-transparent text-xs shadow-none hover:border-input">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">Todas as categorias</SelectItem>
+                {tags.categories.map((cat) => (
+                  <SelectItem key={cat.id} value={cat.id}>
+                    {cat.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={() => setCatDialogOpen(true)}>
+              <Plus className="size-3.5" />
+              Categoria
+            </Button>
+          </div>
+
+          <ScrollArea className="min-h-0 flex-1 p-3">
+            {filteredMarks.length === 0 ? (
+              <p className="text-muted-foreground py-8 text-center text-xs">
+                Nenhum trecho marcado ainda. Selecione um texto no editor e clique em “Marcar Trecho”.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {filteredMarks.map((mark) => {
+                  const category = categoriesById.get(mark.categoryId)
+                  const ch = chaptersById.get(mark.chapterId)
+                  return (
+                    <div
+                      key={mark.id}
+                      className="space-y-1.5 border-l-2 pl-3 py-0.5"
+                      style={{ borderLeftColor: category?.color || '#64748b' }}
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className="text-xs font-medium"
+                          style={{ color: category?.color || '#64748b' }}
+                        >
+                          {category?.name || 'Etiqueta'}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteMark(mark.id)}
+                          className="text-muted-foreground hover:text-destructive cursor-pointer"
+                          title="Remover marcação"
+                        >
+                          <Trash2 className="size-3" />
+                        </button>
+                      </div>
+                      <p className="font-serif text-xs italic leading-relaxed">“{mark.quote}”</p>
+                      {mark.note && <p className="text-muted-foreground text-xs">{mark.note}</p>}
+                      {ch && (
+                        <button
+                          type="button"
+                          onClick={() => onJumpToLocation(ch.id)}
+                          className="text-primary text-xs hover:underline cursor-pointer"
+                        >
+                          Ir para {ch.title}
+                        </button>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </ScrollArea>
+        </TabsContent>
+
+        {/* TAB 3: BUSCA NO LIVRO */}
+        <TabsContent value="search" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <div className="border-border/50 border-b p-2.5">
+            <div className="relative">
+              <Search className="text-muted-foreground absolute top-2 left-2.5 size-3.5" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Buscar palavra ou trecho no livro..."
+                className="h-8 pl-8 text-xs"
+              />
+            </div>
+          </div>
+
+          <ScrollArea className="min-h-0 flex-1 p-2.5">
+            {searchQuery.trim().length < 2 ? (
+              <p className="text-muted-foreground py-8 text-center text-xs">
+                Digite pelo menos 2 letras para buscar em todos os capítulos.
+              </p>
+            ) : searchResults.length === 0 ? (
+              <p className="text-muted-foreground py-8 text-center text-xs">
+                Nenhum resultado para “{searchQuery}”.
+              </p>
+            ) : (
+              <div className="space-y-1">
+                {searchResults.map((res) => (
+                  <button
+                    key={res.id}
+                    type="button"
+                    onClick={() => onJumpToLocation(res.chapterId, res.paragraphIndex)}
+                    className="hover:bg-accent/60 block w-full rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer"
+                  >
+                    <p className="text-xs font-medium">{res.chapterTitle}</p>
+                    <p className="text-muted-foreground mt-0.5 text-xs leading-relaxed">
+                      {res.before}
+                      <mark className="bg-primary/20 text-foreground rounded px-0.5 font-medium">
+                        {res.matchedText}
+                      </mark>
+                      {res.after}
+                    </p>
+                  </button>
+                ))}
+              </div>
+            )}
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
+
+      {/* Character Modal */}
+      <AppDialog
+        open={charDialogOpen}
+        onOpenChange={setCharDialogOpen}
+        title={editingCharId ? 'Editar Personagem' : 'Novo Personagem'}
+        description="Detecção sensível a maiúsculas por padrão. Use 'Ignorar expressões' para evitar falsos positivos (ex: rio Nilo)."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCharDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="char-form" disabled={!charName.trim()}>
+              Salvar
+            </Button>
+          </>
+        }
+      >
+        <form id="char-form" onSubmit={handleSaveCharacter} className="space-y-3.5">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="char-name">Nome</Label>
+              <Input
+                id="char-name"
+                value={charName}
+                onChange={(e) => setCharName(e.target.value)}
+                placeholder="Ex: Eco"
+                required
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="char-role">Papel / Arquétipo</Label>
+              <Input
+                id="char-role"
+                value={charRole}
+                onChange={(e) => setCharRole(e.target.value)}
+                placeholder="Ex: O Guardião"
+              />
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="char-aliases">Apelidos / Variações (separados por vírgula)</Label>
+            <Input
+              id="char-aliases"
+              value={charAliases}
+              onChange={(e) => setCharAliases(e.target.value)}
+              placeholder="Ex: Guardião, O Guardião"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="char-exclude">Ignorar expressões (separadas por vírgula)</Label>
+            <Input
+              id="char-exclude"
+              value={charExcludeContexts}
+              onChange={(e) => setCharExcludeContexts(e.target.value)}
+              placeholder="Ex: rio Nilo, Eco do Vale"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Cor de destaque</Label>
+            <div className="flex gap-2">
+              {CHARACTER_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setCharColor(color)}
+                  className="size-6 rounded-full border-2 cursor-pointer"
+                  style={{
+                    backgroundColor: color,
+                    borderColor: charColor === color ? 'currentColor' : 'transparent',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="char-summary">Resumo / Essência</Label>
+            <Textarea
+              id="char-summary"
+              value={charSummary}
+              onChange={(e) => setCharSummary(e.target.value)}
+              placeholder="Quem é esse personagem e o que ele representa na história?"
+            />
+          </div>
+        </form>
+      </AppDialog>
+
+      {/* Tag Category Modal */}
+      <AppDialog
+        open={catDialogOpen}
+        onOpenChange={setCatDialogOpen}
+        title="Nova Categoria de Trecho"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCatDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="cat-form" disabled={!catName.trim()}>
+              Criar Categoria
+            </Button>
+          </>
+        }
+      >
+        <form id="cat-form" onSubmit={handleSaveCategory} className="space-y-3.5">
+          <div className="space-y-1.5">
+            <Label htmlFor="cat-name">Nome da categoria</Label>
+            <Input
+              id="cat-name"
+              value={catName}
+              onChange={(e) => setCatName(e.target.value)}
+              placeholder="Ex: Habilidade #12 — Escuta Empática"
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label>Cor</Label>
+            <div className="flex gap-2">
+              {CHARACTER_COLORS.map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setCatColor(color)}
+                  className="size-6 rounded-full border-2 cursor-pointer"
+                  style={{
+                    backgroundColor: color,
+                    borderColor: catColor === color ? 'currentColor' : 'transparent',
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="cat-desc">Descrição</Label>
+            <Textarea
+              id="cat-desc"
+              value={catDescription}
+              onChange={(e) => setCatDescription(e.target.value)}
+              placeholder="Quando usar esta etiqueta?"
+            />
+          </div>
+        </form>
+      </AppDialog>
+    </div>
+  )
+}

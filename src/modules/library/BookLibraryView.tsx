@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { BookOpen, Feather, FileText, Palette, Plus, Users } from 'lucide-react'
+import {
+  AppButton,
+  AppCard,
+  AppDialog,
+  AppEmptyState,
+  AppSectionHeader,
+  AppThemeToggle,
+  Badge,
+  Button,
+  Input,
+  Label,
+  Progress,
+  ScrollArea,
+  Textarea,
+} from '@/components'
+import type { ThemeMode } from '@/hooks/use-theme'
+import type { CreateBookInput } from '@/lib/book-repository'
+import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
+import type { BookSummary } from '@/types/book'
+
+interface BookLibraryViewProps {
+  books: BookSummary[]
+  loading: boolean
+  theme: ThemeMode
+  onToggleTheme: () => void
+  onOpenStylesheet: () => void
+  onOpenBook: (bookId: string) => void
+  onCreateBook: (input: CreateBookInput) => Promise<void>
+}
+
+export function BookLibraryView({
+  books,
+  loading,
+  theme,
+  onToggleTheme,
+  onOpenStylesheet,
+  onOpenBook,
+  onCreateBook,
+}: BookLibraryViewProps) {
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [title, setTitle] = useState('')
+  const [subtitle, setSubtitle] = useState('')
+  const [description, setDescription] = useState('')
+  const [targetWords, setTargetWords] = useState('45000')
+  const [creating, setCreating] = useState(false)
+
+  async function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    if (!title.trim()) return
+    setCreating(true)
+    try {
+      await onCreateBook({
+        title,
+        subtitle,
+        description,
+        targetWords: Number(targetWords) || 40000,
+      })
+      setDialogOpen(false)
+      setTitle('')
+      setSubtitle('')
+      setDescription('')
+    } finally {
+      setCreating(false)
+    }
+  }
+
+  return (
+    <div className="bg-background flex h-screen flex-col overflow-hidden">
+      <header className="bg-card/95 shrink-0 border-b backdrop-blur-xs">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6">
+          <div className="flex items-center gap-3">
+            <div className="bg-primary text-primary-foreground flex size-9 items-center justify-center rounded-lg shadow-xs">
+              <Feather className="size-4" />
+            </div>
+            <div>
+              <h1 className="text-base font-semibold tracking-tight">Ateliê de Livros</h1>
+              <p className="text-muted-foreground text-xs">Estúdio pessoal de escrita e edição</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="ghost" size="sm" onClick={onOpenStylesheet}>
+              <Palette className="size-4" />
+              Stylesheet
+            </Button>
+            <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
+            <AppButton leftIcon={<Plus className="size-4" />} onClick={() => setDialogOpen(true)}>
+              Novo Livro
+            </AppButton>
+          </div>
+        </div>
+      </header>
+
+      <ScrollArea className="flex-1">
+        <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
+          <AppSectionHeader
+            title="Sua Biblioteca"
+            subtitle="Seus manuscritos, personagens e anotações salvos automaticamente no seu computador."
+          />
+
+          {loading ? (
+            <div className="text-muted-foreground py-16 text-center text-sm">
+              Carregando biblioteca...
+            </div>
+          ) : books.length === 0 ? (
+            <AppEmptyState
+              icon={<BookOpen className="size-5" />}
+              title="Nenhum livro encontrado"
+              description="Crie seu primeiro livro para começar a estruturar capítulos, mapear personagens e marcar trechos."
+              action={
+                <Button onClick={() => setDialogOpen(true)}>
+                  <Plus className="size-4" />
+                  Criar primeiro livro
+                </Button>
+              }
+            />
+          ) : (
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {books.map((book) => {
+                const hasTarget = book.targetWords > 0
+                const progress = hasTarget
+                  ? Math.min(100, Math.round((book.totalWords / book.targetWords) * 100))
+                  : 0
+                return (
+                  <AppCard
+                    key={book.id}
+                    accentColor="var(--primary)"
+                    title={<span className="font-serif text-2xl leading-snug">{book.title}</span>}
+                    description={
+                      book.subtitle ? (
+                        <span className="line-clamp-2 text-xs leading-relaxed">{book.subtitle}</span>
+                      ) : undefined
+                    }
+                    headerAction={
+                      hasTarget ? (
+                        <Badge variant="secondary" className="shrink-0">
+                          {progress}%
+                        </Badge>
+                      ) : undefined
+                    }
+                    footer={
+                      <div className="flex w-full items-center justify-between gap-3">
+                        <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                          <Users className="size-3.5 shrink-0" />
+                          {pluralize(book.characterCount, 'personagem', 'personagens')}
+                        </span>
+                        <Button size="sm" className="shrink-0" onClick={() => onOpenBook(book.id)}>
+                          Abrir estúdio
+                        </Button>
+                      </div>
+                    }
+                  >
+                    <div className="space-y-4">
+                      {book.description && (
+                        <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
+                          {book.description}
+                        </p>
+                      )}
+                      <div className="space-y-2">
+                        {hasTarget && <Progress value={progress} className="h-1.5" />}
+                        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+                          <span>
+                            {hasTarget
+                              ? `${formatNumber(book.totalWords)} de ${formatNumber(book.targetWords)} palavras`
+                              : `${formatNumber(book.totalWords)} palavras`}
+                          </span>
+                          <span className="flex shrink-0 items-center gap-1">
+                            <FileText className="size-3.5" />
+                            {pluralize(book.chapterCount, 'capítulo', 'capítulos')}
+                          </span>
+                        </div>
+                        <p className="text-muted-foreground/80 text-xs">
+                          Atualizado em {formatRelativeDate(book.updatedAt)}
+                        </p>
+                      </div>
+                    </div>
+                  </AppCard>
+                )
+              })}
+            </div>
+          )}
+        </main>
+      </ScrollArea>
+
+      <AppDialog
+        open={dialogOpen}
+        onOpenChange={setDialogOpen}
+        title="Novo Livro"
+        description="Crie um novo projeto de livro para organizar capítulos, personagens e trechos."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setDialogOpen(false)}>
+              Cancelar
+            </Button>
+            <Button type="submit" form="create-book-form" disabled={creating || !title.trim()}>
+              {creating ? 'Criando...' : 'Criar Livro'}
+            </Button>
+          </>
+        }
+      >
+        <form id="create-book-form" onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="book-title">Título do livro</Label>
+            <Input
+              id="book-title"
+              placeholder="Ex: A Arte da Escuta"
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              required
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="book-subtitle">Subtítulo</Label>
+            <Input
+              id="book-subtitle"
+              placeholder="Uma jornada..."
+              value={subtitle}
+              onChange={(e) => setSubtitle(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="book-target">Meta de palavras</Label>
+            <Input
+              id="book-target"
+              type="number"
+              min={1000}
+              step={1000}
+              value={targetWords}
+              onChange={(e) => setTargetWords(e.target.value)}
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="book-description">Premissa / Sinopse curta</Label>
+            <Textarea
+              id="book-description"
+              placeholder="Sobre o que é este livro?"
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+        </form>
+      </AppDialog>
+    </div>
+  )
+}

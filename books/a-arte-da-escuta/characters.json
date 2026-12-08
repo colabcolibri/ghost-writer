@@ -1,0 +1,62 @@
+[
+  {
+    "id": "eco",
+    "name": "Eco",
+    "aliases": ["Guardião", "O Guardião"],
+    "role": "O Guardião da Guilda",
+    "color": "#2563eb",
+    "summary": "Guardião das tradições e do silêncio profundo dentro da Guilda dos Artistas da Escuta.",
+    "traits": "Sereno, atento ao não-dito, protetor da escuta interior",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  },
+  {
+    "id": "cadenza",
+    "name": "Cadenza",
+    "aliases": ["Maestrina", "A Maestrina"],
+    "role": "A Maestrina",
+    "color": "#9333ea",
+    "summary": "Rege o ritmo, a cadência e a harmonia entre as vozes e os silêncios.",
+    "traits": "Musical, precisa, sensível às pausas e entonações",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  },
+  {
+    "id": "lumina",
+    "name": "Lumina",
+    "aliases": ["Erudita", "A Erudita"],
+    "role": "A Erudita",
+    "color": "#d97706",
+    "summary": "Estudiosa das origens da escuta e dos registros ancestrais de Nexália.",
+    "traits": "Curiosa, analítica, conecta teoria e prática",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  },
+  {
+    "id": "auris",
+    "name": "Auris",
+    "aliases": ["Tecelão", "O Tecelão"],
+    "role": "O Tecelão",
+    "color": "#059669",
+    "summary": "Enxerga e tece os fios invisíveis que ligam histórias, pessoas e comunidades.",
+    "traits": "Empático, conector, atento aos padrões relacionais",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  },
+  {
+    "id": "sylas",
+    "name": "Sylas",
+    "aliases": ["Estrategista", "O Estrategista"],
+    "role": "O Estrategista",
+    "color": "#dc2626",
+    "summary": "Observa a dinâmica de poder e a tensão entre a tecnocracia de Nexália e a Guilda.",
+    "traits": "Lúcido, estratégico, enxerga o tabuleiro inteiro",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  },
+  {
+    "id": "aria",
+    "name": "Aria",
+    "aliases": ["Poetisa", "A Poetisa"],
+    "role": "A Poetisa",
+    "color": "#db2777",
+    "summary": "Traduz o indizível em metáforas, imagens e linguagem viva.",
+    "traits": "Sensível, lírica, capta a essência emocional",
+    "notes": "Ver ficha completa em referencias/personagens.md"
+  }
+]

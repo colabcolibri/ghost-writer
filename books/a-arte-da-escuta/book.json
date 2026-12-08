@@ -1,0 +1,195 @@
+{
+  "id": "a-arte-da-escuta",
+  "title": "A Arte da Escuta",
+  "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+  "author": "Sérgio Luciano Jr.",
+  "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
+  "targetWords": 45000,
+  "createdAt": "2026-12-08T14:25:00.000Z",
+  "updatedAt": "2026-12-08T14:44:49.861Z",
+  "parts": [
+    {
+      "id": "pre-textuais",
+      "title": "Pré-textuais",
+      "order": 1
+    },
+    {
+      "id": "parte-1",
+      "title": "Parte I — A Teia Invisível",
+      "order": 2
+    }
+  ],
+  "chapters": [
+    {
+      "id": "01-capa",
+      "partId": "pre-textuais",
+      "kind": "cover",
+      "title": "Capa",
+      "status": "pronto",
+      "order": 1,
+      "file": "chapters/01-capa.md"
+    },
+    {
+      "id": "02-agradecimentos",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "Agradecimentos",
+      "status": "ideia",
+      "order": 2,
+      "file": "chapters/02-agradecimentos.md"
+    },
+    {
+      "id": "03-sumario",
+      "partId": "pre-textuais",
+      "kind": "toc",
+      "title": "Sumário",
+      "status": "pronto",
+      "order": 3,
+      "file": "chapters/03-sumario.md"
+    },
+    {
+      "id": "04-introducao",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "Introdução — A Arte Perdida",
+      "status": "revisao",
+      "order": 4,
+      "file": "chapters/04-introducao.md"
+    },
+    {
+      "id": "05-o-mundo",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "O Mundo — Nexália",
+      "status": "revisao",
+      "order": 5,
+      "file": "chapters/05-o-mundo.md"
+    },
+    {
+      "id": "06-a-guilda",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "A Guilda — Os Artistas da Escuta",
+      "status": "revisao",
+      "order": 6,
+      "file": "chapters/06-a-guilda.md"
+    },
+    {
+      "id": "07-a-historia",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "Sobre a História",
+      "status": "revisao",
+      "order": 7,
+      "file": "chapters/07-a-historia.md"
+    },
+    {
+      "id": "08-o-chamado",
+      "partId": "pre-textuais",
+      "kind": "frontmatter",
+      "title": "Convite — O Chamado",
+      "status": "revisao",
+      "order": 8,
+      "file": "chapters/08-o-chamado.md"
+    },
+    {
+      "id": "09-cap-01-festival-das-luzes",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 1 — O Festival das Luzes",
+      "status": "rascunho",
+      "order": 9,
+      "file": "chapters/09-cap-01-festival-das-luzes.md"
+    },
+    {
+      "id": "10-cap-02-paradoxo-de-nexalia",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 2 — O Paradoxo de Nexália",
+      "status": "rascunho",
+      "order": 10,
+      "file": "chapters/10-cap-02-paradoxo-de-nexalia.md"
+    },
+    {
+      "id": "11-cap-03-teatro-dos-sussurros",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 3 — O Teatro dos Sussurros",
+      "status": "rascunho",
+      "order": 11,
+      "file": "chapters/11-cap-03-teatro-dos-sussurros.md"
+    },
+    {
+      "id": "12-cap-04-observador-observado",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 4 — O Observador Observado",
+      "status": "rascunho",
+      "order": 12,
+      "file": "chapters/12-cap-04-observador-observado.md"
+    },
+    {
+      "id": "13-cap-05-ecos-do-presente",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 5 — Ecos do Presente",
+      "status": "rascunho",
+      "order": 13,
+      "file": "chapters/13-cap-05-ecos-do-presente.md"
+    },
+    {
+      "id": "14-cap-06-primeiro-limiar",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 6 — O Primeiro Limiar",
+      "status": "rascunho",
+      "order": 14,
+      "file": "chapters/14-cap-06-primeiro-limiar.md"
+    },
+    {
+      "id": "15-cap-07-tecido-sendo-retecido",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 7 — O Tecido Sendo Retecido",
+      "status": "rascunho",
+      "order": 15,
+      "file": "chapters/15-cap-07-tecido-sendo-retecido.md"
+    },
+    {
+      "id": "16-cap-08-orquestra-invisivel",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 8 — A Orquestra Invisível",
+      "status": "rascunho",
+      "order": 16,
+      "file": "chapters/16-cap-08-orquestra-invisivel.md"
+    },
+    {
+      "id": "17-cap-09-encontro-das-aguas",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 9 — O Encontro das Águas",
+      "status": "rascunho",
+      "order": 17,
+      "file": "chapters/17-cap-09-encontro-das-aguas.md"
+    },
+    {
+      "id": "18-cap-10-os-teceloes",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 10 — Os Tecelões",
+      "status": "rascunho",
+      "order": 18,
+      "file": "chapters/18-cap-10-os-teceloes.md"
+    },
+    {
+      "id": "19-cap-11-o-convite",
+      "partId": "parte-1",
+      "kind": "chapter",
+      "title": "Capítulo 11 — O Convite",
+      "status": "rascunho",
+      "order": 19,
+      "file": "chapters/19-cap-11-o-convite.md"
+    }
+  ]
+}

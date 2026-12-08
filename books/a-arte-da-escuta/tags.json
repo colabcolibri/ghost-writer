@@ -1,0 +1,38 @@
+{
+  "categories": [
+    {
+      "id": "habilidade-escuta",
+      "name": "Habilidade da Escuta",
+      "color": "#059669",
+      "description": "Trechos onde uma das 36 habilidades fundamentais aparece na prática"
+    },
+    {
+      "id": "worldbuilding",
+      "name": "Universo: Nexália & Guilda",
+      "color": "#2563eb",
+      "description": "Construção de mundo, lugares, tecnologia e rituais"
+    },
+    {
+      "id": "arco-narrativo",
+      "name": "Arco & Virada",
+      "color": "#9333ea",
+      "description": "Pontos de virada, conflitos centrais e ganchos"
+    },
+    {
+      "id": "revisar",
+      "name": "Revisar Depois",
+      "color": "#d97706",
+      "description": "Passagens para lapidar ritmo, voz ou continuidade"
+    }
+  ],
+  "marks": [
+    {
+      "id": "mark-seed-1",
+      "chapterId": "cap-00-prologo",
+      "categoryId": "habilidade-escuta",
+      "quote": "Através de 36 habilidades fundamentais, os membros desta guilda aprendem a escutar em suas camadas mais profundas – eu comigo, eu e o outro, eu no mundo",
+      "note": "Eixo estrutural do livro: as 3 camadas da escuta.",
+      "createdAt": "2026-12-08T14:25:00.000Z"
+    }
+  ]
+}
