@@ -5,11 +5,16 @@ export type MarkAnchorStatus = 'chapter' | 'exact' | 'fuzzy' | 'unanchored'
 
 export interface MarkAnchorResolution {
   status: MarkAnchorStatus
+  chapterId?: string
   paragraphIndex?: number
+  movedFromChapter?: boolean
 }
 
 function normalizeWhitespace(value: string): string {
-  return value.replace(/\s+/g, ' ').trim()
+  return value
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 function tokenize(value: string): string[] {
@@ -60,7 +65,7 @@ export function captureMarkAnchor(
  * 3. Resilient fuzzy match using token overlap + prefix/suffix proximity -> 'fuzzy'
  * 4. Otherwise -> 'unanchored' (explicit warning, never silent)
  */
-export function resolveMarkAnchor(mark: PassageMark, content: string): MarkAnchorResolution {
+function resolveInSingleChapter(mark: PassageMark, content: string): MarkAnchorResolution {
   const cleanQuote = (mark.quote || '').trim()
   if (!cleanQuote) {
     return { status: 'chapter' }
@@ -135,4 +140,34 @@ export function resolveMarkAnchor(mark: PassageMark, content: string): MarkAncho
 
   // Tier 3: Explicitly unanchored
   return { status: 'unanchored' }
+}
+
+/**
+ * Resolves a PassageMark against its chapter Markdown, falling back across
+ * all chapters if the passage was moved or the chapter was split/renamed.
+ */
+export function resolveMarkAnchor(
+  mark: PassageMark,
+  content: string,
+  allChaptersContent?: Record<string, string>,
+): MarkAnchorResolution {
+  const primary = resolveInSingleChapter(mark, content)
+  if (primary.status !== 'unanchored' || !allChaptersContent) {
+    return { ...primary, chapterId: mark.chapterId }
+  }
+
+  // Cross-chapter rescue: check if the passage now lives in another chapter
+  for (const [otherChapterId, otherContent] of Object.entries(allChaptersContent)) {
+    if (otherChapterId === mark.chapterId || !otherContent) continue
+    const found = resolveInSingleChapter(mark, otherContent)
+    if (found.status === 'exact' || found.status === 'fuzzy') {
+      return {
+        ...found,
+        chapterId: otherChapterId,
+        movedFromChapter: true,
+      }
+    }
+  }
+
+  return { status: 'unanchored', chapterId: mark.chapterId }
 }

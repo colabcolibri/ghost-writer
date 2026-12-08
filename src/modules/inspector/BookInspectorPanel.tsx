@@ -589,8 +589,13 @@ export function BookInspectorPanel({
               <div className="space-y-3">
                 {filteredMarks.map((mark) => {
                   const category = categoriesById.get(mark.categoryId)
-                  const ch = chaptersById.get(mark.chapterId)
-                  const anchor = resolveMarkAnchor(mark, chaptersContent[mark.chapterId] || '')
+                  const anchor = resolveMarkAnchor(
+                    mark,
+                    chaptersContent[mark.chapterId] || '',
+                    chaptersContent,
+                  )
+                  const resolvedChapterId = anchor.chapterId || mark.chapterId
+                  const ch = chaptersById.get(resolvedChapterId)
                   return (
                     <div
                       key={mark.id}

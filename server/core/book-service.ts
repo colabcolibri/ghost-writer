@@ -844,7 +844,11 @@ function splitParagraphsForAnchor(content: string): string[] {
 }
 
 function normalizeAnchorText(value: string): string {
-  return value.replace(/\s+/g, ' ').trim().toLowerCase()
+  return value
+    .replace(/[*_`~]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
 }
 
 function tokenizeAnchorText(value: string): string[] {
@@ -989,27 +993,26 @@ async function reanchorChapterMarks(
 }
 
 export async function readTagsWithAnchorStatus(booksRoot: string, bookId: string) {
+  const bundle = await loadBookBundle(booksRoot, bookId)
   const tags = await readTags(booksRoot, bookId)
   const marks = (tags.marks || []) as Array<Record<string, unknown>>
-  const chapterCache = new Map<string, string>()
+  const chaptersContent = bundle?.chaptersContent || {}
 
-  const enrichedMarks = await Promise.all(
-    marks.map(async (mark) => {
-      const chId = String(mark.chapterId || '')
-      let content = chapterCache.get(chId)
-      if (content === undefined && chId) {
-        try {
-          const ch = await readChapter(booksRoot, bookId, chId)
-          content = ch.content || ''
-        } catch {
-          content = ''
-        }
-        chapterCache.set(chId, content)
+  const enrichedMarks = marks.map((mark) => {
+    const chId = String(mark.chapterId || '')
+    const primary = evaluateMarkAnchorInContent(mark, chaptersContent[chId] || '')
+    if (primary.anchorStatus !== 'unanchored') {
+      return { ...mark, ...primary, resolvedChapterId: chId }
+    }
+    for (const [otherId, otherContent] of Object.entries(chaptersContent)) {
+      if (otherId === chId || !otherContent) continue
+      const rescue = evaluateMarkAnchorInContent(mark, otherContent)
+      if (rescue.anchorStatus === 'exact' || rescue.anchorStatus === 'fuzzy') {
+        return { ...mark, ...rescue, resolvedChapterId: otherId, movedFromChapter: true }
       }
-      const status = evaluateMarkAnchorInContent(mark, content || '')
-      return { ...mark, ...status }
-    }),
-  )
+    }
+    return { ...mark, ...primary, resolvedChapterId: chId }
+  })
 
   const unanchoredCount = enrichedMarks.filter((m) => m.anchorStatus === 'unanchored').length
   return { ...tags, marks: enrichedMarks, unanchoredCount }
