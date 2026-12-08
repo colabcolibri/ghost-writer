@@ -26,14 +26,15 @@ export const en: TranslationDict = {
     readExampleShort: 'Read example',
     openStudio: 'Open Studio',
     openStudioLocal: 'Open Local Studio',
-    heroBadge: 'GW · Mini Harness for AI-Assisted Storytelling',
+    viewOnGithub: 'View on GitHub',
+    heroBadge: 'GW · Your AI Storytelling Studio',
     heroTitle: 'Bring an idea and build a cohesive story together with AI.',
     heroSubtitle:
-      'GW (Ghost Writer) is a mini harness built to preserve context, narrative voice, characters, world rules, and illustrations while you write alongside AI.',
+      'GW (Ghost Writer) holds the memory of your book — voice, characters, world, and visual style — so you and your AI can write and edit the same story together without losing the thread.',
     whyGwNote:
       'GW stands for Ghost Writer: a simple structure for AI to work behind the scenes with you.',
     heroMicroNote:
-      'Built for authors and storytellers — no technical background required.',
+      'Built for people who already use — or want to learn how to use — AI assistants to craft consistent stories.',
     canvasLeftTitle: 'Everything your AI needs to know',
     canvasItem1Title: 'Voice, World Rules & Art Style',
     canvasItem1Desc: 'Set the writing tone, universe laws, and visual direction in one place.',
@@ -60,7 +61,7 @@ export const en: TranslationDict = {
     pillarWritingBadge: 'Editorial Markdown',
     pillarWritingTitle: 'Write without distractions, organize like a real book',
     pillarWritingDesc:
-      'Organize frontmatter, parts, and chapters in the sidebar with autosave, Undo/Redo history, and focus, mapped, or typeset preview modes.',
+      'Write and edit directly in the studio yourself — or ask your AI to edit a passage and review the updated text right away in the same workspace.',
     pillarWritingB1: 'Part-based structure with cover, acknowledgments, TOC, and chapters',
     pillarWritingB2: 'Automatic character detection and categorized passage marks',
     pillarWritingB3: 'Instant global search across the entire manuscript',
@@ -93,9 +94,9 @@ export const en: TranslationDict = {
     pillarViewerB3: 'Supports translated book editions independent of the UI language',
     pillarViewerPreviewLabel: 'Preview Reader Features',
     publishBadge: 'Agent-Friendly Setup',
-    publishTitle: 'How to run Ghost Writer locally',
+    publishTitle: 'How to run GW locally',
     publishSubtitle:
-      'Hand this GitHub repository to your AI agent to set up, or run these 3 commands in your terminal to launch the local studio.',
+      'GW runs locally on your machine. If you have some familiarity with AI tools (or want to learn), hand this repository to your agent to set up and open the studio with you.',
     stepLabel: 'STEP {step}',
     step1Title: 'Clone or hand to your agent',
     step1Desc:
@@ -112,22 +113,25 @@ export const en: TranslationDict = {
     finalCtaTitle: 'Try the example story or launch the studio on your machine',
     finalCtaDesc:
       'See how *A Arte da Escuta* feels in the preview reader, or run Ghost Writer locally to craft your next book with AI agents.',
-    footerLeft: 'GW (Ghost Writer) — Mini harness for AI-assisted storytelling.',
+    footerLeft: 'GW (Ghost Writer) — Story creation studio with AI.',
     footerRight: 'Created by',
     creatorName: 'Sérgio Luciano Jr.',
     githubLabel: 'GitHub',
     roadmapTitle: 'What is coming next',
     roadmapSubtitle:
-      'Right now GW serves as a structured harness for collaborating with external agents. Here is what we are planning next:',
-    roadmap1Title: 'Native MCP Server',
+      'Today you can already write and edit with your own AI on your local studio files. What we are planning for the next milestones:',
+    roadmap1Title: 'Connector for Your Own AI',
     roadmap1Desc:
-      'Let any AI agent read and update chapters, character sheets, and illustration plans directly over MCP.',
-    roadmap2Title: 'Built-in Agent System',
+      'A lightweight MCP server so you can connect the AI agent or assistant you already use directly to your book.',
+    roadmap2Title: 'Change Tracking & Revisions',
     roadmap2Desc:
-      'Dedicated studio agents for co-writing, plot continuity, editing, and visual art direction.',
-    roadmap3Title: 'Plug-and-Play Publishing',
+      'Clearly see what you and your AI changed in every chapter, with side-by-side review and approval.',
+    roadmap3Title: 'Direct Illustration Handoff',
     roadmap3Desc:
-      'A complete one-click publishing pipeline to share stories online beyond the current preview reader.',
+      'Let your agent pull scene briefings and deliver finished artwork straight back into the book.',
+    roadmap4Title: 'Full Web Publishing',
+    roadmap4Desc:
+      'Evolve the current preview reader to make sharing finished stories online much smoother.',
   },
   viewer: {
     loadingStory: 'Loading story...',

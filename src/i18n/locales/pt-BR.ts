@@ -24,14 +24,15 @@ export const ptBR = {
     readExampleShort: 'Ler exemplo',
     openStudio: 'Abrir Estúdio',
     openStudioLocal: 'Abrir Estúdio Local',
-    heroBadge: 'GW · Mini Harness para Escrever Histórias com IA',
+    viewOnGithub: 'Ver no GitHub',
+    heroBadge: 'GW · Seu Espaço de Escrita com IA',
     heroTitle: 'Traga sua ideia e construa uma história inteira junto com a IA.',
     heroSubtitle:
-      'GW (Ghost Writer) é um mini harness para manter contexto, voz narrativa, personagens, regras do mundo e ilustrações consistentes enquanto você escreve com apoio da IA.',
+      'GW (Ghost Writer) guarda a memória do seu livro — voz, personagens, mundo e estilo visual — para você escrever e editar junto com a sua IA no mesmo texto, sem perder a coerência.',
     whyGwNote:
       'GW vem de Ghost Writer: uma estrutura simples para a IA trabalhar nos bastidores ao seu lado.',
     heroMicroNote:
-      'Feito para autores e criadores de histórias — sem precisar saber programação.',
+      'Pensado para quem já usa — ou quer aprender a usar — assistentes de IA para criar histórias consistentes.',
     canvasLeftTitle: 'Tudo o que a IA precisa saber',
     canvasItem1Title: 'Voz, Regras & Estilo Visual',
     canvasItem1Desc: 'Defina o tom da escrita, as leis do mundo e a estética das ilustrações.',
@@ -58,7 +59,7 @@ export const ptBR = {
     pillarWritingBadge: 'Markdown Editorial',
     pillarWritingTitle: 'Escreva sem distrações, organize como um livro de verdade',
     pillarWritingDesc:
-      'Separe pré-textuais, partes e capítulos com ordem visual na barra lateral, salvamento automático, histórico Undo/Redo e modos de escrita livre, mapeamento ou prévia diagramada.',
+      'Escreva e edite você mesmo direto no estúdio — ou peça para a sua IA editar um trecho e acompanhe o resultado na hora, tudo no mesmo texto.',
     pillarWritingB1: 'Estrutura por partes com capa, agradecimentos, sumário e capítulos',
     pillarWritingB2: 'Detecção automática de personagens e marcações por categoria',
     pillarWritingB3: 'Busca global instantânea em toda a obra',
@@ -91,9 +92,9 @@ export const ptBR = {
     pillarViewerB3: 'Suporte a múltiplas versões traduzidas do livro independentes da interface',
     pillarViewerPreviewLabel: 'Recursos do Leitor de Prévia',
     publishBadge: 'Instalação Guiada por IA',
-    publishTitle: 'Como rodar o Ghost Writer na sua máquina',
+    publishTitle: 'Como rodar o GW na sua máquina',
     publishSubtitle:
-      'Passe este repositório para o seu agente de IA instalar ou execute estes 3 comandos simples no terminal para abrir o estúdio local.',
+      'O GW roda localmente no seu computador. Se você já tem familiaridade com IA (ou quer começar), basta passar o repositório para o seu agente instalar e abrir o estúdio com você.',
     stepLabel: 'PASSO {step}',
     step1Title: 'Clone ou passe para seu agente',
     step1Desc:
@@ -110,22 +111,25 @@ export const ptBR = {
     finalCtaTitle: 'Teste a história de exemplo ou rode o estúdio no seu computador',
     finalCtaDesc:
       'Explore como *A Arte da Escuta* fica no leitor de prévia ou abra o Ghost Writer localmente para escrever seu próximo livro com agentes de IA.',
-    footerLeft: 'GW (Ghost Writer) — Mini harness para criação de histórias com IA.',
+    footerLeft: 'GW (Ghost Writer) — Estúdio de criação de histórias com apoio da IA.',
     footerRight: 'Feito por',
     creatorName: 'Sérgio Luciano Jr.',
     githubLabel: 'GitHub',
     roadmapTitle: 'Próximos passos do projeto',
     roadmapSubtitle:
-      'Por hora o GW funciona como harness estruturado para colaborar com agentes externos. O que estamos planejando para as próximas etapas:',
-    roadmap1Title: 'Servidor MCP Nativo',
+      'Hoje você já pode escrever e editar com sua própria IA nos arquivos locais do estúdio. O que estamos planejando para as próximas evoluções:',
+    roadmap1Title: 'Conector para sua própria IA',
     roadmap1Desc:
-      'Permitir que qualquer agente de IA leia e atualize capítulos, fichas e ilustrações diretamente via protocolo MCP.',
-    roadmap2Title: 'Sistema Próprio de Agentes',
+      'Um servidor leve (via MCP) para conectar o assistente ou agente de IA que você já usa diretamente ao seu livro.',
+    roadmap2Title: 'Histórico de Alterações & Revisões',
     roadmap2Desc:
-      'Agentes integrados no próprio estúdio para ajudar na escrita, continuidade de enredo, revisão e direção visual.',
-    roadmap3Title: 'Publicação Plug-and-Play',
+      'Visualizar com clareza o que você e a IA alteraram em cada capítulo, com revisão e aprovação trecho a trecho.',
+    roadmap3Title: 'Entrega Direta de Ilustrações',
     roadmap3Desc:
-      'Motor completo para publicar suas histórias online com um clique, evoluindo além do leitor de prévia atual.',
+      'Permitir que o seu agente consulte os briefings das cenas e devolva as artes geradas direto no livro.',
+    roadmap4Title: 'Publicação Web Completa',
+    roadmap4Desc:
+      'Evoluir o leitor de prévia atual para facilitar o compartilhamento das suas histórias online.',
   },
   viewer: {
     loadingStory: 'Carregando história...',

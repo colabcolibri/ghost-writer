@@ -279,6 +279,451 @@
       "firstLineIndent": 24
     }
   },
+  "characters": [
+    {
+      "id": "nilo",
+      "name": "Nilo",
+      "aliases": [],
+      "excludeContexts": [
+        "rio Nilo"
+      ],
+      "caseSensitive": true,
+      "role": "O Protagonista",
+      "color": "#0284c7",
+      "summary": "Programador sênior de interfaces em Nexália que começa a perceber os fios invisíveis da escuta e os Véus Coletivos.",
+      "traits": "Introspectivo, observador, sensível ao não-dito nas conversas",
+      "notes": "Protagonista da jornada em A Teia Invisível.",
+      "visualStyle": "Homem de ~35 anos, cabelo escuro levemente bagunçado, barba por fazer, jaqueta de linho oliva-terrosa sobre suéter tricotado, bolsa transversal de couro gasto.",
+      "referenceImages": [
+        "ficha-nilo.jpg",
+        "nilo-e-veus-ref.jpg"
+      ]
+    },
+    {
+      "id": "eco",
+      "name": "Eco",
+      "aliases": [
+        "Guardião",
+        "O Guardião"
+      ],
+      "role": "O Guardião da Guilda",
+      "color": "#2563eb",
+      "summary": "Guardião das tradições e do silêncio profundo dentro da Guilda dos Artistas da Escuta.",
+      "traits": "Sereno, atento ao não-dito, protetor da escuta interior",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "4º mais alto. Homem negro maduro, cabelo crespo volumoso grisalho, barba curta, cachecol azul-acinzentado, casaco marrom terroso, bengala entalhada com cristal âmbar.",
+      "referenceImages": [
+        "ficha-eco.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    },
+    {
+      "id": "cadenza",
+      "name": "Cadenza",
+      "aliases": [
+        "Maestrina",
+        "A Maestrina"
+      ],
+      "role": "A Maestrina",
+      "color": "#9333ea",
+      "summary": "Rege o ritmo, a cadência e a harmonia entre as vozes e os silêncios.",
+      "traits": "Musical, precisa, sensível às pausas e entonações",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "3ª mais alta. Mulher de cabelo ondulado escuro na altura dos ombros, olhos expressivos, blazer escuro sobre camisa branca de gola alta, batuta de latão e madeira.",
+      "referenceImages": [
+        "ficha-cadenza.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    },
+    {
+      "id": "lumina",
+      "name": "Lumina",
+      "aliases": [
+        "Erudita",
+        "A Erudita"
+      ],
+      "role": "A Erudita",
+      "color": "#d97706",
+      "summary": "Estudiosa das origens da escuta e dos registros ancestrais de Nexália.",
+      "traits": "Curiosa, analítica, conecta teoria e prática",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "5ª na escala de altura. Jovem de cabelos cacheados azul-petróleo escuro, óculos redondos, fita no pescoço, blusa branca bufante, colete escuro, livro azul antigo.",
+      "referenceImages": [
+        "ficha-lumina.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    },
+    {
+      "id": "auris",
+      "name": "Auris",
+      "aliases": [
+        "Tecelão",
+        "O Tecelão"
+      ],
+      "role": "O Tecelão",
+      "color": "#059669",
+      "summary": "Enxerga e tece os fios invisíveis que ligam histórias, pessoas e comunidades.",
+      "traits": "Empático, conector, atento aos padrões relacionais",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "2º mais alto. Homem maduro de cabelo e barba grisalhos bem aparados, colete marrom risca-de-giz sobre camisa branca, cachimbo e relógio de bolso antigo dourado.",
+      "referenceImages": [
+        "ficha-auris.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    },
+    {
+      "id": "sylas",
+      "name": "Sylas",
+      "aliases": [
+        "Estrategista",
+        "O Estrategista"
+      ],
+      "role": "O Estrategista",
+      "color": "#dc2626",
+      "summary": "Observa a dinâmica de poder e a tensão entre a tecnocracia de Nexália e a Guilda.",
+      "traits": "Lúcido, estratégico, enxerga o tabuleiro inteiro",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "1º mais alto da Guilda. Homem negro jovem, boina bordô, paletó e colete escuros com lapela bordô, flor rosa na lapela, astrolábio de latão no cinto.",
+      "referenceImages": [
+        "ficha-sylas.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    },
+    {
+      "id": "aria",
+      "name": "Aria",
+      "aliases": [
+        "Poetisa",
+        "A Poetisa"
+      ],
+      "role": "A Poetisa",
+      "color": "#db2777",
+      "summary": "Traduz o indizível em metáforas, imagens e linguagem viva.",
+      "traits": "Sensível, lírica, capta a essência emocional",
+      "notes": "Ver ficha completa em referencias/personagens.md",
+      "visualStyle": "6ª (menor da Guilda). Jovem de longos cabelos ruivos acobreados vibrantes, blusa verde-sálvia com colares, saia longa terracota estampada, pequena ampulheta de latão.",
+      "referenceImages": [
+        "ficha-aria.jpg",
+        "npcs-guilda-ref.webp",
+        "escala-altura-guilda.jpg"
+      ]
+    }
+  ],
+  "tags": {
+    "categories": [
+      {
+        "id": "habilidade-escuta",
+        "name": "Habilidade da Escuta",
+        "color": "#059669",
+        "description": "Trechos onde uma das 36 habilidades fundamentais aparece na prática"
+      },
+      {
+        "id": "worldbuilding",
+        "name": "Universo: Nexália & Guilda",
+        "color": "#2563eb",
+        "description": "Construção de mundo, lugares, tecnologia e rituais"
+      },
+      {
+        "id": "arco-narrativo",
+        "name": "Arco & Virada",
+        "color": "#9333ea",
+        "description": "Pontos de virada, conflitos centrais e ganchos"
+      },
+      {
+        "id": "revisar",
+        "name": "Revisar Depois",
+        "color": "#d97706",
+        "description": "Passagens para lapidar ritmo, voz ou continuidade"
+      }
+    ],
+    "marks": [
+      {
+        "id": "mark-seed-1",
+        "chapterId": "cap-00-prologo",
+        "categoryId": "habilidade-escuta",
+        "quote": "Através de 36 habilidades fundamentais, os membros desta guilda aprendem a escutar em suas camadas mais profundas – eu comigo, eu e o outro, eu no mundo",
+        "note": "Eixo estrutural do livro: as 3 camadas da escuta.",
+        "createdAt": "2026-12-08T14:25:00.000Z"
+      }
+    ]
+  },
+  "illustrations": [
+    {
+      "id": "ilu-capa-nilo-nexalia",
+      "title": "Capa — Nilo diante da Cidade de Nexália",
+      "chapterId": "01-capa",
+      "placement": "Capa principal (Pintura Editorial Clássica)",
+      "status": "aprovada",
+      "aspectRatio": "3:4",
+      "description": "Nilo em primeiro plano de perfil/costas observando Nexália no encontro dos três rios ao entardecer, com torres espelhadas ao longe, casario antigo e lanternas quentes conectadas por sutis fios dourados da Teia Invisível.",
+      "characterIds": [
+        "nilo"
+      ],
+      "referenceFiles": [
+        "ficha-nilo.jpg",
+        "local-01-nexalia-vista.jpg"
+      ],
+      "assetName": "capa-nilo-nexalia.jpg",
+      "promptNotes": "Pintura Editorial Clássica sem texto embutido; respiro superior para título.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-mundo-nexalia",
+      "title": "O Mundo — Os Três Rios e as Torres de Nexália",
+      "chapterId": "05-o-mundo",
+      "placement": "Abertura da seção O Mundo (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Vista atmosférica de Nexália na confluência dos três rios: arranha-céus espelhados ao entardecer contrastando com o Distrito Antigo de pedra, praças iluminadas e fios dourados tênues cruzando o horizonte.",
+      "characterIds": [],
+      "referenceFiles": [
+        "local-01-nexalia-vista.jpg"
+      ],
+      "promptNotes": "Pintura Editorial Clássica; manter tensão entre modernidade espelhada e casario antigo de local-01-nexalia-vista.jpg.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-guilda-membros",
+      "title": "A Guilda — Os Artistas da Escuta",
+      "chapterId": "06-a-guilda",
+      "placement": "Abertura da seção A Guilda (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Retrato coletivo dos seis membros da Guilda (Sylas, Auris, Cadenza, Eco, Lumina e Aria) em ambiente quente e atemporal de madeira e latão, com seus objetos simbólicos (rosa, relógio de bolso, batuta, bengala, livro e ampulheta/caderno).",
+      "characterIds": [
+        "sylas",
+        "auris",
+        "cadenza",
+        "eco",
+        "lumina",
+        "aria"
+      ],
+      "referenceFiles": [
+        "escala-altura-guilda.jpg",
+        "npcs-guilda-ref.webp",
+        "ficha-sylas.jpg",
+        "ficha-auris.jpg",
+        "ficha-cadenza.jpg",
+        "ficha-eco.jpg",
+        "ficha-lumina.jpg",
+        "ficha-aria.jpg"
+      ],
+      "promptNotes": "Respeitar a escala oficial de altura: Sylas > Auris > Cadenza > Eco > Lumina > Aria.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap01-festival",
+      "title": "Capítulo 1 — Aria e Cadenza no Café das Folhas",
+      "chapterId": "09-cap-01-festival-das-luzes",
+      "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Do segundo andar do Café das Folhas, Aria (cabelos ruivos, caderno e caneta preta) e Cadenza (batom vermelho, batuta entre os dedos) observam o Festival das Luzes na praça abaixo, onde hologramas de estrelas cadentes brilham sobre a fonte e linhas tremeluzentes conectam — ou se esvaem — entre as pessoas.",
+      "characterIds": [
+        "aria",
+        "cadenza"
+      ],
+      "referenceFiles": [
+        "ficha-aria.jpg",
+        "ficha-cadenza.jpg",
+        "local-02-praca-festival.jpg"
+      ],
+      "promptNotes": "Contraste entre a luz artificial dos hologramas na praça e os fios dourados sutis percebidos por Aria e Cadenza.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap02-paradoxo",
+      "title": "Capítulo 2 — O Primeiro Antagonista na Praça",
+      "chapterId": "10-cap-02-paradoxo-de-nexalia",
+      "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Auris (relógio de bolso), Lumina (pilha de livros e óculos), Aria e Cadenza à mesa observam um grupo de dançarinos na praça; entre dois jovens tentando conversar surge uma névoa escura indistinta — um Abismo Entre Seres — distorcendo as palavras no ar.",
+      "characterIds": [
+        "auris",
+        "lumina",
+        "aria",
+        "cadenza"
+      ],
+      "referenceFiles": [
+        "ficha-auris.jpg",
+        "ficha-lumina.jpg",
+        "local-02-praca-festival.jpg"
+      ],
+      "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme com fios dourados suaves contrastando com a névoa do Antagonista.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap03-teatro-sussurros",
+      "title": "Capítulo 3 — O Círculo da Ressonância no Teatro",
+      "chapterId": "11-cap-03-teatro-dos-sussurros",
+      "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Interior circular do Teatro dos Sussurros: no centro do Círculo da Ressonância em espiral, Sylas gira uma rosa entre os dedos falando para cerca de vinte ouvintes; Eco observa em silêncio encostado à parede sombreada, enquanto Cadenza, Lumina, Auris e Aria compõem o espaço.",
+      "characterIds": [
+        "sylas",
+        "eco",
+        "cadenza",
+        "lumina",
+        "auris",
+        "aria"
+      ],
+      "referenceFiles": [
+        "local-03-teatro-sussurros.jpg",
+        "ficha-sylas.jpg",
+        "ficha-eco.jpg"
+      ],
+      "promptNotes": "Manter arquitetura circular de local-03-teatro-sussurros.jpg com atmosfera acústica intimista.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap04-observador",
+      "title": "Capítulo 4 — Nilo à Porta do Teatro",
+      "chapterId": "12-cap-04-observador-observado",
+      "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Na porta entreaberta do Teatro dos Sussurros, Nilo (alto, magro, cabelos cacheados e óculos de armação colorida, olhar maravilhado e exausto) hesita diante do círculo iluminado e é abordado suavemente por Eco nas sombras calmas da entrada.",
+      "characterIds": [
+        "nilo",
+        "eco"
+      ],
+      "referenceFiles": [
+        "ficha-nilo.jpg",
+        "ficha-eco.jpg",
+        "local-03-teatro-sussurros.jpg"
+      ],
+      "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme com um fio dourado sutil guiando Nilo para dentro.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap05-ecos-presente",
+      "title": "Capítulo 5 — O Véu da Dúvida no Café das Folhas",
+      "chapterId": "13-cap-05-ecos-do-presente",
+      "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Manhã tranquila no Café das Folhas junto à janela do jardim interno: Aria com seu caderno de texto, desenhos e símbolos conversa com Nilo diante de xícaras de chá, enquanto uma névoa sutil (o Véu da Dúvida Constante) paira discretamente ao redor dele.",
+      "characterIds": [
+        "aria",
+        "nilo"
+      ],
+      "referenceFiles": [
+        "ficha-aria.jpg",
+        "ficha-nilo.jpg"
+      ],
+      "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme; névoa translúcida em volta de Nilo e brilho âmbar discreto na mesa.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap06-primeiro-limiar",
+      "title": "Capítulo 6 — O Envelope de Cera Verde",
+      "chapterId": "14-cap-06-primeiro-limiar",
+      "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Após a sessão conduzida por Lumina no Círculo da Ressonância, Sylas entrega a Nilo um pequeno envelope selado com cera verde — sua primeira missão no mundo real.",
+      "characterIds": [
+        "sylas",
+        "nilo",
+        "lumina"
+      ],
+      "referenceFiles": [
+        "ficha-sylas.jpg",
+        "ficha-nilo.jpg",
+        "local-03-teatro-sussurros.jpg"
+      ],
+      "promptNotes": "Destacar o selo de cera verde/dourado e a postura firme e acolhedora de Sylas.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap07-vitral-tecido",
+      "title": "Capítulo 7 — Os Vitrais e o Tecido Restaurado",
+      "chapterId": "15-cap-07-tecido-sendo-retecido",
+      "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Nilo e Eco contemplando um dos vitrais restaurados do teatro onde o chumbo une fragmentos únicos de vidro — e, em segundo plano ou cena paralela na Ponte das Convergências, Nilo e Aria observam nós de luz dourada do Tecido Restaurado florescendo pela cidade.",
+      "characterIds": [
+        "nilo",
+        "eco",
+        "aria"
+      ],
+      "referenceFiles": [
+        "ficha-nilo.jpg",
+        "ficha-eco.jpg",
+        "ficha-aria.jpg",
+        "local-03-teatro-sussurros.jpg"
+      ],
+      "promptNotes": "Vitral iluminado em âmbar e azul-petróleo; linhas de chumbo como metáfora visual de conexão.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap08-orquestra",
+      "title": "Capítulo 8 — Significado na Sala de Reuniões",
+      "chapterId": "16-cap-08-orquestra-invisivel",
+      "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Sala de reuniões corporativa envidraçada com vista para os três rios de Nexália: executivos cercados por Véus Coletivos de névoa reagem quando Nilo propõe otimizar o aplicativo para 'significado e pausas significativas' em vez de engajamento.",
+      "characterIds": [
+        "nilo"
+      ],
+      "referenceFiles": [
+        "ficha-nilo.jpg",
+        "local-01-nexalia-vista.jpg"
+      ],
+      "promptNotes": "Traço Fino / Nanquim Sépia; névoa densa nos jargões corporativos se abrindo em fios dourados ao redor de Nilo.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap09-encontro-aguas",
+      "title": "Capítulo 9 — O Encontro das Águas",
+      "chapterId": "17-cap-09-encontro-das-aguas",
+      "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "No Círculo da Ressonância, durante um exercício em pares entre Maya e o idoso Theon, forma-se no ar uma dança luminosa de luz e sombra entrelaçadas ao ritmo da respiração — o Encontro das Águas — observada com reverência por Nilo, Aria e Eco.",
+      "characterIds": [
+        "nilo",
+        "aria",
+        "eco"
+      ],
+      "referenceFiles": [
+        "local-03-teatro-sussurros.jpg",
+        "ficha-nilo.jpg",
+        "ficha-aria.jpg",
+        "ficha-eco.jpg"
+      ],
+      "promptNotes": "Luz dourada e sombra azul-petróleo formando uma terceira realidade luminosa entre duas pessoas.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    },
+    {
+      "id": "ilu-cap11-convite",
+      "title": "Capítulo 11 — O Convite a Elis",
+      "chapterId": "19-cap-11-o-convite",
+      "placement": "Encerramento do livro (Pintura Editorial Clássica)",
+      "status": "planejada",
+      "aspectRatio": "3:4",
+      "description": "Manhã de primavera no Café das Folhas: Eco com sua xícara de chá fumegante e Aria levantando-se da mesa com o caderno aberto para acolher Elis, uma jovem hesitante que acaba de entrar pela porta envolta em uma névoa leve.",
+      "characterIds": [
+        "aria",
+        "eco"
+      ],
+      "referenceFiles": [
+        "ficha-aria.jpg",
+        "ficha-eco.jpg"
+      ],
+      "promptNotes": "Luz matinal quente entrando pelas janelas sobre mesas de madeira; clima de ciclo que recomeça.",
+      "updatedAt": "2026-12-08T17:24:00.000Z"
+    }
+  ],
   "chaptersContent": {
     "01-capa": "## **A TEIA INVISÍVEL**\n\n### ***Uma jornada através da arte esquecida da escuta***\n\nEm um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.\n\n*Uma jornada sobre escuta, conexão e os laços invisíveis que nos unem.*\n",
     "02-agradecimentos": "# Agradecimentos\n\nAgradeço a todas as pessoas com quem cruzei nestes últimos quarenta anos — e às que ainda cruzarei pela frente. Quem sou hoje, e quem ainda hei de me tornar, nasce justamente desse existir em coletividade, entre todas as dores e delícias do encontro.\n\nFica um apreço especial aos mestres da filosofia e da psicologia, e aos criadores de tecnologias — da prensa aos semicondutores — que abriram caminhos para que esses saberes chegassem até mim, mantendo-se vivos no refino contínuo do meu olhar sobre o mundo.\n\nAgradeço também aos mestres em vida que encontrei pelo caminho: professores e pessoas que me provocaram fundo, a ponto de transformarem pela raiz a minha forma de enxergar gente, vínculos e complexidade.\n\nSou feito de tudo isso — e de tantos outros fios invisíveis que me atravessaram sem que eu jamais soubesse. E este livro é, antes de tudo, o retrato desses atravessamentos. Vulgo, quem eu sou – ou imagino ser.\n\nPor fim, agradeço a você, por despender seu precioso tempo lendo — ainda que não todas as páginas — este inútil livro. Certas coisas na vida devem ser sabidamente inúteis e desnecessárias: são elas que nos lembram de que uma vida com sentido não precisa, o tempo todo, ter um propósito maior ou alguma utilidade.\n",
@@ -310,6 +755,12 @@
       "code": "en",
       "label": "English",
       "isDefault": false
+    }
+  ],
+  "assets": [
+    {
+      "name": "capa-nilo-nexalia.jpg",
+      "url": "./published/a-arte-da-escuta/assets/capa-nilo-nexalia.jpg"
     }
   ]
 }

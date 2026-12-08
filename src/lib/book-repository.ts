@@ -39,17 +39,65 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     headers: { 'Content-Type': 'application/json' },
     ...init,
   })
-  if (!response.ok) {
+  const contentType = response.headers.get('content-type') || ''
+  if (!response.ok || !contentType.includes('application/json')) {
     const err = await response.json().catch(() => ({ error: response.statusText }))
     throw new Error(err.error || 'Falha na requisição')
   }
   return response.json() as Promise<T>
 }
 
+async function fetchStaticCatalogFallback(): Promise<BookSummary[]> {
+  const res = await fetch('./published/catalog.json')
+  if (!res.ok) return []
+  const items = (await res.json()) as Array<{
+    id: string
+    title: string
+    subtitle: string
+    author: string
+    description: string
+    chapterCount: number
+    totalWords: number
+    updatedAt: string
+  }>
+  return items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    subtitle: item.subtitle,
+    author: item.author,
+    description: item.description,
+    targetWords: 0,
+    updatedAt: item.updatedAt,
+    chapterCount: item.chapterCount,
+    characterCount: 0,
+    totalWords: item.totalWords,
+  }))
+}
+
+async function fetchStaticBundleFallback(bookId: string): Promise<
+  BookBundle & { assets?: BookAsset[] }
+> {
+  const res = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
+  if (!res.ok) throw new Error('Livro não encontrado')
+  const data = (await res.json()) as BookBundle & { assets?: BookAsset[] }
+  return {
+    meta: data.meta,
+    characters: data.characters || [],
+    tags: data.tags || { categories: [], marks: [] },
+    illustrations: data.illustrations || [],
+    chaptersContent: data.chaptersContent || {},
+    assets: data.assets || [],
+  }
+}
+
 export const bookRepository: BookRepository = {
   async listBooks() {
-    const data = await requestJson<{ books: BookSummary[] }>('/api/books')
-    return data.books
+    try {
+      const data = await requestJson<{ books: BookSummary[] }>('/api/books')
+      return data.books
+    } catch {
+      return fetchStaticCatalogFallback()
+    }
   },
   async createBook(input) {
     return requestJson<{ id: string }>('/api/books', {
@@ -58,7 +106,18 @@ export const bookRepository: BookRepository = {
     })
   },
   async getBook(bookId) {
-    return requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
+    try {
+      return await requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
+    } catch {
+      const bundle = await fetchStaticBundleFallback(bookId)
+      return {
+        meta: bundle.meta,
+        characters: bundle.characters,
+        tags: bundle.tags,
+        illustrations: bundle.illustrations,
+        chaptersContent: bundle.chaptersContent,
+      }
+    }
   },
   async saveMeta(bookId, meta) {
     await requestJson(`/api/books/${encodeURIComponent(bookId)}/meta`, {
@@ -100,10 +159,15 @@ export const bookRepository: BookRepository = {
     })
   },
   async listAssets(bookId) {
-    const data = await requestJson<{ assets: BookAsset[] }>(
-      `/api/books/${encodeURIComponent(bookId)}/assets`,
-    )
-    return data.assets
+    try {
+      const data = await requestJson<{ assets: BookAsset[] }>(
+        `/api/books/${encodeURIComponent(bookId)}/assets`,
+      )
+      return data.assets
+    } catch {
+      const bundle = await fetchStaticBundleFallback(bookId).catch(() => null)
+      return bundle?.assets || []
+    }
   },
   async uploadAsset(bookId, fileName, dataUrl) {
     return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/assets`, {
@@ -118,10 +182,14 @@ export const bookRepository: BookRepository = {
     )
   },
   async listReferences(bookId) {
-    const data = await requestJson<{ assets: BookAsset[] }>(
-      `/api/books/${encodeURIComponent(bookId)}/references`,
-    )
-    return data.assets
+    try {
+      const data = await requestJson<{ assets: BookAsset[] }>(
+        `/api/books/${encodeURIComponent(bookId)}/references`,
+      )
+      return data.assets
+    } catch {
+      return []
+    }
   },
   async uploadReference(bookId, fileName, dataUrl) {
     return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/references`, {

@@ -123,13 +123,59 @@ async function publishAll() {
       }
     }
 
-    await fs.writeFile(
-      path.join(storyOutDir, 'story.json'),
-      JSON.stringify({ meta, chaptersContent, availableLanguages }, null, 2),
-      'utf-8',
-    )
+    let characters = []
+    try {
+      characters = JSON.parse(await fs.readFile(path.join(bookDir, 'characters.json'), 'utf-8'))
+    } catch {
+      characters = []
+    }
+
+    let tags = { categories: [], marks: [] }
+    try {
+      tags = JSON.parse(await fs.readFile(path.join(bookDir, 'tags.json'), 'utf-8'))
+    } catch {
+      tags = { categories: [], marks: [] }
+    }
+
+    let illustrations = []
+    try {
+      illustrations = JSON.parse(
+        await fs.readFile(path.join(bookDir, 'illustrations.json'), 'utf-8'),
+      )
+    } catch {
+      illustrations = []
+    }
 
     await copyDirIfExists(path.join(bookDir, 'assets'), path.join(storyOutDir, 'assets'))
+
+    let publishedAssets = []
+    try {
+      const assetFiles = await fs.readdir(path.join(storyOutDir, 'assets'))
+      publishedAssets = assetFiles.map((name) => ({
+        name,
+        url: `./published/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(name)}`,
+      }))
+    } catch {
+      publishedAssets = []
+    }
+
+    await fs.writeFile(
+      path.join(storyOutDir, 'story.json'),
+      JSON.stringify(
+        {
+          meta,
+          characters,
+          tags,
+          illustrations,
+          chaptersContent,
+          availableLanguages,
+          assets: publishedAssets,
+        },
+        null,
+        2,
+      ),
+      'utf-8',
+    )
 
     const localizedMeta = {}
     for (const tr of translations) {

@@ -9,7 +9,6 @@ import {
   Layers,
   PenTool,
   Sparkles,
-  Terminal,
 } from 'lucide-react'
 import {
   AppThemeToggle,
@@ -69,12 +68,20 @@ export function PublicHomeView({
       description: t('home.pillarWritingDesc'),
       bullets: [t('home.pillarWritingB1'), t('home.pillarWritingB2'), t('home.pillarWritingB3')],
       previewLabel: t('home.pillarWritingPreviewLabel'),
-      previewItems: [
-        { title: '01 · Capa & Pré-textuais', meta: 'A5' },
-        { title: '04 · Introdução — A Arte Perdida', meta: '342 palavras' },
-        { title: '09 · Cap. 1 — O Festival das Luzes', meta: 'Aria, Cadenza · Café das Folhas' },
-        { title: '11 · Cap. 3 — O Teatro dos Sussurros', meta: 'Sylas, Eco, Cadenza, Nilo' },
-      ],
+      previewItems:
+        locale === 'en'
+          ? [
+              { title: 'Cover & Frontmatter', meta: 'Organized separately from story chapters' },
+              { title: 'Chapters by Part', meta: 'Word count, status, and reading pace' },
+              { title: 'Character Tracking', meta: 'Automatic mentions mapped across scenes' },
+              { title: 'Instant Search', meta: 'Jump to any passage across the whole book' },
+            ]
+          : [
+              { title: 'Capa & Pré-textuais', meta: 'Separados dos capítulos da história' },
+              { title: 'Capítulos por Parte', meta: 'Contagem de palavras, status e ritmo' },
+              { title: 'Elenco Mapeado', meta: 'Aparições detectadas automaticamente' },
+              { title: 'Busca na Obra', meta: 'Encontre e salte para qualquer trecho' },
+            ],
     },
     {
       id: 'agents',
@@ -85,12 +92,20 @@ export function PublicHomeView({
       description: t('home.pillarAgentsDesc'),
       bullets: [t('home.pillarAgentsB1'), t('home.pillarAgentsB2'), t('home.pillarAgentsB3')],
       previewLabel: t('home.pillarAgentsPreviewLabel'),
-      previewItems: [
-        { title: 'imageStyleGuide', meta: 'Tecno-Antigo · Pintura Editorial & Nanquim Sépia' },
-        { title: 'Cap. 1 — Aria & Cadenza', meta: '3:4 · Café das Folhas' },
-        { title: 'Cap. 3 — Teatro dos Sussurros', meta: '6 chars + local-03-teatro-sussurros.jpg' },
-        { title: 'Capa — Nilo diante de Nexália', meta: 'capa-nilo-nexalia.jpg' },
-      ],
+      previewItems:
+        locale === 'en'
+          ? [
+              { title: 'Genre & Narrative Voice', meta: 'Keeps tone consistent in every chapter' },
+              { title: 'World Rules & Setting', meta: 'Locations, terms, and logic preserved' },
+              { title: 'Visual & Art Direction', meta: 'Unified style and character references' },
+              { title: 'Scene Briefings', meta: 'One-click context ready for any AI agent' },
+            ]
+          : [
+              { title: 'Gênero & Voz Narrativa', meta: 'Mantém o tom firme do início ao fim' },
+              { title: 'Regras do Mundo', meta: 'Lugares, termos e lógica sempre preservados' },
+              { title: 'Guia Visual do Livro', meta: 'Estilo único e referências de personagens' },
+              { title: 'Briefing por Cena', meta: 'Contexto completo pronto com 1 clique' },
+            ],
     },
     {
       id: 'editorial',
@@ -105,12 +120,20 @@ export function PublicHomeView({
         t('home.pillarEditorialB3'),
       ],
       previewLabel: t('home.pillarEditorialPreviewLabel'),
-      previewItems: [
-        { title: 'A5', meta: '14,8 × 21,0 cm' },
-        { title: 'Tipografia', meta: '15px · Entrelinha 1.38' },
-        { title: 'Capa', meta: 'imagem-topo' },
-        { title: 'Pré-textuais', meta: 'Paginação limpa' },
-      ],
+      previewItems:
+        locale === 'en'
+          ? [
+              { title: 'A5 Book Format', meta: '14.8 × 21.0 cm ready for print or digital' },
+              { title: 'Editorial Typography', meta: 'Customizable font size, spacing, and indent' },
+              { title: 'Visual Cover Editor', meta: 'Multiple layouts with light or dark text' },
+              { title: 'Clean Frontmatter', meta: 'Cover and acknowledgments without clutter' },
+            ]
+          : [
+              { title: 'Formato Livro A5', meta: '14,8 × 21,0 cm pronto para ler ou imprimir' },
+              { title: 'Tipografia Ajustável', meta: 'Fonte, entrelinha e recuo sob medida' },
+              { title: 'Editor de Capa', meta: '4 composições com contraste claro ou escuro' },
+              { title: 'Páginas Iniciais Limpas', meta: 'Capa e agradecimentos sem cabeçalhos extras' },
+            ],
     },
     {
       id: 'viewer',
@@ -121,36 +144,20 @@ export function PublicHomeView({
       description: t('home.pillarViewerDesc'),
       bullets: [t('home.pillarViewerB1'), t('home.pillarViewerB2'), t('home.pillarViewerB3')],
       previewLabel: t('home.pillarViewerPreviewLabel'),
-      previewItems: [
-        {
-          title: `${t('viewer.themePaper')} · ${t('viewer.themeSepia')} · ${t('viewer.themeNight')}`,
-          meta: '14px–24px',
-        },
-        { title: t('viewer.toc'), meta: 'localStorage' },
-        { title: 'Idiomas do texto', meta: 'PT-BR · EN' },
-        { title: 'Rota', meta: '?story=a-arte-da-escuta' },
-      ],
-    },
-  ]
-
-  const deploySteps = [
-    {
-      step: '01',
-      title: t('home.step1Title'),
-      description: t('home.step1Desc'),
-      code: 'git clone <repo-url> && cd ghost-writer',
-    },
-    {
-      step: '02',
-      title: t('home.step2Title'),
-      description: t('home.step2Desc'),
-      code: 'pnpm install',
-    },
-    {
-      step: '03',
-      title: t('home.step3Title'),
-      description: t('home.step3Desc'),
-      code: 'pnpm start',
+      previewItems:
+        locale === 'en'
+          ? [
+              { title: 'Paper, Sepia & Night', meta: 'Three comfortable reading themes' },
+              { title: 'Interactive Contents', meta: 'Jump cleanly between chapters anytime' },
+              { title: 'Multiple Book Languages', meta: 'Switch story text independently from UI' },
+              { title: 'Automatic Progress', meta: 'Picks up right where you left off' },
+            ]
+          : [
+              { title: 'Papel, Sépia e Noturno', meta: 'Três modos confortáveis de leitura' },
+              { title: 'Sumário Interativo', meta: 'Navegue entre seções a qualquer momento' },
+              { title: 'Idiomas do Texto', meta: 'Troque o idioma da história sem mudar o menu' },
+              { title: 'Progresso Contínuo', meta: 'Retoma exatamente do ponto em que parou' },
+            ],
     },
   ]
 
@@ -169,11 +176,11 @@ export function PublicHomeView({
             <a href="#pilares" className="hover:text-foreground transition-colors">
               {t('home.navResources')}
             </a>
-            <a href="#publicar" className="hover:text-foreground transition-colors">
-              {t('home.navPublish')}
-            </a>
             <a href="#historia-exemplo" className="hover:text-foreground transition-colors">
               {t('home.navExample')}
+            </a>
+            <a href="#roadmap" className="hover:text-foreground transition-colors">
+              {t('home.roadmapTitle')}
             </a>
           </nav>
 
@@ -200,111 +207,48 @@ export function PublicHomeView({
 
       <ScrollArea className="min-h-0 flex-1">
         <main className="relative mx-auto max-w-6xl space-y-24 px-4 py-12 sm:px-6 md:py-20">
-          {/* HERO — EDITORIAL STATEMENT + AUTHENTIC PRODUCT CANVAS */}
-          <section className="space-y-12">
-            <div className="mx-auto flex max-w-3xl flex-col items-center space-y-6 text-center">
-              <div className="inline-flex items-center gap-3">
-                <img
-                  src="./gw-logo.jpg"
-                  alt="GW — Ghost Writer"
-                  className="size-11 rounded-xl border border-border/70 object-cover shadow-xs"
-                />
-                <div className="text-left leading-tight">
-                  <p className="font-serif text-base font-semibold tracking-tight">GW</p>
-                  <p className="text-muted-foreground text-xs">{t('home.whyGwNote')}</p>
-                </div>
-              </div>
+          {/* HERO — EDITORIAL PURO E LIMPO */}
+          <section className="mx-auto flex max-w-3xl flex-col items-center space-y-6 pt-6 pb-4 text-center md:pt-12">
+            <img
+              src="./gw-logo.jpg"
+              alt="GW — Ghost Writer"
+              className="size-20 rounded-2xl border border-border/70 object-cover shadow-md sm:size-24"
+            />
 
-              <h1 className="font-serif text-[clamp(2.25rem,5vw,3.9rem)] leading-[1.06] font-semibold tracking-tight text-balance">
-                {t('home.heroTitle')}
-              </h1>
+            <h1 className="font-serif text-[clamp(2.4rem,5.4vw,4.35rem)] leading-[1.05] font-medium tracking-tight text-balance">
+              {t('home.heroTitle')}
+            </h1>
 
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed text-pretty sm:text-lg">
-                {t('home.heroSubtitle')}
-              </p>
+            <p className="text-muted-foreground max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
+              {t('home.heroSubtitle')}
+            </p>
 
-              <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
-                {featuredStory && (
-                  <Button
-                    size="lg"
-                    className="h-11 px-7 shadow-sm"
-                    onClick={() => onOpenStory(featuredStory.id)}
-                  >
-                    <BookOpen className="size-4" />
-                    {t('home.heroCtaPrimary')}
-                    <ArrowRight className="size-4" />
-                  </Button>
-                )}
-                <Button variant="ghost" size="lg" className="h-11 px-5" onClick={onOpenStudio}>
-                  <PenTool className="size-4" />
-                  {t('home.openStudioLocal')}
+            <div className="flex flex-col items-center gap-3 pt-2 sm:flex-row">
+              {featuredStory && (
+                <Button
+                  size="lg"
+                  className="h-12 w-full rounded-full px-8 text-sm shadow-sm sm:w-auto"
+                  onClick={() => onOpenStory(featuredStory.id)}
+                >
+                  <BookOpen className="size-4" />
+                  {t('home.heroCtaPrimary')}
+                  <ArrowRight className="size-4" />
                 </Button>
-              </div>
-
-              <p className="text-muted-foreground text-xs">
-                {t('home.heroMicroNote')}
-              </p>
+              )}
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12 w-full rounded-full px-7 text-sm sm:w-auto"
+                onClick={onOpenStudio}
+              >
+                <PenTool className="size-4" />
+                {t('home.openStudioLocal')}
+              </Button>
             </div>
 
-            {/* AUTHENTIC PRODUCT CANVAS (1PX EDITORIAL RULE GRID) */}
-            <div className="editorial-sheet bg-card/70 overflow-hidden rounded-2xl border">
-              <div className="grid divide-y md:grid-cols-[0.95fr_1.05fr] md:divide-x md:divide-y-0">
-                <div className="space-y-4 p-6 sm:p-8">
-                  <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                    {t('home.canvasLeftTitle')}
-                  </p>
-                  <div className="space-y-2.5">
-                    <div className="bg-background rounded-lg border px-3.5 py-2.5">
-                      <p className="font-serif text-sm font-semibold">{t('home.canvasItem1Title')}</p>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        {t('home.canvasItem1Desc')}
-                      </p>
-                    </div>
-                    <div className="bg-background rounded-lg border px-3.5 py-2.5">
-                      <p className="font-serif text-sm font-semibold">{t('home.canvasItem2Title')}</p>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        {t('home.canvasItem2Desc')}
-                      </p>
-                    </div>
-                    <div className="bg-background rounded-lg border px-3.5 py-2.5">
-                      <p className="font-serif text-sm font-semibold">{t('home.canvasItem3Title')}</p>
-                      <p className="text-muted-foreground mt-0.5 text-xs">
-                        {t('home.canvasItem3Desc')}
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="bg-muted/20 flex flex-col justify-between gap-5 p-6 sm:p-8">
-                  <div className="flex items-start gap-5">
-                    {featuredStory?.coverImage && (
-                      <img
-                        src={resolvePublishedAssetUrl(featuredStory.id, featuredStory.coverImage)}
-                        alt={featuredStory.title}
-                        className="aspect-[3/4] w-24 shrink-0 rounded-lg border object-cover shadow-sm sm:w-28"
-                      />
-                    )}
-                    <div className="space-y-2">
-                      <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                        {t('home.pillarEditorialBadge')}
-                      </p>
-                      <p className="font-serif text-lg leading-relaxed italic">
-                        &ldquo;Num mundo onde as conversas muitas vezes se transformam em uma
-                        cacofonia de ruído, a preciosa arte de escutar torna-se rara...&rdquo;
-                      </p>
-                    </div>
-                  </div>
-                  <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t pt-3 text-xs">
-                    <span>
-                      {featuredStory
-                        ? `${featuredStory.chapterCount} ${t('common.sections')} · ${formatNumber(featuredStory.totalWords)} ${t('common.words')}`
-                        : 'A5 · 14,8 × 21 cm'}
-                    </span>
-                    <span className="font-mono">PT-BR · EN</span>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
+              {t('home.heroMicroNote')}
+            </p>
           </section>
 
           {/* PILARES */}
@@ -393,40 +337,6 @@ export function PublicHomeView({
             </Tabs>
           </section>
 
-          {/* COMO RODAR */}
-          <section id="publicar" className="space-y-8">
-            <div className="max-w-2xl space-y-2">
-              <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
-                {t('home.publishTitle')}
-              </h2>
-              <p className="text-muted-foreground text-sm md:text-base">
-                {t('home.publishSubtitle')}
-              </p>
-            </div>
-
-            <div className="grid gap-5 md:grid-cols-3">
-              {deploySteps.map((item) => (
-                <Card key={item.step} className="editorial-sheet">
-                  <CardContent className="flex h-full flex-col justify-between space-y-5 p-6">
-                    <div className="space-y-2.5">
-                      <span className="text-primary font-mono text-xs font-semibold">
-                        {t('home.stepLabel', { step: item.step })}
-                      </span>
-                      <h3 className="font-serif text-xl font-semibold">{item.title}</h3>
-                      <p className="text-muted-foreground text-sm leading-relaxed">
-                        {item.description}
-                      </p>
-                    </div>
-                    <div className="bg-muted/60 flex items-center gap-2 rounded-md border px-3 py-2 font-mono text-xs">
-                      <Terminal className="text-muted-foreground size-3.5 shrink-0" />
-                      <span className="truncate">{item.code}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </section>
-
           {/* HISTÓRIA DE EXEMPLO (ÚNICA VEZ NA PÁGINA) */}
           {catalog.length > 0 && (
             <section id="historia-exemplo" className="space-y-8">
@@ -436,7 +346,7 @@ export function PublicHomeView({
                 </h2>
               </div>
 
-              <div className="grid gap-6 md:grid-cols-2">
+              <div className={catalog.length === 1 ? 'max-w-3xl' : 'grid gap-6 md:grid-cols-2'}>
                 {catalog.map((story) => {
                   const coverUrl = story.coverImage
                     ? resolvePublishedAssetUrl(story.id, story.coverImage)
@@ -499,7 +409,7 @@ export function PublicHomeView({
             </section>
           )}
           {/* PRÓXIMOS PASSOS (ROADMAP) */}
-          <section className="space-y-8">
+          <section id="roadmap" className="space-y-8">
             <div className="max-w-2xl space-y-2">
               <h2 className="font-serif text-3xl font-semibold tracking-tight md:text-4xl">
                 {t('home.roadmapTitle')}
@@ -509,11 +419,12 @@ export function PublicHomeView({
               </p>
             </div>
 
-            <div className="grid gap-5 md:grid-cols-3">
+            <div className="grid gap-5 md:grid-cols-2">
               {[
                 { num: '01', title: t('home.roadmap1Title'), desc: t('home.roadmap1Desc') },
                 { num: '02', title: t('home.roadmap2Title'), desc: t('home.roadmap2Desc') },
                 { num: '03', title: t('home.roadmap3Title'), desc: t('home.roadmap3Desc') },
+                { num: '04', title: t('home.roadmap4Title'), desc: t('home.roadmap4Desc') },
               ].map((step) => (
                 <Card key={step.num} className="editorial-sheet">
                   <CardContent className="space-y-2.5 p-6">
