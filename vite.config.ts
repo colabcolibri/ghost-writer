@@ -8,6 +8,8 @@ export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss(), booksApiPlugin()],
   server: {
+    host: '127.0.0.1',
+    port: 6010,
     watch: {
       ignored: ['**/books/**'],
     },

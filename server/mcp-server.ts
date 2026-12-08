@@ -9,7 +9,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const PROJECT_ROOT = path.resolve(__dirname, '..')
 const BOOKS_ROOT = path.resolve(PROJECT_ROOT, 'books')
 const DEFAULT_HOST = '127.0.0.1'
-const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '3044', 10)
+const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '6011', 10)
 
 async function startStdio(): Promise<void> {
   const server = createGhostWriterMcpServer(BOOKS_ROOT)
