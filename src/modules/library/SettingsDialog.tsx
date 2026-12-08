@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Check, Copy, FolderOpen, RotateCcw, Sparkles } from 'lucide-react'
 import { AppDialog, Button, Input, Label } from '@/components'
+import { useI18n } from '@/i18n'
 import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
 import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
 
@@ -11,6 +12,7 @@ interface SettingsDialogProps {
 }
 
 export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogProps) {
+  const { t, locale } = useI18n()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(false)
@@ -51,7 +53,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
       if (res.path) {
         setBooksDir(res.path)
       } else if (res.unsupported) {
-        setError('Seletor nativo disponível apenas no macOS. Cole o caminho da pasta acima.')
+        setError(t('settings.pickUnsupported'))
       }
     } finally {
       setPicking(false)
@@ -73,7 +75,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
       onSaved?.(saved)
       onOpenChange(false)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao salvar configurações')
+      setError(err instanceof Error ? err.message : t('settings.saveError'))
     } finally {
       setSaving(false)
     }
@@ -87,7 +89,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   }
 
   function handleCopyPrompt() {
-    const prompt = buildMcpSetupPrompt(mcpUrl, booksDir || defaultBooksRoot)
+    const prompt = buildMcpSetupPrompt(mcpUrl, booksDir || defaultBooksRoot, locale)
     void navigator.clipboard.writeText(prompt).then(() => {
       setCopiedPrompt(true)
       window.setTimeout(() => setCopiedPrompt(false), 2000)
@@ -98,29 +100,29 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      title="Configurações Gerais"
-      description="Persistidas localmente em .gw-config.json (aplicadas ao Studio e ao MCP)."
+      title={t('settings.title')}
+      description={t('settings.description')}
       maxWidthClass="max-w-lg"
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t('common.cancel')}
           </Button>
           <Button type="submit" form="gw-settings-form" disabled={saving || loading}>
-            {saving ? 'Salvando...' : 'Salvar configurações'}
+            {saving ? t('settings.savingButton') : t('settings.saveButton')}
           </Button>
         </>
       }
     >
       <form id="gw-settings-form" onSubmit={handleSave} className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="gw-books-dir">Pasta onde os livros são salvos</Label>
+          <Label htmlFor="gw-books-dir">{t('settings.booksDirLabel')}</Label>
           <div className="flex gap-2">
             <Input
               id="gw-books-dir"
               value={booksDir}
               onChange={(e) => setBooksDir(e.target.value)}
-              placeholder="/caminho/para/seus/livros"
+              placeholder={t('settings.booksDirPlaceholder')}
               className="font-mono text-xs"
               disabled={loading || envOverride}
             />
@@ -133,7 +135,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               onClick={() => void handlePickFolder()}
             >
               <FolderOpen className="size-3.5" />
-              {picking ? 'Abrindo...' : 'Escolher'}
+              {picking ? t('settings.pickingFolder') : t('settings.pickFolder')}
             </Button>
           </div>
           {defaultBooksRoot && booksDir !== defaultBooksRoot && !envOverride && (
@@ -143,19 +145,17 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] cursor-pointer"
             >
               <RotateCcw className="size-3" />
-              Restaurar pasta padrão ({defaultBooksRoot})
+              {t('settings.restoreDefault', { path: defaultBooksRoot })}
             </button>
           )}
           {envOverride && (
-            <p className="text-amber-600 text-[11px]">
-              Sobrescrita pela variável de ambiente <code>GW_BOOKS_DIR</code>.
-            </p>
+            <p className="text-amber-600 text-[11px]">{t('settings.envOverrideNote')}</p>
           )}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
-            <Label htmlFor="gw-default-author">Autor padrão (novos livros)</Label>
+            <Label htmlFor="gw-default-author">{t('settings.defaultAuthorLabel')}</Label>
             <Input
               id="gw-default-author"
               value={defaultAuthor}
@@ -165,7 +165,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="gw-default-words">Meta de palavras padrão</Label>
+            <Label htmlFor="gw-default-words">{t('settings.defaultWordsLabel')}</Label>
             <Input
               id="gw-default-words"
               type="number"
@@ -180,7 +180,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
 
         <div className="bg-muted/40 space-y-2.5 rounded-lg border p-3">
           <div className="flex items-center justify-between gap-2">
-            <Label className="text-xs">Endpoint MCP local (Streamable HTTP)</Label>
+            <Label className="text-xs">{t('settings.mcpLabel')}</Label>
             <Button
               type="button"
               variant="ghost"
@@ -189,7 +189,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               onClick={handleCopyMcp}
             >
               {copiedMcp ? <Check className="size-3.5 text-emerald-600" /> : <Copy className="size-3.5" />}
-              {copiedMcp ? 'URL copiada' : 'Copiar URL'}
+              {copiedMcp ? t('settings.urlCopied') : t('settings.copyUrl')}
             </Button>
           </div>
           <code className="block truncate font-mono text-xs">{mcpUrl}</code>
@@ -197,10 +197,8 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
           <div className="border-border/60 border-t pt-2.5">
             <div className="flex items-center justify-between gap-2">
               <div className="space-y-0.5">
-                <p className="text-xs font-medium">Prompt pronto para sua IA</p>
-                <p className="text-muted-foreground text-[11px]">
-                  Cole na sua IA: ela pergunta se instala global ou local, configura e valida o MCP.
-                </p>
+                <p className="text-xs font-medium">{t('settings.promptTitle')}</p>
+                <p className="text-muted-foreground text-[11px]">{t('settings.promptDesc')}</p>
               </div>
               <Button
                 type="button"
@@ -214,7 +212,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
                 ) : (
                   <Sparkles className="size-3.5" />
                 )}
-                {copiedPrompt ? 'Prompt copiado!' : 'Copiar prompt'}
+                {copiedPrompt ? t('settings.promptCopied') : t('settings.copyPrompt')}
               </Button>
             </div>
           </div>

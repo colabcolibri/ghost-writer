@@ -399,7 +399,7 @@ export function App() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                title="Abrir /stylesheet"
+                title={t('app.openStylesheet')}
                 onClick={() => navigate('/stylesheet')}
               >
                 <Palette className="size-4" />
@@ -408,7 +408,7 @@ export function App() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                title="Configurações Gerais"
+                title={t('app.openSettings')}
                 onClick={() => setSettingsOpen(true)}
               >
                 <Settings className="size-4" />

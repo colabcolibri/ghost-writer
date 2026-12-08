@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Search, X } from 'lucide-react'
 import { Input } from '@/components/ui/input'
+import { useI18n } from '@/i18n'
 import { cn } from '@/lib/utils'
 
 export interface AppFilterOption<T extends string> {
@@ -26,10 +27,11 @@ export function AppFilterBar<T extends string>({
   onChange,
   searchValue,
   onSearchChange,
-  searchPlaceholder = 'Buscar...',
+  searchPlaceholder,
   actions,
   className,
 }: AppFilterBarProps<T>) {
+  const { t } = useI18n()
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {onSearchChange && (
@@ -38,7 +40,7 @@ export function AppFilterBar<T extends string>({
           <Input
             value={searchValue ?? ''}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={searchPlaceholder || t('common.search')}
             className="h-8 pr-7 pl-8 text-xs"
           />
           {searchValue && (
@@ -46,7 +48,7 @@ export function AppFilterBar<T extends string>({
               type="button"
               onClick={() => onSearchChange('')}
               className="text-muted-foreground hover:text-foreground absolute top-1/2 right-2 -translate-y-1/2 cursor-pointer"
-              aria-label="Limpar busca"
+              aria-label={t('common.clearSearch')}
             >
               <X className="size-3.5" />
             </button>

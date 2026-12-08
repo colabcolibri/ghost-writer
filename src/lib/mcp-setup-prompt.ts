@@ -1,4 +1,32 @@
-export function buildMcpSetupPrompt(mcpUrl: string, booksDir?: string): string {
+export function buildMcpSetupPrompt(
+  mcpUrl: string,
+  booksDir?: string,
+  locale: 'pt-BR' | 'en' = 'pt-BR',
+): string {
+  if (locale === 'en') {
+    const folderHint = booksDir ? `\nCurrent books folder: ${booksDir}` : ''
+    return `I want to connect you to my local Ghost Writer MCP server.
+
+Streamable HTTP Endpoint: ${mcpUrl}${folderHint}
+
+Please guide me through these steps:
+1. Before editing any file, ask me whether I prefer to install this MCP **globally** (for all projects) or **only in this specific folder/workspace** (when supported by my AI client, such as .cursor/mcp.json or .vscode/mcp.json).
+2. Detect which AI client/IDE I am using and configure the "ghost-writer" server using Streamable HTTP:
+   {
+     "mcpServers": {
+       "ghost-writer": {
+         "url": "${mcpUrl}"
+       }
+     }
+   }
+   (If my client does not support Streamable HTTP via "url", let me know and configure the "stdio" fallback pointing to "node <ghost-writer-path>/server/mcp-server.ts --stdio".)
+3. Validate the connection by calling "gw_list_books" and reading "gw://guide/formatting".
+4. Finally, explain clearly:
+   - Where the configuration was saved (global or local).
+   - Whether validation succeeded and which books/folder were found.
+   - What you can now do (read/edit chapters, translate with lang, create frontmatter/backmatter sections, manage characters and illustrations) and remind me that the Studio must be running on port 6010 (or via Barão Launcher).`
+  }
+
   const folderHint = booksDir ? `\nPasta atual dos livros: ${booksDir}` : ''
 
   return `Quero conectar você ao meu servidor MCP local do Ghost Writer (Ateliê de Livros).

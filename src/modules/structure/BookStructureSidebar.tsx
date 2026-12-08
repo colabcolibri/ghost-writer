@@ -24,10 +24,8 @@ import {
   SelectValue,
 } from '@/components'
 import {
-  CHAPTER_KIND_LABELS,
   getPresetsByGroup,
   getSectionPreset,
-  SECTION_GROUP_LABELS,
   type SectionGroup,
   type SectionPresetId,
 } from '@/lib/editorial-sections'
@@ -527,28 +525,34 @@ export function BookStructureSidebar({
       >
         <form id="add-chapter-form" onSubmit={handleAddChapter} className="space-y-4">
           <div className="space-y-1.5">
-            <Label>Categoria editorial</Label>
+            <Label>{t('sidebar.sectionGroupLabel')}</Label>
             <div className="bg-muted grid grid-cols-3 gap-1 rounded-md p-0.5">
-              {(['pre', 'text', 'post'] as const).map((grp) => (
+              {(
+                [
+                  { id: 'pre', label: t('sidebar.groupPre') },
+                  { id: 'text', label: t('sidebar.groupText') },
+                  { id: 'post', label: t('sidebar.groupPost') },
+                ] as const
+              ).map((grp) => (
                 <button
-                  key={grp}
+                  key={grp.id}
                   type="button"
-                  onClick={() => handleSelectNewGroup(grp)}
+                  onClick={() => handleSelectNewGroup(grp.id)}
                   className={cn(
                     'h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer',
-                    newChapterGroup === grp
+                    newChapterGroup === grp.id
                       ? 'bg-background text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {SECTION_GROUP_LABELS[grp]}
+                  {grp.label}
                 </button>
               ))}
             </div>
           </div>
 
           <div className="space-y-1.5">
-            <Label>Modelo da seção</Label>
+            <Label>{t('sidebar.sectionPresetLabel')}</Label>
             <Select
               value={newChapterPresetId}
               onValueChange={(v) => handleSelectNewPreset(v as SectionPresetId)}
@@ -567,7 +571,7 @@ export function BookStructureSidebar({
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="new-ch-title">Título</Label>
+            <Label htmlFor="new-ch-title">{t('sidebar.titleLabel')}</Label>
             <Input
               id="new-ch-title"
               placeholder="Ex: Capítulo 12 — O Retorno"
@@ -579,7 +583,7 @@ export function BookStructureSidebar({
 
           {orderedParts.length > 0 && (
             <div className="space-y-1.5">
-              <Label>Parte</Label>
+              <Label>{t('sidebar.partLabel')}</Label>
               <Select value={newChapterPartId} onValueChange={setNewChapterPartId}>
                 <SelectTrigger>
                   <SelectValue />
@@ -602,7 +606,7 @@ export function BookStructureSidebar({
               onChange={(e) => setNewChapterHideChrome(e.target.checked)}
               className="rounded border"
             />
-            <span>Ocultar cabeçalho e numeração de página no PDF</span>
+            <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
         </form>
       </AppDialog>
@@ -661,19 +665,17 @@ export function BookStructureSidebar({
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>Tipo na Prévia</Label>
+              <Label>{t('sidebar.kindLabel')}</Label>
               <Select value={editChKind} onValueChange={(v) => setEditChKind(v as ChapterKind)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.entries(CHAPTER_KIND_LABELS) as Array<[ChapterKind, string]>).map(
-                    ([kindKey, label]) => (
-                      <SelectItem key={kindKey} value={kindKey}>
-                        {label}
-                      </SelectItem>
-                    ),
-                  )}
+                  <SelectItem value="cover">{t('sidebar.kindCover')}</SelectItem>
+                  <SelectItem value="toc">{t('sidebar.kindToc')}</SelectItem>
+                  <SelectItem value="frontmatter">{t('sidebar.kindFrontmatter')}</SelectItem>
+                  <SelectItem value="chapter">{t('sidebar.kindChapter')}</SelectItem>
+                  <SelectItem value="backmatter">{t('sidebar.kindBackmatter')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -685,7 +687,7 @@ export function BookStructureSidebar({
               onChange={(e) => setEditChHideChrome(e.target.checked)}
               className="rounded border"
             />
-            <span>Ocultar cabeçalho e numeração de página no PDF</span>
+            <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
         </form>
       </AppDialog>

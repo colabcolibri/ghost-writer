@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { AppDialog } from '@/components/templates/app-dialog'
 import { Button } from '@/components/ui/button'
+import { useI18n } from '@/i18n'
 
 export interface AppImageLightboxProps {
   open: boolean
@@ -20,9 +21,10 @@ export function AppImageLightbox({
   description,
   imageUrl,
   alt,
-  closeLabel = 'Fechar',
+  closeLabel,
   extraFooter,
 }: AppImageLightboxProps) {
+  const { t } = useI18n()
   return (
     <AppDialog
       open={open}
@@ -34,7 +36,7 @@ export function AppImageLightbox({
         <div className="flex w-full items-center justify-end gap-2">
           {extraFooter}
           <Button variant="outline" onClick={onClose}>
-            {closeLabel}
+            {closeLabel || t('common.close')}
           </Button>
         </div>
       }

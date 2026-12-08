@@ -96,7 +96,7 @@ export function BookLibraryView({
             </Button>
             <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
               <Settings className="size-4" />
-              Configurações
+              {t('library.settings')}
             </Button>
             <AppLanguageToggle />
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
@@ -110,15 +110,15 @@ export function BookLibraryView({
       <ScrollArea className="flex-1">
         <main className="mx-auto max-w-6xl space-y-8 px-6 py-10">
           <AppSectionHeader
-            title="Sua Biblioteca"
-            subtitle="Seus manuscritos, personagens e anotações salvos automaticamente no seu computador."
+            title={t('library.sectionTitle')}
+            subtitle={t('library.sectionSubtitle')}
             action={
               booksRoot ? (
                 <button
                   type="button"
                   onClick={() => setSettingsOpen(true)}
                   className="bg-muted/70 text-muted-foreground hover:text-foreground hover:bg-muted flex max-w-sm items-center gap-1.5 rounded-md border px-2.5 py-1.5 font-mono text-[11px] transition-colors cursor-pointer"
-                  title="Clique para alterar a pasta dos livros"
+                  title={t('library.activeFolderHint')}
                 >
                   <FolderOpen className="size-3.5 shrink-0" />
                   <span className="truncate">{booksRoot}</span>
@@ -129,17 +129,17 @@ export function BookLibraryView({
 
           {loading ? (
             <div className="text-muted-foreground py-16 text-center text-sm">
-              Carregando biblioteca...
+              {t('library.loadingBooks')}
             </div>
           ) : books.length === 0 ? (
             <AppEmptyState
               icon={<BookOpen className="size-5" />}
-              title="Nenhum livro encontrado"
-              description="Crie seu primeiro livro para começar a estruturar capítulos, mapear personagens e marcar trechos."
+              title={t('library.emptyTitle')}
+              description={t('library.emptyDesc')}
               action={
                 <Button onClick={() => setDialogOpen(true)}>
                   <Plus className="size-4" />
-                  Criar primeiro livro
+                  {t('library.createButton')}
                 </Button>
               }
             />
