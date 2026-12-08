@@ -4,8 +4,10 @@ import {
   Copy,
   Expand,
   Image as ImageIcon,
+  Layers,
   Pencil,
   Plus,
+  Search,
   Sparkles,
   Trash2,
 } from 'lucide-react'
@@ -13,13 +15,13 @@ import {
   AppConfirmDialog,
   AppDialog,
   AppSectionHeader,
-  AppStatCard,
   Badge,
   Button,
   Card,
   CardContent,
   Input,
   Label,
+  Progress,
   ScrollArea,
   Select,
   SelectContent,
@@ -28,8 +30,8 @@ import {
   SelectValue,
   Textarea,
 } from '@/components'
-import { bookRepository } from '@/lib/book-repository'
 import { useI18n } from '@/i18n'
+import { bookRepository } from '@/lib/book-repository'
 import { cn, createId } from '@/lib/utils'
 import type {
   BookAsset,
@@ -55,12 +57,29 @@ const STATUS_META: Record<
       | 'illustrations.statusGenerated'
       | 'illustrations.statusApproved'
     badgeVariant: 'outline' | 'secondary' | 'default'
+    dotClass: string
   }
 > = {
-  planejada: { labelKey: 'illustrations.statusPlanned', badgeVariant: 'outline' },
-  em_revisao: { labelKey: 'illustrations.statusReview', badgeVariant: 'secondary' },
-  gerada: { labelKey: 'illustrations.statusGenerated', badgeVariant: 'secondary' },
-  aprovada: { labelKey: 'illustrations.statusApproved', badgeVariant: 'default' },
+  planejada: {
+    labelKey: 'illustrations.statusPlanned',
+    badgeVariant: 'outline',
+    dotClass: 'bg-muted-foreground/50',
+  },
+  em_revisao: {
+    labelKey: 'illustrations.statusReview',
+    badgeVariant: 'secondary',
+    dotClass: 'bg-amber-500',
+  },
+  gerada: {
+    labelKey: 'illustrations.statusGenerated',
+    badgeVariant: 'secondary',
+    dotClass: 'bg-sky-500',
+  },
+  aprovada: {
+    labelKey: 'illustrations.statusApproved',
+    badgeVariant: 'default',
+    dotClass: 'bg-emerald-500',
+  },
 }
 
 const ASPECT_OPTIONS: Array<{
@@ -77,10 +96,7 @@ const ASPECT_OPTIONS: Array<{
   { value: '16:9', labelKey: 'illustrations.aspect169' },
 ]
 
-function buildAgentBriefing(
-  item: BookIllustration,
-  bundle: BookBundle,
-): string {
+function buildAgentBriefing(item: BookIllustration, bundle: BookBundle): string {
   const chapter = bundle.meta.chapters.find((c) => c.id === item.chapterId)
   const chars = item.characterIds
     .map((id) => bundle.characters.find((c) => c.id === id))
@@ -149,7 +165,6 @@ export function BookIllustrationsView({
   const [lightboxUrl, setLightboxUrl] = useState<{ url: string; title: string } | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BookIllustration | null>(null)
 
-  // Modal state
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingId, setEditingId] = useState<string | null>(null)
   const [title, setTitle] = useState('')
@@ -176,22 +191,12 @@ export function BookIllustrationsView({
     void refreshMedia()
   }, [refreshMedia])
 
-  const assetByName = useMemo(
-    () => new Map(assets.map((a) => [a.name, a])),
-    [assets],
-  )
-  const refByName = useMemo(
-    () => new Map(references.map((r) => [r.name, r])),
-    [references],
-  )
+  const assetByName = useMemo(() => new Map(assets.map((a) => [a.name, a])), [assets])
   const chapterById = useMemo(
     () => new Map(meta.chapters.map((c) => [c.id, c])),
     [meta.chapters],
   )
-  const charById = useMemo(
-    () => new Map(characters.map((c) => [c.id, c])),
-    [characters],
-  )
+  const charById = useMemo(() => new Map(characters.map((c) => [c.id, c])), [characters])
 
   const counts = useMemo(() => {
     let planejada = 0
@@ -204,11 +209,15 @@ export function BookIllustrationsView({
       else if (item.status === 'gerada') gerada += 1
       else if (item.status === 'aprovada') aprovada += 1
     }
+    const completionPct =
+      illustrations.length > 0 ? Math.round((aprovada / illustrations.length) * 100) : 0
     return {
       total: illustrations.length,
       planejada,
-      emAndamento: emRevisao + gerada,
+      emRevisao,
+      gerada,
       aprovada,
+      completionPct,
     }
   }, [illustrations])
 
@@ -320,7 +329,7 @@ export function BookIllustrationsView({
 
   return (
     <ScrollArea className="h-full">
-      <div className="mx-auto max-w-5xl space-y-6 p-6 md:p-8">
+      <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
         <AppSectionHeader
           title={t('illustrations.title')}
           subtitle={t('illustrations.subtitle')}
@@ -332,240 +341,265 @@ export function BookIllustrationsView({
           }
         />
 
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppStatCard label={t('illustrations.statTotal')} value={counts.total} />
-          <AppStatCard label={t('illustrations.statPending')} value={counts.planejada} />
-          <AppStatCard label={t('illustrations.statInProgress')} value={counts.emAndamento} />
-          <AppStatCard label={t('illustrations.statApproved')} value={counts.aprovada} />
-        </div>
+        {/* PRODUCTION PROGRESS BAR + STATUS SUMMARY */}
+        <Card className="editorial-sheet">
+          <CardContent className="space-y-3 p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="font-serif text-lg font-semibold">
+                  {counts.aprovada} / {counts.total}
+                </span>
+                <span className="text-muted-foreground text-xs">
+                  {t('illustrations.statApproved').toLowerCase()} ({counts.completionPct}%)
+                </span>
+              </div>
+              <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-xs">
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="bg-muted-foreground/50 size-2 rounded-full" />
+                  {counts.planejada} {t('illustrations.filterPlanned').toLowerCase()}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-amber-500" />
+                  {counts.emRevisao} {t('illustrations.filterReview').toLowerCase()}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-sky-500" />
+                  {counts.gerada} {t('illustrations.filterGenerated').toLowerCase()}
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <span className="size-2 rounded-full bg-emerald-500" />
+                  {counts.aprovada} {t('illustrations.filterApproved').toLowerCase()}
+                </span>
+              </div>
+            </div>
+            <Progress value={counts.completionPct} className="h-2" />
+          </CardContent>
+        </Card>
 
+        {/* FILTER BAR */}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="bg-muted/40 inline-flex flex-wrap items-center gap-1 rounded-lg border p-1">
             {(
               [
-                ['all', t('illustrations.filterAll')],
-                ['planejada', t('illustrations.filterPlanned')],
-                ['em_revisao', t('illustrations.filterReview')],
-                ['gerada', t('illustrations.filterGenerated')],
-                ['aprovada', t('illustrations.filterApproved')],
+                ['all', t('illustrations.filterAll'), counts.total],
+                ['planejada', t('illustrations.filterPlanned'), counts.planejada],
+                ['em_revisao', t('illustrations.filterReview'), counts.emRevisao],
+                ['gerada', t('illustrations.filterGenerated'), counts.gerada],
+                ['aprovada', t('illustrations.filterApproved'), counts.aprovada],
               ] as const
-            ).map(([key, label]) => (
-              <Button
+            ).map(([key, label, count]) => (
+              <button
                 key={key}
-                size="sm"
-                variant={statusFilter === key ? 'default' : 'outline'}
+                type="button"
                 onClick={() => setStatusFilter(key)}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors cursor-pointer',
+                  statusFilter === key
+                    ? 'bg-background text-foreground shadow-xs'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
               >
-                {label}
-              </Button>
+                <span>{label}</span>
+                <span className="opacity-60 tabular-nums">{count}</span>
+              </button>
             ))}
           </div>
-          <Input
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t('illustrations.searchPlaceholder')}
-            className="w-full sm:w-64"
-          />
+
+          <div className="relative w-full sm:w-64">
+            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+            <Input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t('illustrations.searchPlaceholder')}
+              className="pl-8"
+            />
+          </div>
         </div>
 
+        {/* STUDIO GALLERY GRID */}
         {filtered.length === 0 ? (
           <Card className="editorial-sheet">
-            <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+            <CardContent className="flex flex-col items-center justify-center gap-3 py-14 text-center">
               <Sparkles className="text-muted-foreground size-7" />
-              <p className="text-muted-foreground text-sm">
-                {t('illustrations.emptyFiltered')}
-              </p>
+              <p className="text-muted-foreground text-sm">{t('illustrations.emptyFiltered')}</p>
             </CardContent>
           </Card>
         ) : (
-          <div className="space-y-4">
-            {filtered.map((item) => {
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+            {filtered.map((item, idx) => {
               const chapter = item.chapterId ? chapterById.get(item.chapterId) : undefined
               const asset = item.assetName ? assetByName.get(item.assetName) : undefined
               const statusMeta = STATUS_META[item.status]
               const linkedChars = item.characterIds
                 .map((id) => charById.get(id))
                 .filter((c): c is CharacterProfile => Boolean(c))
+              const sceneNumber = String(idx + 1).padStart(2, '0')
 
               return (
-                <Card key={item.id} className="editorial-sheet">
-                  <CardContent className="p-5">
-                    <div className="flex flex-col gap-5 md:flex-row">
-                      <div className="w-full shrink-0 md:w-44">
-                        {asset ? (
+                <Card
+                  key={item.id}
+                  className="editorial-sheet group flex flex-col overflow-hidden transition-all hover:border-primary/40"
+                >
+                  {/* VISUAL HEADER */}
+                  <div className="bg-muted/25 relative aspect-[16/10] w-full overflow-hidden border-b">
+                    {asset ? (
+                      <>
+                        <img
+                          src={asset.url}
+                          alt={item.title}
+                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setLightboxUrl({ url: asset.url, title: item.title })}
+                          className="bg-background/85 text-foreground absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs opacity-0 shadow-sm backdrop-blur-xs transition-opacity group-hover:opacity-100 cursor-pointer"
+                        >
+                          <Expand className="size-3" />
+                          {t('illustrations.expand')}
+                        </button>
+                      </>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => openEditDialog(item)}
+                        className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center transition-colors hover:bg-muted/40 cursor-pointer"
+                      >
+                        <div className="bg-background/80 text-muted-foreground flex size-10 items-center justify-center rounded-full border shadow-xs">
+                          <ImageIcon className="size-4" />
+                        </div>
+                        <span className="text-muted-foreground text-xs">
+                          {t('illustrations.notGeneratedYet')}
+                        </span>
+                      </button>
+                    )}
+
+                    <div className="pointer-events-none absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                      <span className="bg-background/90 text-foreground rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold shadow-xs backdrop-blur-xs">
+                        #{sceneNumber}
+                      </span>
+                      <Badge
+                        variant={statusMeta.badgeVariant}
+                        className="bg-background/90 text-foreground gap-1.5 shadow-xs backdrop-blur-xs"
+                      >
+                        <span className={cn('size-1.5 rounded-full', statusMeta.dotClass)} />
+                        {t(statusMeta.labelKey)}
+                      </Badge>
+                    </div>
+
+                    <span className="bg-background/90 text-muted-foreground pointer-events-none absolute top-2.5 right-2.5 rounded-md border px-1.5 py-0.5 font-mono text-[11px] shadow-xs backdrop-blur-xs">
+                      {item.aspectRatio}
+                    </span>
+                  </div>
+
+                  {/* CARD BODY */}
+                  <CardContent className="flex flex-1 flex-col justify-between gap-4 p-4">
+                    <div className="space-y-2.5">
+                      <div className="space-y-1">
+                        {chapter && (
                           <button
                             type="button"
-                            onClick={() => setLightboxUrl({ url: asset.url, title: item.title })}
-                            className="group relative block aspect-[3/4] w-full overflow-hidden rounded-lg border bg-muted/30 cursor-pointer"
+                            onClick={() => onOpenChapter(chapter.id)}
+                            className="text-primary block truncate text-left text-xs font-medium hover:underline cursor-pointer"
                           >
-                            <img
-                              src={asset.url}
-                              alt={item.title}
-                              className="h-full w-full object-cover transition-transform group-hover:scale-[1.02]"
-                            />
-                            <span className="bg-background/85 text-foreground absolute right-2 bottom-2 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs opacity-0 shadow transition-opacity group-hover:opacity-100">
-                              <Expand className="size-3" />
-                              {t('illustrations.expand')}
-                            </span>
+                            {chapter.title}
                           </button>
-                        ) : (
-                          <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-muted/20 p-3 text-center">
-                            <ImageIcon className="text-muted-foreground size-6" />
-                            <span className="text-muted-foreground text-xs">
-                              {t('illustrations.notGeneratedYet')}
-                            </span>
-                            <Badge variant="outline" className="text-xs">
-                              {item.aspectRatio}
-                            </Badge>
-                          </div>
+                        )}
+                        <h3 className="line-clamp-2 font-serif text-lg leading-snug font-semibold">
+                          {item.title}
+                        </h3>
+                        {item.placement && (
+                          <p className="text-muted-foreground text-xs">{item.placement}</p>
                         )}
                       </div>
 
-                      <div className="min-w-0 flex-1 space-y-3">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <h3 className="font-serif text-lg font-semibold">{item.title}</h3>
-                              <Badge variant={statusMeta.badgeVariant}>{t(statusMeta.labelKey)}</Badge>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
-                              {chapter && (
-                                <button
-                                  type="button"
-                                  onClick={() => onOpenChapter(chapter.id)}
-                                  className="text-primary hover:underline cursor-pointer"
-                                >
-                                  {chapter.title}
-                                </button>
-                              )}
-                              {item.placement && (
-                                <span className="text-muted-foreground">
-                                  · {item.placement}
-                                </span>
-                              )}
-                              <span className="text-muted-foreground">
-                                · {t('illustrations.aspectRatio', { ratio: item.aspectRatio })}
-                              </span>
-                            </div>
-                          </div>
+                      <p className="text-foreground/85 line-clamp-3 text-xs leading-relaxed">
+                        {item.description}
+                      </p>
 
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <Select
-                              value={item.status}
-                              onValueChange={(v) =>
-                                void handleQuickStatus(item, v as IllustrationStatus)
-                              }
+                      {(linkedChars.length > 0 || item.referenceFiles.length > 0) && (
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          {linkedChars.slice(0, 3).map((ch) => (
+                            <span
+                              key={ch.id}
+                              className="bg-muted/50 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-[11px]"
                             >
-                              <SelectTrigger className="h-8 w-32 text-xs">
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {Object.entries(STATUS_META).map(([key, metaItem]) => (
-                                  <SelectItem key={key} value={key}>
-                                    {t(metaItem.labelKey)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            <Button
-                              variant="outline"
-                              size="sm"
-                              onClick={() => void handleCopyBrief(item)}
-                              title={t('illustrations.copyBriefTitle')}
-                            >
-                              {copiedId === item.id ? (
-                                <Check className="size-3.5 text-emerald-600" />
-                              ) : (
-                                <Copy className="size-3.5" />
-                              )}
-                              {copiedId === item.id
-                                ? t('illustrations.copiedBrief')
-                                : t('illustrations.copyBrief')}
-                            </Button>
-                            <Button
-                              variant="outline"
-                              size="icon"
-                              className="size-8"
-                              title={t('illustrations.editTitle')}
-                              onClick={() => openEditDialog(item)}
-                            >
-                              <Pencil className="size-3.5" />
-                            </Button>
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="text-destructive size-8"
-                              title={t('illustrations.deleteTitle')}
-                              onClick={() => setDeleteTarget(item)}
-                            >
-                              <Trash2 className="size-3.5" />
-                            </Button>
-                          </div>
+                              <span
+                                className="size-1.5 rounded-full"
+                                style={{ backgroundColor: ch.color }}
+                              />
+                              {ch.name}
+                            </span>
+                          ))}
+                          {linkedChars.length > 3 && (
+                            <span className="text-muted-foreground text-[11px]">
+                              +{linkedChars.length - 3}
+                            </span>
+                          )}
+                          {item.referenceFiles.length > 0 && (
+                            <span className="text-muted-foreground ml-auto inline-flex items-center gap-1 text-[11px]">
+                              <Layers className="size-3" />
+                              {item.referenceFiles.length} refs
+                            </span>
+                          )}
                         </div>
+                      )}
+                    </div>
 
-                        <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-line">
-                          {item.description}
-                        </p>
+                    {/* FOOTER ACTIONS */}
+                    <div className="flex items-center justify-between gap-2 border-t pt-3">
+                      <Select
+                        value={item.status}
+                        onValueChange={(v) =>
+                          void handleQuickStatus(item, v as IllustrationStatus)
+                        }
+                      >
+                        <SelectTrigger className="h-7 w-28 text-xs">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {Object.entries(STATUS_META).map(([key, metaItem]) => (
+                            <SelectItem key={key} value={key}>
+                              {t(metaItem.labelKey)}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
 
-                        {(linkedChars.length > 0 || item.referenceFiles.length > 0) && (
-                          <div className="space-y-2 rounded-lg border bg-muted/20 p-3">
-                            {linkedChars.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-muted-foreground mr-1 text-xs font-medium">
-                                  {t('illustrations.charactersLabel')}
-                                </span>
-                                {linkedChars.map((ch) => (
-                                  <Badge key={ch.id} variant="outline" className="gap-1.5 text-xs">
-                                    <span
-                                      className="size-2 rounded-full"
-                                      style={{ backgroundColor: ch.color }}
-                                    />
-                                    {ch.name}
-                                  </Badge>
-                                ))}
-                              </div>
-                            )}
-
-                            {item.referenceFiles.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="text-muted-foreground mr-1 text-xs font-medium">
-                                  {t('illustrations.referencesLabel')}
-                                </span>
-                                {item.referenceFiles.map((refName) => {
-                                  const refAsset = refByName.get(refName)
-                                  return refAsset ? (
-                                    <button
-                                      key={refName}
-                                      type="button"
-                                      onClick={() =>
-                                        setLightboxUrl({ url: refAsset.url, title: refName })
-                                      }
-                                      className="bg-background hover:bg-accent inline-flex items-center gap-1.5 rounded border px-2 py-0.5 text-xs cursor-pointer"
-                                    >
-                                      <img
-                                        src={refAsset.url}
-                                        alt={refName}
-                                        className="size-4 rounded-sm object-cover"
-                                      />
-                                      {refName}
-                                    </button>
-                                  ) : (
-                                    <Badge key={refName} variant="outline" className="text-xs">
-                                      {refName}
-                                    </Badge>
-                                  )
-                                })}
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {item.promptNotes && (
-                          <p className="text-muted-foreground text-xs">
-                            <span className="font-medium">{t('illustrations.notesLabel')}</span>{' '}
-                            {item.promptNotes}
-                          </p>
-                        )}
+                      <div className="flex items-center gap-1">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-7 px-2.5 text-xs"
+                          onClick={() => void handleCopyBrief(item)}
+                          title={t('illustrations.copyBriefTitle')}
+                        >
+                          {copiedId === item.id ? (
+                            <Check className="size-3 text-emerald-600" />
+                          ) : (
+                            <Copy className="size-3" />
+                          )}
+                          {copiedId === item.id
+                            ? t('illustrations.copiedBrief')
+                            : t('illustrations.copyBrief')}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="size-7"
+                          title={t('illustrations.editTitle')}
+                          onClick={() => openEditDialog(item)}
+                        >
+                          <Pencil className="size-3.5" />
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="text-destructive size-7"
+                          title={t('illustrations.deleteTitle')}
+                          onClick={() => setDeleteTarget(item)}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </Button>
                       </div>
                     </div>
                   </CardContent>
@@ -576,6 +610,7 @@ export function BookIllustrationsView({
         )}
       </div>
 
+      {/* EDIT / CREATE DIALOG */}
       <AppDialog
         open={dialogOpen}
         onOpenChange={setDialogOpen}
@@ -593,11 +628,7 @@ export function BookIllustrationsView({
           </>
         }
       >
-        <form
-          id="illustration-form"
-          onSubmit={handleSave}
-          className="space-y-4"
-        >
+        <form id="illustration-form" onSubmit={handleSave} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="ilu-title">{t('illustrations.fieldTitle')}</Label>
             <Input
