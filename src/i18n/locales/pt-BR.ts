@@ -330,6 +330,7 @@ export const ptBR = {
     showInspector: 'Mostrar painel lateral',
     pdfTitleChapter: 'Prévia PDF — {title}',
     pdfTitleBook: 'Prévia PDF — {title} (Livro completo)',
+    openReader: 'Abrir no Leitor',
   },
 }
 

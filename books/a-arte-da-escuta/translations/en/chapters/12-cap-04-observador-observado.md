@@ -8,6 +8,8 @@ Finding the Theater of Whispers had not been planned. He had simply been wanderi
 
 Now, seeing the circle of people engaged in... whatever this was, Nilo felt like an intruder. He was about to step back discreetly when a gentle voice spoke beside him.
 
+![Nilo at the door of the Theater of Whispers](assets/cap04-nilo-porta-teatro.webp)
+
 "Curiosity is the first step toward true listening."
 
 Nilo turned, startled. He hadn't noticed anyone approaching. The man beside him seemed of indeterminate age — neither young nor truly old. There was something calm yet intensely present about him.

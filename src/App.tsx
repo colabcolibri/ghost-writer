@@ -3,6 +3,7 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
+  ExternalLink,
   Loader2,
   Palette,
   PanelLeftClose,
@@ -204,6 +205,12 @@ export function App() {
     window.open(url, '_blank', 'noopener,noreferrer')
   }
 
+  function openReaderInNewTab(bookId: string) {
+    const basePath = window.location.pathname || '/'
+    const url = `${basePath}?story=${encodeURIComponent(bookId)}`
+    window.open(url, '_blank', 'noopener,noreferrer')
+  }
+
   if (publicStoryId && !bundle) {
     return (
       <TooltipProvider>
@@ -373,6 +380,15 @@ export function App() {
                   </>
                 )}
               </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-8 gap-1.5 text-xs"
+                onClick={() => openReaderInNewTab(bundle.meta.id)}
+              >
+                <ExternalLink className="size-3.5" />
+                {t('app.openReader')}
+              </Button>
               <AppLanguageToggle />
               <Button
                 variant="ghost"

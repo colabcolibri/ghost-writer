@@ -1,5 +1,7 @@
 # **A TEIA INVISÍVEL**
 
+![Aria e Cadenza no Café das Folhas|abertura](assets/cap01-festival-das-luzes.webp)
+
 O sol se punha sobre Nexália, seus raios finais atravessando os intervalos entre as torres espelhadas que definiam o horizonte. Na praça central, uma multidão se reunia para o Festival das Luzes – um evento que combinava tradição ancestral com as mais recentes inovações tecnológicas da cidade. Hologramas dançavam sobre a água da fonte enquanto músicos tocavam instrumentos feitos de materiais que seus antepassados jamais poderiam imaginar.
 
 Uma mulher de cabelos ruivos observava a cena do segundo andar do Café das Folhas. Ela traçava linhas em seu caderno com uma caneta de tinta preta, tentando capturar não apenas o que via, mas o que sentia. Seu nome era Aria, e ninguém sabia que em seus cadernos ela mapeava algo que a maioria não conseguia ver.

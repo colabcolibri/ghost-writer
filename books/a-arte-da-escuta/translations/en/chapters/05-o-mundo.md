@@ -1,5 +1,7 @@
 # **WELCOME TO NEXÁLIA**
 
+![The Three Rivers and Towers of Nexália|opening](assets/mundo-nexalia.webp)
+
 *Nexália is a world that mirrors the challenges of our own reality, where human bonds have fragmented in the acceleration of modern life.*
 
 In Nexália, a land where modernity and tradition dance in constant tension, a tapestry of connection and isolation rises beneath the veil of technological progress. It is a place where the lights of innovation illuminate the shadows of dehumanization, while the magic of genuine listening and true connection slowly fades away.

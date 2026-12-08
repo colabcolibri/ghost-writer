@@ -8,6 +8,8 @@ Encontrar o Teatro dos Sussurros não tinha sido planejado. Ele estava apenas va
 
 Agora, vendo o círculo de pessoas engajadas em... o que quer que fosse aquilo, Nilo sentiu-se como um intruso. Estava prestes a recuar discretamente quando uma voz suave falou ao seu lado.
 
+![Nilo à porta do Teatro dos Sussurros](assets/cap04-nilo-porta-teatro.webp)
+
 "A curiosidade é o primeiro passo para a verdadeira escuta."
 
 Nilo virou-se, surpreso. Não havia percebido ninguém se aproximando. O homem ao seu lado parecia ter idade indeterminada – não era jovem, mas também não parecia verdadeiramente velho. Havia algo calmo e ao mesmo tempo intensamente presente nele.

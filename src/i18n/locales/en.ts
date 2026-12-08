@@ -331,5 +331,6 @@ export const en: TranslationDict = {
     showInspector: 'Show inspector',
     pdfTitleChapter: 'PDF Preview — {title}',
     pdfTitleBook: 'PDF Preview — {title} (Full book)',
+    openReader: 'Open in Reader',
   },
 }

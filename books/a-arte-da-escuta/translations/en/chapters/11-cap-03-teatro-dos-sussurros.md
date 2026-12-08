@@ -1,5 +1,7 @@
 ## **THE THEATER OF WHISPERS**
 
+![The Circle of Resonance at the Theater of Whispers|opening](assets/cap03-teatro-sussurros.webp)
+
 As night deepened, the four friends left the Café of Leaves and walked together through the cobblestone streets of the Old District. They passed shops selling the latest technologies and small stalls where artisans worked with methods handed down from generation to generation.
 
 There was no inherent conflict between the new and the old in Nexália — yet there was tension, as exists between any powerful forces occupying the same space.

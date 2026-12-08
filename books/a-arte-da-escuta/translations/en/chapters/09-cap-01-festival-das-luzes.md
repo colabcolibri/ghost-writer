@@ -1,5 +1,7 @@
 # **THE INVISIBLE WEB**
 
+![Aria and Cadenza at the Café of Leaves|opening](assets/cap01-festival-das-luzes.webp)
+
 The sun was setting over Nexália, its final rays slipping between the mirrored towers that defined the skyline. In the central square, a crowd gathered for the Festival of Lights — an event that blended ancestral tradition with the city's newest technological innovations. Holograms danced above the water of the fountain while musicians played instruments crafted from materials their ancestors could never have imagined.
 
 A red-haired woman watched the scene from the second floor of the Café of Leaves. She traced lines in her notebook with a black ink pen, trying to capture not only what she saw, but what she felt. Her name was Aria, and no one knew that in her notebooks she mapped something most people could not see.
