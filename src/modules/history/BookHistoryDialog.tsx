@@ -25,7 +25,23 @@ interface ParsedDiffFile {
   additions: number
   deletions: number
   isBinary: boolean
+  isImage: boolean
   lines: Array<{ type: 'add' | 'del' | 'hunk' | 'ctx'; text: string }>
+}
+
+const IMAGE_EXT_RE = /\.(png|jpe?g|webp|gif|svg|avif)$/i
+
+function resolvePreviewImageUrl(bookId: string, filePath: string): string | null {
+  const normalized = filePath.replace(/^tomes\/[^/]+\//, '')
+  if (normalized.startsWith('assets/')) {
+    const rel = normalized.slice('assets/'.length)
+    return `/api/books/${encodeURIComponent(bookId)}/assets/${rel.split('/').map(encodeURIComponent).join('/')}`
+  }
+  if (normalized.startsWith('referencias/imagens/')) {
+    const rel = normalized.slice('referencias/imagens/'.length)
+    return `/api/books/${encodeURIComponent(bookId)}/references/${rel.split('/').map(encodeURIComponent).join('/')}`
+  }
+  return null
 }
 
 function parseUnifiedDiff(raw: string): ParsedDiffFile[] {
@@ -36,12 +52,15 @@ function parseUnifiedDiff(raw: string): ParsedDiffFile[] {
   for (const line of raw.split('\n')) {
     if (line.startsWith('diff --git ')) {
       const match = line.match(/diff --git a\/(.+?) b\/(.+)$/)
+      const filePath = match?.[2] || line.replace('diff --git ', '')
+      const isImage = IMAGE_EXT_RE.test(filePath)
       current = {
-        path: match?.[2] || line.replace('diff --git ', ''),
+        path: filePath,
         status: 'M',
         additions: 0,
         deletions: 0,
-        isBinary: false,
+        isBinary: isImage,
+        isImage,
         lines: [],
       }
       files.push(current)
@@ -103,6 +122,7 @@ export function BookHistoryDialog({
   })
   const [selectedHash, setSelectedHash] = useState<string | null>(null)
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
+  const [fileFilter, setFileFilter] = useState<'text' | 'images' | 'all'>('text')
   const [changesOnly, setChangesOnly] = useState(true)
   const [diffMode, setDiffMode] = useState<'commit' | 'vsHead'>('commit')
   const [diffLoading, setDiffLoading] = useState(false)
@@ -177,23 +197,47 @@ export function BookHistoryDialog({
 
   const parsedFiles = useMemo(() => parseUnifiedDiff(diffText), [diffText])
 
-  // Auto-select first text file with changes whenever commit/diff changes
+  const textFilesCount = useMemo(
+    () => parsedFiles.filter((f) => !f.isImage).length,
+    [parsedFiles],
+  )
+  const imageFilesCount = useMemo(
+    () => parsedFiles.filter((f) => f.isImage).length,
+    [parsedFiles],
+  )
+
+  const filteredFiles = useMemo(() => {
+    if (fileFilter === 'text') return parsedFiles.filter((f) => !f.isImage)
+    if (fileFilter === 'images') return parsedFiles.filter((f) => f.isImage)
+    return parsedFiles
+  }, [parsedFiles, fileFilter])
+
+  // Auto-select first matching file whenever commit/filter changes
   useEffect(() => {
-    if (parsedFiles.length === 0) {
+    if (filteredFiles.length === 0) {
+      if (fileFilter === 'text' && imageFilesCount > 0) {
+        setFileFilter('images')
+        return
+      }
       setSelectedFilePath(null)
       return
     }
     setSelectedFilePath((prev) => {
-      if (prev && parsedFiles.some((f) => f.path === prev)) return prev
-      const firstText = parsedFiles.find((f) => !f.isBinary && (f.additions > 0 || f.deletions > 0))
-      return (firstText ?? parsedFiles[0]).path
+      if (prev && filteredFiles.some((f) => f.path === prev)) return prev
+      return filteredFiles[0].path
     })
-  }, [parsedFiles])
+  }, [filteredFiles, fileFilter, imageFilesCount])
 
   const activeFile = useMemo(
     () => parsedFiles.find((f) => f.path === selectedFilePath) ?? null,
     [parsedFiles, selectedFilePath],
   )
+
+  const statusLabel = (status: 'A' | 'D' | 'M') => {
+    if (status === 'A') return isEn ? 'Added (new file)' : 'Adicionado (novo)'
+    if (status === 'D') return isEn ? 'Deleted' : 'Removido'
+    return isEn ? 'Modified' : 'Editado'
+  }
 
   const displayLines = useMemo(() => {
     if (!activeFile) return []
@@ -344,8 +388,48 @@ export function BookHistoryDialog({
 
             {/* Pane 2: Changed files list (independent scroll!) */}
             <div className="bg-surface/40 flex min-h-0 flex-col overflow-hidden rounded-xl border">
-              <div className="border-b px-3 py-2 text-xs font-medium">
-                {isEn ? 'Changed files' : 'Arquivos alterados'} ({parsedFiles.length})
+              <div className="space-y-1.5 border-b px-3 py-2">
+                <div className="flex items-center justify-between text-xs font-medium">
+                  <span>{isEn ? 'Changed files' : 'Arquivos'}</span>
+                  <span className="text-muted-foreground">{parsedFiles.length}</span>
+                </div>
+                {imageFilesCount > 0 && (
+                  <div className="bg-muted/80 grid grid-cols-3 rounded-md p-0.5 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => setFileFilter('text')}
+                      className={`cursor-pointer rounded py-0.5 transition-colors ${
+                        fileFilter === 'text'
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {isEn ? `Text (${textFilesCount})` : `Texto (${textFilesCount})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFileFilter('images')}
+                      className={`cursor-pointer rounded py-0.5 transition-colors ${
+                        fileFilter === 'images'
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {isEn ? `Img (${imageFilesCount})` : `Img (${imageFilesCount})`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFileFilter('all')}
+                      className={`cursor-pointer rounded py-0.5 transition-colors ${
+                        fileFilter === 'all'
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {isEn ? 'All' : 'Todos'}
+                    </button>
+                  </div>
+                )}
               </div>
               <ScrollArea className="min-h-0 flex-1">
                 {diffLoading ? (
@@ -353,13 +437,13 @@ export function BookHistoryDialog({
                     <Loader2 className="size-3.5 animate-spin" />
                     {t('common.loading')}
                   </div>
-                ) : parsedFiles.length === 0 ? (
+                ) : filteredFiles.length === 0 ? (
                   <p className="text-muted-foreground px-3 py-8 text-center text-xs">
                     {t('history.noDiff')}
                   </p>
                 ) : (
                   <div className="divide-y">
-                    {parsedFiles.map((file) => {
+                    {filteredFiles.map((file) => {
                       const active = file.path === selectedFilePath
                       const parts = file.path.split('/')
                       const fileName = parts[parts.length - 1]
@@ -369,13 +453,14 @@ export function BookHistoryDialog({
                           key={file.path}
                           type="button"
                           onClick={() => setSelectedFilePath(file.path)}
-                          title={file.path}
+                          title={`${statusLabel(file.status)} — ${file.path}`}
                           className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
                             active ? 'bg-primary/10' : 'hover:bg-accent/50'
                           }`}
                         >
                           <div className="flex min-w-0 items-start gap-2">
                             <span
+                              title={statusLabel(file.status)}
                               className={`mt-0.5 shrink-0 font-mono text-xs font-bold ${
                                 file.status === 'A'
                                   ? 'text-emerald-600 dark:text-emerald-400'
@@ -413,6 +498,20 @@ export function BookHistoryDialog({
                   </div>
                 )}
               </ScrollArea>
+              <div className="text-muted-foreground flex items-center justify-between border-t px-3 py-1.5 font-mono text-xs">
+                <span>
+                  <strong className="text-emerald-600 dark:text-emerald-400">A</strong>{' '}
+                  {isEn ? 'New' : 'Novo'}
+                </span>
+                <span>
+                  <strong className="text-amber-600 dark:text-amber-400">M</strong>{' '}
+                  {isEn ? 'Edited' : 'Editado'}
+                </span>
+                <span>
+                  <strong className="text-rose-600 dark:text-rose-400">D</strong>{' '}
+                  {isEn ? 'Deleted' : 'Removido'}
+                </span>
+              </div>
             </div>
 
             {/* Pane 3: Diff viewer (full height!) */}
@@ -521,9 +620,18 @@ export function BookHistoryDialog({
                     {t('history.noDiff')}
                   </p>
                 ) : activeFile.isBinary ? (
-                  <p className="text-muted-foreground py-12 text-center text-xs">
-                    {isEn ? 'Binary / image file' : 'Arquivo binário / imagem'}
-                  </p>
+                  <div className="flex flex-col items-center justify-center gap-3 p-6 text-center">
+                    {activeFile.isImage && resolvePreviewImageUrl(bookId, activeFile.path) && (
+                      <img
+                        src={resolvePreviewImageUrl(bookId, activeFile.path) || undefined}
+                        alt={activeFile.path}
+                        className="max-h-72 rounded-lg border object-contain shadow-sm"
+                      />
+                    )}
+                    <p className="text-muted-foreground text-xs">
+                      {statusLabel(activeFile.status)} · {activeFile.path}
+                    </p>
+                  </div>
                 ) : displayLines.length === 0 ? (
                   <p className="text-muted-foreground py-12 text-center text-xs">
                     {t('history.noDiff')}
