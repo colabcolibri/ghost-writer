@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
+import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import {
   EDITORIAL_BESIDE_WIDTH_CLASS,
   groupEditorialBlocks,
@@ -35,10 +36,12 @@ function measureChapterPagesInDom(
   if (paragraphs.length === 0) return 1
 
   const layout = meta.layoutConfig || DEFAULT_BOOK_LAYOUT
+  const typography = resolveParagraphTypography(layout)
   measurerEl.innerHTML = ''
   measurerEl.style.fontSize = `${layout.fontSize}px`
   measurerEl.style.lineHeight = String(layout.lineHeight)
   measurerEl.style.gap = `${layout.paragraphGap}px`
+  measurerEl.style.hyphens = typography.hyphenation ? 'auto' : 'none'
 
   const blocks = groupEditorialBlocks(paragraphs)
   for (const block of blocks) {
@@ -53,7 +56,7 @@ function measureChapterPagesInDom(
       row.appendChild(imgBox)
       block.paragraphs.forEach((pText, pIdx) => {
         const p = document.createElement('p')
-        p.className = 'text-justify'
+        p.className = typography.alignClass
         p.style.textIndent = `${layout.firstLineIndent}px`
         if (pIdx > 0) p.style.marginTop = `${layout.paragraphGap}px`
         p.textContent = stripMarkdownFormatting(pText)

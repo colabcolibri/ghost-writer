@@ -47,11 +47,15 @@ export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
   applyToCover: false,
 }
 
+export type BookTextAlign = 'justify' | 'left'
+
 export interface BookLayoutConfig {
   fontSize: number
   lineHeight: number
   paragraphGap: number
   firstLineIndent: number
+  textAlign?: BookTextAlign
+  hyphenation?: boolean
   imageStyle?: BookImageStyleConfig
 }
 
@@ -68,6 +72,8 @@ export const DEFAULT_BOOK_LAYOUT: BookLayoutConfig = {
   lineHeight: 1.38,
   paragraphGap: 8,
   firstLineIndent: 24,
+  textAlign: 'justify',
+  hyphenation: true,
 }
 
 export interface BookPart {

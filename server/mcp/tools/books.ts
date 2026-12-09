@@ -200,6 +200,14 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         lineHeight: z.number().min(1.2).max(2.2).optional(),
         paragraphGap: z.number().min(0).max(24).optional(),
         firstLineIndent: z.number().min(0).max(48).optional(),
+        textAlign: z
+          .enum(['justify', 'left'])
+          .optional()
+          .describe('Alinhamento padrão dos parágrafos: justify (justificado) ou left (alinhado à esquerda)'),
+        hyphenation: z
+          .boolean()
+          .optional()
+          .describe('Ativa hifenização automática (evita buracos no justificado)'),
         imageStyle: z
           .object({
             mode: z.enum(['none', 'duotone', 'grayscale']).optional(),
@@ -238,7 +246,16 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, fontSize, lineHeight, paragraphGap, firstLineIndent, imageStyle }) => {
+    async ({
+      bookId,
+      fontSize,
+      lineHeight,
+      paragraphGap,
+      firstLineIndent,
+      textAlign,
+      hyphenation,
+      imageStyle,
+    }) => {
       try {
         return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_layout', async () => {
           const bundle = await loadBookBundle(booksRoot, bookId)
@@ -283,6 +300,8 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             ...(lineHeight !== undefined ? { lineHeight } : {}),
             ...(paragraphGap !== undefined ? { paragraphGap } : {}),
             ...(firstLineIndent !== undefined ? { firstLineIndent } : {}),
+            ...(textAlign !== undefined ? { textAlign } : {}),
+            ...(hyphenation !== undefined ? { hyphenation } : {}),
             ...(nextImageStyle ? { imageStyle: nextImageStyle } : {}),
           }
 

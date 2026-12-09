@@ -23,6 +23,7 @@ import {
   Separator,
 } from '@/components'
 import { AppLanguageToggle, useI18n } from '@/i18n'
+import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import {
@@ -405,8 +406,14 @@ export function StoryViewerView({
               </div>
             ) : (
               <article
-                className="font-serif leading-[1.78]"
-                style={{ fontSize: `${fontSize}px` }}
+                className={cn(
+                  'font-serif leading-[1.78]',
+                  resolveParagraphTypography(bundle.meta.layoutConfig).alignClass,
+                )}
+                style={{
+                  ...resolveParagraphTypography(bundle.meta.layoutConfig).proseStyle,
+                  fontSize: `${fontSize}px`,
+                }}
               >
                 {groupEditorialBlocks(blocks).map((block, idx) => {
                   if (block.type === 'divider') {

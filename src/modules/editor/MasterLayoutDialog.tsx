@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react'
+import { AlignJustify, AlignLeft } from 'lucide-react'
 import { AppDialog, Button, Input, Label } from '@/components'
-import { DEFAULT_BOOK_LAYOUT, type BookLayoutConfig } from '@/types/book'
+import {
+  DEFAULT_BOOK_LAYOUT,
+  type BookLayoutConfig,
+  type BookTextAlign,
+} from '@/types/book'
 
 interface MasterLayoutDialogProps {
   open: boolean
@@ -123,6 +128,51 @@ export function MasterLayoutDialog({
             }
           />
         </div>
+      </div>
+
+      <div className="mt-4 space-y-3 border-t pt-4">
+        <div className="space-y-1.5">
+          <Label>Alinhamento dos parágrafos</Label>
+          <div className="grid grid-cols-2 gap-2">
+            {(
+              [
+                { id: 'justify', label: 'Justificado', Icon: AlignJustify },
+                { id: 'left', label: 'Alinhado à esquerda', Icon: AlignLeft },
+              ] as Array<{ id: BookTextAlign; label: string; Icon: typeof AlignJustify }>
+            ).map(({ id, label, Icon }) => {
+              const active = (draft.textAlign || 'justify') === id
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => setDraft((prev) => ({ ...prev, textAlign: id }))}
+                  className={`flex items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                    active
+                      ? 'border-primary bg-primary/10 text-foreground'
+                      : 'bg-card text-muted-foreground hover:bg-accent/50'
+                  }`}
+                >
+                  <Icon className="size-3.5" />
+                  {label}
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
+        <label className="flex cursor-pointer items-center gap-2 text-xs">
+          <input
+            type="checkbox"
+            checked={draft.hyphenation !== false}
+            onChange={(e) =>
+              setDraft((prev) => ({ ...prev, hyphenation: e.target.checked }))
+            }
+            className="accent-primary size-3.5 rounded"
+          />
+          <span>
+            Hifenização automática (separa sílabas no fim da linha para evitar espaços grandes no justificado)
+          </span>
+        </label>
       </div>
     </AppDialog>
   )

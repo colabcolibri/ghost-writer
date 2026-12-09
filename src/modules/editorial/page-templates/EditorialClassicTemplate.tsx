@@ -9,6 +9,7 @@ import {
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
+import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
@@ -25,7 +26,7 @@ function getOuterHeight(el: HTMLElement): number {
 
 function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
-
+  const typography = resolveParagraphTypography(layoutConfig)
   const showCaptions = imageStyle.showCaptions !== false
 
   if (block.type === 'image-beside') {
@@ -61,7 +62,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
         {paragraphs.map((pText, pIdx) => (
           <p
             key={pIdx}
-            className="text-justify"
+            className={typography.alignClass}
             style={{
               textIndent: `${layoutConfig.firstLineIndent}px`,
               marginTop: pIdx === 0 ? 0 : `${layoutConfig.paragraphGap}px`,
@@ -156,7 +157,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
   }
 
   if (block.type === 'blockquote') {
-    const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
+    const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass
     return (
       <blockquote
         key={idx}
@@ -177,7 +178,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
         <ol
           key={idx}
           start={block.start || 1}
-          className="my-2.5 list-decimal space-y-1 pl-6 text-justify"
+          className={cn('my-2.5 list-decimal space-y-1 pl-6', typography.alignClass)}
         >
           {block.items.map((item, itemIdx) => (
             <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
@@ -186,7 +187,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
       )
     }
     return (
-      <ul key={idx} className="my-2.5 list-disc space-y-1 pl-5 text-justify">
+      <ul key={idx} className={cn('my-2.5 list-disc space-y-1 pl-5', typography.alignClass)}>
         {block.items.map((item, itemIdx) => (
           <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
         ))}
@@ -199,7 +200,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
   return (
     <p
       key={idx}
-      className={block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'}
+      className={block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass}
       style={{ textIndent: `${indentPx}px` }}
     >
       {renderInlineMarkdown(block.text)}
@@ -212,10 +213,12 @@ function renderProseBlocks(
   bookId: string,
   layoutConfig: BookLayoutConfig,
 ) {
+  const typography = resolveParagraphTypography(layoutConfig)
   return (
     <div
       className="flex flex-col font-serif"
       style={{
+        ...typography.proseStyle,
         fontSize: `${layoutConfig.fontSize}px`,
         lineHeight: layoutConfig.lineHeight,
         gap: `${layoutConfig.paragraphGap}px`,
