@@ -127,6 +127,77 @@ export function getAuditPassLabel(
   return locale === 'en' ? found.titleEn : found.titlePt
 }
 
+export function buildFullAuditPrompt(
+  params: { bookId: string; title: string; collectionId?: string; bookKind?: BookKind },
+  locale: 'pt-BR' | 'en',
+): string {
+  const { bookId, title, collectionId, bookKind = 'fiction' } = params
+  const isNonFiction = bookKind === 'nonfiction'
+
+  if (locale === 'en') {
+    if (isNonFiction) {
+      return [
+        `Run a **Full Non-Fiction Editorial Audit & Cleanup** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
+        `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters during audit, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_report_coherence_issue\`, pass \`auditPassId: "full"\`, and finish with \`gw_record_audit_run\` using \`passId: "full"\` and a prioritized \`summary\`).`,
+        ``,
+        `1. **Inspect current state:** Call \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\`, and \`gw_get_threads\`${collectionId ? ` (and \`gw_get_collection_overview\` for "${collectionId}")` : ''}.`,
+        `2. **Clean up & structure Non-Fiction Entities (\`characters.json\`):**`,
+        `   - Check every existing item: classify archetypes/frameworks as \`entityKind: "concept"\`, tools/exercises as \`"practice"\`, and situational examples as \`"case_study"\` via \`gw_upsert_character\`, filling \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, and \`introducedInChapterId\`.`,
+        `   - Remove obsolete/duplicate items via \`gw_delete_character\` ONLY if they are not referenced in \`gw_get_illustrations\`.`,
+        `   - Add missing core concepts and practices that structure the book.`,
+        `3. **Read all chapters in order** with \`gw_get_chapter\`.`,
+        `4. **Audit across all Non-Fiction lenses:**`,
+        `   - **Thesis & Open Loops:** map core arguments via \`gw_upsert_thread\` and flag unanswered promises.`,
+        `   - **Conceptual Rigor & Terminology:** save canonical principles via \`gw_upsert_canon_fact\` and flag concepts used BEFORE they are introduced or conflicting terms.`,
+        `   - **Cases, Practices & Applicability:** flag overly abstract chapters lacking examples or practices.`,
+        `   - **Logical Progression, Voice & Clarity:** flag prerequisite gaps, density spikes, and unexplained jargon.`,
+        `   - Clean up legacy fiction-style alerts (e.g. "character absent") by marking them \`"resolved"\` via \`gw_update_coherence_issue\`, and upgrade valid alerts with a concrete \`suggestion\`.`,
+        `5. **Record the run:** Call \`gw_record_audit_run\` with \`passId: "full"\`, \`issuesReported\`, and an executive \`summary\` with a prioritized action plan.`,
+      ].join('\n')
+    }
+    return [
+      `Run a **Full Fiction Editorial Audit** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
+      `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_report_coherence_issue\`, pass \`auditPassId: "full"\`, and finish with \`gw_record_audit_run\` using \`passId: "full"\` and a prioritized \`summary\`).`,
+      ``,
+      `1. Call \`gw_get_book_overview\`, \`gw_get_characters\`, and \`gw_get_threads\`.`,
+      `2. Read all chapters in order with \`gw_get_chapter\`.`,
+      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice**.`,
+      `4. Finish with \`gw_record_audit_run\` (\`passId: "full"\`) and deliver a prioritized editorial plan.`,
+    ].join('\n')
+  }
+
+  if (isNonFiction) {
+    return [
+      `Faça uma **Auditoria Completa de Não-Ficção (com Limpeza Estrutural)** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
+      `Antes de começar, leia o resource \`gw://guide/auditing\` e siga rigorosamente todas as Regras de Ouro (NUNCA edite arquivos .md durante a auditoria, preencha OBRIGATORIAMENTE uma \`suggestion\` prática em TODO \`gw_report_coherence_issue\`, informe \`auditPassId: "full"\`, e finalize com \`gw_record_audit_run\` usando \`passId: "full"\` e um \`summary\` com plano de ação priorizado).`,
+      ``,
+      `1. **Diagnóstico inicial:** Chame \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\` e \`gw_get_threads\`${collectionId ? ` (e \`gw_get_collection_overview\` para "${collectionId}")` : ''}.`,
+      `2. **Limpeza e estruturação da Base Conceitual (\`characters.json\`):**`,
+      `   - Revise cada ficha existente: classifique pilares/arquétipos como \`entityKind: "concept"\`, ferramentas/exercícios como \`"practice"\` e exemplos pontuais como \`"case_study"\` via \`gw_upsert_character\`, preenchendo \`definition\`, \`applicationSteps\`, \`commonPitfalls\` e \`introducedInChapterId\`.`,
+      `   - Remova fichas obsoletas/duplicadas com \`gw_delete_character\` SOMENTE se não estiverem referenciadas em \`gw_get_illustrations\`.`,
+      `   - Cadastre os conceitos-chave e práticas centrais que realmente estruturam a obra.`,
+      `3. **Leitura integral em ordem:** Leia todos os capítulos textuais com \`gw_get_chapter\`.`,
+      `4. **Auditoria nas 5 lentes de Não-Ficção:**`,
+      `   - **Tese, Argumentos & Pontas Soltas:** mapeie pilares e promessas didáticas via \`gw_upsert_thread\` e aponte argumentos sem fechamento.`,
+      `   - **Rigor Conceitual & Terminologia:** registre definições canônicas via \`gw_upsert_canon_fact\` e flagre termos conflitantes ou conceitos citados ANTES de serem apresentados.`,
+      `   - **Casos, Práticas & Aplicabilidade:** aponte capítulos abstratos demais sem exemplos/quadros/exercícios.`,
+      `   - **Progressão Lógica, Densidade & Voz Editorial:** aponte saltos de pré-requisito, capítulos densos sem respiro e jargões sem explicação.`,
+      `   - **Limpeza de alertas antigos:** marque alertas obsoletos de ficção (ex.: "personagem ausente" em caso pontual) como \`"resolved"\` via \`gw_update_coherence_issue\` e atualize alertas válidos garantindo \`suggestion\` prática.`,
+      `5. **Fechamento obrigatório:** Chame \`gw_record_audit_run\` com \`passId: "full"\`, \`issuesReported\` e um \`summary\` executivo com o plano de ação priorizado.`,
+    ].join('\n')
+  }
+
+  return [
+    `Faça uma **Auditoria Completa de Ficção** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
+    `Antes de começar, leia \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (NUNCA edite .md durante a auditoria, preencha OBRIGATORIAMENTE \`suggestion\` prática em TODO \`gw_report_coherence_issue\`, informe \`auditPassId: "full"\`, e finalize com \`gw_record_audit_run\` usando \`passId: "full"\` e um \`summary\` priorizado).`,
+    ``,
+    `1. Chame \`gw_get_book_overview\`, \`gw_get_characters\` e \`gw_get_threads\`.`,
+    `2. Leia os capítulos em ordem com \`gw_get_chapter\`.`,
+    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo**.`,
+    `4. Finalize com \`gw_record_audit_run\` (\`passId: "full"\`) e entregue o plano de ação priorizado.`,
+  ].join('\n')
+}
+
 export function buildSpecificAuditPrompt(
   passId: AuditPassId,
   params: { bookId: string; title: string; collectionId?: string; bookKind?: BookKind },

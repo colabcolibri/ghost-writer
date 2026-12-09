@@ -38,6 +38,7 @@ import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { markLocalMutation } from '@/lib/live-sync'
 import {
+  buildFullAuditPrompt,
   buildIssueWorkPrompt,
   buildSpecificAuditPrompt,
   buildThreadWorkPrompt,
@@ -103,7 +104,7 @@ export function BookThreadsView({
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
-  const [copiedPassId, setCopiedPassId] = useState<AuditPassId | null>(null)
+  const [copiedPassId, setCopiedPassId] = useState<AuditPassId | 'full' | null>(null)
   const [copiedWorkId, setCopiedWorkId] = useState<string | null>(null)
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
@@ -398,6 +399,16 @@ export function BookThreadsView({
       i.id === issue.id ? { ...i, status, updatedAt: new Date().toISOString() } : i,
     )
     await persist({ ...data, issues: nextIssues })
+  }
+
+  async function handleCopyFullAudit() {
+    const prompt = buildFullAuditPrompt(
+      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind },
+      locale,
+    )
+    await navigator.clipboard.writeText(prompt)
+    setCopiedPassId('full')
+    window.setTimeout(() => setCopiedPassId((prev) => (prev === 'full' ? null : prev)), 2000)
   }
 
   async function handleCopySpecificPass(passId: AuditPassId) {
@@ -1116,6 +1127,70 @@ export function BookThreadsView({
         }
       >
         <div className="space-y-2.5">
+          {/* Full Audit + Cleanup card */}
+          <div className="border-primary/35 bg-primary/5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p className="text-sm font-semibold">
+                {bookKind === 'nonfiction'
+                  ? isEn
+                    ? 'Full Non-Fiction Audit & Cleanup'
+                    : 'Auditoria Completa de Não-Ficção (com Limpeza)'
+                  : isEn
+                    ? 'Full Fiction Audit'
+                    : 'Auditoria Completa de Ficção'}
+              </p>
+              <p className="text-muted-foreground text-xs leading-relaxed">
+                {bookKind === 'nonfiction'
+                  ? isEn
+                    ? 'Reorganizes Concepts/Practices/Cases, cleans up legacy fiction alerts, and runs all 5 Non-Fiction lenses with mandatory suggestions.'
+                    : 'Reorganiza Conceitos/Práticas/Casos, limpa alertas antigos de ficção e roda todas as lentes de Não-Ficção com sugestões obrigatórias.'
+                  : isEn
+                    ? 'Runs all fiction lenses in one pass and builds a prioritized action plan.'
+                    : 'Executa todas as lentes de ficção em uma passada e gera plano de ação priorizado.'}
+              </p>
+            </div>
+            <div className="flex shrink-0 items-center gap-1.5">
+              {onOpenInAgentChat && (
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5 text-xs"
+                  onClick={() => {
+                    const prompt = buildFullAuditPrompt(
+                      {
+                        bookId: meta.id,
+                        title: meta.title,
+                        collectionId: data.collectionId,
+                        bookKind,
+                      },
+                      locale,
+                    )
+                    setAuditDialogOpen(false)
+                    onOpenInAgentChat(
+                      prompt,
+                      bookKind === 'nonfiction'
+                        ? 'Auditoria Completa + Limpeza (Não-Ficção)'
+                        : 'Auditoria Completa (Ficção)',
+                    )
+                  }}
+                >
+                  <Sparkles className="size-3.5" />
+                  {t('agent.runInChat')}
+                </Button>
+              )}
+              <Button
+                type="button"
+                variant={copiedPassId === 'full' ? 'default' : 'outline'}
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={() => void handleCopyFullAudit()}
+              >
+                {copiedPassId === 'full' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                {copiedPassId === 'full' ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
+              </Button>
+            </div>
+          </div>
+
           {availableAuditPasses.map((pass) => {
             const copied = copiedPassId === pass.id
             return (
