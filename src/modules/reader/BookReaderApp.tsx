@@ -1359,7 +1359,7 @@ export function BookReaderApp({
                         {paragraphs.map((pText, pIdx) => (
                           <p
                             key={pIdx}
-                            className={cn(pIdx > 0 && 'mt-4')}
+                            className={cn('text-left', pIdx > 0 && 'mt-4')}
                             style={{
                               textIndent: `${meta.layoutConfig?.firstLineIndent ?? 24}px`,
                             }}

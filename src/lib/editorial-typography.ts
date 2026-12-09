@@ -98,11 +98,19 @@ export function resolveParagraphTypography(
   const proseStyle: CSSProperties = {
     fontFamily: fontOption.cssFamily,
     textWrap: 'pretty',
+    overflowWrap: 'break-word',
+    ...(textAlign === 'justify'
+      ? ({
+          textJustify: 'inter-word',
+          hangingPunctuation: 'allow-end',
+        } as CSSProperties)
+      : {}),
     ...(hyphenation
       ? ({
           hyphens: 'auto',
           WebkitHyphens: 'auto',
-          hyphenateLimitChars: '6 3 2',
+          hyphenateLimitChars: '5 2 2',
+          hyphenateLimitZone: '6%',
           hyphenateLimitLast: 'always',
         } as CSSProperties)
       : {

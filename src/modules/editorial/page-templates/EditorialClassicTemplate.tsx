@@ -65,7 +65,7 @@ function renderSingleBlock(
         {paragraphs.map((pText, pIdx) => (
           <p
             key={pIdx}
-            className={typography.alignClass}
+            className="text-left"
             style={{
               textIndent: `${layoutConfig.firstLineIndent}px`,
               marginTop: pIdx === 0 ? 0 : `${layoutConfig.paragraphGap}px`,
