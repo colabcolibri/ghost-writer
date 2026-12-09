@@ -66,15 +66,41 @@ export function PublicHomeView({
   const editorialChapters = [
     {
       roman: 'I',
-      eyebrow: isEn ? 'Flow & Rhythm' : 'Ritmo & Fluxo',
+      eyebrow: isEn ? 'Flow, Voice & Live Sync' : 'Ritmo, Voz & Tempo Real',
       title: t('home.bentoWritingTitle'),
       desc: t('home.bentoWritingDesc'),
       note: isEn
-        ? 'No lost tabs, no broken focus in the middle of a scene.'
-        : 'Sem abas perdidas, sem quebrar o foco no meio de uma cena.',
+        ? 'No lost tabs, no broken focus — talk, type, and watch edits land live.'
+        : 'Sem abas perdidas, sem quebrar o foco — fale, escreva e veja o texto atualizar ao vivo.',
     },
     {
       roman: 'II',
+      eyebrow: isEn ? 'Threads, Canon & 6 Audits' : 'Fios, Cânone & 6 Auditorias',
+      title: isEn
+        ? 'Never lose a promise, rule, or thesis across 20 chapters'
+        : 'Nunca perca uma promessa, regra ou tese no meio de 20 capítulos',
+      desc: isEn
+        ? 'Track story threads or book pillars beat by beat, build a living canon with linked characters, tags, and sources (for fiction or non-fiction), and run 6 specialized AI audits with provenance on every card.'
+        : 'Acompanhe fios narrativos ou pilares de não-ficção capítulo a capítulo, mantenha um cânone vivo com personagens, tags e fontes conectadas, e rode 6 auditorias de IA com rastreabilidade em cada card.',
+      note: isEn
+        ? 'Every alert quotes the real text and remembers which audit found it.'
+        : 'Cada alerta cita o texto real e registra exatamente qual auditoria o encontrou.',
+    },
+    {
+      roman: 'III',
+      eyebrow: isEn ? 'Dossiers, 3×4 Portraits & Knowledge' : 'Dossiês, 3×4 & Base de Conhecimento',
+      title: isEn
+        ? 'Deep character sheets and a research folder your AI actually reads'
+        : 'Fichas completas de elenco e uma pasta de pesquisa que a IA consulta de verdade',
+      desc: isEn
+        ? 'Give each character or persona a full writing voice, arc, quotes, and a 3×4 portrait for visual consistency — and drop Markdown, TXT, or CSV reference files into the book’s knowledge folder.'
+        : 'Dê a cada personagem ou persona identidade de escrita, arco, frases e retrato 3×4 para consistência visual — e guarde arquivos Markdown, TXT ou CSV na base de conhecimento do livro.',
+      note: isEn
+        ? 'One source of truth for prose, voice, research, and illustrations.'
+        : 'Uma fonte única de verdade para prosa, voz, pesquisa e ilustrações.',
+    },
+    {
+      roman: 'IV',
       eyebrow: isEn ? 'Worlds & Sequels' : 'Universos & Continuações',
       title: t('home.bentoSeriesTitle'),
       desc: t('home.bentoSeriesDesc'),
@@ -83,7 +109,7 @@ export function PublicHomeView({
         : 'Livro 1, Livro 2 e quantos livros a sua história pedir.',
     },
     {
-      roman: 'III',
+      roman: 'V',
       eyebrow: isEn ? 'Freedom to Experiment' : 'Liberdade para testar',
       title: t('home.bentoHistoryTitle'),
       desc: t('home.bentoHistoryDesc'),
@@ -92,7 +118,7 @@ export function PublicHomeView({
         : 'Histórico automático e restauração segura, sem precisar entender de código.',
     },
     {
-      roman: 'IV',
+      roman: 'VI',
       eyebrow: isEn ? 'From Draft to Book' : 'Do rascunho ao livro pronto',
       title: t('home.bentoArtTitle'),
       desc: t('home.bentoArtDesc'),
@@ -470,8 +496,8 @@ export function PublicHomeView({
                     <code>{MCP_CONFIG_SNIPPET}</code>
                   </pre>
                   <div className="border-border/60 bg-surface/60 text-muted-foreground flex items-center justify-between border-t px-5 py-3 text-xs">
-                    <span>Antigravity · Cursor · Claude · VS Code</span>
-                    <span className="font-mono">25+ tools · HTTP &amp; --stdio</span>
+                    <span>Antigravity · Cursor · Claude · Codex · VS Code</span>
+                    <span className="font-mono">40+ tools · HTTP &amp; --stdio</span>
                   </div>
                 </div>
               </div>

@@ -38,15 +38,15 @@ export const ptBR = {
     openStudioLocal: 'Abrir Estúdio Local',
     viewOnGithub: 'Ver no GitHub',
     heroBadge: 'GW — Ghost Writer',
-    heroTitle: 'Onde histórias',
-    heroTitleAccent: 'ganham memória.',
+    heroTitle: 'Onde sua obra',
+    heroTitleAccent: 'ganha memória viva.',
     heroSubtitle:
-      'Um ateliê editorial local-first para escrever livros e séries inteiras ao lado da sua IA — preservando voz, elenco, ilustrações e cada versão do texto.',
+      'Um ateliê editorial local-first para escrever livros de ficção ou não-ficção com a sua IA — com chat e ditado por voz integrados, cânone vivo, fios narrativos, 6 auditorias de coerência, dossiês de elenco, base de conhecimento e diagramação A5.',
     heroArtCaption: 'Exemplo incluso · Livro "A Arte da Escuta"',
     studioSectionEyebrow: 'O Ateliê',
     studioSectionTitle: 'A mesa do escritor, preparada para criar em parceria com a IA.',
     studioSectionSubtitle:
-      'O GW não tenta escrever no seu lugar — ele oferece a base, a memória e os trilhos para você e sua própria IA trabalharem lado a lado no mesmo manuscrito, sem perder o tom nem o rumo.',
+      'O GW não escreve no seu lugar — ele une um chat de IA integrado (com ditado por voz e atualização ao vivo no texto) a uma estrutura viva de fios, cânone, dossiês, arquivos de referência e auditorias editoriais.',
     galleryEyebrow: 'Exemplo real · A Arte da Escuta',
     galleryTitle: 'Veja o que nasce quando texto e direção de arte andam juntos.',
     galleryDesc:
@@ -55,22 +55,23 @@ export const ptBR = {
     whyGwNote:
       'GW vem de Ghost Writer: uma estrutura simples para a IA trabalhar nos bastidores ao seu lado.',
     heroMicroNote:
-      '100% local em Markdown e JSON · Servidor MCP integrado · Coleções de livros · Rollback em 1 clique',
-    heroStrip1: 'MCP Integrado (25+ tools)',
+      '100% local em Markdown e JSON · IA integrada + ditado por voz · Fios, Cânone & 6 Auditorias · Coleções & A5',
+    heroStrip1: 'MCP Integrado (40+ tools)',
     heroStrip2: 'Coleções de Livros',
     heroStrip3: 'Histórico Git & Rollback',
     heroStrip4: 'Diagramação A5 & PDF',
     showcaseTabMapped: 'Modo Mapeado',
-    showcaseTabMcp: 'Agente MCP + Git',
+    showcaseTabThreads: 'Fios, Cânone & Auditorias',
+    showcaseTabMcp: 'IA Integrada + Git',
     showcaseTabSeries: 'Coleções',
     showcaseTabA5: 'Diagramação A5',
     bentoEyebrow: 'Para quem escreve',
-    bentoTitle: 'O que muda quando sua história ganha casa própria.',
+    bentoTitle: 'O que muda quando sua obra ganha um ateliê de verdade.',
     bentoSubtitle:
-      'Sem prompts perdidos em chats infinitos. Tudo vive estruturado na pasta do livro, legível por humanos e operável por agentes.',
-    bentoWritingTitle: 'Escreva como quem lê um livro de verdade',
+      'Ficção ou não-ficção, sem prompts perdidos em chats infinitos. Tudo vive estruturado na pasta do livro, legível por humanos e operável por agentes.',
+    bentoWritingTitle: 'Escreva, dite por voz e veja a IA editar ao vivo',
     bentoWritingDesc:
-      'Da capa ao posfácio, cada parte da obra fica no seu lugar. Quando quiser sentir o ritmo da narrativa inteira, basta rolar o texto em sequência e deixar o sumário acompanhar seus passos.',
+      'Do pré-textual ao posfácio, cada parte fica no seu lugar. Converse com seu agente no chat flutuante, dite ideias em tempo real e acompanhe as mudanças aparecerem no texto sem recarregar a página.',
     bentoHistoryTitle: 'Experimente sem medo de estragar o que já estava bom',
     bentoHistoryDesc:
       'Peça à sua IA para reescrever uma cena ou testar outro rumo. Cada passo fica guardado nos bastidores para você comparar o que mudou e voltar atrás com um clique.',
@@ -80,10 +81,10 @@ export const ptBR = {
     bentoArtTitle: 'Veja suas palavras vestirem papel de verdade',
     bentoArtDesc:
       'Ajuste a tipografia, experimente capas, leia com calma em modo papel ou noturno e exporte seu livro diagramado em A5 — pronto para imprimir ou compartilhar.',
-    mcpEyebrow: 'Traga sua própria IA · Zero Lock-in',
-    mcpTitle: 'Conecte o agente que você já ama em segundos',
+    mcpEyebrow: 'IA integrada + Traga seu agente · Zero Lock-in',
+    mcpTitle: 'Converse no estúdio ou conecte o agente que você já ama',
     mcpSubtitle:
-      'O GW sobe um servidor MCP local em 127.0.0.1:6010/mcp (Streamable HTTP e --stdio). Antigravity, Cursor, Claude e VS Code leem, editam e versionam sua obra com precisão cirúrgica.',
+      'Use o chat CLI embutido no GW (Claude, Codex, Gemini ou Antigravity) com ditado por voz — ou conecte seu editor externo ao servidor MCP local em 127.0.0.1:6010/mcp (HTTP e --stdio).',
     mcpCopyConfig: 'Copiar config',
     mcpCopied: 'Copiado!',
     mcpPoint1: 'Sandbox estrito na pasta de livros — zero nuvem obrigatória',

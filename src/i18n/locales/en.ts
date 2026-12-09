@@ -40,15 +40,15 @@ export const en: TranslationDict = {
     openStudioLocal: 'Open Local Studio',
     viewOnGithub: 'View on GitHub',
     heroBadge: 'GW — Ghost Writer',
-    heroTitle: 'Where stories',
-    heroTitleAccent: 'keep their memory.',
+    heroTitle: 'Where your work',
+    heroTitleAccent: 'gains living memory.',
     heroSubtitle:
-      'A local-first editorial atelier for writing full books and multi-tome series alongside your own AI — preserving voice, cast, artwork, and every version of the manuscript.',
+      'A local-first editorial atelier for writing fiction or non-fiction alongside your AI — featuring built-in AI chat with voice dictation, living canon, story threads, 6 coherence audits, cast dossiers, knowledge base, and A5 typesetting.',
     heroArtCaption: 'Included example · "The Art of Listening"',
     studioSectionEyebrow: 'The Atelier',
     studioSectionTitle: 'The writer’s desk, built for creating in partnership with AI.',
     studioSectionSubtitle:
-      'GW doesn’t replace your voice — it gives you and your own AI the shared workspace, living memory, and guardrails to co-write the same manuscript without losing the thread.',
+      'GW doesn’t replace your voice — it pairs an embedded AI studio chat (with voice dictation and live sync) with living threads, canon facts, cast dossiers, knowledge files, and editorial audits.',
     galleryEyebrow: 'Real example · The Art of Listening',
     galleryTitle: 'See what happens when writing and art direction walk together.',
     galleryDesc:
@@ -57,22 +57,23 @@ export const en: TranslationDict = {
     whyGwNote:
       'GW stands for Ghost Writer: a simple structure for AI to work behind the scenes with you.',
     heroMicroNote:
-      '100% local Markdown & JSON · Embedded MCP server · Book collections · 1-click rollback',
-    heroStrip1: 'Embedded MCP (25+ tools)',
+      '100% local Markdown & JSON · Built-in AI + voice dictation · Threads, Canon & 6 Audits · Collections & A5',
+    heroStrip1: 'Embedded MCP (40+ tools)',
     heroStrip2: 'Book Collections',
     heroStrip3: 'Git History & Rollback',
     heroStrip4: 'A5 Typesetting & PDF',
     showcaseTabMapped: 'Mapped Mode',
-    showcaseTabMcp: 'MCP Agent + Git',
+    showcaseTabThreads: 'Threads, Canon & Audits',
+    showcaseTabMcp: 'Built-in AI + Git',
     showcaseTabSeries: 'Collections',
     showcaseTabA5: 'A5 Typesetting',
-    bentoEyebrow: 'For storytellers',
-    bentoTitle: 'What changes when your story has a home of its own.',
+    bentoEyebrow: 'For writers & authors',
+    bentoTitle: 'What changes when your book has a true editorial atelier.',
     bentoSubtitle:
-      'No prompts lost in endless chats. Everything lives cleanly inside your book folder — human-readable and directly operable by AI agents.',
-    bentoWritingTitle: 'Write with the flow of reading a real book',
+      'Fiction or non-fiction, with zero prompts lost in endless chats. Everything lives inside your book folder — human-readable and directly operable by AI agents.',
+    bentoWritingTitle: 'Write, dictate by voice, and watch AI edits land live',
     bentoWritingDesc:
-      'From cover to afterword, every section stays in its rightful place. When you want to feel the pace of the whole story, scroll straight through in sequence while the sidebar follows along.',
+      'From frontmatter to afterword, every section stays in place. Chat with your AI in the floating studio drawer, dictate ideas in real time, and see changes appear live in the manuscript without refreshing.',
     bentoHistoryTitle: 'Explore bold edits without fear of losing what worked',
     bentoHistoryDesc:
       'Ask your AI to rewrite a scene or test a different turn. Every step is quietly saved behind the scenes so you can review what changed and step back in one click.',
@@ -82,10 +83,10 @@ export const en: TranslationDict = {
     bentoArtTitle: 'Watch your words take shape on real pages',
     bentoArtDesc:
       'Fine-tune typography, explore cover layouts, read comfortably in paper or night mode, and export a print-ready A5 edition whenever your manuscript is ready.',
-    mcpEyebrow: 'Bring Your Own AI · Zero Lock-in',
-    mcpTitle: 'Connect the AI agent you already love in seconds',
+    mcpEyebrow: 'Built-in AI + Bring Your Own Agent · Zero Lock-in',
+    mcpTitle: 'Chat inside the studio or connect the agent you already love',
     mcpSubtitle:
-      'GW exposes a local MCP server at 127.0.0.1:6010/mcp (Streamable HTTP & --stdio). Antigravity, Cursor, Claude, and VS Code read, edit, and version your manuscript surgically.',
+      'Use GW’s embedded CLI chat (Claude, Codex, Gemini, or Antigravity) with voice dictation — or connect your external IDE to the local MCP server at 127.0.0.1:6010/mcp (HTTP & --stdio).',
     mcpCopyConfig: 'Copy config',
     mcpCopied: 'Copied!',
     mcpPoint1: 'Strict path sandbox inside your books folder — no cloud lock-in',

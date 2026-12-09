@@ -1,20 +1,23 @@
 import { useState } from 'react'
 import {
+  BookMarked,
   BookOpen,
   CheckCircle2,
   Cpu,
   FileDown,
+  GitBranch,
   GitCommitHorizontal,
   History,
   Layers,
   RotateCcw,
+  ShieldAlert,
   Sparkles,
   Users,
 } from 'lucide-react'
 import { Badge } from '@/components'
 import { useI18n } from '@/i18n'
 
-type ShowcaseTab = 'mapped' | 'mcp' | 'series' | 'a5'
+type ShowcaseTab = 'mapped' | 'threads' | 'mcp' | 'series' | 'a5'
 
 export function HomeStudioShowcase() {
   const { t, locale } = useI18n()
@@ -24,6 +27,7 @@ export function HomeStudioShowcase() {
 
   const tabs: { id: ShowcaseTab; label: string; icon: typeof BookOpen }[] = [
     { id: 'mapped', label: t('home.showcaseTabMapped'), icon: BookOpen },
+    { id: 'threads', label: t('home.showcaseTabThreads'), icon: GitBranch },
     { id: 'mcp', label: t('home.showcaseTabMcp'), icon: Cpu },
     { id: 'series', label: t('home.showcaseTabSeries'), icon: Layers },
     { id: 'a5', label: t('home.showcaseTabA5'), icon: FileDown },
@@ -227,6 +231,104 @@ export function HomeStudioShowcase() {
                     <span className="text-muted-foreground font-mono text-xs">{c.count}</span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {activeTab === 'threads' && (
+            <div className="grid gap-4 md:grid-cols-2">
+              {/* Left: Canon & Relations */}
+              <div className="bg-card flex flex-col justify-between rounded-xl border p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <BookMarked className="text-primary size-4" />
+                      <span className="text-xs font-semibold">
+                        {isEn ? 'Living Canon & Principles' : 'Cânone & Princípios Vivos'}
+                      </span>
+                    </div>
+                    <Badge variant="outline" className="text-[11px]">
+                      {isEn ? 'Fiction & Non-Fiction' : 'Ficção & Não-Ficção'}
+                    </Badge>
+                  </div>
+
+                  <div className="bg-background/90 space-y-2.5 rounded-lg border border-l-4 border-l-indigo-500 p-3">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <Badge variant="outline" className="border-indigo-500/35 bg-indigo-500/12 text-[11px] text-indigo-700 dark:text-indigo-300">
+                        {isEn ? 'World rule' : 'Regra do mundo'}
+                      </Badge>
+                      <Badge variant="outline" className="text-[11px]">
+                        {isEn ? 'Collection' : 'Coleção'}
+                      </Badge>
+                      <Badge variant="outline" className="text-muted-foreground gap-1 text-[11px] font-normal">
+                        <History className="size-3" />
+                        {isEn ? 'Audit' : 'Auditoria'}
+                      </Badge>
+                    </div>
+                    <p className="font-serif text-sm leading-relaxed">
+                      {isEn
+                        ? '“The Guild’s perceptions are natural forgotten human skills — never supernatural.”'
+                        : '“As percepções da Guilda são habilidades humanas naturais esquecidas — nunca sobrenaturais.”'}
+                    </p>
+                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                      <Badge variant="secondary" className="gap-1 font-normal">
+                        <Users className="size-3" /> Eco · Cadenza
+                      </Badge>
+                      <Badge variant="secondary" className="gap-1 font-normal">
+                        <GitBranch className="size-3" /> 36 Habilidades
+                      </Badge>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="text-muted-foreground mt-3 flex items-center justify-between border-t pt-2.5 text-xs">
+                  <span>{isEn ? 'Linked characters, pillars, tags & sources' : 'Conecta personagens, fios, tags e fontes'}</span>
+                </div>
+              </div>
+
+              {/* Right: 6 AI Audits + Coherence Card */}
+              <div className="bg-card flex flex-col justify-between rounded-xl border p-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between border-b pb-2.5">
+                    <div className="flex items-center gap-2">
+                      <ShieldAlert className="text-primary size-4" />
+                      <span className="text-xs font-semibold">
+                        {isEn ? '6 AI Coherence Audit Lenses' : '6 Auditorias Especializadas de IA'}
+                      </span>
+                    </div>
+                    <Badge variant="secondary" className="text-[11px]">
+                      {isEn ? 'Zero blind spots' : 'Rastreável'}
+                    </Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5 text-xs">
+                    {(isEn
+                      ? ['Threads & Loose Ends', 'Continuity & Canon', 'Cast & Arcs', 'Timeline & Pacing', 'Narrative Voice', 'Cross-Book Series']
+                      : ['Fios & Pontas Soltas', 'Continuidade & Cânone', 'Elenco & Arcos', 'Linha do Tempo', 'Tom & Identidade', 'Travessia de Coleção']
+                    ).map((lens) => (
+                      <div key={lens} className="bg-surface/60 flex items-center gap-1.5 rounded-md border px-2.5 py-1.5">
+                        <Sparkles className="text-primary size-3 shrink-0" />
+                        <span className="truncate">{lens}</span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="bg-background/90 rounded-lg border border-l-4 border-l-amber-500 p-3 text-xs">
+                    <div className="mb-1 flex items-center gap-1.5">
+                      <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-[11px] text-amber-800 dark:text-amber-300">
+                        {isEn ? 'Warning · Timeline' : 'Atenção · Cronologia'}
+                      </Badge>
+                      <span className="text-muted-foreground text-[11px]">
+                        {isEn ? 'Ch. 7 vs Ch. 4' : 'Cap. 7 vs Cap. 4'}
+                      </span>
+                    </div>
+                    <p className="text-muted-foreground leading-relaxed">
+                      {isEn
+                        ? 'Season mismatch flagged with exact chapter quotes and 1-click AI fix.'
+                        : 'Conflito de estação sinalizado com citações exatas e correção em 1 clique.'}
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           )}
