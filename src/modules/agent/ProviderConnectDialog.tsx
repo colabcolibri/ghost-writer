@@ -6,6 +6,7 @@ import {
   Loader2,
   LogIn,
   RefreshCw,
+  ShieldCheck,
 } from 'lucide-react'
 import { AppDialog, Badge, Button } from '@/components'
 import { useI18n } from '@/i18n'
@@ -156,9 +157,17 @@ export function ProviderConnectDialog({
                   <p className="text-muted-foreground text-xs leading-relaxed">
                     {isEn ? p.taglineEn : p.taglinePt}
                   </p>
-                  <p className="text-muted-foreground text-xs opacity-80">
-                    {isEn ? p.accountHintEn : p.accountHintPt}
-                  </p>
+                  {p.account ? (
+                    <div className="bg-surface/70 inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs">
+                      <ShieldCheck className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="font-medium">{p.account.label}</span>
+                      <span className="text-muted-foreground">· {p.account.method}</span>
+                    </div>
+                  ) : (
+                    <p className="text-muted-foreground text-xs opacity-80">
+                      {isEn ? p.accountHintEn : p.accountHintPt}
+                    </p>
+                  )}
                 </div>
 
                 <div className="flex shrink-0 items-center gap-2">

@@ -823,5 +823,8 @@ export const en: TranslationDict = {
     refreshModels: 'Refresh model list',
     modelPickerTitle: 'Available CLI models',
     modelPickerEmpty: 'No extra models reported by this CLI — using its configured default.',
+    connectedAs: 'Account: {account}',
+    deleteThreadTitle: 'Delete saved conversation?',
+    deleteThreadDesc: 'The conversation "{title}" will be removed from this book’s chat history.',
   },
 }

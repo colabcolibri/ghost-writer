@@ -822,6 +822,9 @@ export const ptBR = {
     refreshModels: 'Atualizar lista de modelos',
     modelPickerTitle: 'Modelos disponíveis na CLI',
     modelPickerEmpty: 'Nenhum modelo extra retornado pela CLI — usando o padrão configurado na CLI.',
+    connectedAs: 'Conta: {account}',
+    deleteThreadTitle: 'Excluir conversa salva?',
+    deleteThreadDesc: 'A conversa "{title}" será removida do histórico deste livro.',
   },
 }
 

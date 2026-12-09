@@ -5,6 +5,11 @@ export interface AgentModelOption {
   label: string
 }
 
+export interface AgentAccountInfo {
+  label: string
+  method: string
+}
+
 export interface AgentProviderStatus {
   id: AgentProviderId
   name: string
@@ -16,6 +21,7 @@ export interface AgentProviderStatus {
   source: 'managed' | 'system' | 'none'
   canInstall: boolean
   authenticated: boolean
+  account?: AgentAccountInfo
   binaryPath?: string
 }
 
@@ -59,12 +65,14 @@ export interface AgentProviderAdapter {
   readonly npmPackage?: string
   readonly binName: string
   checkAuth(binPath: string): Promise<boolean>
+  getAccountInfo(binPath?: string): Promise<AgentAccountInfo | undefined>
   listModels(binPath?: string): Promise<AgentModelOption[]>
   startLogin(binPath: string, mcpUrl: string): Promise<AgentLoginResult>
   buildTurnSpec(opts: {
     prompt: string
     sessionId?: string
     model?: string
+    mcpUrl: string
     mcpConfigPath: string
     booksRoot: string
   }): AgentTurnSpawnSpec

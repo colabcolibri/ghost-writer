@@ -4,6 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type {
+  AgentAccountInfo,
   AgentLoginResult,
   AgentModelOption,
   AgentProviderAdapter,
@@ -46,6 +47,40 @@ async function fileExists(p: string): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+async function readJsonSafe(p: string): Promise<Record<string, unknown> | null> {
+  try {
+    const raw = await fs.readFile(p, 'utf-8')
+    const parsed = JSON.parse(raw) as unknown
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null
+  } catch {
+    return null
+  }
+}
+
+function extractJwtEmail(token: unknown): string | undefined {
+  if (typeof token !== 'string') return undefined
+  const parts = token.split('.')
+  if (parts.length < 2) return undefined
+  try {
+    const payload = JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf-8'),
+    ) as Record<string, unknown>
+    return typeof payload.email === 'string' && payload.email.includes('@')
+      ? payload.email
+      : undefined
+  } catch {
+    return undefined
+  }
+}
+
+async function readGoogleAccountInfo(method: string): Promise<AgentAccountInfo | undefined> {
+  const data = await readJsonSafe(path.join(os.homedir(), '.gemini', 'google_accounts.json'))
+  if (data && typeof data.active === 'string' && data.active.trim()) {
+    return { label: data.active.trim(), method }
+  }
+  return undefined
 }
 
 function spawnLoginCapture(
@@ -336,6 +371,12 @@ const agyAdapter: AgentProviderAdapter = {
       return false
     }
   },
+  async getAccountInfo() {
+    return (await readGoogleAccountInfo('Antigravity / Google')) ?? {
+      label: 'Sessão local Antigravity',
+      method: 'Antigravity',
+    }
+  },
   async listModels(binPath) {
     if (!binPath) return []
     try {
@@ -382,6 +423,22 @@ const claudeAdapter: AgentProviderAdapter = {
       (await fileExists(path.join(os.homedir(), '.claude.json'))) ||
       (await fileExists(path.join(os.homedir(), '.claude', '.credentials.json')))
     )
+  },
+  async getAccountInfo() {
+    const data = await readJsonSafe(path.join(os.homedir(), '.claude.json'))
+    const oauth =
+      data?.oauthAccount && typeof data.oauthAccount === 'object'
+        ? (data.oauthAccount as Record<string, unknown>)
+        : null
+    const email = typeof oauth?.emailAddress === 'string' ? oauth.emailAddress.trim() : ''
+    const org = typeof oauth?.organizationName === 'string' ? oauth.organizationName.trim() : ''
+    if (email) {
+      return {
+        label: org ? `${email} (${org})` : email,
+        method: 'Claude OAuth',
+      }
+    }
+    return undefined
   },
   async listModels() {
     // Claude Code has no non-interactive list-models command; expose only its official CLI aliases
@@ -437,6 +494,14 @@ const geminiAdapter: AgentProviderAdapter = {
       Boolean(process.env.GEMINI_API_KEY)
     )
   },
+  async getAccountInfo() {
+    const google = await readGoogleAccountInfo('Google OAuth')
+    if (google) return google
+    if (process.env.GEMINI_API_KEY) {
+      return { label: 'GEMINI_API_KEY', method: 'Env' }
+    }
+    return undefined
+  },
   async listModels(binPath) {
     if (!binPath) return []
     try {
@@ -477,7 +542,7 @@ const geminiAdapter: AgentProviderAdapter = {
     )
   },
   buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
-    const args = ['-p', prompt, '--output-format', 'stream-json']
+    const args = ['-p', prompt, '--output-format', 'stream-json', '--approval-mode', 'auto_edit']
     if (model && model !== 'auto') {
       args.push('--model', model)
     }
@@ -504,6 +569,28 @@ const codexAdapter: AgentProviderAdapter = {
       Boolean(process.env.OPENAI_API_KEY)
     )
   },
+  async getAccountInfo() {
+    const data = await readJsonSafe(path.join(os.homedir(), '.codex', 'auth.json'))
+    if (data) {
+      const tokens =
+        data.tokens && typeof data.tokens === 'object'
+          ? (data.tokens as Record<string, unknown>)
+          : null
+      const email = extractJwtEmail(tokens?.id_token)
+      const mode = typeof data.auth_mode === 'string' ? data.auth_mode : 'ChatGPT OAuth'
+      if (email) {
+        return { label: email, method: mode }
+      }
+      if (data.OPENAI_API_KEY) {
+        return { label: 'OpenAI API Key', method: 'API Key' }
+      }
+      return { label: 'ChatGPT conectado', method: mode }
+    }
+    if (process.env.OPENAI_API_KEY) {
+      return { label: 'OPENAI_API_KEY', method: 'Env' }
+    }
+    return undefined
+  },
   async listModels() {
     // Codex CLI reads active model from ~/.codex/config.toml when set; avoid hardcoding stale IDs
     try {
@@ -524,10 +611,11 @@ const codexAdapter: AgentProviderAdapter = {
       'Verifique a aba do navegador aberta pela OpenAI para concluir o login do ChatGPT.',
     )
   },
-  buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
+  buildTurnSpec({ prompt, sessionId, model, mcpUrl, booksRoot }) {
     const args = sessionId
       ? ['exec', 'resume', sessionId, '--json', prompt]
       : ['exec', '--json', prompt]
+    args.splice(1, 0, '-c', `mcp_servers.ghost-writer.url="${mcpUrl}"`)
     if (model && model !== 'auto') {
       args.splice(1, 0, '--model', model)
     }

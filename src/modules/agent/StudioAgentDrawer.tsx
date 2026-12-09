@@ -11,6 +11,7 @@ import {
   Plug,
   RefreshCw,
   Send,
+  ShieldCheck,
   Sparkles,
   Square,
   Trash2,
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react'
 import {
+  AppConfirmDialog,
   Badge,
   Button,
   ScrollArea,
@@ -110,6 +112,7 @@ export function StudioAgentDrawer({
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
+  const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -465,11 +468,21 @@ export function StudioAgentDrawer({
       <aside className="bg-background fixed top-0 right-0 z-50 flex h-screen w-full max-w-md flex-col border-l shadow-2xl">
         {/* Top bar */}
         <div className="bg-surface/80 flex items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="flex min-w-0 items-center gap-2">
-            <Sparkles className="text-primary size-4 shrink-0" />
-            <span className="truncate font-serif text-base font-semibold">
-              {t('agent.drawerTitle')}
-            </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="text-primary size-4 shrink-0" />
+              <span className="truncate font-serif text-base font-semibold">
+                {t('agent.drawerTitle')}
+              </span>
+            </div>
+            {activeProvider?.account && (
+              <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
+                <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                <span className="truncate">
+                  {t('agent.connectedAs', { account: activeProvider.account.label })}
+                </span>
+              </p>
+            )}
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
@@ -685,7 +698,7 @@ export function StudioAgentDrawer({
                         </button>
                         <button
                           type="button"
-                          onClick={() => handleDeleteSavedThread(tr.id)}
+                          onClick={() => setPendingDeleteThread(tr)}
                           className="text-muted-foreground hover:text-destructive shrink-0 p-1 cursor-pointer"
                           title={t('common.delete')}
                         >
@@ -879,6 +892,23 @@ export function StudioAgentDrawer({
           setProviderId(id)
           setModel('auto')
           setSessionId(undefined)
+        }}
+      />
+
+      <AppConfirmDialog
+        open={Boolean(pendingDeleteThread)}
+        onOpenChange={(next) => !next && setPendingDeleteThread(null)}
+        title={t('agent.deleteThreadTitle')}
+        description={t('agent.deleteThreadDesc', {
+          title: pendingDeleteThread?.title || '',
+        })}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          if (pendingDeleteThread) {
+            handleDeleteSavedThread(pendingDeleteThread.id)
+            setPendingDeleteThread(null)
+          }
         }}
       />
     </>

@@ -5,6 +5,11 @@ export interface AgentModelOption {
   label: string
 }
 
+export interface AgentAccountInfo {
+  label: string
+  method: string
+}
+
 export interface AgentProviderStatus {
   id: AgentProviderId
   name: string
@@ -16,6 +21,7 @@ export interface AgentProviderStatus {
   source: 'managed' | 'system' | 'none'
   canInstall: boolean
   authenticated: boolean
+  account?: AgentAccountInfo
   binaryPath?: string
 }
 
