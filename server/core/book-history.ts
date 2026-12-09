@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { withBookWriteLock } from './book-mutex.ts'
 
 const execFileAsync = promisify(execFile)
 
@@ -52,16 +53,19 @@ export async function recordBookSnapshot(
   bookDir: string,
   message: string,
 ): Promise<{ committed: boolean; hash?: string }> {
-  await ensureBookGitRepo(bookDir)
-  await runGit(bookDir, ['add', '-A'])
-  const status = await runGit(bookDir, ['status', '--porcelain'])
-  if (!status) {
-    return { committed: false }
-  }
-  const cleanMsg = message.replace(/\s+/g, ' ').trim().slice(0, 140) || 'snapshot'
-  await runGit(bookDir, ['commit', '-m', cleanMsg])
-  const hash = await runGit(bookDir, ['rev-parse', '--short', 'HEAD'])
-  return { committed: true, hash }
+  const gitKey = `git:${path.resolve(bookDir)}`
+  return withBookWriteLock(gitKey, async () => {
+    await ensureBookGitRepo(bookDir)
+    await runGit(bookDir, ['add', '-A'])
+    const status = await runGit(bookDir, ['status', '--porcelain'])
+    if (!status) {
+      return { committed: false }
+    }
+    const cleanMsg = message.replace(/\s+/g, ' ').trim().slice(0, 140) || 'snapshot'
+    await runGit(bookDir, ['commit', '-m', cleanMsg])
+    const hash = await runGit(bookDir, ['rev-parse', '--short', 'HEAD'])
+    return { committed: true, hash }
+  })
 }
 
 export async function listBookHistory(bookDir: string, limit = 25): Promise<BookHistoryEntry[]> {

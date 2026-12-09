@@ -1,4 +1,5 @@
 import { recordBookSnapshot } from '../core/book-history.ts'
+import { withBookWriteLock } from '../core/book-mutex.ts'
 import { resolveBookLocation } from '../core/book-service.ts'
 
 export function jsonResult(payload: unknown) {
@@ -35,12 +36,24 @@ export async function withBookSnapshot<T extends Record<string, unknown>>(
   commitMessage: string,
   fn: () => Promise<T>,
 ) {
-  const result = await fn()
+  let lockKey = `book:${bookId}`
+  let gitRoot: string | null = null
   try {
     const loc = await resolveBookLocation(booksRoot, bookId)
-    const snap = await recordBookSnapshot(loc.gitRoot, commitMessage)
-    return jsonResult(snap.hash ? { ...result, snapshotHash: snap.hash } : result)
+    gitRoot = loc.gitRoot
+    lockKey = `book:${loc.gitRoot}`
   } catch {
-    return jsonResult(result)
+    // fallback to bookId lock if book does not exist yet
   }
+
+  return withBookWriteLock(lockKey, async () => {
+    const result = await fn()
+    try {
+      const targetGitRoot = gitRoot || (await resolveBookLocation(booksRoot, bookId)).gitRoot
+      const snap = await recordBookSnapshot(targetGitRoot, commitMessage)
+      return jsonResult(snap.hash ? { ...result, snapshotHash: snap.hash } : result)
+    } catch {
+      return jsonResult(result)
+    }
+  })
 }
