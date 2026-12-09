@@ -28,6 +28,7 @@ import {
 import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
+import { getChapterSectionGroup } from '@/lib/editorial-sections'
 import {
   CHAPTER_STATUS_META,
   countWords,
@@ -133,6 +134,17 @@ export function BookOverviewView({
   const totalChaptersCount = Math.max(1, orderedChapters.length)
   const heatmapRows = Math.ceil(totalChaptersCount / 12)
   const heatmapCols = Math.ceil(totalChaptersCount / heatmapRows)
+  let textChapterSeq = 0
+  const chapterBadges = orderedChapters.map((ch) => {
+    const group = getChapterSectionGroup(ch.kind)
+    if (group === 'text') {
+      textChapterSeq += 1
+      return { ch, group, short: `C${textChapterSeq}` }
+    }
+    const cleanWord = ch.title.replace(/^[\d.\s—-]+/, '').trim()
+    const initials = cleanWord.slice(0, 3) || (group === 'pre' ? 'Pré' : 'Pós')
+    return { ch, group, short: initials }
+  })
 
   const chapterStats = orderedChapters.map((ch) => {
     const content = chaptersContent[ch.id] || ''
@@ -518,10 +530,11 @@ export function BookOverviewView({
                                 gridTemplateColumns: `repeat(${heatmapCols}, minmax(0, 1fr))`,
                               }}
                             >
-                              {orderedChapters.map((ch, idx) => {
+                              {chapterBadges.map(({ ch, group, short }) => {
                                 const count = countByChapterId.get(ch.id) || 0
                                 const ratio = count > 0 ? Math.max(0.32, count / maxInChar) : 0
                                 const isPeak = peak?.chapterId === ch.id && count > 0
+                                const isSideMatter = group !== 'text'
                                 return (
                                   <button
                                     key={ch.id}
@@ -529,8 +542,8 @@ export function BookOverviewView({
                                     onClick={() => onOpenChapter(ch.id)}
                                     title={`${ch.title}: ${count}`}
                                     className={`flex flex-col items-center justify-center rounded-md border py-1 text-[10px] leading-tight tabular-nums transition-transform hover:scale-105 cursor-pointer ${
-                                      isPeak ? 'ring-1 ring-foreground/40 ring-offset-1' : ''
-                                    }`}
+                                      isSideMatter ? 'border-dashed bg-muted/25' : ''
+                                    } ${isPeak ? 'ring-1 ring-foreground/40 ring-offset-1' : ''}`}
                                     style={
                                       count > 0
                                         ? {
@@ -542,8 +555,8 @@ export function BookOverviewView({
                                         : undefined
                                     }
                                   >
-                                    <span className={count > 0 ? 'opacity-80' : 'text-muted-foreground/60'}>
-                                      {String(idx + 1).padStart(2, '0')}
+                                    <span className={count > 0 ? 'opacity-85' : 'text-muted-foreground/70'}>
+                                      {short}
                                     </span>
                                     <span
                                       className={
