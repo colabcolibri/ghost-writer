@@ -226,5 +226,14 @@
       "auditRunAt": "2026-12-09T11:37:39.533Z"
     }
   ],
-  "issues": []
+  "issues": [],
+  "audits": [
+    {
+      "id": "audit-collection-1796820327909",
+      "passId": "collection",
+      "ranAt": "2026-12-09T12:45:27.909Z",
+      "summary": "Alinhamento com a base da coleção verificado (identidade-de-escrita-e-lore-npcs.md e 36-habilidades-consolidadas.csv): 0 conflitos; 4 fios ongoing e 7 fatos canônicos prontos para os próximos tomos.",
+      "issuesReported": 0
+    }
+  ]
 }

@@ -672,7 +672,8 @@ export const ptBR = {
     castAliasesLabel: 'Apelidos / variações:',
     castTabDossier: 'Dossiê & História',
     castTabVoice: 'Voz & Estilo',
-    castTabVisual: 'Visual & Aparições',
+    castTabVisual: 'Visual',
+    castTabAppearances: 'Aparições',
     castDossierEmptyTitle: 'Dossiê ainda vazio',
     castDossierEmptyDesc:
       'Adicione passado, motivações, arco de transformação, relações e traços marcantes para enriquecer o personagem.',

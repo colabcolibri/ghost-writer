@@ -60,7 +60,7 @@ Aria lançou um breve olhar de reconhecimento a Eco antes de sorrir e estender a
 
 "Elis," respondeu a jovem, apertando a mão oferecida.
 
-"Bem-vinda, Elis," disse Aria. "Você acabou de dar o primeiro passo em uma jornada fascinante."
+"Bem-vinda, Elis," disse Aria. "Sente-se. A conversa aqui costuma ir mais devagar."
 
 No Café das Folhas, como em tantos outros lugares discretos por toda Nexália, a teia invisível continuava a ser retecida – um fio de cada vez, uma conversa de cada vez, uma história de cada vez.
 

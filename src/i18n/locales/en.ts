@@ -673,7 +673,8 @@ export const en: TranslationDict = {
     castAliasesLabel: 'Aliases / variations:',
     castTabDossier: 'Dossier & Story',
     castTabVoice: 'Voice & Style',
-    castTabVisual: 'Visual & Appearances',
+    castTabVisual: 'Visual',
+    castTabAppearances: 'Appearances',
     castDossierEmptyTitle: 'Dossier is still empty',
     castDossierEmptyDesc:
       'Add backstory, motivations, narrative arc, relationships, and key traits to enrich this character.',

@@ -369,6 +369,39 @@
   "canon": [],
   "issues": [
     {
+      "id": "issue-1796820327357",
+      "title": "Fala de Aria no Cap. 11 ('primeiro passo em uma jornada fascinante') soa levemente genérica/coach-like",
+      "description": "Resolvido em 19-cap-11-o-convite: fala de Aria ajustada para 'Sente-se. A conversa aqui costuma ir mais devagar.', mantendo o tom contido e anti coach-like.",
+      "severity": "warning",
+      "category": "voice",
+      "status": "resolved",
+      "locations": [],
+      "createdAt": "2026-12-09T12:45:27.357Z",
+      "updatedAt": "2026-12-09T12:46:04.958Z"
+    },
+    {
+      "id": "issue-1796820327191",
+      "title": "Maya (personagem recorrente dos Caps. 8–10) ainda não está cadastrada em characters.json",
+      "description": "Resolvido: Maya cadastrada em characters.json com dossiê completo, ficha visual (ficha-maya.jpg) e retrato 3x4 (avatar-maya.jpg).",
+      "severity": "warning",
+      "category": "character",
+      "status": "resolved",
+      "locations": [],
+      "createdAt": "2026-12-09T12:45:27.191Z",
+      "updatedAt": "2026-12-09T12:47:26.051Z"
+    },
+    {
+      "id": "issue-1796820326998",
+      "title": "Traços físicos de Nilo no Cap. 4 divergem da ficha em characters.json / ficha-nilo.webp",
+      "description": "Resolvido em 12-cap-04-observador-observado: descrição física de Nilo alinhada a characters.json e ficha-nilo.webp (cabelo escuro levemente bagunçado, barba por fazer, jaqueta oliva sobre suéter tricotado).",
+      "severity": "warning",
+      "category": "character",
+      "status": "resolved",
+      "locations": [],
+      "createdAt": "2026-12-09T12:45:26.998Z",
+      "updatedAt": "2026-12-09T12:46:04.787Z"
+    },
+    {
       "id": "issue-1796816259681",
       "title": "Tensão leve de regra de mundo: \"padrões místicos\" (Pré-textual) vs. \"não são sobrenaturais\" (Cap. 9)",
       "description": "Resolvido em 07-a-historia: ajustado 'padrões místicos' para 'padrões sutis', alinhando com a regra naturalista do Cap. 9 ('não são sobrenaturais, mas perfeitamente naturais').",
@@ -498,6 +531,20 @@
     }
   ],
   "audits": [
+    {
+      "id": "audit-voice-1796820327706",
+      "passId": "voice",
+      "ranAt": "2026-12-09T12:45:27.706Z",
+      "summary": "Tom narrativo e aderência à regra anti coach-like auditados em todos os capítulos e Posfácio: voz consistente, com 1 sugestão leve na fala de Aria para Elis no Cap. 11.",
+      "issuesReported": 1
+    },
+    {
+      "id": "audit-characters-1796820327530",
+      "passId": "characters",
+      "ranAt": "2026-12-09T12:45:27.530Z",
+      "summary": "Elenco auditado contra characters.json e fichas visuais: 2 alertas (divergência de traços físicos de Nilo no Cap. 4 vs. ficha-nilo.webp, e ausência de cadastro da Maya). Eco, Cadenza, Lumina, Auris, Sylas, Aria e Elis consistentes.",
+      "issuesReported": 2
+    },
     {
       "id": "audit-continuity-1796816555828",
       "passId": "continuity",

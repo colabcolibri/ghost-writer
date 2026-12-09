@@ -4,6 +4,7 @@ import {
   Eye,
   Feather,
   Image as ImageIcon,
+  MapPin,
   Pencil,
   Plus,
   Search,
@@ -128,7 +129,7 @@ export function BookCharactersView({
   const ignoredMentions = bundle.tags.ignoredMentions || []
 
   const [query, setQuery] = useState('')
-  const [detailTab, setDetailTab] = useState<'dossier' | 'voice' | 'visual'>('dossier')
+  const [detailTab, setDetailTab] = useState<'dossier' | 'voice' | 'visual' | 'appearances'>('dossier')
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null)
   const [dossierOpen, setDossierOpen] = useState(false)
@@ -423,7 +424,9 @@ export function BookCharactersView({
                 {/* Sub-tabs for clean organization */}
                 <Tabs
                   value={detailTab}
-                  onValueChange={(v) => setDetailTab(v as 'dossier' | 'voice' | 'visual')}
+                  onValueChange={(v) =>
+                    setDetailTab(v as 'dossier' | 'voice' | 'visual' | 'appearances')
+                  }
                   className="space-y-4"
                 >
                   <TabsList className="h-auto min-h-9 w-full flex-wrap p-1 sm:w-auto">
@@ -437,7 +440,11 @@ export function BookCharactersView({
                     </TabsTrigger>
                     <TabsTrigger value="visual" className="min-h-7 gap-1.5 px-3 text-xs">
                       <ImageIcon className="size-3.5 shrink-0" />
-                      {t('inspector.castTabVisual')} ({selectedEntry.totalMentions})
+                      {t('inspector.castTabVisual')}
+                    </TabsTrigger>
+                    <TabsTrigger value="appearances" className="min-h-7 gap-1.5 px-3 text-xs">
+                      <MapPin className="size-3.5 shrink-0" />
+                      {t('inspector.castTabAppearances')} ({selectedEntry.totalMentions})
                     </TabsTrigger>
                   </TabsList>
 
@@ -635,7 +642,10 @@ export function BookCharactersView({
                         )}
                       </div>
                     )}
+                  </TabsContent>
 
+                  {/* TAB 4: APARIÇÕES NO TEXTO */}
+                  <TabsContent value="appearances" className="mt-0 space-y-4">
                     <div className="bg-card space-y-4 rounded-xl border p-4">
                       <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                         {t('inspector.castAppearancesTitle')} ({selectedEntry.totalMentions})

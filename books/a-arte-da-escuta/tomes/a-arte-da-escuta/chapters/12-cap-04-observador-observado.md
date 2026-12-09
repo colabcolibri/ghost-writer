@@ -2,7 +2,7 @@
 
 A sessão estava quase terminando quando a porta principal do teatro se abriu silenciosamente. Uma figura hesitante apareceu, piscando várias vezes enquanto seus olhos se ajustavam à luz suave do ambiente.
 
-Nilo era novo em Nexália – um programador que havia se mudado para a cidade a trabalho apenas três semanas antes. Alto, magro, com cabelos cacheados e óculos de armação colorida, ele portava o olhar simultaneamente maravilhado e exausto de quem ainda está se adaptando ao ritmo frenético da cidade.
+Nilo era novo em Nexália – um programador que havia se mudado para a cidade a trabalho apenas três semanas antes. De estatura média, cabelo escuro levemente bagunçado e barba por fazer, vestia uma jaqueta oliva sobre suéter tricotado e portava o olhar simultaneamente maravilhado e exausto de quem ainda está se adaptando ao ritmo frenético da cidade.
 
 Encontrar o Teatro dos Sussurros não tinha sido planejado. Ele estava apenas vagando pelo Distrito Antigo, tentando se conectar de alguma forma com a cidade que agora chamava de lar, quando uma melodia estranha o atraiu para o prédio aparentemente abandonado.
 
