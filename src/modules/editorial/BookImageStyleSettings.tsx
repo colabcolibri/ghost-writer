@@ -1,5 +1,6 @@
-import { Sparkles } from 'lucide-react'
+import { Link2, Lock, Sparkles } from 'lucide-react'
 import { useI18n } from '@/i18n'
+import { PAPER_COLOR_PRESETS } from '@/lib/editorial-typography'
 import {
   DUOTONE_PRESETS,
   PAPER_HIGHLIGHT_HEX,
@@ -206,41 +207,112 @@ export function BookImageStyleSettings({
               </div>
             </label>
 
-            <label className="space-y-1 text-xs">
-              <span className="text-muted-foreground block">
-                {t('overview.imageHighlightColor')}
-              </span>
-              <div className="bg-card flex items-center gap-2 rounded-lg border px-2.5 py-1.5">
-                <input
-                  type="color"
-                  value={value.matchPaperHighlight ? PAPER_HIGHLIGHT_HEX : value.highlightColor}
-                  disabled={Boolean(value.matchPaperHighlight)}
-                  onChange={(e) =>
-                    patch({ highlightColor: e.target.value, matchPaperHighlight: false })
-                  }
-                  className="size-6 cursor-pointer rounded border-0 bg-transparent p-0 disabled:opacity-50"
-                />
-                <span className="font-mono text-xs uppercase">
-                  {value.matchPaperHighlight ? PAPER_HIGHLIGHT_HEX : value.highlightColor}
+            <div className="space-y-1 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {t('overview.imageHighlightColor')}
                 </span>
+                {value.matchPaperHighlight && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      patch({
+                        matchPaperHighlight: false,
+                        highlightColor: effectivePaperHex,
+                      })
+                    }
+                    className="text-primary hover:underline cursor-pointer text-[11px] font-medium"
+                  >
+                    {t('overview.imageUnlockHighlight')}
+                  </button>
+                )}
               </div>
-            </label>
+              {value.matchPaperHighlight ? (
+                <div className="bg-muted/60 text-muted-foreground flex items-center justify-between gap-2 rounded-lg border border-dashed px-2.5 py-1.5">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="size-5 shrink-0 rounded border border-black/20"
+                      style={{ backgroundColor: effectivePaperHex }}
+                    />
+                    <span className="truncate font-mono text-xs uppercase">
+                      {effectivePaperHex}
+                    </span>
+                  </div>
+                  <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium">
+                    <Lock className="size-3" />
+                    {t('overview.imageLinkedToPaper')}
+                  </span>
+                </div>
+              ) : (
+                <label className="bg-card flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5">
+                  <input
+                    type="color"
+                    value={value.highlightColor}
+                    onChange={(e) =>
+                      patch({ highlightColor: e.target.value, matchPaperHighlight: false })
+                    }
+                    className="size-6 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                  <span className="font-mono text-xs uppercase">{value.highlightColor}</span>
+                </label>
+              )}
+            </div>
           </div>
 
-          <label className="flex cursor-pointer items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={Boolean(value.matchPaperHighlight)}
-              onChange={(e) =>
-                patch({
-                  matchPaperHighlight: e.target.checked,
-                  highlightColor: e.target.checked ? PAPER_HIGHLIGHT_HEX : value.highlightColor,
-                })
-              }
-              className="accent-primary size-3.5 rounded"
-            />
-            <span>{t('overview.imageMatchPaperHighlight')}</span>
-          </label>
+          {/* Quick paper-tone pills for image highlights */}
+          <div className="space-y-1.5 pt-0.5">
+            <span className="text-muted-foreground block text-[11px]">
+              {t('overview.imageHighlightQuickTones')}
+            </span>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() =>
+                  patch({
+                    matchPaperHighlight: true,
+                    highlightColor: effectivePaperHex,
+                  })
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                  value.matchPaperHighlight
+                    ? 'border-primary bg-primary/10 font-medium text-foreground'
+                    : 'bg-card text-muted-foreground hover:bg-accent/50'
+                }`}
+              >
+                <Link2 className="size-3" />
+                <span>{t('overview.imageSameAsPageBg')}</span>
+              </button>
+
+              {PAPER_COLOR_PRESETS.map((preset) => {
+                const isSelected =
+                  !value.matchPaperHighlight &&
+                  value.highlightColor.toLowerCase() === preset.hex.toLowerCase()
+                return (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() =>
+                      patch({
+                        matchPaperHighlight: false,
+                        highlightColor: preset.hex,
+                      })
+                    }
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-primary bg-primary/10 font-medium text-foreground'
+                        : 'bg-card text-muted-foreground hover:bg-accent/50'
+                    }`}
+                  >
+                    <span
+                      className="size-3 rounded-full border border-black/20"
+                      style={{ backgroundColor: preset.hex }}
+                    />
+                    <span>{isEn ? preset.labelEn : preset.labelPt}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
         </div>
       )}
 
