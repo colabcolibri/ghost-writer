@@ -44,10 +44,12 @@ export function resolveParagraphTypography(
   const proseStyle: CSSProperties = {
     textWrap: 'pretty',
     ...(hyphenation
-      ? {
+      ? ({
           hyphens: 'auto',
           WebkitHyphens: 'auto',
-        }
+          hyphenateLimitChars: '6 3 2',
+          hyphenateLimitLast: 'always',
+        } as CSSProperties)
       : {
           hyphens: 'none',
           WebkitHyphens: 'none',

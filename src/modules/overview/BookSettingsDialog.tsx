@@ -18,6 +18,7 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { BOOK_LANGUAGE_OPTIONS, findBookLanguageOption } from '@/lib/book-languages'
 import { resolveBookKind } from '@/lib/book-kind'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
@@ -119,7 +120,6 @@ export function BookSettingsDialog({
   const [language, setLanguage] = useState(meta.language || 'pt-BR')
   const [translations, setTranslations] = useState<BookTranslationMeta[]>(meta.translations || [])
   const [newLangCode, setNewLangCode] = useState('')
-  const [newLangLabel, setNewLangLabel] = useState('')
   const [newLangTitle, setNewLangTitle] = useState('')
   const [agentContext, setAgentContext] = useState<BookAgentContext>(meta.agentContext || {})
   const [layoutConfig, setLayoutConfig] = useState<BookLayoutConfig>(() => ({
@@ -143,7 +143,6 @@ export function BookSettingsDialog({
     setLanguage(meta.language || 'pt-BR')
     setTranslations(meta.translations || [])
     setNewLangCode('')
-    setNewLangLabel('')
     setNewLangTitle('')
     setAgentContext(meta.agentContext || {})
     setLayoutConfig({
@@ -157,21 +156,30 @@ export function BookSettingsDialog({
     setAgentContext((prev) => ({ ...prev, [key]: value }))
   }
 
+  const primaryLangOptions = findBookLanguageOption(language)
+    ? BOOK_LANGUAGE_OPTIONS
+    : [{ code: language, label: language }, ...BOOK_LANGUAGE_OPTIONS]
+
+  const availableTranslationOptions = BOOK_LANGUAGE_OPTIONS.filter(
+    (opt) =>
+      opt.code.toLowerCase() !== language.toLowerCase() &&
+      !translations.some((tr) => tr.code.toLowerCase() === opt.code.toLowerCase()),
+  )
+
   function handleAddTranslation() {
     const code = newLangCode.trim()
-    const label = newLangLabel.trim()
-    if (!code || !label) return
-    if (translations.some((tr) => tr.code === code)) return
+    if (!code) return
+    if (translations.some((tr) => tr.code.toLowerCase() === code.toLowerCase())) return
+    const found = findBookLanguageOption(code)
     setTranslations((prev) => [
       ...prev,
       {
-        code,
-        label,
+        code: found?.code || code,
+        label: found?.label || code,
         title: newLangTitle.trim() || undefined,
       },
     ])
     setNewLangCode('')
-    setNewLangLabel('')
     setNewLangTitle('')
   }
 
@@ -368,19 +376,25 @@ export function BookSettingsDialog({
                   </p>
                 </div>
 
-                <div className="grid gap-3.5 sm:grid-cols-3">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label htmlFor="edit-book-lang" className="text-xs">
+                    <Label className="text-xs">
                       {t('overview.fieldLanguage')}
                     </Label>
-                    <Input
-                      id="edit-book-lang"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      placeholder="pt-BR"
-                    />
+                    <Select value={language} onValueChange={setLanguage}>
+                      <SelectTrigger className="w-full [&>span]:truncate">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {primaryLangOptions.map((opt) => (
+                          <SelectItem key={opt.code} value={opt.code}>
+                            {opt.label} ({opt.code})
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                   </div>
-                  <div className="sm:col-span-2 flex items-end">
+                  <div className="flex items-end">
                     <p className="text-muted-foreground pb-2 text-xs leading-relaxed">
                       {t('overview.fieldTranslationsHint')}
                     </p>
@@ -408,17 +422,19 @@ export function BookSettingsDialog({
                   </div>
                 )}
 
-                <div className="grid gap-2 sm:grid-cols-[0.9fr_1fr_1.4fr_auto]">
-                  <Input
-                    value={newLangCode}
-                    onChange={(e) => setNewLangCode(e.target.value)}
-                    placeholder={t('overview.translationCodePh')}
-                  />
-                  <Input
-                    value={newLangLabel}
-                    onChange={(e) => setNewLangLabel(e.target.value)}
-                    placeholder={t('overview.translationLabelPh')}
-                  />
+                <div className="grid gap-2 sm:grid-cols-[1.15fr_1.35fr_auto]">
+                  <Select value={newLangCode} onValueChange={setNewLangCode}>
+                    <SelectTrigger className="w-full [&>span]:truncate">
+                      <SelectValue placeholder={t('overview.translationLabelPh')} />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {availableTranslationOptions.map((opt) => (
+                        <SelectItem key={opt.code} value={opt.code}>
+                          {opt.label} ({opt.code})
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
                     value={newLangTitle}
                     onChange={(e) => setNewLangTitle(e.target.value)}
@@ -429,7 +445,7 @@ export function BookSettingsDialog({
                     variant="outline"
                     size="sm"
                     onClick={handleAddTranslation}
-                    disabled={!newLangCode.trim() || !newLangLabel.trim()}
+                    disabled={!newLangCode.trim()}
                   >
                     {t('overview.addTranslation')}
                   </Button>

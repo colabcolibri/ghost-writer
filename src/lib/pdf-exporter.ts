@@ -82,6 +82,14 @@ export async function exportDomPagesToPdf(
         break-after: auto;
         page-break-after: auto;
       }
+      .book-page p {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        orphans: 2;
+        widows: 2;
+        hyphenate-limit-chars: 6 3 2;
+        hyphenate-limit-last: always;
+      }
       .no-print {
         display: none !important;
       }
