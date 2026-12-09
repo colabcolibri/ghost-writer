@@ -202,8 +202,17 @@ export function StudioAgentDrawer({
   }, [open, refreshProviders])
 
   useEffect(() => {
+    if (!open || historyListOpen) return
+    const raf = window.requestAnimationFrame(() => {
+      bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [open, historyListOpen, activeThreadId])
+
+  useEffect(() => {
+    if (!open || historyListOpen) return
     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages, streaming])
+  }, [open, historyListOpen, messages, streaming])
 
   const activeProvider = useMemo(
     () => providers.find((p) => p.id === providerId) ?? null,
