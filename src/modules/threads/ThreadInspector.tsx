@@ -12,13 +12,13 @@ import type {
   BookChapter,
   BookKind,
   NarrativeThread,
-  NarrativeThreadKind,
-  NarrativeThreadStatus,
-  ThreadBeatKind,
 } from '@/types/book'
 import { AuditSourceBadge } from './AuditSourceBadge'
 import {
   BEAT_KIND_VISUALS,
+  getBeatKindLabel,
+  getThreadKindLabel,
+  getThreadStatusLabel,
   THREAD_KIND_VISUALS,
   THREAD_STATUS_VISUALS,
 } from './thread-visuals'
@@ -59,57 +59,6 @@ export function ThreadInspector({
     return orderA - orderB
   })
 
-  const kindLabel = (kind: NarrativeThreadKind) => {
-    if (isNonFiction) {
-      const nfMap: Record<NarrativeThreadKind, string> = {
-        plot: isEn ? 'Core Pillar' : 'Pilar Central',
-        character_arc: isEn ? 'Practice Arc' : 'Jornada Prática',
-        mystery: isEn ? 'Open Question' : 'Questão Aberta',
-        theme: isEn ? 'Theme' : 'Tema',
-        object: isEn ? 'Concept Anchor' : 'Conceito-Âncora',
-      }
-      return nfMap[kind]
-    }
-    const map: Record<NarrativeThreadKind, string> = {
-      plot: t('threads.kindPlot'),
-      character_arc: t('threads.kindCharacterArc'),
-      mystery: t('threads.kindMystery'),
-      theme: t('threads.kindTheme'),
-      object: t('threads.kindObject'),
-    }
-    return map[kind]
-  }
-
-  const statusLabel = (status: NarrativeThreadStatus) => {
-    const map: Record<NarrativeThreadStatus, string> = {
-      open: t('threads.statusOpen'),
-      developing: t('threads.statusDeveloping'),
-      ongoing: t('threads.statusOngoing'),
-      resolved: t('threads.statusResolved'),
-      abandoned: t('threads.statusAbandoned'),
-    }
-    return map[status]
-  }
-
-  const beatLabel = (kind: ThreadBeatKind) => {
-    if (isNonFiction) {
-      const nfMap: Record<ThreadBeatKind, string> = {
-        planted: isEn ? 'Introduced' : 'Abertura',
-        developed: isEn ? 'Developed' : 'Desenvolvido',
-        twist: isEn ? 'Deepened' : 'Aprofundamento',
-        resolved: isEn ? 'Closed' : 'Fechamento',
-      }
-      return nfMap[kind]
-    }
-    const map: Record<ThreadBeatKind, string> = {
-      planted: t('threads.beatPlanted'),
-      developed: t('threads.beatDeveloped'),
-      twist: t('threads.beatTwist'),
-      resolved: t('threads.beatResolved'),
-    }
-    return map[kind]
-  }
-
   return (
     <Card className={`editorial-sheet overflow-hidden border-l-4 ${statusVisual.accentBorderClass}`}>
       <CardContent className="space-y-5 p-5">
@@ -121,10 +70,10 @@ export function ThreadInspector({
               className={`gap-1.5 text-xs font-medium ${statusVisual.badgeClass}`}
             >
               <span className={`size-1.5 rounded-full ${statusVisual.dotClass}`} />
-              {statusLabel(thread.status)}
+              {getThreadStatusLabel(thread.status, t)}
             </Badge>
             <Badge variant="outline" className={`text-xs font-medium ${kindVisual.badgeClass}`}>
-              {kindLabel(thread.kind)}
+              {getThreadKindLabel(thread.kind, bookKind, t, locale)}
             </Badge>
             {thread.scope === 'collection' && (
               <Badge variant="outline" className="gap-1 text-xs">
@@ -217,7 +166,7 @@ export function ThreadInspector({
                         <span
                           className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${beatVisual.badgeClass}`}
                         >
-                          {beatLabel(beat.kind)}
+                          {getBeatKindLabel(beat.kind, bookKind, t, locale)}
                         </span>
                         <button
                           type="button"

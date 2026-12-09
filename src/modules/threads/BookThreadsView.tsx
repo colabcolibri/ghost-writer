@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   Clock,
   GitBranch,
+  Layers,
   Lightbulb,
   Plus,
   ShieldAlert,
@@ -66,7 +67,14 @@ import { AuditPassCard } from './AuditPassCard'
 import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueInspector } from './CoherenceIssueInspector'
 import { ThreadInspector } from './ThreadInspector'
-import { ISSUE_SEVERITY_VISUALS, THREAD_STATUS_VISUALS } from './thread-visuals'
+import {
+  formatChapterRangeLabel,
+  getThreadKindLabel,
+  getThreadStatusLabel,
+  ISSUE_SEVERITY_VISUALS,
+  THREAD_KIND_VISUALS,
+  THREAD_STATUS_VISUALS,
+} from './thread-visuals'
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@/lib/utils'
 import type {
@@ -606,27 +614,13 @@ export function BookThreadsView({
                             : filteredThreads[0]?.id === thread.id
                           : filteredThreads[0]?.id === thread.id
                         const statusVisual = THREAD_STATUS_VISUALS[thread.status]
-                        const sortedBeats = [...thread.beats].sort((a, b) => {
-                          const oa = chapterById.get(a.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
-                          const ob = chapterById.get(b.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
-                          return oa - ob
-                        })
-                        const firstBeat = sortedBeats[0]
-                        const lastBeat = sortedBeats[sortedBeats.length - 1]
-                        const firstCode = firstBeat
-                          ? chapterOrderById.get(firstBeat.chapterId)
-                            ? `C${chapterOrderById.get(firstBeat.chapterId)}`
-                            : chapterById.get(firstBeat.chapterId)?.title.slice(0, 8) || firstBeat.chapterId
-                          : null
-                        const lastCode = lastBeat
-                          ? chapterOrderById.get(lastBeat.chapterId)
-                            ? `C${chapterOrderById.get(lastBeat.chapterId)}`
-                            : chapterById.get(lastBeat.chapterId)?.title.slice(0, 8) || lastBeat.chapterId
-                          : null
-                        const spanLabel =
-                          firstCode && lastCode && firstCode !== lastCode
-                            ? `${firstCode} → ${lastCode}`
-                            : firstCode
+                        const kindVisual = THREAD_KIND_VISUALS[thread.kind]
+                        const spanLabel = formatChapterRangeLabel(
+                          thread.beats,
+                          chapterById,
+                          chapterOrderById,
+                          isEn,
+                        )
 
                         return (
                           <button
@@ -651,23 +645,27 @@ export function BookThreadsView({
                                   {thread.description}
                                 </p>
                               )}
-                              <div className="text-muted-foreground flex flex-wrap items-center gap-2 pl-4 text-xs">
+                              <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 pl-4 text-xs">
                                 <Badge
                                   variant="outline"
                                   className={`px-2 py-0 text-xs font-medium ${statusVisual.badgeClass}`}
                                 >
-                                  {thread.status === 'resolved'
-                                    ? t('threads.statusResolved')
-                                    : thread.status === 'developing'
-                                      ? t('threads.statusDeveloping')
-                                      : thread.status === 'ongoing'
-                                        ? t('threads.statusOngoing')
-                                        : thread.status === 'abandoned'
-                                          ? t('threads.statusAbandoned')
-                                          : t('threads.statusOpen')}
+                                  {getThreadStatusLabel(thread.status, t)}
                                 </Badge>
+                                <Badge
+                                  variant="outline"
+                                  className={`px-2 py-0 text-xs font-medium ${kindVisual.badgeClass}`}
+                                >
+                                  {getThreadKindLabel(thread.kind, bookKind, t, locale)}
+                                </Badge>
+                                {thread.scope === 'collection' && (
+                                  <Badge variant="outline" className="gap-1 px-2 py-0 text-xs">
+                                    <Layers className="size-3" />
+                                    {t('inspector.collectionBadge')}
+                                  </Badge>
+                                )}
                                 {spanLabel && (
-                                  <span className="font-mono text-xs tabular-nums">
+                                  <span className="text-foreground/75 font-medium tabular-nums">
                                     {spanLabel}
                                   </span>
                                 )}

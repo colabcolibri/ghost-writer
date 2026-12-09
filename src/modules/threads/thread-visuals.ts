@@ -1,6 +1,10 @@
+import type { TranslationKey } from '@/i18n'
 import type {
+  BookChapter,
+  BookKind,
   CoherenceIssue,
   CoherenceIssueStatus,
+  NarrativeThread,
   NarrativeThreadKind,
   NarrativeThreadStatus,
   ThreadBeatKind,
@@ -220,4 +224,95 @@ export const CANON_CATEGORY_VISUALS: Record<string, CanonCategoryVisual> = {
 export function getCanonCategoryVisual(category?: string): CanonCategoryVisual {
   if (!category) return DEFAULT_CANON_VISUAL
   return CANON_CATEGORY_VISUALS[category.toLowerCase()] ?? DEFAULT_CANON_VISUAL
+}
+
+export function getThreadKindLabel(
+  kind: NarrativeThreadKind,
+  bookKind: BookKind,
+  t: (key: TranslationKey) => string,
+  locale: string,
+): string {
+  const isEn = locale === 'en'
+  if (bookKind === 'nonfiction') {
+    const nfMap: Record<NarrativeThreadKind, string> = {
+      plot: isEn ? 'Core Pillar' : 'Pilar Central',
+      character_arc: isEn ? 'Practice Arc' : 'Jornada Prática',
+      mystery: isEn ? 'Open Question' : 'Questão Aberta',
+      theme: isEn ? 'Theme' : 'Tema',
+      object: isEn ? 'Concept Anchor' : 'Conceito-Âncora',
+    }
+    return nfMap[kind]
+  }
+  const map: Record<NarrativeThreadKind, string> = {
+    plot: t('threads.kindPlot'),
+    character_arc: t('threads.kindCharacterArc'),
+    mystery: t('threads.kindMystery'),
+    theme: t('threads.kindTheme'),
+    object: t('threads.kindObject'),
+  }
+  return map[kind]
+}
+
+export function getThreadStatusLabel(
+  status: NarrativeThreadStatus,
+  t: (key: TranslationKey) => string,
+): string {
+  const map: Record<NarrativeThreadStatus, string> = {
+    open: t('threads.statusOpen'),
+    developing: t('threads.statusDeveloping'),
+    ongoing: t('threads.statusOngoing'),
+    resolved: t('threads.statusResolved'),
+    abandoned: t('threads.statusAbandoned'),
+  }
+  return map[status]
+}
+
+export function getBeatKindLabel(
+  kind: ThreadBeatKind,
+  bookKind: BookKind,
+  t: (key: TranslationKey) => string,
+  locale: string,
+): string {
+  const isEn = locale === 'en'
+  if (bookKind === 'nonfiction') {
+    const nfMap: Record<ThreadBeatKind, string> = {
+      planted: isEn ? 'Introduced' : 'Abertura',
+      developed: isEn ? 'Developed' : 'Desenvolvido',
+      twist: isEn ? 'Deepened' : 'Aprofundamento',
+      resolved: isEn ? 'Closed' : 'Fechamento',
+    }
+    return nfMap[kind]
+  }
+  const map: Record<ThreadBeatKind, string> = {
+    planted: t('threads.beatPlanted'),
+    developed: t('threads.beatDeveloped'),
+    twist: t('threads.beatTwist'),
+    resolved: t('threads.beatResolved'),
+  }
+  return map[kind]
+}
+
+export function formatChapterRangeLabel(
+  beats: NarrativeThread['beats'],
+  chapterById: Map<string, BookChapter>,
+  chapterOrderById: Map<string, number>,
+  isEn: boolean,
+): string | null {
+  if (beats.length === 0) return null
+  const ordered = [...beats].sort((a, b) => {
+    const oa = chapterById.get(a.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
+    const ob = chapterById.get(b.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
+    return oa - ob
+  })
+  const formatOne = (chapterId: string) => {
+    const num = chapterOrderById.get(chapterId)
+    if (num) return isEn ? `Ch. ${num}` : `Cap. ${num}`
+    return chapterById.get(chapterId)?.title || chapterId
+  }
+  const firstId = ordered[0].chapterId
+  const lastId = ordered[ordered.length - 1].chapterId
+  const firstLabel = formatOne(firstId)
+  if (firstId === lastId) return firstLabel
+  const lastLabel = formatOne(lastId)
+  return firstLabel === lastLabel ? firstLabel : `${firstLabel} → ${lastLabel}`
 }
