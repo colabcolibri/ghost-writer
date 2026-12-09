@@ -20,6 +20,7 @@ export interface StudioContextPayload {
   chapterId?: string
   chapterTitle?: string
   activeView?: string
+  activeViewLabel?: string
   selectedText?: string
   locale?: 'pt-BR' | 'en'
 }

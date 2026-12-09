@@ -668,9 +668,17 @@ export function App() {
         context={{
           bookId: bundle.meta.id,
           bookTitle: bundle.meta.title,
-          chapterId: activeChapter?.id,
-          chapterTitle: activeChapter?.title,
+          chapterId: activeView === 'chapter' ? activeChapter?.id : undefined,
+          chapterTitle: activeView === 'chapter' ? activeChapter?.title : undefined,
           activeView,
+          activeViewLabel:
+            activeView === 'threads'
+              ? t('sidebar.threads')
+              : activeView === 'illustrations'
+                ? t('sidebar.illustrations')
+                : activeView === 'overview'
+                  ? t('sidebar.overview')
+                  : undefined,
         }}
         queuedPrompt={queuedAgentPrompt}
         onConsumeQueuedPrompt={() => setQueuedAgentPrompt(null)}

@@ -502,7 +502,13 @@ export function StudioAgentDrawer({
                 <BookOpen className="size-3.5 shrink-0" />
                 <span className="truncate">
                   {includeContext
-                    ? `${context.bookTitle}${context.chapterTitle ? ` · ${context.chapterTitle}` : ''}`
+                    ? `${context.bookTitle}${
+                        context.chapterTitle
+                          ? ` · ${context.chapterTitle}`
+                          : context.activeViewLabel
+                            ? ` · ${context.activeViewLabel}`
+                            : ''
+                      }`
                     : t('agent.contextPaused')}
                 </span>
               </div>
