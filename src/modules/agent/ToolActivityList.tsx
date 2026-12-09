@@ -10,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Badge } from '@/components'
+import type { BookKind } from '@/types/book'
 import type { ChatToolActivity } from '@/lib/agent-chat-store'
 import type { AgentSubtaskRecord } from '@/lib/agent-repository'
 import {
@@ -24,11 +25,17 @@ import {
 interface ToolActivityListProps {
   tools: ChatToolActivity[]
   isEn: boolean
+  bookKind?: BookKind
   subtasks?: AgentSubtaskRecord[]
   onOpenSubtasksHistory?: () => void
 }
 
-function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean): string {
+function friendlyToolName(
+  raw: string,
+  detail: string | undefined,
+  isEn: boolean,
+  bookKind?: BookKind,
+): string {
   const name = raw.replace(/^mcp__[^_]+__/, '').replace(/^gw_/, '')
 
   // Internal MCP schema reads from agy look cleaner when labeled clearly
@@ -36,6 +43,7 @@ function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean
     return isEn ? 'Loaded tool schema' : 'Carregou ferramenta MCP'
   }
 
+  const isNonFiction = bookKind === 'nonfiction'
   const map: Record<string, [string, string]> = {
     list_books: ['Listou livros', 'Listed books'],
     get_book_overview: ['Leu visão geral do livro', 'Read book overview'],
@@ -44,15 +52,25 @@ function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean
     replace_in_chapter: ['Editou trecho', 'Edited passage'],
     save_chapter: ['Salvou capítulo', 'Saved chapter'],
     delete_chapter: ['Removeu capítulo', 'Deleted chapter'],
-    get_characters: ['Consultou elenco', 'Checked cast'],
-    upsert_character: ['Atualizou personagem', 'Updated character'],
+    get_characters: isNonFiction
+      ? ['Consultou conceitos e práticas', 'Checked concepts & practices']
+      : ['Consultou elenco', 'Checked cast'],
+    upsert_character: isNonFiction
+      ? ['Atualizou conceito/prática', 'Updated concept/practice']
+      : ['Atualizou personagem', 'Updated character'],
     get_tags: ['Leu notas', 'Read notes'],
     add_mark: ['Criou nota', 'Added note'],
     update_mark: ['Atualizou nota', 'Updated note'],
-    get_threads: ['Consultou fios & coerência', 'Checked threads & coherence'],
-    upsert_thread: ['Mapeou fio narrativo', 'Mapped narrative thread'],
+    get_threads: isNonFiction
+      ? ['Consultou pilares & coerência', 'Checked pillars & coherence']
+      : ['Consultou fios & coerência', 'Checked threads & coherence'],
+    upsert_thread: isNonFiction
+      ? ['Mapeou pilar/argumento', 'Mapped pillar/argument']
+      : ['Mapeou fio narrativo', 'Mapped narrative thread'],
     report_coherence_issue: ['Registrou alerta de coerência', 'Logged coherence alert'],
-    upsert_canon_fact: ['Registrou fato canônico', 'Recorded canon fact'],
+    upsert_canon_fact: isNonFiction
+      ? ['Registrou princípio/definição', 'Recorded principle/definition']
+      : ['Registrou fato canônico', 'Recorded canon fact'],
     update_coherence_issue_status: ['Atualizou status do alerta', 'Updated alert status'],
     search_book: ['Buscou no livro', 'Searched book'],
     search_collection: ['Buscou na coleção', 'Searched collection'],
@@ -123,6 +141,7 @@ function formatDuration(ms?: number): string | null {
 export function ToolActivityList({
   tools,
   isEn,
+  bookKind,
   subtasks = [],
   onOpenSubtasksHistory,
 }: ToolActivityListProps) {
@@ -183,7 +202,7 @@ export function ToolActivityList({
               )}
 
               <span className="font-medium shrink-0">
-                {friendlyToolName(tool.name, tool.detail, isEn)}
+                {friendlyToolName(tool.name, tool.detail, isEn, bookKind)}
               </span>
 
               {displayDetail && (

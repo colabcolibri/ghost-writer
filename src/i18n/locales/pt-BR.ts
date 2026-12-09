@@ -1110,12 +1110,12 @@ export const ptBR = {
   bookKind: {
     nonfiction: {
       threadsNav: 'Eixos & Coerência',
-      castNav: 'Personas & Casos',
+      castNav: 'Conceitos & Práticas',
       illustrationsNav: 'Diagramas & Imagens',
       storyMapTab: 'Estrutura do Livro',
-      charactersTab: 'Presença de Personas',
-      charactersTitle: 'Presença de Personas & Casos',
-      charactersSubtitle: 'Frequência de aparições por capítulo — clique em um capítulo para navegar direto.',
+      charactersTab: 'Cobertura de Conceitos',
+      charactersTitle: 'Cobertura de Conceitos & Práticas',
+      charactersSubtitle: 'Frequência por capítulo — clique em uma célula para navegar direto.',
       threadsTab: 'Pilares & Argumentos',
       threadsSubtitle: 'Acompanhe pilares, argumentos, casos e consistência de princípios entre capítulos.',
       canonTitle: 'Princípios & Definições',

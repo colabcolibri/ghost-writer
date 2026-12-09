@@ -302,6 +302,22 @@ export async function listBooks(booksRoot: string): Promise<BookSummaryItem[]> {
   return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
+function defaultTagCategoriesForBookKind(bookKind: 'fiction' | 'nonfiction') {
+  if (bookKind === 'nonfiction') {
+    return [
+      { id: 'conceito', name: 'Conceito / Termo', color: '#7c3aed', description: 'Passagem que define ou ancora um conceito-chave' },
+      { id: 'pratica', name: 'Prática / Exercício', color: '#059669', description: 'Passo a passo, pergunta ou ferramenta aplicável' },
+      { id: 'evidencia', name: 'Evidência / Fonte', color: '#2563eb', description: 'Dado, citação ou referência para checar crédito' },
+      { id: 'caso', name: 'Caso / Exemplo', color: '#d97706', description: 'História ou situação ilustrativa' },
+      { id: 'revisar', name: 'Clareza / Revisão', color: '#dc2626', description: 'Trecho abstrato, repetitivo ou pedindo transição' },
+    ]
+  }
+  return [
+    { id: 'arco', name: 'Arco Narrativo', color: '#2563eb', description: 'Momentos-chave da trama' },
+    { id: 'revisar', name: 'Revisar Depois', color: '#d97706', description: 'Trechos para lapidar' },
+  ]
+}
+
 export async function createBook(
   booksRoot: string,
   input: {
@@ -350,10 +366,7 @@ export async function createBook(
   await writeJson(path.join(bookDir, 'characters.json'), [])
   await writeJson(path.join(bookDir, 'illustrations.json'), [])
   await writeJson(path.join(bookDir, 'tags.json'), {
-    categories: [
-      { id: 'arco', name: 'Arco Narrativo', color: '#2563eb', description: 'Momentos-chave da trama' },
-      { id: 'revisar', name: 'Revisar Depois', color: '#d97706', description: 'Trechos para lapidar' },
-    ],
+    categories: defaultTagCategoriesForBookKind(meta.bookKind || 'fiction'),
     marks: [],
   })
   await writeFileAtomic(

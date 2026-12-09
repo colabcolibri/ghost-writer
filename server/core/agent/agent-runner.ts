@@ -254,7 +254,12 @@ function buildContextEnvelope(
   const kind = context?.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
   if (kind === 'nonfiction') {
     lines.push(
-      '- Modo do livro: NÃO-FICÇÃO (Guia / Técnico / Ensaio). Aqui: Cânone = Princípios & Definições imutáveis; Fios = Pilares, Argumentos & Casos; Elenco = Personas/Casos (opcional); Conhecimento = Pesquisa, fontes e frameworks.',
+      '- Modo do livro: NÃO-FICÇÃO (Guia / Técnico / Ensaio).',
+      '  - Princípios & Definições (gw_upsert_canon_fact): regras imutáveis do método, postulados e definições fechadas.',
+      '  - Pilares & Argumentos (gw_upsert_thread): teses centrais, promessas do livro e fechamento de argumentos.',
+      '  - Conceitos, Práticas & Casos (gw_upsert_character): use SEMPRE `entityKind` ("concept" para conceitos/frameworks, "practice" para ferramentas/exercícios, "case_study" para exemplos/personas), preenchendo `definition`, `applicationSteps`, `commonPitfalls` e `introducedInChapterId` como texto simples.',
+      '  - Tags & Marcas no texto (gw_upsert_tag_category / gw_add_mark): para marcar trechos pontuais nos capítulos (ex.: conceito, prática, evidência/fonte, caso, clareza/revisão). Regra: ficha estruturada do que o livro ensina -> gw_upsert_character; marcação pontual em parágrafo -> gw_add_mark.',
+      '  - Conhecimento (gw_save_knowledge_file): pesquisa, fontes e referências.',
     )
   } else {
     lines.push(

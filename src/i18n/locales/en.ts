@@ -1111,12 +1111,12 @@ export const en: TranslationDict = {
   bookKind: {
     nonfiction: {
       threadsNav: 'Pillars & Coherence',
-      castNav: 'Personas & Cases',
+      castNav: 'Concepts & Practices',
       illustrationsNav: 'Diagrams & Images',
       storyMapTab: 'Book Structure',
-      charactersTab: 'Persona Presence',
-      charactersTitle: 'Persona & Case Presence',
-      charactersSubtitle: 'Mention frequency per chapter — click any chapter cell to jump directly.',
+      charactersTab: 'Concept Coverage',
+      charactersTitle: 'Concept & Practice Coverage',
+      charactersSubtitle: 'Coverage frequency per chapter — click any chapter cell to jump directly.',
       threadsTab: 'Pillars & Arguments',
       threadsSubtitle: 'Track pillars, arguments, case studies, and principle consistency across chapters.',
       canonTitle: 'Principles & Definitions',

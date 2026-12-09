@@ -1611,6 +1611,7 @@ export function StudioAgentDrawer({
                           <ToolActivityList
                             tools={msg.tools}
                             isEn={isEn}
+                            bookKind={context.bookKind}
                             subtasks={subtasks}
                             onOpenSubtasksHistory={() => setSubtasksPanelOpen(true)}
                           />
