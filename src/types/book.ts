@@ -258,6 +258,8 @@ export interface NarrativeThread {
   kind: NarrativeThreadKind
   status: NarrativeThreadStatus
   description?: string
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   beats: ThreadBeat[]
   updatedAt: string
@@ -270,6 +272,8 @@ export interface CanonFact {
   notes?: string
   sourceBookId?: string
   sourceChapterId?: string
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   updatedAt: string
 }

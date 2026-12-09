@@ -14,6 +14,19 @@ import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 
 const SCOPE_SCHEMA = z.enum(['book', 'collection']).optional()
 
+const AUDIT_PROVENANCE_SCHEMA = {
+  auditPassId: z
+    .string()
+    .optional()
+    .describe(
+      'OBRIGATÓRIO durante auditorias: id da passada que gerou/atualizou este item (loose_threads, continuity, characters, timeline, voice, collection, full)',
+    ),
+  auditRunAt: z
+    .string()
+    .optional()
+    .describe('Data/hora ISO da auditoria (opcional; padrão agora quando auditPassId é informado)'),
+}
+
 export function registerThreadTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_get_threads',
@@ -50,6 +63,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .default('open')
           .describe('Use ongoing para fios intencionalmente mantidos em aberto para continuar em outros livros da coleção.'),
         description: z.string().optional(),
+        ...AUDIT_PROVENANCE_SCHEMA,
         scope: SCOPE_SCHEMA,
         beats: z
           .array(
@@ -126,6 +140,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .describe('Observação, exceção ou quem sabe deste fato (ex: Só Eco sabe até o Cap. 7)'),
         sourceBookId: z.string().optional(),
         sourceChapterId: z.string().optional(),
+        ...AUDIT_PROVENANCE_SCHEMA,
         scope: SCOPE_SCHEMA,
       },
       annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
@@ -180,16 +195,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
           .default('continuity'),
         status: z.enum(['open', 'resolved', 'intentional']).optional(),
-        auditPassId: z
-          .string()
-          .optional()
-          .describe(
-            'Identificador da auditoria que gerou/atualizou este alerta (ex: loose_threads, continuity, characters, timeline, voice, collection, full)',
-          ),
-        auditRunAt: z
-          .string()
-          .optional()
-          .describe('Data/hora ISO da auditoria (opcional; padrão agora quando auditPassId é informado)'),
+        ...AUDIT_PROVENANCE_SCHEMA,
         scope: SCOPE_SCHEMA,
         locations: z
           .array(

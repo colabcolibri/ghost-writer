@@ -43,7 +43,9 @@
           "summary": "No Café das Folhas, Aria reconhece a sombra antiga em Eco e pergunta se sua história entrará no caderno; ele admite ainda não ter coragem de escutá-la até o fim."
         }
       ],
-      "updatedAt": "2026-12-09T11:15:02.371Z"
+      "updatedAt": "2026-12-09T11:15:02.371Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:15:02.371Z"
     },
     {
       "id": "36-habilidades-guilda",
@@ -74,7 +76,9 @@
           "id": "beat-1796814902547-2"
         }
       ],
-      "updatedAt": "2026-12-09T11:15:02.547Z"
+      "updatedAt": "2026-12-09T11:15:02.547Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:15:02.547Z"
     },
     {
       "id": "chegada-de-elis",
@@ -91,7 +95,9 @@
           "summary": "Elis entra no Café das Folhas envolvida por uma 'Distorção do Interior' buscando aprender 'como realmente escutar', sendo acolhida por Aria como 'um novo começo'."
         }
       ],
-      "updatedAt": "2026-12-09T11:15:02.718Z"
+      "updatedAt": "2026-12-09T11:15:02.718Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:15:02.718Z"
     },
     {
       "id": "objetos-de-foco-membros",
@@ -143,7 +149,9 @@
           "id": "beat-1796815425457-5"
         }
       ],
-      "updatedAt": "2026-12-09T11:23:45.457Z"
+      "updatedAt": "2026-12-09T11:23:45.457Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:23:45.457Z"
     }
   ],
   "canon": [
@@ -153,7 +161,9 @@
       "category": "geography",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "10-cap-02-paradoxo-de-nexalia",
-      "updatedAt": "2026-12-09T11:37:38.622Z"
+      "updatedAt": "2026-12-09T11:37:38.622Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:38.622Z"
     },
     {
       "id": "canon-1796816258789",
@@ -161,7 +171,9 @@
       "category": "location",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "11-cap-03-teatro-dos-sussurros",
-      "updatedAt": "2026-12-09T11:37:38.789Z"
+      "updatedAt": "2026-12-09T11:37:38.789Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:38.789Z"
     },
     {
       "id": "canon-1796816258974",
@@ -169,7 +181,9 @@
       "category": "organization",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "06-a-guilda",
-      "updatedAt": "2026-12-09T11:37:38.974Z"
+      "updatedAt": "2026-12-09T11:37:38.974Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:38.974Z"
     },
     {
       "id": "canon-1796816259115",
@@ -177,7 +191,9 @@
       "category": "world_rule",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "13-cap-05-ecos-do-presente",
-      "updatedAt": "2026-12-09T11:37:39.115Z"
+      "updatedAt": "2026-12-09T11:37:39.115Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:39.115Z"
     },
     {
       "id": "canon-1796816259265",
@@ -185,7 +201,9 @@
       "category": "world_rule",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "17-cap-09-encontro-das-aguas",
-      "updatedAt": "2026-12-09T11:37:39.265Z"
+      "updatedAt": "2026-12-09T11:37:39.265Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:39.265Z"
     },
     {
       "id": "canon-1796816259399",
@@ -193,7 +211,9 @@
       "category": "calendar",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "18-cap-10-os-teceloes",
-      "updatedAt": "2026-12-09T11:37:39.399Z"
+      "updatedAt": "2026-12-09T11:37:39.399Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:39.399Z"
     },
     {
       "id": "canon-1796816259533",
@@ -201,7 +221,9 @@
       "category": "plot_fact",
       "sourceBookId": "a-arte-da-escuta",
       "sourceChapterId": "16-cap-08-orquestra-invisivel",
-      "updatedAt": "2026-12-09T11:37:39.533Z"
+      "updatedAt": "2026-12-09T11:37:39.533Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:39.533Z"
     }
   ],
   "issues": []

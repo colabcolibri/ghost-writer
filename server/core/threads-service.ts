@@ -17,6 +17,8 @@ export interface NarrativeThreadRecord {
   kind: 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'
   status: 'open' | 'developing' | 'ongoing' | 'resolved' | 'abandoned'
   description?: string
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   beats: ThreadBeatRecord[]
   updatedAt: string
@@ -29,6 +31,8 @@ export interface CanonFactRecord {
   notes?: string
   sourceBookId?: string
   sourceChapterId?: string
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   updatedAt: string
 }
@@ -181,6 +185,21 @@ export async function saveBookThreads(
   ])
 }
 
+function resolveAuditMetadata(
+  input: { auditPassId?: string; auditRunAt?: string },
+  existing: { auditPassId?: string; auditRunAt?: string } | null | undefined,
+  now: string,
+): { auditPassId?: string; auditRunAt?: string } {
+  const auditPassId = input.auditPassId?.trim() || existing?.auditPassId
+  const auditRunAt = input.auditPassId?.trim()
+    ? input.auditRunAt?.trim() || now
+    : input.auditRunAt?.trim() || existing?.auditRunAt
+  return {
+    ...(auditPassId ? { auditPassId } : {}),
+    ...(auditRunAt ? { auditRunAt } : {}),
+  }
+}
+
 export async function upsertThread(
   booksRoot: string,
   bookId: string,
@@ -190,12 +209,15 @@ export async function upsertThread(
   const data = await readThreadsFile(targetDir)
   const id = input.id?.trim() || `thread-${Date.now()}`
   const now = new Date().toISOString()
+  const idx = data.threads.findIndex((t) => t.id === id)
+  const existing = idx >= 0 ? data.threads[idx] : null
   const record: NarrativeThreadRecord = {
     id,
     title: input.title.trim(),
     kind: input.kind || 'plot',
     status: input.status || 'open',
     description: input.description?.trim() || '',
+    ...resolveAuditMetadata(input, existing, now),
     beats: (input.beats || []).map((b, idx) => ({
       ...b,
       id: b.id || `beat-${Date.now()}-${idx}`,
@@ -203,7 +225,6 @@ export async function upsertThread(
     })),
     updatedAt: now,
   }
-  const idx = data.threads.findIndex((t) => t.id === id)
   const action = idx === -1 ? 'inserted' : 'updated'
   if (idx === -1) data.threads.push(record)
   else data.threads[idx] = record
@@ -232,6 +253,9 @@ export async function upsertCanonFact(
   const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
   const data = await readThreadsFile(targetDir)
   const id = input.id?.trim() || `canon-${Date.now()}`
+  const now = new Date().toISOString()
+  const idx = data.canon.findIndex((c) => c.id === id)
+  const existing = idx >= 0 ? data.canon[idx] : null
   const record: CanonFactRecord = {
     id,
     statement: input.statement.trim(),
@@ -239,9 +263,9 @@ export async function upsertCanonFact(
     notes: input.notes?.trim() || '',
     sourceBookId: input.sourceBookId || bookId,
     sourceChapterId: input.sourceChapterId,
-    updatedAt: new Date().toISOString(),
+    ...resolveAuditMetadata(input, existing, now),
+    updatedAt: now,
   }
-  const idx = data.canon.findIndex((c) => c.id === id)
   const action = idx === -1 ? 'inserted' : 'updated'
   if (idx === -1) data.canon.push(record)
   else data.canon[idx] = record
@@ -276,10 +300,6 @@ export async function upsertCoherenceIssue(
   const now = new Date().toISOString()
   const idx = data.issues.findIndex((i) => i.id === id)
   const existing = idx >= 0 ? data.issues[idx] : null
-  const auditPassId = input.auditPassId?.trim() || existing?.auditPassId
-  const auditRunAt = input.auditPassId?.trim()
-    ? input.auditRunAt?.trim() || now
-    : input.auditRunAt?.trim() || existing?.auditRunAt
   const record: CoherenceIssueRecord = {
     id,
     title: input.title.trim(),
@@ -292,8 +312,7 @@ export async function upsertCoherenceIssue(
       chapterId: loc.chapterId,
       quote: loc.quote,
     })),
-    ...(auditPassId ? { auditPassId } : {}),
-    ...(auditRunAt ? { auditRunAt } : {}),
+    ...resolveAuditMetadata(input, existing, now),
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   }

@@ -57,7 +57,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:00.982Z"
+      "updatedAt": "2026-12-09T01:04:00.982Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:00.982Z"
     },
     {
       "id": "projeto-tecido-maya",
@@ -95,7 +97,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T08:46:56.699Z"
+      "updatedAt": "2026-12-09T08:46:56.699Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T08:46:56.699Z"
     },
     {
       "id": "antagonistas-e-tecido-restaurado",
@@ -140,7 +144,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:01.255Z"
+      "updatedAt": "2026-12-09T01:04:01.255Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:01.255Z"
     },
     {
       "id": "caderno-de-aria",
@@ -185,7 +191,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:01.358Z"
+      "updatedAt": "2026-12-09T01:04:01.358Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:01.358Z"
     },
     {
       "id": "misterio-de-eco",
@@ -223,7 +231,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:01.457Z"
+      "updatedAt": "2026-12-09T01:04:01.457Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:01.457Z"
     },
     {
       "id": "36-habilidades-guilda",
@@ -247,7 +257,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:08.696Z"
+      "updatedAt": "2026-12-09T01:04:08.696Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:08.696Z"
     },
     {
       "id": "melodia-estranha-teatro",
@@ -271,7 +283,9 @@
           "id": "beat-1796814902954-1"
         }
       ],
-      "updatedAt": "2026-12-09T11:15:02.955Z"
+      "updatedAt": "2026-12-09T11:15:02.955Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:15:02.955Z"
     },
     {
       "id": "aria-sabia-nome-nilo",
@@ -288,7 +302,9 @@
           "summary": "Aria chama Nilo pelo nome no Café das Folhas e esclarece com leveza que Eco pode ter deixado escapar antes de sumir, mantendo o mistério sob a regra natural do mundo."
         }
       ],
-      "updatedAt": "2026-12-09T11:23:45.064Z"
+      "updatedAt": "2026-12-09T11:23:45.064Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T11:23:45.064Z"
     },
     {
       "id": "chegada-de-elis",
@@ -305,7 +321,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:09.065Z"
+      "updatedAt": "2026-12-09T01:04:09.065Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:09.065Z"
     },
     {
       "id": "objetos-de-foco-membros",
@@ -343,7 +361,9 @@
           "bookId": "a-arte-da-escuta"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:09.174Z"
+      "updatedAt": "2026-12-09T01:04:09.174Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:09.174Z"
     }
   ],
   "canon": [],

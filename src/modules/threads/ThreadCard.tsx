@@ -23,6 +23,7 @@ import {
   THREAD_KIND_VISUALS,
   THREAD_STATUS_VISUALS,
 } from './thread-visuals'
+import { AuditSourceBadge } from './AuditSourceBadge'
 
 interface ThreadCardProps {
   thread: NarrativeThread
@@ -122,6 +123,7 @@ export function ThreadCard({
                   {t('inspector.collectionBadge')}
                 </Badge>
               )}
+              <AuditSourceBadge auditPassId={thread.auditPassId} auditRunAt={thread.auditRunAt} />
             </div>
 
             <div className="flex shrink-0 items-center gap-1">

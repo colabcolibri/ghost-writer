@@ -63,6 +63,7 @@ import {
 } from './AnalysisFilters'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
 import { ThreadCard } from './ThreadCard'
+import { AuditSourceBadge } from './AuditSourceBadge'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { countWords, formatNumber } from '@/lib/text-metrics'
@@ -694,6 +695,10 @@ export function BookThreadsView({
                                       {t('inspector.collectionBadge')}
                                     </Badge>
                                   )}
+                                  <AuditSourceBadge
+                                    auditPassId={fact.auditPassId}
+                                    auditRunAt={fact.auditRunAt}
+                                  />
                                   {sourceChapter && (
                                     <button
                                       type="button"
