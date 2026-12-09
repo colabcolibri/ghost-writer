@@ -120,6 +120,8 @@ export interface CharacterProfile {
   arc?: string
   relationships?: string
   voiceNotes?: string
+  physicalTraits?: string
+  quotes?: string
   traits: string
   notes: string
   visualStyle?: string

@@ -13,6 +13,7 @@ import {
   Trash2,
 } from 'lucide-react'
 import {
+  AppConfirmDialog,
   AppDialog,
   AppSectionHeader,
   Badge,
@@ -119,6 +120,8 @@ export function BookThreadsView({
   const [canonDialogOpen, setCanonDialogOpen] = useState(false)
   const [newCanonText, setNewCanonText] = useState('')
   const [newCanonScope, setNewCanonScope] = useState<'book' | 'collection'>('book')
+  const [confirmDeleteThreadId, setConfirmDeleteThreadId] = useState<string | null>(null)
+  const [confirmDeleteCanonId, setConfirmDeleteCanonId] = useState<string | null>(null)
 
   const refresh = useCallback(
     async (silent = false) => {
@@ -434,7 +437,7 @@ export function BookThreadsView({
                     onOpenChapter={onOpenChapter}
                     onWorkWithAi={(item) => void handleCopyThreadWorkPrompt(item)}
                     onEdit={openEditThreadDialog}
-                    onDelete={(id) => void handleDeleteThread(id)}
+                    onDelete={(id) => setConfirmDeleteThreadId(id)}
                   />
                 ))
               )}
@@ -596,7 +599,7 @@ export function BookThreadsView({
                             </div>
                             <button
                               type="button"
-                              onClick={() => void handleDeleteCanon(fact.id)}
+                              onClick={() => setConfirmDeleteCanonId(fact.id)}
                               className="text-muted-foreground hover:text-destructive shrink-0 p-1 cursor-pointer"
                             >
                               <Trash2 className="size-3.5" />
@@ -1129,6 +1132,36 @@ export function BookThreadsView({
           })}
         </div>
       </AppDialog>
+
+      <AppConfirmDialog
+        open={Boolean(confirmDeleteThreadId)}
+        onOpenChange={(open) => !open && setConfirmDeleteThreadId(null)}
+        title={t('threads.deleteThreadConfirmTitle')}
+        description={t('threads.deleteThreadConfirmDesc')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          if (confirmDeleteThreadId) {
+            void handleDeleteThread(confirmDeleteThreadId)
+            setConfirmDeleteThreadId(null)
+          }
+        }}
+      />
+
+      <AppConfirmDialog
+        open={Boolean(confirmDeleteCanonId)}
+        onOpenChange={(open) => !open && setConfirmDeleteCanonId(null)}
+        title={t('threads.deleteCanonConfirmTitle')}
+        description={t('threads.deleteCanonConfirmDesc')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          if (confirmDeleteCanonId) {
+            void handleDeleteCanon(confirmDeleteCanonId)
+            setConfirmDeleteCanonId(null)
+          }
+        }}
+      />
     </ScrollArea>
   )
 }

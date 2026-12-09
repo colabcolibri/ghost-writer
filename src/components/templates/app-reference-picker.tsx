@@ -13,6 +13,8 @@ export interface AppReferencePickerProps {
   selectedNames: string[]
   onChange: (nextNames: string[]) => void
   pageSize?: number
+  maxSelect?: number
+  buttonLabel?: string
 }
 
 function getAssetCategory(asset: BookAsset): string {
@@ -27,6 +29,8 @@ export function AppReferencePicker({
   selectedNames,
   onChange,
   pageSize = 24,
+  maxSelect,
+  buttonLabel,
 }: AppReferencePickerProps) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
@@ -61,6 +65,11 @@ export function AppReferencePicker({
   const remaining = Math.max(0, filtered.length - visibleItems.length)
 
   function toggleName(name: string) {
+    if (maxSelect === 1) {
+      onChange(selectedNames.includes(name) ? [] : [name])
+      setOpen(false)
+      return
+    }
     onChange(
       selectedNames.includes(name)
         ? selectedNames.filter((n) => n !== name)
@@ -113,7 +122,7 @@ export function AppReferencePicker({
           }}
         >
           <Plus className="size-3.5" />
-          {t('common.selectReferences')}
+          {buttonLabel || t('common.selectReferences')}
         </Button>
       </div>
 

@@ -311,47 +311,89 @@ export function BookOverviewView({
                 const partItems = chapterStats.filter((s) => s.chapter.partId === part.id)
                 if (partItems.length === 0) return null
                 const partWords = partItems.reduce((sum, s) => sum + s.words, 0)
+                const finalCount = partItems.filter((s) => s.chapter.status === 'pronto').length
 
                 return (
                   <Card key={part.id} className="editorial-sheet">
-                    <CardHeader className="flex flex-row items-center justify-between gap-3 pb-3">
-                      <CardTitle className="font-serif text-lg font-semibold">
-                        {part.title}
-                      </CardTitle>
-                      <span className="text-muted-foreground text-xs">
+                    <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 pb-3">
+                      <div className="flex items-center gap-2.5">
+                        <CardTitle className="font-serif text-lg font-semibold">
+                          {part.title}
+                        </CardTitle>
+                        {finalCount > 0 && (
+                          <Badge variant="outline" className="text-xs font-normal tabular-nums">
+                            {finalCount}/{partItems.length}
+                          </Badge>
+                        )}
+                      </div>
+                      <span className="text-muted-foreground text-xs tabular-nums">
                         {t('overview.partSummary', {
                           count: partItems.length,
                           words: formatNumber(partWords),
                         })}
                       </span>
                     </CardHeader>
-                    <CardContent className="space-y-2.5">
-                      {partItems.map(({ chapter, words, marksCount }) => {
+                    <CardContent className="grid gap-3 md:grid-cols-2">
+                      {partItems.map(({ chapter, words, marksCount }, idx) => {
                         const status = CHAPTER_STATUS_META[chapter.status]
                         const widthPct = Math.max(3, Math.round((words / maxChapterWords) * 100))
+                        const readMin = estimateReadingMinutes(words)
+                        const accentClass =
+                          chapter.status === 'pronto'
+                            ? 'border-l-emerald-500/80'
+                            : chapter.status === 'revisao'
+                              ? 'border-l-amber-500/80'
+                              : chapter.status === 'rascunho'
+                                ? 'border-l-sky-500/70'
+                                : 'border-l-border'
 
                         return (
                           <button
                             key={chapter.id}
                             type="button"
                             onClick={() => onOpenChapter(chapter.id)}
-                            className="hover:bg-accent/50 flex w-full flex-col gap-2 rounded-lg border px-4 py-3 text-left transition-colors cursor-pointer"
+                            className={`hover:bg-accent/50 bg-card/60 flex w-full flex-col justify-between gap-3 rounded-xl border border-l-4 p-4 text-left transition-colors cursor-pointer ${accentClass}`}
                           >
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                              <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium">{chapter.title}</span>
-                                <Badge variant={status.badgeVariant}>{status.label}</Badge>
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="min-w-0 space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                                    {String(idx + 1).padStart(2, '0')}
+                                  </span>
+                                  <span className="truncate font-serif text-base font-medium">
+                                    {chapter.title}
+                                  </span>
+                                </div>
                               </div>
-                              <div className="text-muted-foreground flex items-center gap-3 text-xs">
+                              <Badge variant={status.badgeVariant} className="shrink-0">
+                                {status.label}
+                              </Badge>
+                            </div>
+
+                            <div className="space-y-2">
+                              <div className="text-muted-foreground flex flex-wrap items-center justify-between gap-2 text-xs">
+                                <div className="flex items-center gap-2.5">
+                                  <span className="text-foreground font-medium tabular-nums">
+                                    {formatNumber(words)} {t('common.words')}
+                                  </span>
+                                  <span>·</span>
+                                  <span className="tabular-nums">
+                                    {t('overview.chapterReadTime', { min: readMin })}
+                                  </span>
+                                </div>
                                 {marksCount > 0 && (
-                                  <span>{t('overview.marksCount', { count: marksCount })}</span>
+                                  <Badge variant="secondary" className="px-1.5 py-0 text-xs font-normal">
+                                    {t('overview.marksCount', { count: marksCount })}
+                                  </Badge>
                                 )}
-                                <span className="text-foreground font-medium tabular-nums">
-                                  {formatNumber(words)} {t('common.words')}
-                                </span>
+                              </div>
+                              <div className="bg-muted/60 h-1 w-full overflow-hidden rounded-full">
+                                <div
+                                  className="bg-primary/60 h-full rounded-full transition-all"
+                                  style={{ width: `${widthPct}%` }}
+                                />
                               </div>
                             </div>
-                            <Progress value={widthPct} className="h-1.5" />
                           </button>
                         )
                       })}
@@ -410,51 +452,112 @@ export function BookOverviewView({
                 {characterMap.length === 0 ? (
                   <p className="text-muted-foreground text-sm">{t('overview.charactersEmpty')}</p>
                 ) : (
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                    {characterMap.map(({ character, totalMentions, chapters }) => (
-                      <div key={character.id} className="space-y-2.5 rounded-lg border p-4">
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="size-2.5 shrink-0 rounded-full"
-                              style={{ backgroundColor: character.color }}
-                            />
-                            <span className="font-serif text-base font-semibold">
-                              {character.name}
-                            </span>
+                  <div className="divide-y rounded-xl border">
+                    {characterMap.map(({ character, totalMentions, chapters }) => {
+                      const countByChapterId = new Map(chapters.map((c) => [c.chapterId, c.count]))
+                      const maxInChar = Math.max(1, ...chapters.map((c) => c.count))
+                      const peak = chapters.reduce<(typeof chapters)[number] | null>(
+                        (best, cur) => (!best || cur.count > best.count ? cur : best),
+                        null,
+                      )
+                      const avatarFile = character.avatarImage || character.referenceImages?.[0]
+
+                      return (
+                        <div
+                          key={character.id}
+                          className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:gap-6"
+                        >
+                          {/* Identity */}
+                          <div className="flex min-w-0 shrink-0 items-center gap-3 lg:w-64">
+                            {avatarFile ? (
+                              <img
+                                src={`/api/books/${encodeURIComponent(meta.id)}/references/${encodeURIComponent(avatarFile)}`}
+                                alt={character.name}
+                                className="size-10 shrink-0 rounded-full border object-cover"
+                                style={{ borderColor: `${character.color}66` }}
+                              />
+                            ) : (
+                              <span
+                                className="flex size-10 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
+                                style={{ backgroundColor: character.color }}
+                              >
+                                {character.name.slice(0, 1).toUpperCase()}
+                              </span>
+                            )}
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-2">
+                                <span className="truncate font-serif text-base font-semibold">
+                                  {character.name}
+                                </span>
+                                <Badge variant="secondary" className="shrink-0 tabular-nums text-xs">
+                                  {t('overview.citationsCount', { count: totalMentions })}
+                                </Badge>
+                              </div>
+                              {character.role && (
+                                <p className="text-muted-foreground truncate text-xs">
+                                  {character.role}
+                                </p>
+                              )}
+                            </div>
                           </div>
-                          <div className="flex items-center gap-1.5">
-                            <Badge variant="outline">
-                              {t('overview.citationsCount', { count: totalMentions })}
-                            </Badge>
-                            <button
-                              type="button"
+
+                          {/* Chapter Presence Heatmap Strip */}
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex flex-wrap items-center gap-1">
+                              {orderedChapters.map((ch, idx) => {
+                                const count = countByChapterId.get(ch.id) || 0
+                                const ratio = count > 0 ? Math.max(0.28, count / maxInChar) : 0
+                                const shortLabel = String(idx + 1)
+                                return (
+                                  <button
+                                    key={ch.id}
+                                    type="button"
+                                    onClick={() => onOpenChapter(ch.id)}
+                                    title={`${ch.title}: ${count}`}
+                                    className="flex h-7 min-w-6 flex-1 items-center justify-center rounded-md border text-[11px] font-medium tabular-nums transition-transform hover:scale-105 cursor-pointer"
+                                    style={
+                                      count > 0
+                                        ? {
+                                            backgroundColor: character.color,
+                                            opacity: ratio,
+                                            color: '#fff',
+                                            borderColor: 'transparent',
+                                          }
+                                        : undefined
+                                    }
+                                  >
+                                    {count > 0 ? count : <span className="text-muted-foreground/50">{shortLabel}</span>}
+                                  </button>
+                                )
+                              })}
+                            </div>
+                            <p className="text-muted-foreground text-xs">
+                              {peak
+                                ? t('overview.presenceSummary', {
+                                    present: chapters.length,
+                                    total: orderedChapters.length,
+                                    peakTitle: peak.chapterTitle.split('—')[0].trim(),
+                                    peakCount: peak.count,
+                                  })
+                                : t('overview.presenceNone')}
+                            </p>
+                          </div>
+
+                          {/* Single-line action */}
+                          <div className="flex shrink-0 justify-end">
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              className="h-8 gap-1.5 whitespace-nowrap text-xs"
                               onClick={() => setDossierCharacter(character)}
-                              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors cursor-pointer"
-                              title={t('inspector.viewFullDossier')}
                             >
-                              <Eye className="size-3" />
-                              {t('inspector.viewFullDossier')}
-                            </button>
+                              <Eye className="size-3.5 shrink-0" />
+                              {t('overview.viewDossierShort')}
+                            </Button>
                           </div>
                         </div>
-                        <p className="text-muted-foreground text-xs">{character.role}</p>
-                        {chapters.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {chapters.map((ch) => (
-                              <button
-                                key={ch.chapterId}
-                                type="button"
-                                onClick={() => onOpenChapter(ch.chapterId)}
-                                className="bg-secondary hover:bg-accent rounded px-2 py-0.5 text-xs transition-colors cursor-pointer"
-                              >
-                                {ch.chapterTitle.split('—')[0].trim()} ({ch.count})
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 )}
               </CardContent>

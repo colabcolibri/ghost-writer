@@ -58,6 +58,8 @@ export function CharacterEditorDialog({
   const [relationships, setRelationships] = useState('')
 
   const [traits, setTraits] = useState('')
+  const [physicalTraits, setPhysicalTraits] = useState('')
+  const [quotes, setQuotes] = useState('')
   const [voiceNotes, setVoiceNotes] = useState('')
   const [visualStyle, setVisualStyle] = useState('')
   const [notes, setNotes] = useState('')
@@ -79,6 +81,8 @@ export function CharacterEditorDialog({
       setArc(character.arc || '')
       setRelationships(character.relationships || '')
       setTraits(character.traits || '')
+      setPhysicalTraits(character.physicalTraits || '')
+      setQuotes(character.quotes || '')
       setVoiceNotes(character.voiceNotes || '')
       setVisualStyle(character.visualStyle || '')
       setNotes(character.notes || '')
@@ -96,6 +100,8 @@ export function CharacterEditorDialog({
       setArc('')
       setRelationships('')
       setTraits('')
+      setPhysicalTraits('')
+      setQuotes('')
       setVoiceNotes('')
       setVisualStyle('')
       setNotes('')
@@ -133,6 +139,8 @@ export function CharacterEditorDialog({
       arc: arc.trim(),
       relationships: relationships.trim(),
       traits: traits.trim(),
+      physicalTraits: physicalTraits.trim(),
+      quotes: quotes.trim(),
       voiceNotes: voiceNotes.trim(),
       visualStyle: visualStyle.trim(),
       notes: notes.trim(),
@@ -323,6 +331,28 @@ export function CharacterEditorDialog({
               </div>
 
               <div className="space-y-1.5">
+                <Label htmlFor="char-physical">{t('inspector.charPhysicalLabel')}</Label>
+                <Textarea
+                  id="char-physical"
+                  value={physicalTraits}
+                  onChange={(e) => setPhysicalTraits(e.target.value)}
+                  placeholder={t('inspector.charPhysicalPh')}
+                  rows={3}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="char-quotes">{t('inspector.charQuotesLabel')}</Label>
+                <Textarea
+                  id="char-quotes"
+                  value={quotes}
+                  onChange={(e) => setQuotes(e.target.value)}
+                  placeholder={t('inspector.charQuotesPh')}
+                  rows={3}
+                />
+              </div>
+
+              <div className="space-y-1.5">
                 <Label htmlFor="char-visual">{t('inspector.charVisualLabel')}</Label>
                 <Textarea
                   id="char-visual"
@@ -347,50 +377,18 @@ export function CharacterEditorDialog({
 
             {availableRefs.length > 0 && (
               <div className="space-y-4 border-t pt-3">
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div>
-                      <Label>{t('inspector.charAvatarLabel')}</Label>
-                      <p className="text-muted-foreground text-xs">
-                        {t('inspector.charAvatarHint')}
-                      </p>
-                    </div>
-                    {avatarImage && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="h-7 text-xs"
-                        onClick={() => setAvatarImage('')}
-                      >
-                        {t('inspector.charAvatarClear')}
-                      </Button>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    {availableRefs.map((ref) => {
-                      const selected = avatarImage === ref.name
-                      return (
-                        <button
-                          key={ref.name}
-                          type="button"
-                          onClick={() => setAvatarImage(selected ? '' : ref.name)}
-                          className={`group relative overflow-hidden rounded-lg border transition-all cursor-pointer ${
-                            selected
-                              ? 'border-primary ring-2 ring-primary/30'
-                              : 'border-border hover:border-primary/50'
-                          }`}
-                          title={ref.name}
-                        >
-                          <img
-                            src={ref.url}
-                            alt={ref.name}
-                            className="aspect-[3/4] h-16 w-12 object-cover"
-                          />
-                        </button>
-                      )
-                    })}
-                  </div>
+                <div className="space-y-1.5">
+                  <Label>{t('inspector.charAvatarLabel')}</Label>
+                  <p className="text-muted-foreground text-xs">
+                    {t('inspector.charAvatarHint')}
+                  </p>
+                  <AppReferencePicker
+                    references={availableRefs}
+                    selectedNames={avatarImage ? [avatarImage] : []}
+                    onChange={(names) => setAvatarImage(names[0] || '')}
+                    maxSelect={1}
+                    buttonLabel={t('inspector.charAvatarLabel')}
+                  />
                 </div>
 
                 <div className="space-y-1.5 border-t pt-3">

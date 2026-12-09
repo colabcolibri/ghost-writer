@@ -51,6 +51,8 @@ export function CharacterDossierDialog({
   )
   const hasVoiceVisual = Boolean(
     character.traits?.trim() ||
+      character.physicalTraits?.trim() ||
+      character.quotes?.trim() ||
       character.voiceNotes?.trim() ||
       character.visualStyle?.trim() ||
       character.notes?.trim() ||
@@ -166,6 +168,14 @@ export function CharacterDossierDialog({
                 <DossierBlock
                   label={t('inspector.charTraitsLabel')}
                   value={character.traits}
+                />
+                <DossierBlock
+                  label={t('inspector.charPhysicalLabel')}
+                  value={character.physicalTraits}
+                />
+                <DossierBlock
+                  label={t('inspector.charQuotesLabel')}
+                  value={character.quotes}
                 />
                 <DossierBlock
                   label={t('inspector.charVoiceLabel')}

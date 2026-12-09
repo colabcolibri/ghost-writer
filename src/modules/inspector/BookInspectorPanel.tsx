@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Bookmark, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
+  AppConfirmDialog,
   AppDialog,
   Badge,
   Button,
@@ -107,6 +108,7 @@ export function BookInspectorPanel({
   const [markCategoryId, setMarkCategoryId] = useState('')
   const [markQuote, setMarkQuote] = useState('')
   const [markNote, setMarkNote] = useState('')
+  const [confirmDeleteMarkId, setConfirmDeleteMarkId] = useState<string | null>(null)
 
   function openNewChapterNoteDialog() {
     setEditingMark(null)
@@ -281,7 +283,7 @@ export function BookInspectorPanel({
                           </button>
                           <button
                             type="button"
-                            onClick={() => handleDeleteMark(mark.id)}
+                            onClick={() => setConfirmDeleteMarkId(mark.id)}
                             className="text-muted-foreground hover:text-destructive cursor-pointer p-0.5"
                             title={t('inspector.removeMarkTitle')}
                           >
@@ -498,6 +500,21 @@ export function BookInspectorPanel({
           </div>
         </form>
       </AppDialog>
+
+      <AppConfirmDialog
+        open={Boolean(confirmDeleteMarkId)}
+        onOpenChange={(open) => !open && setConfirmDeleteMarkId(null)}
+        title={t('inspector.deleteMarkConfirmTitle')}
+        description={t('inspector.deleteMarkConfirmDesc')}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          if (confirmDeleteMarkId) {
+            void handleDeleteMark(confirmDeleteMarkId)
+            setConfirmDeleteMarkId(null)
+          }
+        }}
+      />
     </div>
   )
 }

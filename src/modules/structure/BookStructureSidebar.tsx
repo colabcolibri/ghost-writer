@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react'
 import {
+  AppConfirmDialog,
   AppDialog,
   Button,
   Input,
@@ -100,6 +101,8 @@ export function BookStructureSidebar({
 
   const [editingPart, setEditingPart] = useState<BookPart | null>(null)
   const [editPartTitle, setEditPartTitle] = useState('')
+  const [confirmDeleteChapterOpen, setConfirmDeleteChapterOpen] = useState(false)
+  const [confirmDeletePartOpen, setConfirmDeletePartOpen] = useState(false)
 
   const [collapsedIds, setCollapsedIds] = useState<string[]>(() => readCollapsedParts(meta.id))
 
@@ -783,7 +786,7 @@ export function BookStructureSidebar({
               type="button"
               variant="destructive"
               size="sm"
-              onClick={() => void handleDeleteEditingChapter()}
+              onClick={() => setConfirmDeleteChapterOpen(true)}
             >
               <Trash2 className="size-3.5" />
               {t('common.delete')}
@@ -900,7 +903,7 @@ export function BookStructureSidebar({
                 editingPart ? meta.chapters.some((ch) => ch.partId === editingPart.id) : true
               }
               title={t('sidebar.deletePartHint')}
-              onClick={() => void handleDeleteEditingPart()}
+              onClick={() => setConfirmDeletePartOpen(true)}
             >
               <Trash2 className="size-3.5" />
               {t('common.delete')}
@@ -928,6 +931,36 @@ export function BookStructureSidebar({
           </div>
         </form>
       </AppDialog>
+
+      <AppConfirmDialog
+        open={confirmDeleteChapterOpen}
+        onOpenChange={setConfirmDeleteChapterOpen}
+        title={t('sidebar.deleteChapterConfirmTitle')}
+        description={t('sidebar.deleteChapterConfirmDesc', {
+          title: editingChapter?.title || '',
+        })}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          setConfirmDeleteChapterOpen(false)
+          void handleDeleteEditingChapter()
+        }}
+      />
+
+      <AppConfirmDialog
+        open={confirmDeletePartOpen}
+        onOpenChange={setConfirmDeletePartOpen}
+        title={t('sidebar.deletePartConfirmTitle')}
+        description={t('sidebar.deletePartConfirmDesc', {
+          title: editingPart?.title || '',
+        })}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => {
+          setConfirmDeletePartOpen(false)
+          void handleDeleteEditingPart()
+        }}
+      />
     </div>
   )
 }

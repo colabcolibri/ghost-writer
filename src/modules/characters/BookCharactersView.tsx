@@ -219,6 +219,8 @@ export function BookCharactersView({
         selected.arc ||
         selected.relationships ||
         selected.traits ||
+        selected.physicalTraits ||
+        selected.quotes ||
         selected.notes),
   )
 
@@ -476,8 +478,16 @@ export function BookCharactersView({
                           value={selected.relationships}
                         />
                         <DossierSectionCard
+                          label={t('inspector.charPhysicalLabel')}
+                          value={selected.physicalTraits}
+                        />
+                        <DossierSectionCard
                           label={t('inspector.charTraitsLabel')}
                           value={selected.traits}
+                        />
+                        <DossierSectionCard
+                          label={t('inspector.charQuotesLabel')}
+                          value={selected.quotes}
                         />
                         <DossierSectionCard
                           label={t('inspector.charNotesLabel')}
