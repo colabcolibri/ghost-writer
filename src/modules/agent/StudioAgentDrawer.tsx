@@ -8,6 +8,7 @@ import {
   Eye,
   EyeOff,
   History,
+  ImagePlus,
   Layers,
   Loader2,
   Maximize2,
@@ -49,6 +50,7 @@ import {
 } from '@/lib/agent-chat-store'
 import {
   agentRepository,
+  type AgentChatAttachment,
   type AgentModelOption,
   type AgentStreamEvent,
   type AgentProviderId,
@@ -62,6 +64,10 @@ import {
   computeThreadWorkStatus,
   type AgentWorkStatus,
 } from './agent-work-status'
+import {
+  ChatAttachmentStrip,
+  type PendingChatAttachment,
+} from './ChatAttachmentStrip'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
 import { SubtaskActivityBar } from './SubtaskActivityBar'
@@ -218,11 +224,14 @@ export function StudioAgentDrawer({
   const [dictationStopSignal, setDictationStopSignal] = useState(0)
   const [speechError, setSpeechError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
+  const [pendingAttachments, setPendingAttachments] = useState<PendingChatAttachment[]>([])
+  const [dragOverComposer, setDragOverComposer] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
+  const imageInputRef = useRef<HTMLInputElement | null>(null)
   const isNearBottomRef = useRef(true)
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
@@ -632,12 +641,18 @@ export function StudioAgentDrawer({
   }, [bookKey])
 
   const sendMessage = useCallback(
-    async (promptText: string, displayLabel?: string) => {
+    async (
+      promptText: string,
+      displayLabel?: string,
+      attachments?: AgentChatAttachment[],
+    ) => {
       const clean = promptText.trim()
-      if (!clean || streaming) return
+      const validAttachments = attachments && attachments.length > 0 ? attachments : undefined
+      if ((!clean && !validAttachments) || streaming) return
+      const effectivePrompt = clean || t('agent.imageOnlyPrompt')
 
       // Handle /model slash command right inside the chat
-      if (clean === '/model' || clean === '/models') {
+      if (!validAttachments && (clean === '/model' || clean === '/models')) {
         setDraft('')
         setHistoryListOpen(false)
         setModelPickerOpen(true)
@@ -646,7 +661,7 @@ export function StudioAgentDrawer({
         }
         return
       }
-      if (clean.startsWith('/model ')) {
+      if (!validAttachments && clean.startsWith('/model ')) {
         const requested = clean.slice('/model '.length).trim()
         if (requested) {
           handleSelectModel(requested)
@@ -674,6 +689,7 @@ export function StudioAgentDrawer({
           role: 'user',
           content: clean,
           displayLabel,
+          attachments: validAttachments,
         },
         {
           id: assistantMsgId,
@@ -700,11 +716,12 @@ export function StudioAgentDrawer({
             runId,
             providerId,
             model: model !== 'auto' ? model : undefined,
-            prompt: clean,
+            prompt: effectivePrompt,
             sessionId,
             context: includeContext
               ? { ...context, threadId, locale }
               : { threadId, locale },
+            attachments: validAttachments,
           },
           (event) => applyStreamEvent(assistantMsgId, event),
           controller.signal,
@@ -900,17 +917,124 @@ export function StudioAgentDrawer({
     }
   }
 
+  const handleAddImageFiles = useCallback(
+    (incomingFiles: File[]) => {
+      const imageFiles = incomingFiles
+        .filter((file) => file.type.startsWith('image/'))
+        .slice(0, 8)
+      if (imageFiles.length === 0) return
+
+      const created: Array<{ file: File; entry: PendingChatAttachment }> = imageFiles.map(
+        (file, idx) => {
+          const ext = file.type.split('/')[1]?.replace('jpeg', 'jpg') || 'png'
+          const name = file.name && file.name !== 'image.png'
+            ? file.name
+            : `imagem-${Date.now().toString(36)}-${idx + 1}.${ext}`
+          return {
+            file: new File([file], name, { type: file.type || 'image/png' }),
+            entry: {
+              localId: createId('img'),
+              name,
+              previewUrl: URL.createObjectURL(file),
+              status: 'uploading',
+            },
+          }
+        },
+      )
+
+      setPendingAttachments((prev) => [...prev, ...created.map((c) => c.entry)].slice(0, 8))
+
+      for (const { file, entry } of created) {
+        void agentRepository
+          .uploadAttachment(file)
+          .then((uploaded) => {
+            setPendingAttachments((prev) =>
+              prev.map((item) =>
+                item.localId === entry.localId
+                  ? { ...item, status: 'ready', attachment: uploaded }
+                  : item,
+              ),
+            )
+          })
+          .catch((err) => {
+            const msg = err instanceof Error ? err.message : t('agent.imageUploadError')
+            setPendingAttachments((prev) =>
+              prev.map((item) =>
+                item.localId === entry.localId
+                  ? { ...item, status: 'error', error: msg }
+                  : item,
+              ),
+            )
+          })
+      }
+    },
+    [t],
+  )
+
+  const handleRemovePendingAttachment = useCallback((localId: string) => {
+    setPendingAttachments((prev) => {
+      const target = prev.find((item) => item.localId === localId)
+      if (target) {
+        URL.revokeObjectURL(target.previewUrl)
+      }
+      return prev.filter((item) => item.localId !== localId)
+    })
+  }, [])
+
+  const handleComposerPaste = useCallback(
+    (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
+      const items = Array.from(event.clipboardData?.items ?? [])
+      const imageFiles = items
+        .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
+        .map((item) => item.getAsFile())
+        .filter((file): file is File => Boolean(file))
+      if (imageFiles.length === 0) return
+
+      const plainText = event.clipboardData?.getData('text/plain') || ''
+      if (!plainText.trim()) {
+        event.preventDefault()
+      }
+      handleAddImageFiles(imageFiles)
+    },
+    [handleAddImageFiles],
+  )
+
+  const handleComposerDrop = useCallback(
+    (event: React.DragEvent<HTMLDivElement>) => {
+      event.preventDefault()
+      setDragOverComposer(false)
+      const files = Array.from(event.dataTransfer?.files ?? [])
+      if (files.length > 0) {
+        handleAddImageFiles(files)
+      }
+    },
+    [handleAddImageFiles],
+  )
+
+  const hasUploadingAttachments = pendingAttachments.some((a) => a.status === 'uploading')
+  const readyAttachments = pendingAttachments
+    .filter((a): a is PendingChatAttachment & { attachment: AgentChatAttachment } =>
+      a.status === 'ready' && Boolean(a.attachment),
+    )
+    .map((a) => a.attachment)
+
   function handleSendDraft() {
+    if (hasUploadingAttachments) return
     const combined = interimSpeech
       ? draft.trim()
         ? `${draft.trimEnd()} ${interimSpeech}`
         : interimSpeech
       : draft
-    if (!combined.trim()) return
+    if (!combined.trim() && readyAttachments.length === 0) return
     setDictationStopSignal((n) => n + 1)
     setInterimSpeech('')
     if (isProviderReady) {
-      void sendMessage(combined)
+      const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
+      for (const item of pendingAttachments) {
+        URL.revokeObjectURL(item.previewUrl)
+      }
+      setPendingAttachments([])
+      void sendMessage(combined, undefined, attachmentsToSend)
     } else {
       setConnectOpen(true)
     }
@@ -1332,9 +1456,23 @@ export function StudioAgentDrawer({
                     }
                   >
                     {msg.role === 'user' ? (
-                      <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                        {msg.displayLabel || msg.content}
-                      </p>
+                      <div className="space-y-2">
+                        {msg.attachments && msg.attachments.length > 0 && (
+                          <ChatAttachmentStrip
+                            compact
+                            items={msg.attachments.map((att) => ({
+                              key: att.id,
+                              name: att.name,
+                              src: att.url,
+                            }))}
+                          />
+                        )}
+                        {(msg.displayLabel || msg.content) && (
+                          <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                            {msg.displayLabel || msg.content}
+                          </p>
+                        )}
+                      </div>
                     ) : (
                       <>
                         {msg.tools && msg.tools.length > 0 && (
@@ -1373,7 +1511,59 @@ export function StudioAgentDrawer({
         )}
 
         {/* Live Context Pill + Composer */}
-        <div className="bg-surface/60 space-y-2 border-t p-3">
+        <div
+          className={`bg-surface/60 space-y-2 border-t p-3 transition-colors ${
+            dragOverComposer ? 'bg-primary/5 ring-2 ring-primary/40 ring-inset' : ''
+          }`}
+          onDragOver={(e) => {
+            if (Array.from(e.dataTransfer?.types ?? []).includes('Files')) {
+              e.preventDefault()
+              setDragOverComposer(true)
+            }
+          }}
+          onDragLeave={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+              setDragOverComposer(false)
+            }
+          }}
+          onDrop={handleComposerDrop}
+        >
+          <input
+            ref={imageInputRef}
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/gif"
+            multiple
+            className="hidden"
+            onChange={(e) => {
+              const files = Array.from(e.target.files ?? [])
+              if (files.length > 0) handleAddImageFiles(files)
+              e.target.value = ''
+            }}
+          />
+
+          {dragOverComposer && (
+            <div className="border-primary/40 bg-primary/10 text-primary rounded-lg border border-dashed px-3 py-1.5 text-center text-xs font-medium">
+              {t('agent.dropImagesHint')}
+            </div>
+          )}
+
+          {pendingAttachments.length > 0 && (
+            <ChatAttachmentStrip
+              items={pendingAttachments.map((item) => ({
+                key: item.localId,
+                name: item.name,
+                src: item.attachment?.url || item.previewUrl,
+                status: item.status,
+                error: item.error,
+              }))}
+              onRemove={handleRemovePendingAttachment}
+              onAddMore={
+                pendingAttachments.length < 8 ? () => imageInputRef.current?.click() : undefined
+              }
+              addLabel={t('agent.attachImages')}
+              removeLabel={t('agent.removeAttachment')}
+            />
+          )}
           {context.bookTitle && (
             <div className="flex items-center justify-between gap-2">
               <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
@@ -1428,6 +1618,7 @@ export function StudioAgentDrawer({
                 setInterimSpeech('')
                 setDraft(e.target.value)
               }}
+              onPaste={handleComposerPaste}
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
@@ -1435,6 +1626,18 @@ export function StudioAgentDrawer({
                 dictationListening ? 'border-destructive/50 ring-destructive/25 ring-2' : ''
               }`}
             />
+            <Button
+              type="button"
+              size="icon"
+              variant="outline"
+              className="size-10 shrink-0"
+              title={t('agent.attachImages')}
+              aria-label={t('agent.attachImages')}
+              disabled={pendingAttachments.length >= 8}
+              onClick={() => imageInputRef.current?.click()}
+            >
+              <ImagePlus className="size-4" />
+            </Button>
             <AppDictationButton
               className="size-10"
               stopSignal={dictationStopSignal}
@@ -1462,7 +1665,10 @@ export function StudioAgentDrawer({
                 type="button"
                 size="icon"
                 className="size-10 shrink-0"
-                disabled={!draft.trim() && !interimSpeech.trim()}
+                disabled={
+                  hasUploadingAttachments ||
+                  (!draft.trim() && !interimSpeech.trim() && readyAttachments.length === 0)
+                }
                 title={t('agent.send')}
                 onClick={handleSendDraft}
               >

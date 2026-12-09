@@ -6,4 +6,6 @@ exports
 *.local
 .DS_Store
 .gw-config.json
+.gw-chat-attachments
+books/.gw-chat-attachments
 books/**/.git

@@ -27,6 +27,16 @@ export interface AgentProviderStatus {
   binaryPath?: string
 }
 
+export interface AgentChatAttachment {
+  id: string
+  fileName: string
+  name: string
+  mimeType: string
+  path: string
+  url: string
+  sizeBytes: number
+}
+
 export interface StudioContextPayload {
   threadId?: string
   bookId?: string
@@ -223,6 +233,30 @@ export const agentRepository = {
     })
   },
 
+  async uploadAttachment(file: File): Promise<AgentChatAttachment> {
+    const dataBase64 = await new Promise<string>((resolve, reject) => {
+      const reader = new FileReader()
+      reader.onload = () => {
+        if (typeof reader.result === 'string') {
+          resolve(reader.result)
+        } else {
+          reject(new Error('Falha ao ler imagem.'))
+        }
+      }
+      reader.onerror = () => reject(new Error('Falha ao ler imagem.'))
+      reader.readAsDataURL(file)
+    })
+    const res = await requestJson<{ attachment: AgentChatAttachment }>('/api/agent/attachments', {
+      method: 'POST',
+      body: JSON.stringify({
+        name: file.name || 'imagem.png',
+        mimeType: file.type || 'image/png',
+        dataBase64,
+      }),
+    })
+    return res.attachment
+  },
+
   async streamChat(
     payload: {
       runId?: string
@@ -231,6 +265,7 @@ export const agentRepository = {
       prompt: string
       sessionId?: string
       context?: StudioContextPayload
+      attachments?: AgentChatAttachment[]
     },
     onEvent: (event: AgentStreamEvent) => void,
     signal?: AbortSignal,

@@ -63,6 +63,10 @@ import {
   type GwAppConfig,
 } from './core/config-store.ts'
 import {
+  readChatImageAttachment,
+  saveChatImageAttachment,
+} from './core/agent/chat-attachments.ts'
+import {
   readPersistedAgentPrefs,
   writePersistedAgentPrefs,
 } from './core/agent/agent-prefs-store.ts'
@@ -82,7 +86,11 @@ import {
   deleteSubtask,
   listSubtasks,
 } from './core/agent/subtask-manager.ts'
-import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
+import type {
+  AgentChatAttachment,
+  AgentProviderId,
+  StudioContextPayload,
+} from './core/agent/types.ts'
 import {
   emitLiveTopics,
   ensureBooksWatcher,
@@ -280,6 +288,29 @@ export function booksApiPlugin(): Plugin {
             return sendJson(res, 200, { ok: true })
           }
 
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'attachments') {
+            const body = await readBody<{
+              name?: string
+              mimeType?: string
+              dataBase64: string
+            }>(req)
+            const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            const attachment = await saveChatImageAttachment(booksRoot, body)
+            return sendJson(res, 200, { attachment })
+          }
+
+          if (method === 'GET' && parts.length === 2 && parts[0] === 'attachments') {
+            const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            const fileName = decodeURIComponent(parts[1])
+            const { buffer, mimeType } = await readChatImageAttachment(booksRoot, fileName)
+            res.statusCode = 200
+            res.setHeader('Content-Type', mimeType)
+            res.setHeader('Content-Length', String(buffer.length))
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+            res.end(buffer)
+            return
+          }
+
           if (method === 'POST' && parts.length === 1 && parts[0] === 'chat') {
             const body = await readBody<{
               runId?: string
@@ -288,6 +319,7 @@ export function booksApiPlugin(): Plugin {
               prompt: string
               sessionId?: string
               context?: StudioContextPayload
+              attachments?: AgentChatAttachment[]
             }>(req)
             const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
             await handleAgentChatStream(req, res, body, { booksRoot, mcpUrl })

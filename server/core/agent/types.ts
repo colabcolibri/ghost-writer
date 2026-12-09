@@ -27,6 +27,16 @@ export interface AgentProviderStatus {
   binaryPath?: string
 }
 
+export interface AgentChatAttachment {
+  id: string
+  fileName: string
+  name: string
+  mimeType: string
+  path: string
+  url: string
+  sizeBytes: number
+}
+
 export interface StudioContextPayload {
   threadId?: string
   bookId?: string

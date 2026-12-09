@@ -1,4 +1,8 @@
-import type { AgentModelOption, AgentProviderId } from './agent-repository'
+import type {
+  AgentChatAttachment,
+  AgentModelOption,
+  AgentProviderId,
+} from './agent-repository'
 
 export interface ChatToolActivity {
   id: string
@@ -16,6 +20,7 @@ export interface ChatMessage {
   role: 'user' | 'assistant'
   content: string
   displayLabel?: string
+  attachments?: AgentChatAttachment[]
   tools?: ChatToolActivity[]
   error?: string
   streaming?: boolean

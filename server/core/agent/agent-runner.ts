@@ -20,6 +20,7 @@ import {
   recordNativeSubagentEvent,
 } from './subtask-manager.ts'
 import type {
+  AgentChatAttachment,
   AgentLoginResult,
   AgentModelOption,
   AgentProviderId,
@@ -208,10 +209,12 @@ function buildContextEnvelope(
     result?: string
     error?: string
   }> = [],
+  attachments: AgentChatAttachment[] = [],
 ): string {
   if (
     (!context || (!context.bookId && !context.chapterId && !context.selectedText && !context.threadId)) &&
-    pendingSubtasks.length === 0
+    pendingSubtasks.length === 0 &&
+    attachments.length === 0
   ) {
     return prompt
   }
@@ -268,6 +271,15 @@ function buildContextEnvelope(
   if (context?.selectedText?.trim()) {
     lines.push(`- Trecho selecionado pelo autor:\n"""\n${context.selectedText.trim().slice(0, 1500)}\n"""`)
   }
+  if (attachments.length > 0) {
+    lines.push(
+      '',
+      '[Imagens anexadas pelo autor nesta mensagem — inspecione-as visualmente usando sua ferramenta de leitura de arquivos antes de responder]',
+    )
+    attachments.forEach((att, idx) => {
+      lines.push(`- Imagem ${idx + 1} (${att.name}, ${att.mimeType}): ${att.path}`)
+    })
+  }
 
   return `${lines.join('\n')}\n\n---\n\n${prompt}`
 }
@@ -287,6 +299,7 @@ export async function handleAgentChatStream(
     prompt: string
     sessionId?: string
     context?: StudioContextPayload
+    attachments?: AgentChatAttachment[]
   },
   opts: { booksRoot: string; mcpUrl: string },
 ): Promise<void> {
@@ -317,6 +330,7 @@ export async function handleAgentChatStream(
     payload.context,
     Boolean(payload.sessionId),
     pendingSubtasks,
+    payload.attachments ?? [],
   )
 
   const spec = adapter.buildTurnSpec({
