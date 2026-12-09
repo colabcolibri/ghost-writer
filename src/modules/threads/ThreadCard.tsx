@@ -12,6 +12,7 @@ import { Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
 import type {
   BookChapter,
+  BookKind,
   NarrativeThread,
   NarrativeThreadKind,
   NarrativeThreadStatus,
@@ -26,7 +27,9 @@ import { AuditSourceBadge } from './AuditSourceBadge'
 
 interface ThreadCardProps {
   thread: NarrativeThread
+  bookKind?: BookKind
   chapterById: Map<string, BookChapter>
+  chapterOrderById?: Map<string, number>
   copied?: boolean
   onOpenChapter: (chapterId: string) => void
   onWorkWithAi: (thread: NarrativeThread) => void
@@ -36,14 +39,18 @@ interface ThreadCardProps {
 
 export function ThreadCard({
   thread,
+  bookKind = 'fiction',
   chapterById,
+  chapterOrderById,
   copied = false,
   onOpenChapter,
   onWorkWithAi,
   onEdit,
   onDelete,
 }: ThreadCardProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+  const isNonFiction = bookKind === 'nonfiction'
   const [expanded, setExpanded] = useState(false)
 
   const kindVisual = THREAD_KIND_VISUALS[thread.kind]
@@ -58,6 +65,16 @@ export function ThreadCard({
   }, [thread.beats, chapterById])
 
   const kindLabel = (kind: NarrativeThreadKind) => {
+    if (isNonFiction) {
+      const nfMap: Record<NarrativeThreadKind, string> = {
+        plot: isEn ? 'Core Pillar' : 'Pilar Central',
+        character_arc: isEn ? 'Practice Arc' : 'Jornada Prática',
+        mystery: isEn ? 'Open Question' : 'Questão Aberta',
+        theme: isEn ? 'Theme' : 'Tema',
+        object: isEn ? 'Concept Anchor' : 'Conceito-Âncora',
+      }
+      return nfMap[kind]
+    }
     const map: Record<NarrativeThreadKind, string> = {
       plot: t('threads.kindPlot'),
       character_arc: t('threads.kindCharacterArc'),
@@ -80,6 +97,15 @@ export function ThreadCard({
   }
 
   const beatLabel = (kind: ThreadBeatKind) => {
+    if (isNonFiction) {
+      const nfMap: Record<ThreadBeatKind, string> = {
+        planted: isEn ? 'Introduced' : 'Abertura',
+        developed: isEn ? 'Developed' : 'Desenvolvido',
+        twist: isEn ? 'Deepened' : 'Aprofundamento',
+        resolved: isEn ? 'Closed' : 'Fechamento',
+      }
+      return nfMap[kind]
+    }
     const map: Record<ThreadBeatKind, string> = {
       planted: t('threads.beatPlanted'),
       developed: t('threads.beatDeveloped'),
@@ -167,10 +193,34 @@ export function ThreadCard({
           )}
         </div>
 
-        {/* Timeline toggle */}
+        {/* Interactive progression rail + Timeline toggle */}
         {orderedBeats.length > 0 && (
-          <div className="space-y-4 border-t pt-3">
-            <div className="flex items-center justify-end">
+          <div className="space-y-3 border-t pt-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {/* Compact Clickable Beat Track */}
+              <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+                {orderedBeats.map((beat, idx) => {
+                  const ch = chapterById.get(beat.chapterId)
+                  const chNum = chapterOrderById?.get(beat.chapterId)
+                  const beatVisual = BEAT_KIND_VISUALS[beat.kind]
+                  const shortCode = chNum ? `C${chNum}` : ch?.title.slice(0, 6) || beat.chapterId
+                  return (
+                    <div key={beat.id} className="flex items-center gap-1.5">
+                      {idx > 0 && <span className="bg-border h-px w-3 shrink-0" />}
+                      <button
+                        type="button"
+                        onClick={() => ch && onOpenChapter(ch.id)}
+                        title={`${beatLabel(beat.kind)} — ${ch ? ch.title : beat.chapterId}: ${beat.summary}`}
+                        className="hover:bg-accent/60 bg-muted/35 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                      >
+                        <span className={`size-2 rounded-full border ${beatVisual.nodeClass}`} />
+                        <span className="font-mono tabular-nums">{shortCode}</span>
+                      </button>
+                    </div>
+                  )
+                })}
+              </div>
+
               <Button
                 type="button"
                 variant="ghost"

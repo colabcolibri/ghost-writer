@@ -23,6 +23,7 @@ import { ISSUE_SEVERITY_VISUALS, ISSUE_STATUS_VISUALS } from './thread-visuals'
 interface CoherenceIssueCardProps {
   issue: CoherenceIssue
   chapterById: Map<string, BookChapter>
+  chapterOrderById?: Map<string, number>
   copied?: boolean
   onOpenChapter: (chapterId: string) => void
   onWorkWithAi: (issue: CoherenceIssue) => void
@@ -32,6 +33,7 @@ interface CoherenceIssueCardProps {
 export function CoherenceIssueCard({
   issue,
   chapterById,
+  chapterOrderById,
   copied = false,
   onOpenChapter,
   onWorkWithAi,
@@ -111,37 +113,94 @@ export function CoherenceIssueCard({
               )}
             </div>
 
-            {/* Band 2: Title + compact summary hint when collapsed */}
+            {/* Band 2: Title + compact actionable preview when collapsed */}
             <h4 className="font-serif text-base leading-snug font-semibold tracking-tight sm:text-lg">
               {issue.title}
             </h4>
             {!expanded && (
-              <p className="text-muted-foreground text-xs">
-                {locationsCount > 0
-                  ? isEn
-                    ? `${locationsCount} cited passage(s)`
-                    : `${locationsCount} trecho(s) citado(s)`
-                  : isEn
-                    ? 'Click to read details'
-                    : 'Clique para ler os detalhes'}
-                {issue.suggestion ? (isEn ? ' · Includes AI suggestion' : ' · Com sugestão da IA') : ''}
-              </p>
+              <div className="space-y-1.5">
+                {issue.suggestion && (
+                  <p className="text-muted-foreground line-clamp-2 text-xs leading-relaxed">
+                    <span className="text-primary font-medium">
+                      {isEn ? 'Suggestion: ' : 'Sugestão: '}
+                    </span>
+                    {issue.suggestion}
+                  </p>
+                )}
+                {locationsCount > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {(issue.locations ?? []).slice(0, 4).map((loc, idx) => {
+                      const ch = chapterById.get(loc.chapterId)
+                      const chNum = chapterOrderById?.get(loc.chapterId)
+                      return (
+                        <span
+                          key={`${loc.chapterId}-chip-${idx}`}
+                          role="button"
+                          tabIndex={0}
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            if (ch) onOpenChapter(ch.id)
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.stopPropagation()
+                              if (ch) onOpenChapter(ch.id)
+                            }
+                          }}
+                          title={ch ? ch.title : loc.chapterId}
+                          className="bg-muted/60 hover:bg-primary/15 hover:text-primary inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium transition-colors"
+                        >
+                          <BookOpen className="size-2.5" />
+                          {chNum ? `C${chNum}` : ch?.title.slice(0, 12) || loc.chapterId}
+                        </span>
+                      )
+                    })}
+                    {locationsCount > 4 && (
+                      <span className="text-muted-foreground text-[10px]">
+                        +{locationsCount - 4}
+                      </span>
+                    )}
+                  </div>
+                )}
+              </div>
             )}
           </div>
 
-          <span className="text-muted-foreground hover:text-foreground mt-0.5 inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium">
-            {expanded ? (
-              <>
-                <ChevronUp className="size-3.5" />
-                {isEn ? 'Hide' : 'Fechar'}
-              </>
-            ) : (
-              <>
-                <ChevronDown className="size-3.5" />
-                {isEn ? 'Read' : 'Ler'}
-              </>
+          <div className="flex shrink-0 items-center gap-1.5">
+            {issue.status === 'open' && (
+              <span
+                role="button"
+                tabIndex={0}
+                title={t('threads.markResolved')}
+                onClick={(e) => {
+                  e.stopPropagation()
+                  onChangeStatus(issue, 'resolved')
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.stopPropagation()
+                    onChangeStatus(issue, 'resolved')
+                  }
+                }}
+                className="text-muted-foreground hover:bg-emerald-500/15 hover:text-emerald-600 inline-flex size-7 items-center justify-center rounded-md border transition-colors"
+              >
+                <CheckCircle2 className="size-3.5" />
+              </span>
             )}
-          </span>
+            <span className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium">
+              {expanded ? (
+                <>
+                  <ChevronUp className="size-3.5" />
+                  {isEn ? 'Hide' : 'Fechar'}
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="size-3.5" />
+                  {isEn ? 'Read' : 'Ler'}
+                </>
+              )}
+            </span>
+          </div>
         </button>
 
         {expanded && (

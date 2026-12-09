@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  AlertTriangle,
   BookMarked,
   Clock,
   GitBranch,
+  Lightbulb,
   Plus,
   ShieldAlert,
   Sparkles,
@@ -13,6 +15,7 @@ import {
   AppDialog,
   AppMultiSelect,
   AppSectionHeader,
+  AppStatCard,
   Button,
   Card,
   CardContent,
@@ -165,6 +168,17 @@ export function BookThreadsView({
     () => new Map(orderedChapters.map((c) => [c.id, c])),
     [orderedChapters],
   )
+  const chapterOrderById = useMemo(() => {
+    const map = new Map<string, number>()
+    let seq = 0
+    for (const ch of orderedChapters) {
+      if (!ch.kind || ch.kind === 'chapter') {
+        seq += 1
+        map.set(ch.id, seq)
+      }
+    }
+    return map
+  }, [orderedChapters])
   const characterById = useMemo(
     () => new Map(characters.map((c) => [c.id, c])),
     [characters],
@@ -174,7 +188,17 @@ export function BookThreadsView({
     [data.threads],
   )
 
-  const openIssuesCount = data.issues.filter((i) => i.status === 'open').length
+  const openIssues = data.issues.filter((i) => i.status === 'open')
+  const openIssuesCount = openIssues.length
+  const openInconsistenciesCount = openIssues.filter((i) => i.severity === 'inconsistency').length
+  const openWarningsAndSuggestionsCount = openIssuesCount - openInconsistenciesCount
+  const activeThreadsCount = data.threads.filter(
+    (tr) => tr.status === 'open' || tr.status === 'developing' || tr.status === 'ongoing',
+  ).length
+  const resolvedThreadsCount = data.threads.filter((tr) => tr.status === 'resolved').length
+  const establishedCanonCount = data.canon.filter(
+    (c) => !c.status || c.status === 'established',
+  ).length
 
   function openNewThreadDialog() {
     setEditingThreadId(null)
@@ -429,6 +453,90 @@ export function BookThreadsView({
           }
         />
 
+        {/* Executive Health & Triage Strip */}
+        {!loading && (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <button
+              type="button"
+              onClick={() => setActiveTab('threads')}
+              className="cursor-pointer text-left transition-transform hover:-translate-y-0.5"
+            >
+              <AppStatCard
+                label={kindLabels.threadsTab}
+                value={data.threads.length}
+                hint={
+                  isEn
+                    ? `${activeThreadsCount} active · ${resolvedThreadsCount} resolved`
+                    : `${activeThreadsCount} ativos · ${resolvedThreadsCount} resolvidos`
+                }
+                icon={<GitBranch className="size-4" />}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIssueFilters({
+                  ...DEFAULT_ISSUE_FILTERS,
+                  statuses: ['open'],
+                  severity: 'inconsistency',
+                })
+                setActiveTab('coherence')
+              }}
+              className="cursor-pointer text-left transition-transform hover:-translate-y-0.5"
+            >
+              <AppStatCard
+                label={isEn ? 'Open Inconsistencies' : 'Inconsistências'}
+                value={openInconsistenciesCount}
+                hint={
+                  openInconsistenciesCount === 0
+                    ? isEn
+                      ? 'No critical conflicts'
+                      : 'Sem conflitos críticos'
+                    : isEn
+                      ? 'Click to filter critical'
+                      : 'Clique para filtrar críticas'
+                }
+                icon={<AlertTriangle className="size-4 text-rose-500" />}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, statuses: ['open'] })
+                setActiveTab('coherence')
+              }}
+              className="cursor-pointer text-left transition-transform hover:-translate-y-0.5"
+            >
+              <AppStatCard
+                label={isEn ? 'Warnings & Suggestions' : 'Avisos & Sugestões'}
+                value={openWarningsAndSuggestionsCount}
+                hint={
+                  isEn
+                    ? `${openIssuesCount} total open alerts`
+                    : `${openIssuesCount} alertas em aberto`
+                }
+                icon={<Lightbulb className="size-4 text-amber-500" />}
+              />
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('canon')}
+              className="cursor-pointer text-left transition-transform hover:-translate-y-0.5"
+            >
+              <AppStatCard
+                label={kindLabels.canonTitle}
+                value={establishedCanonCount}
+                hint={
+                  isEn
+                    ? `${data.canon.length} total recorded`
+                    : `${data.canon.length} registrados no total`
+                }
+                icon={<BookMarked className="size-4" />}
+              />
+            </button>
+          </div>
+        )}
+
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
           <TabsList className="h-auto min-h-9 flex-wrap p-0.5">
             <TabsTrigger value="threads" className="h-8 gap-1.5 px-3 text-xs">
@@ -485,7 +593,9 @@ export function BookThreadsView({
                   <ThreadCard
                     key={thread.id}
                     thread={thread}
+                    bookKind={bookKind}
                     chapterById={chapterById}
+                    chapterOrderById={chapterOrderById}
                     copied={copiedWorkId === thread.id}
                     onOpenChapter={onOpenChapter}
                     onWorkWithAi={(item) => void handleCopyThreadWorkPrompt(item)}
@@ -583,6 +693,7 @@ export function BookThreadsView({
                     key={issue.id}
                     issue={issue}
                     chapterById={chapterById}
+                    chapterOrderById={chapterOrderById}
                     copied={copiedWorkId === issue.id}
                     onOpenChapter={onOpenChapter}
                     onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
