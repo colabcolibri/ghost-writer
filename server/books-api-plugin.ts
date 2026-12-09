@@ -91,6 +91,23 @@ async function readBody<T>(req: IncomingMessage): Promise<T> {
   return JSON.parse(Buffer.concat(chunks).toString('utf-8')) as T
 }
 
+async function resolveExistingSafeImagePath(
+  dirs: string[],
+  segments: string[],
+): Promise<string | null> {
+  for (const dir of dirs) {
+    const candidate = resolveSafeImagePath(dir, segments)
+    if (!candidate) continue
+    try {
+      await fs.access(candidate)
+      return candidate
+    } catch {
+      // try next fallback dir
+    }
+  }
+  return null
+}
+
 async function handleImageDirectoryRoute(
   req: IncomingMessage,
   res: ServerResponse,
@@ -99,11 +116,23 @@ async function handleImageDirectoryRoute(
   bookId: string,
   targetDir: string,
   routeKey: 'assets' | 'references',
+  fallbackDirs: string[] = [],
 ): Promise<boolean> {
   if (parts[1] !== routeKey) return false
 
   if (method === 'GET' && parts.length === 2) {
-    const assets = await collectImagesRecursive(targetDir, targetDir, bookId, routeKey)
+    const allDirs = [targetDir, ...fallbackDirs]
+    const seen = new Set<string>()
+    const assets: Awaited<ReturnType<typeof collectImagesRecursive>> = []
+    for (const dir of allDirs) {
+      const list = await collectImagesRecursive(dir, dir, bookId, routeKey)
+      for (const item of list) {
+        if (!seen.has(item.name)) {
+          seen.add(item.name)
+          assets.push(item)
+        }
+      }
+    }
     sendJson(res, 200, { assets })
     return true
   }
@@ -136,7 +165,7 @@ async function handleImageDirectoryRoute(
   }
 
   if (method === 'DELETE' && parts.length >= 3) {
-    const targetPath = resolveSafeImagePath(targetDir, parts.slice(2))
+    const targetPath = await resolveExistingSafeImagePath([targetDir, ...fallbackDirs], parts.slice(2))
     if (targetPath) {
       await fs.rm(targetPath, { force: true })
     }
@@ -145,7 +174,7 @@ async function handleImageDirectoryRoute(
   }
 
   if (method === 'GET' && parts.length >= 3) {
-    const targetPath = resolveSafeImagePath(targetDir, parts.slice(2))
+    const targetPath = await resolveExistingSafeImagePath([targetDir, ...fallbackDirs], parts.slice(2))
     if (!targetPath) {
       sendJson(res, 404, { error: 'Imagem não encontrada' })
       return true
@@ -479,6 +508,7 @@ export function booksApiPlugin(): Plugin {
               bookId,
               path.join(bookDir, 'referencias', 'imagens'),
               'references',
+              gitRoot !== bookDir ? [path.join(gitRoot, 'referencias', 'imagens')] : [],
             ))
           ) {
             return
