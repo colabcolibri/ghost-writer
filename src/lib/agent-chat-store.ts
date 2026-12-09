@@ -44,6 +44,20 @@ function keyForBook(bookId: string): string {
   return `${STORAGE_PREFIX}${bookId || '__global__'}`
 }
 
+export function finalizeChatMessage(
+  msg: ChatMessage,
+  extra?: Partial<ChatMessage>,
+): ChatMessage {
+  return {
+    ...msg,
+    ...extra,
+    streaming: false,
+    tools: msg.tools?.map((tool) =>
+      tool.status === 'running' ? { ...tool, status: 'done' as const } : tool,
+    ),
+  }
+}
+
 export function loadAgentThreads(bookId: string): SavedAgentThread[] {
   if (typeof window === 'undefined') return []
   try {
@@ -54,7 +68,7 @@ export function loadAgentThreads(bookId: string): SavedAgentThread[] {
     return parsed
       .map((t) => ({
         ...t,
-        messages: (t.messages || []).map((m) => ({ ...m, streaming: false })),
+        messages: (t.messages || []).map((m) => finalizeChatMessage(m)),
       }))
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   } catch {
@@ -87,9 +101,8 @@ export function saveAgentThreads(bookId: string, threads: SavedAgentThread[]): v
       .map((t) => ({
         ...t,
         messages: t.messages.slice(-80).map((m) => ({
-          ...m,
-          streaming: false,
-          tools: m.tools ? m.tools.map(compactToolForStorage) : undefined,
+          ...finalizeChatMessage(m),
+          tools: m.tools ? m.tools.map((tool) => compactToolForStorage({ ...tool, status: tool.status === 'running' ? 'done' : tool.status })) : undefined,
         })),
       }))
     window.localStorage.setItem(keyForBook(bookId), JSON.stringify(trimmed))

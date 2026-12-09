@@ -43,6 +43,7 @@ import {
   loadAgentThreads,
   loadCachedModels,
   saveAgentPrefs,
+  finalizeChatMessage,
   saveAgentThreads,
   saveCachedModels,
   type ChatMessage,
@@ -397,9 +398,7 @@ export function StudioAgentDrawer({
     if (event.type === 'error') {
       setMessages((prev) =>
         prev.map((m) =>
-          m.id === assistantMsgId
-            ? { ...m, error: event.message, streaming: false }
-            : m,
+          m.id === assistantMsgId ? finalizeChatMessage(m, { error: event.message }) : m,
         ),
       )
       return
@@ -407,7 +406,7 @@ export function StudioAgentDrawer({
     if (event.type === 'done') {
       if (event.sessionId) setSessionId(event.sessionId)
       setMessages((prev) =>
-        prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
+        prev.map((m) => (m.id === assistantMsgId ? finalizeChatMessage(m) : m)),
       )
     }
   }, [])
@@ -492,7 +491,7 @@ export function StudioAgentDrawer({
           activeRunIdRef.current = null
           setStreaming(false)
           setMessages((prev) =>
-            prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+            prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)),
           )
         }
       }
@@ -705,7 +704,7 @@ export function StudioAgentDrawer({
     abortRef.current?.abort()
     abortRef.current = null
     setStreaming(false)
-    setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
+    setMessages((prev) => prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)))
   }, [bookKey])
 
   const sendMessage = useCallback(
@@ -811,7 +810,7 @@ export function StudioAgentDrawer({
             : rawMsg
           setMessages((prev) =>
             prev.map((m) =>
-              m.id === assistantMsgId ? { ...m, error: message, streaming: false } : m,
+              m.id === assistantMsgId ? finalizeChatMessage(m, { error: message }) : m,
             ),
           )
         }
@@ -821,7 +820,7 @@ export function StudioAgentDrawer({
           activeRunIdRef.current = null
           setStreaming(false)
           setMessages((prev) =>
-            prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+            prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)),
           )
         }
       }
