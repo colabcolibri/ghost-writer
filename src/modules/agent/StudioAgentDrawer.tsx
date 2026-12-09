@@ -112,6 +112,7 @@ export function StudioAgentDrawer({
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const consumedPromptIdRef = useRef<number | null>(null)
+  const scrolledThreadRef = useRef<string | null | undefined>(undefined)
 
   // Persist user's chosen provider & model explicitly
   const handleSelectProvider = useCallback((nextProvider: AgentProviderId) => {
@@ -203,16 +204,26 @@ export function StudioAgentDrawer({
 
   useEffect(() => {
     if (!open || historyListOpen) return
-    const raf = window.requestAnimationFrame(() => {
-      bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
-    })
-    return () => window.cancelAnimationFrame(raf)
+    const threadKey = activeThreadId ?? '__empty__'
+    if (scrolledThreadRef.current !== threadKey) {
+      scrolledThreadRef.current = threadKey
+      const raf = window.requestAnimationFrame(() => {
+        bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
+      })
+      return () => window.cancelAnimationFrame(raf)
+    }
   }, [open, historyListOpen, activeThreadId])
 
   useEffect(() => {
     if (!open || historyListOpen) return
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [open, historyListOpen, messages, streaming])
+    const last = messages[messages.length - 1]
+    if (!last && !streaming) return
+    // Only auto-scroll on new messages / active streaming, not merely on reopen
+    if (scrolledThreadRef.current === (activeThreadId ?? '__empty__')) {
+      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages, streaming])
 
   const activeProvider = useMemo(
     () => providers.find((p) => p.id === providerId) ?? null,
@@ -514,15 +525,16 @@ export function StudioAgentDrawer({
 
   return (
     <>
-      {/* Floating Chat Panel */}
-      {open && (
-        <aside
-          className={`bg-background fixed right-5 bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
-            expandedWindow
-              ? 'h-[calc(100vh-6rem)] w-[min(720px,calc(100vw-2.5rem))]'
-              : 'h-[min(780px,calc(100vh-6.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
-          }`}
-        >
+      {/* Floating Chat Panel (kept mounted while closed to preserve exact scroll position) */}
+      <aside
+        className={`bg-background fixed right-5 bottom-20 z-50 flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
+          open ? 'flex' : 'hidden'
+        } ${
+          expandedWindow
+            ? 'h-[calc(100vh-6rem)] w-[min(720px,calc(100vw-2.5rem))]'
+            : 'h-[min(780px,calc(100vh-6.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
+        }`}
+      >
           {/* Top bar */}
           <div className="bg-surface/85 flex items-center justify-between gap-2.5 border-b px-4 py-3">
             <img
@@ -941,7 +953,6 @@ export function StudioAgentDrawer({
           </div>
           </div>
         </aside>
-      )}
 
       {/* Floating Mascot Launcher Button (bottom-right, icon-only) */}
       <button
