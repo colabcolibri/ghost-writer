@@ -63,6 +63,7 @@ import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
 import { ThreadCard } from './ThreadCard'
 import { buildCharacterMap } from '@/lib/character-detector'
+import { buildEntityPresenceRows } from '@/lib/editorial-metrics'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { countWords } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
@@ -196,23 +197,10 @@ export function BookThreadsView({
     return { rows, maxWords, avg }
   }, [bodyChapters, chaptersContent])
 
-  const castMatrix = useMemo(() => {
+  const presenceRows = useMemo(() => {
     const charMap = buildCharacterMap(bodyChapters, chaptersContent, characters, tags.ignoredMentions || [])
-    return charMap.map((entry) => {
-      const countsByChapter = new Map(entry.chapters.map((c) => [c.chapterId, c.count]))
-      let trailingAbsent = 0
-      for (let i = bodyChapters.length - 1; i >= 0; i -= 1) {
-        if ((countsByChapter.get(bodyChapters[i].id) || 0) > 0) break
-        trailingAbsent += 1
-      }
-      return {
-        character: entry.character,
-        totalMentions: entry.totalMentions,
-        countsByChapter,
-        trailingAbsent: entry.totalMentions > 0 ? trailingAbsent : 0,
-      }
-    })
-  }, [characters, bodyChapters, chaptersContent, tags.ignoredMentions])
+    return buildEntityPresenceRows(bodyChapters, charMap, bookKind)
+  }, [characters, bodyChapters, chaptersContent, tags.ignoredMentions, bookKind])
 
   const unanchoredNotesCount = useMemo(
     () =>
@@ -738,11 +726,12 @@ export function BookThreadsView({
         ) : (
           /* TAB 3: MODULAR X-RAY (Fiction Cast Presence vs Non-Fiction Concept Coverage) */
           <BookXRaySection
+            bookId={meta.id}
             bookKind={bookKind}
             bodyChapters={bodyChapters}
             chaptersContent={chaptersContent}
             pacingStats={pacingStats}
-            castMatrix={castMatrix}
+            presenceRows={presenceRows}
             openThreadsCount={openThreadsCount}
             openIssuesCount={openIssuesCount}
             unanchoredNotesCount={unanchoredNotesCount}

@@ -37,6 +37,7 @@ import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import { BookCharactersView } from '@/modules/characters/BookCharactersView'
+import { BookConceptsView } from '@/modules/concepts/BookConceptsView'
 import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
@@ -578,13 +579,23 @@ export function App() {
             onOpenPdfPreview={() => setPdfPreviewScope('book')}
           />
         ) : activeView === 'characters' ? (
-          <BookCharactersView
-            bundle={bundle}
-            focusedCharacterId={focusedCharacterId}
-            onFocusCharacter={setFocusedCharacterId}
-            onUpdateCharacters={updateCharacters}
-            onJumpToLocation={handleJumpToLocation}
-          />
+          bundle.meta.bookKind === 'nonfiction' ? (
+            <BookConceptsView
+              bundle={bundle}
+              focusedConceptId={focusedCharacterId}
+              onFocusConcept={setFocusedCharacterId}
+              onUpdateConcepts={updateCharacters}
+              onJumpToLocation={handleJumpToLocation}
+            />
+          ) : (
+            <BookCharactersView
+              bundle={bundle}
+              focusedCharacterId={focusedCharacterId}
+              onFocusCharacter={setFocusedCharacterId}
+              onUpdateCharacters={updateCharacters}
+              onJumpToLocation={handleJumpToLocation}
+            />
+          )
         ) : activeView === 'illustrations' ? (
           <BookIllustrationsView
             bundle={bundle}

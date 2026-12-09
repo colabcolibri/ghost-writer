@@ -5,31 +5,22 @@ import {
   CheckCircle2,
   GitBranch,
   Layers,
-  Search,
   ShieldAlert,
 } from 'lucide-react'
-import { Badge, Button, Card, CardContent, Input } from '@/components'
+import { AppPresenceMatrix, Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
-import {
-  ENTITY_KIND_OPTIONS,
-  getBookKindModule,
-  resolveEntityKind,
-} from '@/lib/book-kind-modules'
+import { getBookKindModule } from '@/lib/book-kind-modules'
+import type { EntityPresenceRow } from '@/lib/editorial-metrics'
 import { formatNumber } from '@/lib/text-metrics'
-import type { BookChapter, BookKind, CharacterProfile, EntityKind } from '@/types/book'
+import type { BookChapter, BookKind } from '@/types/book'
 
 export interface PacingRow {
   chapter: BookChapter
   words: number
 }
 
-export interface CastMatrixEntry {
-  character: CharacterProfile
-  countsByChapter: Map<string, number>
-  trailingAbsent: number
-}
-
 interface BookXRaySectionProps {
+  bookId: string
   bookKind: BookKind
   bodyChapters: BookChapter[]
   chaptersContent: Record<string, string>
@@ -38,7 +29,7 @@ interface BookXRaySectionProps {
     avg: number
     maxWords: number
   }
-  castMatrix: CastMatrixEntry[]
+  presenceRows: EntityPresenceRow[]
   openThreadsCount: number
   openIssuesCount: number
   unanchoredNotesCount: number
@@ -72,11 +63,12 @@ function countDidacticSignals(markdown: string): {
 }
 
 export function BookXRaySection({
+  bookId,
   bookKind,
   bodyChapters,
   chaptersContent,
   pacingStats,
-  castMatrix,
+  presenceRows,
   openThreadsCount,
   openIssuesCount,
   unanchoredNotesCount,
@@ -90,9 +82,6 @@ export function BookXRaySection({
   const isConceptMode = moduleSpec.xrayMode === 'concept-coverage'
 
   const [pacingFilter, setPacingFilter] = useState<'all' | 'short' | 'long'>('all')
-  const [castFilter, setCastFilter] = useState<'all' | 'absent' | 'mentioned'>('all')
-  const [entityKindFilter, setEntityKindFilter] = useState<'all' | EntityKind>('all')
-  const [castQuery, setCastQuery] = useState('')
 
   const filteredPacingRows = useMemo(() => {
     if (pacingFilter === 'short') {
@@ -104,43 +93,13 @@ export function BookXRaySection({
     return pacingStats.rows
   }, [pacingStats, pacingFilter])
 
-  const filteredMatrix = useMemo(() => {
-    const q = castQuery.trim().toLowerCase()
-    return castMatrix.filter((entry) => {
-      if (isConceptMode && entityKindFilter !== 'all') {
-        const kind = resolveEntityKind(entry.character, bookKind)
-        if (kind !== entityKindFilter) return false
-      }
-      if (!isConceptMode) {
-        if (castFilter === 'absent' && entry.trailingAbsent < 3) return false
-        if (castFilter === 'mentioned' && entry.trailingAbsent >= 3) return false
-      }
-      if (q) {
-        const haystack = [
-          entry.character.name,
-          entry.character.role || '',
-          ...(entry.character.aliases || []),
-        ]
-          .join(' ')
-          .toLowerCase()
-        if (!haystack.includes(q)) return false
-      }
-      return true
-    })
-  }, [castMatrix, castFilter, castQuery, entityKindFilter, isConceptMode, bookKind])
-
-  const chapterIndexById = useMemo(
-    () => new Map(bodyChapters.map((ch, idx) => [ch.id, idx])),
-    [bodyChapters],
-  )
-
   const didacticBalanceRows = useMemo(() => {
     if (!isConceptMode) return []
     return bodyChapters.map((ch) => {
       const content = chaptersContent[ch.id] || ''
       const words = pacingStats.rows.find((r) => r.chapter.id === ch.id)?.words || 0
       const signals = countDidacticSignals(content)
-      const touchedEntities = castMatrix.filter((e) => (e.countsByChapter.get(ch.id) || 0) > 0).length
+      const touchedEntities = presenceRows.filter((e) => (e.countsByChapter.get(ch.id) || 0) > 0).length
       const structuredCount = signals.tables + signals.images + (signals.lists > 0 ? 1 : 0) + (signals.quotes > 0 ? 1 : 0)
       return {
         chapter: ch,
@@ -150,7 +109,7 @@ export function BookXRaySection({
         needsExampleOrPractice: words >= 1400 && structuredCount === 0,
       }
     })
-  }, [isConceptMode, bodyChapters, chaptersContent, pacingStats.rows, castMatrix])
+  }, [isConceptMode, bodyChapters, chaptersContent, pacingStats.rows, presenceRows])
 
   return (
     <div className="space-y-6">
@@ -248,178 +207,33 @@ export function BookXRaySection({
       {/* Modular Matrix: Cast Presence (Fiction) vs Concept Coverage Map (Non-Fiction) */}
       <Card className="editorial-sheet">
         <CardContent className="space-y-4 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div>
-              <h3 className="font-serif text-xl font-semibold">
-                {isConceptMode
-                  ? isEn
-                    ? 'Conceptual Coverage & Prerequisite Map'
-                    : 'Mapa de Cobertura Conceitual & Pré-requisitos'
-                  : t('threads.xrayCastTitle')}
-              </h3>
-              <p className="text-muted-foreground text-xs">
-                {isConceptMode
-                  ? isEn
-                    ? 'Tracks where each concept, practice, or case appears and flags terms used before their declared introduction.'
-                    : 'Mostra em quais capítulos cada conceito, prática ou caso aparece e alerta quando é citado antes de ser apresentado.'
-                  : t('threads.xrayCastSubtitle')}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative w-44">
-                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                <Input
-                  value={castQuery}
-                  onChange={(e) => setCastQuery(e.target.value)}
-                  placeholder={t('threads.filterSearchCastPh')}
-                  className="h-7 pl-8 text-xs"
-                />
-              </div>
+          <div>
+            <h3 className="font-serif text-xl font-semibold">
               {isConceptMode
-                ? (['all', 'concept', 'practice', 'case_study'] as const).map((kindMode) => (
-                    <Button
-                      key={kindMode}
-                      type="button"
-                      size="sm"
-                      variant={entityKindFilter === kindMode ? 'default' : 'outline'}
-                      className="h-7 px-2.5 text-xs"
-                      onClick={() => setEntityKindFilter(kindMode)}
-                    >
-                      {kindMode === 'all'
-                        ? isEn
-                          ? 'All'
-                          : 'Todos'
-                        : isEn
-                          ? ENTITY_KIND_OPTIONS[kindMode].shortEn
-                          : ENTITY_KIND_OPTIONS[kindMode].shortPt}
-                    </Button>
-                  ))
-                : (['all', 'absent', 'mentioned'] as const).map((mode) => (
-                    <Button
-                      key={mode}
-                      type="button"
-                      size="sm"
-                      variant={castFilter === mode ? 'default' : 'outline'}
-                      className="h-7 px-2.5 text-xs"
-                      onClick={() => setCastFilter(mode)}
-                    >
-                      {mode === 'all'
-                        ? t('threads.xrayCastAll')
-                        : mode === 'absent'
-                          ? t('threads.xrayCastAbsentOnly')
-                          : t('threads.xrayCastMentionedOnly')}
-                    </Button>
-                  ))}
-            </div>
+                ? isEn
+                  ? 'Conceptual Coverage & Prerequisite Map'
+                  : 'Mapa de Cobertura Conceitual & Pré-requisitos'
+                : t('threads.xrayCastTitle')}
+            </h3>
+            <p className="text-muted-foreground text-xs">
+              {isConceptMode
+                ? isEn
+                  ? 'Tracks where each concept, practice, or case appears and flags terms used before their declared introduction.'
+                  : 'Mostra em quais capítulos cada conceito, prática ou caso aparece e alerta quando é citado antes de ser apresentado.'
+                : t('threads.xrayCastSubtitle')}
+            </p>
           </div>
 
-          {filteredMatrix.length === 0 ? (
-            <p className="text-muted-foreground py-6 text-center text-xs">
-              {t('threads.filterEmptyTitle')}
-            </p>
-          ) : (
-            <div className="space-y-3">
-              {filteredMatrix.map(({ character, countsByChapter, trailingAbsent }) => {
-                const entityKind = resolveEntityKind(character, bookKind)
-                const kindMeta = ENTITY_KIND_OPTIONS[entityKind]
-                const firstSeenIdx = bodyChapters.findIndex(
-                  (ch) => (countsByChapter.get(ch.id) || 0) > 0,
-                )
-                const declaredIntroIdx = character.introducedInChapterId
-                  ? chapterIndexById.get(character.introducedInChapterId)
-                  : undefined
-                const usedBeforeIntro =
-                  isConceptMode &&
-                  declaredIntroIdx !== undefined &&
-                  firstSeenIdx >= 0 &&
-                  firstSeenIdx < declaredIntroIdx
-                const totalMentions = Array.from(countsByChapter.values()).reduce(
-                  (sum, n) => sum + n,
-                  0,
-                )
-
-                return (
-                  <div key={character.id} className="space-y-1.5 border-b pb-3 last:border-b-0">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span
-                          className="size-3 rounded-full"
-                          style={{ backgroundColor: character.color }}
-                        />
-                        <span className="text-sm font-medium">{character.name}</span>
-                        {isConceptMode && (
-                          <Badge
-                            variant="outline"
-                            className={`px-1.5 py-0 text-[10px] ${kindMeta.badgeClass}`}
-                          >
-                            {isEn ? kindMeta.shortEn : kindMeta.shortPt}
-                          </Badge>
-                        )}
-                        {isConceptMode && (
-                          <span className="text-muted-foreground text-xs">
-                            {firstSeenIdx >= 0
-                              ? isEn
-                                ? `1st seen: Ch. ${firstSeenIdx + 1} · ${totalMentions} mentions`
-                                : `1ª aparição: Cap. ${firstSeenIdx + 1} · ${totalMentions} menções`
-                              : isEn
-                                ? 'Not cited yet'
-                                : 'Ainda não citado'}
-                          </span>
-                        )}
-                      </div>
-
-                      {isConceptMode ? (
-                        usedBeforeIntro && declaredIntroIdx !== undefined ? (
-                          <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                            <AlertTriangle className="size-3.5" />
-                            {isEn
-                              ? `Cited in Ch. ${firstSeenIdx + 1} before intro (Ch. ${declaredIntroIdx + 1})`
-                              : `Citado no Cap. ${firstSeenIdx + 1} antes da introdução (Cap. ${declaredIntroIdx + 1})`}
-                          </span>
-                        ) : null
-                      ) : (
-                        trailingAbsent >= 3 && (
-                          <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                            <AlertTriangle className="size-3.5" />
-                            {t('threads.xrayMissingWarning', { count: trailingAbsent })}
-                          </span>
-                        )
-                      )}
-                    </div>
-                    <div className="flex flex-wrap gap-1">
-                      {bodyChapters.map((ch, idx) => {
-                        const count = countsByChapter.get(ch.id) || 0
-                        const isIntroTarget =
-                          isConceptMode && character.introducedInChapterId === ch.id
-                        return (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            title={`${ch.title}: ${count}${isIntroTarget ? ' (introdução)' : ''}`}
-                            onClick={() => onOpenChapter(ch.id)}
-                            className={`flex h-6 min-w-7 cursor-pointer items-center justify-center rounded border px-1.5 font-mono text-xs transition-opacity ${
-                              isIntroTarget ? 'ring-1 ring-primary ring-offset-1' : ''
-                            }`}
-                            style={
-                              count > 0
-                                ? {
-                                    backgroundColor: `${character.color}28`,
-                                    borderColor: `${character.color}66`,
-                                    color: character.color,
-                                  }
-                                : undefined
-                            }
-                          >
-                            {idx + 1}
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+          <AppPresenceMatrix
+            bookId={bookId}
+            bookKind={bookKind}
+            chapters={bodyChapters}
+            totalBodyChapters={bodyChapters.length}
+            rows={presenceRows}
+            locale={locale}
+            showFilters
+            onOpenChapter={onOpenChapter}
+          />
         </CardContent>
       </Card>
 
