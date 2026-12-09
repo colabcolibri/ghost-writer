@@ -26,7 +26,7 @@ export function HomeOpeningThreshold({
   const [hovered, setHovered] = useState<HomeTrack | null>(null)
 
   return (
-    <main className="relative mx-auto flex h-full max-w-6xl flex-col justify-center overflow-hidden px-5 py-6 sm:px-8 lg:py-8">
+    <main className="relative mx-auto flex min-h-full max-w-6xl flex-col justify-center overflow-x-hidden px-5 py-6 sm:px-8 lg:py-8">
       {/* Reactive atmospheric light orbs behind the threshold */}
       <div
         aria-hidden

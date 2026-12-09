@@ -52,6 +52,7 @@ export interface BookChapter {
   status: ChapterStatus
   order: number
   file: string
+  knowledgeRefs?: string[]
 }
 
 export function shouldOmitPageChrome(chapter: BookChapter): boolean {

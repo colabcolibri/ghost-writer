@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BookmarkPlus,
   BookOpenCheck,
@@ -28,10 +28,12 @@ import {
   TabsTrigger,
 } from '@/components'
 import { useEditorHistory } from '@/hooks/use-editor-history'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import { useScrollSpy } from '@/hooks/use-scroll-spy'
 import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
 import { getChapterSectionGroup } from '@/lib/editorial-sections'
+import { knowledgeRepository } from '@/lib/knowledge-repository'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
@@ -39,7 +41,9 @@ import {
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
+import { threadsRepository } from '@/lib/threads-repository'
 import { cn } from '@/lib/utils'
+import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
 import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
@@ -50,9 +54,11 @@ import {
   type BookCoverConfig,
   type BookLayoutConfig,
   type BookMeta,
+  type BookThreadsData,
   type ChapterStatus,
   type CharacterProfile,
   type IgnoredMention,
+  type KnowledgeFileSummary,
   type PassageMark,
   type TagCategory,
 } from '@/types/book'
@@ -149,6 +155,29 @@ export function ChapterEditorView({
   const [selectionHint, setSelectionHint] = useState(false)
   const [masterOpen, setMasterOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
+  const [threadsData, setThreadsData] = useState<BookThreadsData | null>(null)
+  const [knowledgeFiles, setKnowledgeFiles] = useState<KnowledgeFileSummary[]>([])
+
+  const refreshChapterContext = useCallback(async () => {
+    try {
+      const [tr, kn] = await Promise.all([
+        threadsRepository.getThreads(bookMeta.id),
+        knowledgeRepository.list(bookMeta.id),
+      ])
+      setThreadsData(tr)
+      setKnowledgeFiles(kn.files || [])
+    } catch {
+      // Keep editor resilient if context endpoints are unavailable
+    }
+  }, [bookMeta.id])
+
+  useEffect(() => {
+    void refreshChapterContext()
+  }, [refreshChapterContext])
+
+  useLiveSync(['threads', 'knowledge', 'meta'], () => {
+    void refreshChapterContext()
+  })
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
@@ -659,6 +688,15 @@ export function ChapterEditorView({
       <ScrollArea className="min-h-0 flex-1">
         {mode === 'write' && (
           <div className="mx-auto max-w-3xl px-6 py-8">
+            <ChapterContextStrip
+              bookMeta={bookMeta}
+              chapter={chapter}
+              threadsData={threadsData}
+              knowledgeFiles={knowledgeFiles}
+              onUpdateKnowledgeRefs={(refs) =>
+                onUpdateChapterMeta({ knowledgeRefs: refs.length ? refs : undefined })
+              }
+            />
             <div className="editorial-sheet bg-paper rounded-xl border px-8 py-9 md:px-12 md:py-10">
               <div className="mb-6 space-y-1">
                 <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
@@ -717,6 +755,16 @@ export function ChapterEditorView({
                 })}
               </Badge>
             </div>
+
+            <ChapterContextStrip
+              bookMeta={bookMeta}
+              chapter={chapter}
+              threadsData={threadsData}
+              knowledgeFiles={knowledgeFiles}
+              onUpdateKnowledgeRefs={(refs) =>
+                onUpdateChapterMeta({ knowledgeRefs: refs.length ? refs : undefined })
+              }
+            />
 
             {selectedMention && (
               <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-xs">

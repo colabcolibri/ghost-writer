@@ -64,7 +64,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
       />
 
       {!activePortal ? (
-        <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
+        <div className="min-h-0 flex-1 overflow-y-auto">
           <HomeOpeningThreshold
             isEn={isEn}
             fictionMeta={fictionMeta}

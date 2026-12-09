@@ -62,10 +62,14 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
           .optional()
           .describe('Modelo editorial padronizado (ex: dedicatoria, epigrafe, agradecimentos, prefacio, capitulo, posfacio, sobre-autor)'),
         lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Salva em translations/<lang>/chapters/.'),
+        knowledgeRefs: z
+          .array(z.string())
+          .optional()
+          .describe('Arquivos da base de conhecimento (referencias/) vinculados diretamente a este capítulo (ex: ["36-habilidades.csv"])'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, chapterId, content, title, partId, status, kind, hideChrome, preset, lang }) => {
+    async ({ bookId, chapterId, content, title, partId, status, kind, hideChrome, preset, lang, knowledgeRefs }) => {
       try {
         return await withBookSnapshot(
           booksRoot,
@@ -80,6 +84,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
               hideChrome,
               presetId: preset,
               lang,
+              knowledgeRefs,
             })
             return { ok: true, ...result }
           },

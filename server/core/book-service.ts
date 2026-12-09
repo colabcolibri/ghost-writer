@@ -11,6 +11,7 @@ export interface BookChapterMeta {
   status: string
   order: number
   file: string
+  knowledgeRefs?: string[]
 }
 
 export interface BookPartMeta {
@@ -462,6 +463,7 @@ export async function saveChapter(
     hideChrome?: boolean
     presetId?: string
     lang?: string
+    knowledgeRefs?: string[]
   },
 ): Promise<{ updatedAt: string; wordCount: number; lang: string }> {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
@@ -489,10 +491,15 @@ export async function saveChapter(
       if (options?.hideChrome !== undefined) {
         existing.hideChrome = options.hideChrome || undefined
       }
+      if (options?.knowledgeRefs !== undefined) {
+        const cleaned = options.knowledgeRefs.map((s) => s.trim()).filter(Boolean)
+        existing.knowledgeRefs = cleaned.length > 0 ? cleaned : undefined
+      }
     } else if (options?.title || preset) {
       const nextOrder = meta.chapters.reduce((max, c) => Math.max(max, c.order), 0) + 1
       const resolvedKind = options?.kind || preset?.kind || 'chapter'
       const resolvedHideChrome = options?.hideChrome ?? preset?.hideChrome ?? false
+      const cleanedRefs = options?.knowledgeRefs?.map((s) => s.trim()).filter(Boolean)
       meta.chapters.push({
         id: safeChapterId,
         partId: options?.partId || meta.parts[0]?.id || 'parte-1',
@@ -502,6 +509,7 @@ export async function saveChapter(
         status: options?.status || 'rascunho',
         order: nextOrder,
         file: relFile,
+        ...(cleanedRefs?.length ? { knowledgeRefs: cleanedRefs } : {}),
       })
     }
     meta.updatedAt = updatedAt
