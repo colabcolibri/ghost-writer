@@ -50,7 +50,7 @@ export function ThreadCard({
   onDelete,
 }: ThreadCardProps) {
   const { t } = useI18n()
-  const [expanded, setExpanded] = useState(true)
+  const [expanded, setExpanded] = useState(false)
 
   const kindVisual = THREAD_KIND_VISUALS[thread.kind]
   const statusVisual = THREAD_STATUS_VISUALS[thread.status]
