@@ -126,6 +126,48 @@ function saveDraft(bookKey: string, value: string): void {
   }
 }
 
+function draftAttachmentsStorageKey(bookKey: string): string {
+  return `gw:agent-draft-attachments:v1:${bookKey || '__global__'}`
+}
+
+function loadDraftAttachments(bookKey: string): PendingChatAttachment[] {
+  try {
+    const raw = window.localStorage.getItem(draftAttachmentsStorageKey(bookKey))
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as AgentChatAttachment[]
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .filter((att) => Boolean(att && typeof att.id === 'string' && typeof att.url === 'string'))
+      .slice(0, 8)
+      .map((att) => ({
+        localId: att.id,
+        name: att.name || 'imagem.png',
+        previewUrl: att.url,
+        status: 'ready' as const,
+        attachment: att,
+      }))
+  } catch {
+    return []
+  }
+}
+
+function saveDraftAttachments(bookKey: string, items: PendingChatAttachment[]): void {
+  try {
+    const ready = items
+      .filter((item): item is PendingChatAttachment & { attachment: AgentChatAttachment } =>
+        item.status === 'ready' && Boolean(item.attachment),
+      )
+      .map((item) => item.attachment)
+    if (ready.length > 0) {
+      window.localStorage.setItem(draftAttachmentsStorageKey(bookKey), JSON.stringify(ready))
+    } else {
+      window.localStorage.removeItem(draftAttachmentsStorageKey(bookKey))
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
 function loadActiveThreadId(bookKey: string): string | null {
   try {
     return window.localStorage.getItem(activeThreadStorageKey(bookKey))
@@ -223,11 +265,14 @@ export function StudioAgentDrawer({
   const [dictationStopSignal, setDictationStopSignal] = useState(0)
   const [speechError, setSpeechError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
-  const [pendingAttachments, setPendingAttachments] = useState<PendingChatAttachment[]>([])
+  const [pendingAttachments, setPendingAttachments] = useState<PendingChatAttachment[]>(() =>
+    loadDraftAttachments(bookKey),
+  )
   const [dragOverComposer, setDragOverComposer] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
+  const pageUnloadingRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const imageInputRef = useRef<HTMLInputElement | null>(null)
@@ -456,12 +501,29 @@ export function StudioAgentDrawer({
   }, [bookKey, applyStreamEvent])
 
   useEffect(() => {
+    const handleBeforeUnload = () => {
+      pageUnloadingRef.current = true
+      abortRef.current?.abort()
+    }
+    window.addEventListener('beforeunload', handleBeforeUnload)
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+  }, [])
+
+  useEffect(() => {
+    setPendingAttachments(loadDraftAttachments(bookKey))
+  }, [bookKey])
+
+  useEffect(() => {
     saveActiveThreadId(bookKey, activeThreadId)
   }, [bookKey, activeThreadId])
 
   useEffect(() => {
     saveDraft(bookKey, draft)
   }, [bookKey, draft])
+
+  useEffect(() => {
+    saveDraftAttachments(bookKey, pendingAttachments)
+  }, [bookKey, pendingAttachments])
 
   useEffect(() => {
     const el = textareaRef.current
@@ -727,9 +789,19 @@ export function StudioAgentDrawer({
         )
         clearActiveRun(bookKey)
       } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
+        const isAbortOrUnload =
+          pageUnloadingRef.current || (err instanceof Error && err.name === 'AbortError')
+        if (!isAbortOrUnload) {
           clearActiveRun(bookKey)
-          const message = err instanceof Error ? err.message : t('agent.streamError')
+          const rawMsg = err instanceof Error ? err.message : t('agent.streamError')
+          const isStreamDisconnect = /error in input stream|network error|failed to fetch|load failed/i.test(
+            rawMsg,
+          )
+          const message = isStreamDisconnect
+            ? isEn
+              ? 'Connection to the server was interrupted (possible GW restart). You can continue normally.'
+              : 'Conexão com o servidor interrompida (possível reinício do GW). Você pode continuar normalmente.'
+            : rawMsg
           setMessages((prev) =>
             prev.map((m) =>
               m.id === assistantMsgId ? { ...m, error: message, streaming: false } : m,
@@ -1028,7 +1100,7 @@ export function StudioAgentDrawer({
   const handleRemovePendingAttachment = useCallback((localId: string) => {
     setPendingAttachments((prev) => {
       const target = prev.find((item) => item.localId === localId)
-      if (target) {
+      if (target && target.previewUrl.startsWith('blob:')) {
         URL.revokeObjectURL(target.previewUrl)
       }
       return prev.filter((item) => item.localId !== localId)
@@ -1085,7 +1157,9 @@ export function StudioAgentDrawer({
     if (isProviderReady) {
       const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
       for (const item of pendingAttachments) {
-        URL.revokeObjectURL(item.previewUrl)
+        if (item.previewUrl.startsWith('blob:')) {
+          URL.revokeObjectURL(item.previewUrl)
+        }
       }
       setPendingAttachments([])
       void sendMessage(combined, undefined, attachmentsToSend)
