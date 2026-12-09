@@ -214,8 +214,10 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         description: z.string().min(1),
         suggestion: z
           .string()
-          .optional()
-          .describe('Sugestão prática da IA sobre como resolver ou ajustar este ponto'),
+          .min(1)
+          .describe(
+            'OBRIGATÓRIO: sugestão prática e acionável da IA sobre o que fazer para resolver ou melhorar este ponto.',
+          ),
         severity: z.enum(['inconsistency', 'warning', 'suggestion']).default('warning'),
         category: z
           .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
@@ -295,7 +297,10 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             'full',
           ])
           .describe('ID do passe executado'),
-        summary: z.string().optional().describe('Resumo curto dos achados'),
+        summary: z
+          .string()
+          .min(1)
+          .describe('OBRIGATÓRIO: síntese executiva e plano de ação priorizado desta auditoria.'),
         issuesReported: z.number().int().min(0).optional(),
         scope: SCOPE_SCHEMA,
       },

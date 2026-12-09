@@ -234,15 +234,24 @@ export interface BookSummary {
   tomeNumber?: number
 }
 
+export type EntityKind = 'character' | 'concept' | 'practice' | 'case_study'
+
 export interface CharacterProfile {
   id: string
   name: string
+  /** Sub-type for modular Fiction/Non-Fiction support */
+  entityKind?: EntityKind
   aliases: string[]
   excludeContexts?: string[]
   caseSensitive?: boolean
   role: string
   color: string
   summary: string
+  // Non-fiction-oriented fields (Concept, Practice, Case Study)
+  definition?: string
+  applicationSteps?: string
+  commonPitfalls?: string
+  introducedInChapterId?: string
   backstory?: string
   motivations?: string
   arc?: string

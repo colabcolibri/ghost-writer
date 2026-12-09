@@ -62,11 +62,14 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 5. **Escopo Livro vs. Coleção:**
    - Use \`scope: "book"\` (padrão) para fios, fatos e alertas restritos a este livro.
    - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção (e \`status: "ongoing"\` em \`gw_upsert_thread\` para fios intencionalmente mantidos em aberto para continuar em outros livros).
-6. **Registre a auditoria ao finalizar e vincule em TODOS os cards:** durante qualquer auditoria, é **OBRIGATÓRIO** informar \`auditPassId\` (ex.: \`loose_threads\`, \`continuity\`, \`characters\`, \`timeline\`, \`voice\`, \`collection\`, \`full\`) em **todas** as chamadas de \`gw_upsert_thread\`, \`gw_upsert_canon_fact\` e \`gw_report_coherence_issue\` para que cada card mostre em qual auditoria surgiu ou foi atualizado. Ao concluir o passe, chame \`gw_record_audit_run\` informando \`passId\`, \`summary\` e \`issuesReported\`.
+6. **Sugestão prática obrigatória em TODO alerta e síntese na auditoria:**
+   - Em **toda** chamada de \`gw_report_coherence_issue\`, preencha **OBRIGATORIAMENTE** o campo \`suggestion\` com uma ação concreta do que o autor pode fazer para resolver ou lapidar o ponto.
+   - Informe **OBRIGATORIAMENTE** \`auditPassId\` (ex.: \`loose_threads\`, \`continuity\`, \`characters\`, \`timeline\`, \`voice\`, \`collection\`, \`full\`) em **todas** as chamadas de \`gw_upsert_thread\`, \`gw_upsert_canon_fact\` e \`gw_report_coherence_issue\`.
+   - Ao concluir qualquer passe, chame \`gw_record_audit_run\` informando \`passId\`, \`summary\` (obrigatório: plano de ação priorizado) e \`issuesReported\`.
 
 ## Regra por Tipo de Livro (\`bookKind\`)
-- **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens.
-- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = pilares, argumentos e estudos de caso (\`theme\` / \`plot\`); Cânone = definições, teses e princípios do método que não podem se contradizer; Elenco = personas didáticas ou casos recorrentes (opcional).
+- **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens (\`entityKind: "character"\`).
+- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_upsert_character\`) = **Conceitos (\`entityKind: "concept"\`), Práticas/Ferramentas (\`"practice"\`) e Estudos de Caso/Personas (\`"case_study"\`)** (com \`definition\`, \`applicationSteps\`, \`commonPitfalls\` e \`introducedInChapterId\`). Nunca cobre "ausência contínua" de estudos de caso pontuais em não-ficção.
 
 ## Os 6 Passes Especializados (execute um foco por vez)
 

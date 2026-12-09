@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity,
-  AlertTriangle,
   BookMarked,
   Check,
   Clock,
   Copy,
   GitBranch,
   Plus,
-  Search,
   ShieldAlert,
   Sparkles,
   Trash2,
@@ -40,10 +38,10 @@ import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { markLocalMutation } from '@/lib/live-sync'
 import {
-  AUDIT_PASSES,
   buildIssueWorkPrompt,
   buildSpecificAuditPrompt,
   buildThreadWorkPrompt,
+  getAuditPasses,
   getAuditPassLabel,
   type AuditPassId,
 } from '@/lib/audit-prompts'
@@ -61,12 +59,13 @@ import {
   type IssueFilterState,
   type ThreadFilterState,
 } from './AnalysisFilters'
+import { BookXRaySection } from './BookXRaySection'
 import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
 import { ThreadCard } from './ThreadCard'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
-import { countWords, formatNumber } from '@/lib/text-metrics'
+import { countWords } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@/lib/utils'
 import type {
@@ -97,7 +96,8 @@ export function BookThreadsView({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const { meta, characters, chaptersContent, tags } = bundle
-  const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
+  const bookKind = resolveBookKind(meta)
+  const kindLabels = getBookKindLabels(bookKind, t)
 
   const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon' | 'xray'>('threads')
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
@@ -108,9 +108,6 @@ export function BookThreadsView({
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
-  const [pacingFilter, setPacingFilter] = useState<'all' | 'short' | 'long'>('all')
-  const [castFilter, setCastFilter] = useState<'all' | 'absent' | 'mentioned'>('all')
-  const [castQuery, setCastQuery] = useState('')
 
   // Thread editor dialog
   const [threadDialogOpen, setThreadDialogOpen] = useState(false)
@@ -406,7 +403,7 @@ export function BookThreadsView({
   async function handleCopySpecificPass(passId: AuditPassId) {
     const prompt = buildSpecificAuditPrompt(
       passId,
-      { bookId: meta.id, title: meta.title, collectionId: data.collectionId },
+      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind },
       locale,
     )
     await navigator.clipboard.writeText(prompt)
@@ -437,8 +434,8 @@ export function BookThreadsView({
   }
 
   const availableAuditPasses = useMemo(
-    () => AUDIT_PASSES.filter((p) => !p.collectionOnly || data.hasCollection),
-    [data.hasCollection],
+    () => getAuditPasses(bookKind).filter((p) => !p.collectionOnly || data.hasCollection),
+    [bookKind, data.hasCollection],
   )
 
   const filteredThreads = useMemo(
@@ -455,26 +452,6 @@ export function BookThreadsView({
     () => filterCanonFacts(data.canon, canonFilters),
     [data.canon, canonFilters],
   )
-
-  const filteredPacingRows = useMemo(() => {
-    if (pacingFilter === 'short') {
-      return pacingStats.rows.filter((r) => r.words < pacingStats.avg * 0.7)
-    }
-    if (pacingFilter === 'long') {
-      return pacingStats.rows.filter((r) => r.words > pacingStats.avg * 1.3)
-    }
-    return pacingStats.rows
-  }, [pacingStats, pacingFilter])
-
-  const filteredCastMatrix = useMemo(() => {
-    const q = castQuery.trim().toLowerCase()
-    return castMatrix.filter((entry) => {
-      if (castFilter === 'absent' && entry.trailingAbsent < 3) return false
-      if (castFilter === 'mentioned' && entry.totalMentions === 0) return false
-      if (q && !entry.character.name.toLowerCase().includes(q)) return false
-      return true
-    })
-  }, [castMatrix, castFilter, castQuery])
 
   return (
     <ScrollArea className="h-full">
@@ -594,7 +571,7 @@ export function BookThreadsView({
                       <span>
                         {t('threads.lastAuditLabel')}{' '}
                         <strong className="text-foreground font-medium">
-                          {getAuditPassLabel(latestAudit.passId, locale)}
+                          {getAuditPassLabel(latestAudit.passId, locale, bookKind)}
                         </strong>{' '}
                         · {formatAuditDate(latestAudit.ranAt)}
                       </span>
@@ -750,209 +727,26 @@ export function BookThreadsView({
             )}
           </div>
         ) : (
-          /* TAB 3: AUTOMATIC X-RAY */
-          <div className="space-y-6">
-            {/* Structural health summary */}
-            <div className="grid gap-4 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => {
-                  setThreadFilters({ ...DEFAULT_THREAD_FILTERS, statuses: ['open', 'developing'] })
-                  setActiveTab('threads')
-                }}
-                className="text-left cursor-pointer"
-              >
-                <Card className="editorial-sheet hover:border-primary/40 transition-colors">
-                  <CardContent className="flex items-center gap-3 p-4">
-                    <GitBranch className="text-primary size-5 shrink-0" />
-                    <span className="text-sm font-medium">
-                      {t('threads.xrayOpenThreads', { count: openThreadsCount })}
-                    </span>
-                  </CardContent>
-                </Card>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, statuses: ['open'] })
-                  setActiveTab('coherence')
-                }}
-                className="text-left cursor-pointer"
-              >
-                <Card className="editorial-sheet hover:border-primary/40 transition-colors">
-                  <CardContent className="flex items-center gap-3 p-4">
-                    <ShieldAlert className="size-5 shrink-0 text-amber-500" />
-                    <span className="text-sm font-medium">
-                      {t('threads.xrayOpenIssues', { count: openIssuesCount })}
-                    </span>
-                  </CardContent>
-                </Card>
-              </button>
-              <Card className="editorial-sheet">
-                <CardContent className="flex items-center gap-3 p-4">
-                  <BookMarked className="text-muted-foreground size-5 shrink-0" />
-                  <span className="text-sm font-medium">
-                    {t('threads.xrayUnanchoredNotes', { count: unanchoredNotesCount })}
-                  </span>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Pacing bar chart */}
-            <Card className="editorial-sheet">
-              <CardContent className="space-y-4 p-5">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-serif text-xl font-semibold">
-                      {t('threads.xrayPacingTitle')}
-                    </h3>
-                    <span className="text-muted-foreground text-xs">
-                      {t('threads.xrayPacingAvg', { avg: formatNumber(pacingStats.avg, locale) })}
-                    </span>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(['all', 'short', 'long'] as const).map((mode) => (
-                      <Button
-                        key={mode}
-                        type="button"
-                        size="sm"
-                        variant={pacingFilter === mode ? 'default' : 'outline'}
-                        className="h-7 px-2.5 text-xs"
-                        onClick={() => setPacingFilter(mode)}
-                      >
-                        {mode === 'all'
-                          ? t('threads.xrayPacingAll')
-                          : mode === 'short'
-                            ? t('threads.xrayPacingShort')
-                            : t('threads.xrayPacingLong')}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                {filteredPacingRows.length === 0 ? (
-                  <p className="text-muted-foreground py-6 text-center text-xs">
-                    {t('threads.filterEmptyTitle')}
-                  </p>
-                ) : (
-                  <div className="space-y-2">
-                    {filteredPacingRows.map(({ chapter, words }) => {
-                      const pct = Math.max(2, Math.round((words / pacingStats.maxWords) * 100))
-                      return (
-                        <button
-                          key={chapter.id}
-                          type="button"
-                          onClick={() => onOpenChapter(chapter.id)}
-                          className="hover:bg-accent/50 grid w-full grid-cols-[180px_1fr_72px] items-center gap-3 rounded-md px-2 py-1.5 text-left transition-colors cursor-pointer"
-                        >
-                          <span className="truncate text-xs font-medium">{chapter.title}</span>
-                          <div className="bg-muted h-2.5 overflow-hidden rounded-full">
-                            <div
-                              className="bg-primary/80 h-full rounded-full"
-                              style={{ width: `${pct}%` }}
-                            />
-                          </div>
-                          <span className="text-muted-foreground text-right font-mono text-xs">
-                            {formatNumber(words, locale)}
-                          </span>
-                        </button>
-                      )
-                    })}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-
-            {/* Cast presence matrix */}
-            <Card className="editorial-sheet">
-              <CardContent className="space-y-4 p-5">
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
-                    <h3 className="font-serif text-xl font-semibold">{t('threads.xrayCastTitle')}</h3>
-                    <p className="text-muted-foreground text-xs">{t('threads.xrayCastSubtitle')}</p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <div className="relative w-44">
-                      <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                      <Input
-                        value={castQuery}
-                        onChange={(e) => setCastQuery(e.target.value)}
-                        placeholder={t('threads.filterSearchCastPh')}
-                        className="h-7 pl-8 text-xs"
-                      />
-                    </div>
-                    {(['all', 'absent', 'mentioned'] as const).map((mode) => (
-                      <Button
-                        key={mode}
-                        type="button"
-                        size="sm"
-                        variant={castFilter === mode ? 'default' : 'outline'}
-                        className="h-7 px-2.5 text-xs"
-                        onClick={() => setCastFilter(mode)}
-                      >
-                        {mode === 'all'
-                          ? t('threads.xrayCastAll')
-                          : mode === 'absent'
-                            ? t('threads.xrayCastAbsentOnly')
-                            : t('threads.xrayCastMentionedOnly')}
-                      </Button>
-                    ))}
-                  </div>
-                </div>
-                {filteredCastMatrix.length === 0 ? (
-                  <p className="text-muted-foreground py-6 text-center text-xs">
-                    {t('threads.filterEmptyTitle')}
-                  </p>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredCastMatrix.map(({ character, countsByChapter, trailingAbsent }) => (
-                      <div key={character.id} className="space-y-1.5 border-b pb-3 last:border-b-0">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <div className="flex items-center gap-2">
-                            <span
-                              className="size-3 rounded-full"
-                              style={{ backgroundColor: character.color }}
-                            />
-                            <span className="text-sm font-medium">{character.name}</span>
-                          </div>
-                          {trailingAbsent >= 3 && (
-                            <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                              <AlertTriangle className="size-3.5" />
-                              {t('threads.xrayMissingWarning', { count: trailingAbsent })}
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {bodyChapters.map((ch, idx) => {
-                            const count = countsByChapter.get(ch.id) || 0
-                            return (
-                              <button
-                                key={ch.id}
-                                type="button"
-                                title={`${ch.title}: ${count}`}
-                                onClick={() => onOpenChapter(ch.id)}
-                                className="flex h-6 min-w-7 items-center justify-center rounded border px-1.5 font-mono text-xs transition-opacity cursor-pointer"
-                                style={
-                                  count > 0
-                                    ? {
-                                        backgroundColor: `${character.color}28`,
-                                        borderColor: `${character.color}66`,
-                                        color: character.color,
-                                      }
-                                    : undefined
-                                }
-                              >
-                                {idx + 1}
-                              </button>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          </div>
+          /* TAB 3: MODULAR X-RAY (Fiction Cast Presence vs Non-Fiction Concept Coverage) */
+          <BookXRaySection
+            bookKind={bookKind}
+            bodyChapters={bodyChapters}
+            chaptersContent={chaptersContent}
+            pacingStats={pacingStats}
+            castMatrix={castMatrix}
+            openThreadsCount={openThreadsCount}
+            openIssuesCount={openIssuesCount}
+            unanchoredNotesCount={unanchoredNotesCount}
+            onOpenChapter={onOpenChapter}
+            onFilterOpenThreads={() => {
+              setThreadFilters({ ...DEFAULT_THREAD_FILTERS, statuses: ['open', 'developing'] })
+              setActiveTab('threads')
+            }}
+            onFilterOpenIssues={() => {
+              setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, statuses: ['open'] })
+              setActiveTab('coherence')
+            }}
+          />
         )}
       </div>
 
@@ -1369,7 +1163,12 @@ export function BookThreadsView({
                       onClick={() => {
                         const prompt = buildSpecificAuditPrompt(
                           pass.id,
-                          { bookId: meta.id, title: meta.title, collectionId: data.collectionId },
+                          {
+                            bookId: meta.id,
+                            title: meta.title,
+                            collectionId: data.collectionId,
+                            bookKind,
+                          },
                           locale,
                         )
                         setAuditDialogOpen(false)

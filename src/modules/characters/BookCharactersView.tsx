@@ -27,6 +27,11 @@ import {
 } from '@/components'
 import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
+import {
+  ENTITY_KIND_OPTIONS,
+  getBookKindModule,
+  resolveEntityKind,
+} from '@/lib/book-kind-modules'
 import { bookRepository } from '@/lib/book-repository'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { cn } from '@/lib/utils'
@@ -123,9 +128,13 @@ export function BookCharactersView({
   onUpdateCharacters,
   onJumpToLocation,
 }: BookCharactersViewProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
   const bookId = bundle.meta.id
-  const kindLabels = getBookKindLabels(resolveBookKind(bundle.meta), t)
+  const bookKind = resolveBookKind(bundle.meta)
+  const kindLabels = getBookKindLabels(bookKind, t)
+  const moduleSpec = getBookKindModule(bookKind)
+  const isNonFiction = !moduleSpec.usesNarrativeDossier
   const characters = bundle.characters
   const ignoredMentions = bundle.tags.ignoredMentions || []
 
@@ -216,16 +225,27 @@ export function BookCharactersView({
   }
 
   const selected = selectedEntry?.character || null
+  const selectedEntityKind = selected ? resolveEntityKind(selected, bookKind) : null
+  const selectedEntityMeta = selectedEntityKind ? ENTITY_KIND_OPTIONS[selectedEntityKind] : null
+  const introducedChapter = selected?.introducedInChapterId
+    ? bundle.meta.chapters.find((c) => c.id === selected.introducedInChapterId)
+    : undefined
   const hasDossierContent = Boolean(
     selected &&
-      (selected.backstory ||
-        selected.motivations ||
-        selected.arc ||
-        selected.relationships ||
-        selected.traits ||
-        selected.physicalTraits ||
-        selected.quotes ||
-        selected.notes),
+      (isNonFiction
+        ? selected.definition ||
+          selected.applicationSteps ||
+          selected.commonPitfalls ||
+          selected.introducedInChapterId ||
+          selected.notes
+        : selected.backstory ||
+          selected.motivations ||
+          selected.arc ||
+          selected.relationships ||
+          selected.traits ||
+          selected.physicalTraits ||
+          selected.quotes ||
+          selected.notes),
   )
 
   return (
@@ -300,6 +320,22 @@ export function BookCharactersView({
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <p className="truncate text-sm font-medium">{character.name}</p>
+                              {isNonFiction && (
+                                <Badge
+                                  variant="outline"
+                                  className={cn(
+                                    'px-1.5 py-0 text-[10px]',
+                                    ENTITY_KIND_OPTIONS[resolveEntityKind(character, bookKind)]
+                                      .badgeClass,
+                                  )}
+                                >
+                                  {isEn
+                                    ? ENTITY_KIND_OPTIONS[resolveEntityKind(character, bookKind)]
+                                        .shortEn
+                                    : ENTITY_KIND_OPTIONS[resolveEntityKind(character, bookKind)]
+                                        .shortPt}
+                                </Badge>
+                              )}
                               {character.scope === 'collection' && (
                                 <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
                                   {t('inspector.collectionBadge')}
@@ -433,12 +469,18 @@ export function BookCharactersView({
                   <TabsList className="h-auto min-h-9 w-full flex-wrap p-1 sm:w-auto">
                     <TabsTrigger value="dossier" className="min-h-7 gap-1.5 px-3 text-xs">
                       <BookOpen className="size-3.5 shrink-0" />
-                      {t('inspector.castTabDossier')}
+                      {isNonFiction
+                        ? isEn
+                          ? 'Definition & Practice'
+                          : 'Definição & Guia'
+                        : t('inspector.castTabDossier')}
                     </TabsTrigger>
-                    <TabsTrigger value="voice" className="min-h-7 gap-1.5 px-3 text-xs">
-                      <Feather className="size-3.5 shrink-0" />
-                      {t('inspector.castTabVoice')}
-                    </TabsTrigger>
+                    {moduleSpec.usesNarrativeDossier && (
+                      <TabsTrigger value="voice" className="min-h-7 gap-1.5 px-3 text-xs">
+                        <Feather className="size-3.5 shrink-0" />
+                        {t('inspector.castTabVoice')}
+                      </TabsTrigger>
+                    )}
                     <TabsTrigger value="visual" className="min-h-7 gap-1.5 px-3 text-xs">
                       <ImageIcon className="size-3.5 shrink-0" />
                       {t('inspector.castTabVisual')}
@@ -449,7 +491,7 @@ export function BookCharactersView({
                     </TabsTrigger>
                   </TabsList>
 
-                  {/* TAB 1: DOSSIÊ & HISTÓRIA */}
+                  {/* TAB 1: DOSSIÊ & HISTÓRIA (Ficção) OU DEFINIÇÃO & GUIA (Não-Ficção) */}
                   <TabsContent value="dossier" className="mt-0 space-y-4">
                     {!hasDossierContent ? (
                       <div className="bg-card flex flex-col items-center justify-center gap-2 rounded-xl border p-8 text-center">
@@ -467,6 +509,49 @@ export function BookCharactersView({
                           <Pencil className="size-3.5" />
                           {t('inspector.castFillDossierBtn')}
                         </Button>
+                      </div>
+                    ) : isNonFiction ? (
+                      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {selectedEntityMeta && (
+                          <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-xl border p-4 lg:col-span-2">
+                            <div className="flex items-center gap-2">
+                              <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                                {isEn ? 'Type:' : 'Tipo:'}
+                              </span>
+                              <Badge variant="outline" className={selectedEntityMeta.badgeClass}>
+                                {isEn ? selectedEntityMeta.labelEn : selectedEntityMeta.labelPt}
+                              </Badge>
+                            </div>
+                            {introducedChapter && (
+                              <button
+                                type="button"
+                                onClick={() => onJumpToLocation(introducedChapter.id)}
+                                className="text-primary hover:underline cursor-pointer text-xs font-medium"
+                              >
+                                {isEn ? 'Introduced in:' : 'Apresentado em:'}{' '}
+                                {introducedChapter.title}
+                              </button>
+                            )}
+                          </div>
+                        )}
+                        <DossierSectionCard
+                          label={isEn ? 'Core definition / Principle' : 'Definição / Princípio central'}
+                          value={selected.definition}
+                          className="lg:col-span-2"
+                        />
+                        <DossierSectionCard
+                          label={isEn ? 'Practice / How to apply' : 'Aplicação prática / Passo a passo'}
+                          value={selected.applicationSteps}
+                        />
+                        <DossierSectionCard
+                          label={isEn ? 'Common pitfalls' : 'Erros comuns / O que não confundir'}
+                          value={selected.commonPitfalls}
+                        />
+                        <DossierSectionCard
+                          label={t('inspector.charNotesLabel')}
+                          value={selected.notes}
+                          className="lg:col-span-2"
+                        />
                       </div>
                     ) : (
                       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -670,6 +755,8 @@ export function BookCharactersView({
         character={editingCharacter}
         availableRefs={availableRefs}
         defaultColorIndex={characters.length}
+        bookKind={bookKind}
+        chapters={bundle.meta.chapters}
         onSave={handleSaveCharacter}
       />
 

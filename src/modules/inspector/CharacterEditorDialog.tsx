@@ -5,6 +5,11 @@ import {
   Button,
   Input,
   Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
   Tabs,
   TabsContent,
   TabsList,
@@ -12,8 +17,19 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import {
+  ENTITY_KIND_OPTIONS,
+  getBookKindModule,
+  resolveEntityKind,
+} from '@/lib/book-kind-modules'
 import { createId } from '@/lib/utils'
-import type { BookAsset, CharacterProfile } from '@/types/book'
+import type {
+  BookAsset,
+  BookChapter,
+  BookKind,
+  CharacterProfile,
+  EntityKind,
+} from '@/types/book'
 
 const CHARACTER_COLORS = [
   '#8c3b2b',
@@ -31,6 +47,8 @@ interface CharacterEditorDialogProps {
   character: CharacterProfile | null
   availableRefs: BookAsset[]
   defaultColorIndex: number
+  bookKind?: BookKind
+  chapters?: BookChapter[]
   onSave: (saved: CharacterProfile, isEdit: boolean) => Promise<void>
 }
 
@@ -40,11 +58,17 @@ export function CharacterEditorDialog({
   character,
   availableRefs,
   defaultColorIndex,
+  bookKind = 'fiction',
+  chapters = [],
   onSave,
 }: CharacterEditorDialogProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+  const moduleSpec = getBookKindModule(bookKind)
+  const isNonFiction = !moduleSpec.usesNarrativeDossier
   const [tab, setTab] = useState<'identity' | 'story' | 'voice'>('identity')
 
+  const [entityKind, setEntityKind] = useState<EntityKind>(moduleSpec.defaultEntityKind)
   const [name, setName] = useState('')
   const [role, setRole] = useState('')
   const [aliases, setAliases] = useState('')
@@ -52,15 +76,22 @@ export function CharacterEditorDialog({
   const [color, setColor] = useState(CHARACTER_COLORS[0])
   const [summary, setSummary] = useState('')
 
+  // Fiction fields
   const [backstory, setBackstory] = useState('')
   const [motivations, setMotivations] = useState('')
   const [arc, setArc] = useState('')
   const [relationships, setRelationships] = useState('')
-
   const [traits, setTraits] = useState('')
   const [physicalTraits, setPhysicalTraits] = useState('')
   const [quotes, setQuotes] = useState('')
   const [voiceNotes, setVoiceNotes] = useState('')
+
+  // Non-fiction fields
+  const [definition, setDefinition] = useState('')
+  const [applicationSteps, setApplicationSteps] = useState('')
+  const [commonPitfalls, setCommonPitfalls] = useState('')
+  const [introducedInChapterId, setIntroducedInChapterId] = useState('')
+
   const [visualStyle, setVisualStyle] = useState('')
   const [notes, setNotes] = useState('')
   const [avatarImage, setAvatarImage] = useState('')
@@ -70,6 +101,7 @@ export function CharacterEditorDialog({
     if (!open) return
     setTab('identity')
     if (character) {
+      setEntityKind(resolveEntityKind(character, bookKind))
       setName(character.name)
       setRole(character.role)
       setAliases((character.aliases || []).join(', '))
@@ -84,11 +116,16 @@ export function CharacterEditorDialog({
       setPhysicalTraits(character.physicalTraits || '')
       setQuotes(character.quotes || '')
       setVoiceNotes(character.voiceNotes || '')
+      setDefinition(character.definition || '')
+      setApplicationSteps(character.applicationSteps || '')
+      setCommonPitfalls(character.commonPitfalls || '')
+      setIntroducedInChapterId(character.introducedInChapterId || '')
       setVisualStyle(character.visualStyle || '')
       setNotes(character.notes || '')
       setAvatarImage(character.avatarImage || '')
       setRefImages(character.referenceImages || [])
     } else {
+      setEntityKind(moduleSpec.defaultEntityKind)
       setName('')
       setRole('')
       setAliases('')
@@ -103,12 +140,16 @@ export function CharacterEditorDialog({
       setPhysicalTraits('')
       setQuotes('')
       setVoiceNotes('')
+      setDefinition('')
+      setApplicationSteps('')
+      setCommonPitfalls('')
+      setIntroducedInChapterId('')
       setVisualStyle('')
       setNotes('')
       setAvatarImage('')
       setRefImages([])
     }
-  }, [open, character, defaultColorIndex])
+  }, [open, character, defaultColorIndex, bookKind, moduleSpec.defaultEntityKind])
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
@@ -125,9 +166,10 @@ export function CharacterEditorDialog({
 
     const payload: CharacterProfile = {
       ...(character || {
-        id: createId('char'),
+        id: createId(isNonFiction ? 'item' : 'char'),
         caseSensitive: true,
       }),
+      entityKind,
       name: name.trim(),
       role: role.trim(),
       aliases: parsedAliases,
@@ -142,6 +184,10 @@ export function CharacterEditorDialog({
       physicalTraits: physicalTraits.trim(),
       quotes: quotes.trim(),
       voiceNotes: voiceNotes.trim(),
+      definition: definition.trim() || undefined,
+      applicationSteps: applicationSteps.trim() || undefined,
+      commonPitfalls: commonPitfalls.trim() || undefined,
+      introducedInChapterId: introducedInChapterId || undefined,
       visualStyle: visualStyle.trim(),
       notes: notes.trim(),
       avatarImage: avatarImage || undefined,
@@ -156,8 +202,26 @@ export function CharacterEditorDialog({
     <AppDialog
       open={open}
       onOpenChange={onOpenChange}
-      title={character ? t('inspector.editCharTitle') : t('inspector.newCharTitle')}
-      description={t('inspector.charDossierDesc')}
+      title={
+        isNonFiction
+          ? character
+            ? isEn
+              ? 'Edit Concept / Practice / Case'
+              : 'Editar Conceito / Prática / Caso'
+            : isEn
+              ? 'New Concept / Practice / Case'
+              : 'Novo Conceito / Prática / Caso'
+          : character
+            ? t('inspector.editCharTitle')
+            : t('inspector.newCharTitle')
+      }
+      description={
+        isNonFiction
+          ? isEn
+            ? 'Define this item for conceptual tracking, logical progression checks, and text occurrences.'
+            : 'Cadastre este item para acompanhar cobertura conceitual, pré-requisitos e aparições no texto.'
+          : t('inspector.charDossierDesc')
+      }
       maxWidthClass="sm:max-w-3xl"
       footer={
         <>
@@ -165,44 +229,94 @@ export function CharacterEditorDialog({
             {t('common.cancel')}
           </Button>
           <Button type="submit" form="char-form" disabled={!name.trim()}>
-            {character ? t('common.saveChanges') : t('inspector.createChar')}
+            {character
+              ? t('common.saveChanges')
+              : isNonFiction
+                ? isEn
+                  ? 'Create item'
+                  : 'Criar item'
+                : t('inspector.createChar')}
           </Button>
         </>
       }
     >
       <form id="char-form" onSubmit={handleSubmit} className="space-y-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className={`grid w-full ${isNonFiction ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <TabsTrigger value="identity" className="text-xs">
-              {t('inspector.charTabIdentity')}
+              {isNonFiction
+                ? isEn
+                  ? 'Identity & Terms'
+                  : 'Identidade & Termos'
+                : t('inspector.charTabIdentity')}
             </TabsTrigger>
             <TabsTrigger value="story" className="text-xs">
-              {t('inspector.charTabStory')}
+              {isNonFiction
+                ? isEn
+                  ? 'Definition, Practice & References'
+                  : 'Definição, Prática & Referências'
+                : t('inspector.charTabStory')}
             </TabsTrigger>
-            <TabsTrigger value="voice" className="text-xs">
-              {t('inspector.charTabVoiceVisual')}
-            </TabsTrigger>
+            {!isNonFiction && (
+              <TabsTrigger value="voice" className="text-xs">
+                {t('inspector.charTabVoiceVisual')}
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <TabsContent value="identity" className="mt-4 space-y-4">
+            {isNonFiction && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">{isEn ? 'Item type' : 'Tipo do item'}</Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {moduleSpec.allowedEntityKinds.map((kindId) => {
+                    const opt = ENTITY_KIND_OPTIONS[kindId]
+                    const active = entityKind === kindId
+                    return (
+                      <button
+                        key={kindId}
+                        type="button"
+                        onClick={() => setEntityKind(kindId)}
+                        className={`cursor-pointer rounded-lg border px-3 py-2 text-xs font-medium transition-colors ${
+                          active
+                            ? 'border-primary bg-primary/10 text-foreground'
+                            : 'bg-card text-muted-foreground hover:bg-accent/50'
+                        }`}
+                      >
+                        {isEn ? opt.labelEn : opt.labelPt}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="char-name">{t('inspector.charNameLabel')}</Label>
+                <Label htmlFor="char-name">
+                  {isNonFiction ? (isEn ? 'Name / Term' : 'Nome / Termo') : t('inspector.charNameLabel')}
+                </Label>
                 <Input
                   id="char-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Ex: Eco"
+                  placeholder={isNonFiction ? 'Ex: Escuta Empática, Chacal, Autoempatia' : 'Ex: Eco'}
                   required
                 />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="char-role">{t('inspector.charRoleLabel')}</Label>
+                <Label htmlFor="char-role">
+                  {isNonFiction
+                    ? isEn
+                      ? 'Category / Role in book'
+                      : 'Categoria / Papel na obra'
+                    : t('inspector.charRoleLabel')}
+                </Label>
                 <Input
                   id="char-role"
                   value={role}
                   onChange={(e) => setRole(e.target.value)}
-                  placeholder="Ex: O Guardião"
+                  placeholder={isNonFiction ? 'Ex: Pilar do método / Caso clínico' : 'Ex: O Guardião'}
                 />
               </div>
             </div>
@@ -259,51 +373,157 @@ export function CharacterEditorDialog({
           </TabsContent>
 
           <TabsContent value="story" className="mt-4 space-y-4">
-            <div className="grid gap-4 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="char-backstory">{t('inspector.charBackstoryLabel')}</Label>
-                <Textarea
-                  id="char-backstory"
-                  value={backstory}
-                  onChange={(e) => setBackstory(e.target.value)}
-                  placeholder={t('inspector.charBackstoryPh')}
-                  rows={5}
-                />
-              </div>
+            {isNonFiction ? (
+              <div className="space-y-4">
+                {chapters.length > 0 && (
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">
+                      {isEn
+                        ? 'Introduced in chapter (for prerequisite checks)'
+                        : 'Capítulo em que é apresentado (para checagem de pré-requisitos)'}
+                    </Label>
+                    <Select
+                      value={introducedInChapterId || '__none__'}
+                      onValueChange={(v) => setIntroducedInChapterId(v === '__none__' ? '' : v)}
+                    >
+                      <SelectTrigger className="w-full">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="__none__">
+                          {isEn ? 'Not pinned (auto-detect)' : 'Não fixado (detecção automática)'}
+                        </SelectItem>
+                        {chapters.map((ch) => (
+                          <SelectItem key={ch.id} value={ch.id}>
+                            {ch.title}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
 
-              <div className="space-y-1.5">
-                <Label htmlFor="char-motivations">{t('inspector.charMotivationsLabel')}</Label>
-                <Textarea
-                  id="char-motivations"
-                  value={motivations}
-                  onChange={(e) => setMotivations(e.target.value)}
-                  placeholder={t('inspector.charMotivationsPh')}
-                  rows={5}
-                />
-              </div>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="nf-definition">
+                      {isEn ? 'Core definition / Principle' : 'Definição / Princípio central'}
+                    </Label>
+                    <Textarea
+                      id="nf-definition"
+                      value={definition}
+                      onChange={(e) => setDefinition(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? 'Clear, canonical explanation used as reference across the book...'
+                          : 'Explicação clara e canônica usada como referência ao longo da obra...'
+                      }
+                      rows={3}
+                    />
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="char-arc">{t('inspector.charArcLabel')}</Label>
-                <Textarea
-                  id="char-arc"
-                  value={arc}
-                  onChange={(e) => setArc(e.target.value)}
-                  placeholder={t('inspector.charArcPh')}
-                  rows={4}
-                />
-              </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nf-steps">
+                      {isEn ? 'Practice / How to apply' : 'Aplicação prática / Passo a passo'}
+                    </Label>
+                    <Textarea
+                      id="nf-steps"
+                      value={applicationSteps}
+                      onChange={(e) => setApplicationSteps(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? 'Exercises, steps, or real-world context...'
+                          : 'Exercícios, roteiro prático ou contexto de aplicação...'
+                      }
+                      rows={4}
+                    />
+                  </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="char-relationships">{t('inspector.charRelationshipsLabel')}</Label>
-                <Textarea
-                  id="char-relationships"
-                  value={relationships}
-                  onChange={(e) => setRelationships(e.target.value)}
-                  placeholder={t('inspector.charRelationshipsPh')}
-                  rows={4}
-                />
+                  <div className="space-y-1.5">
+                    <Label htmlFor="nf-pitfalls">
+                      {isEn ? 'Common pitfalls / Distinctions' : 'Erros comuns / O que não confundir'}
+                    </Label>
+                    <Textarea
+                      id="nf-pitfalls"
+                      value={commonPitfalls}
+                      onChange={(e) => setCommonPitfalls(e.target.value)}
+                      placeholder={
+                        isEn
+                          ? 'Misconceptions to avoid across chapters...'
+                          : 'Confusões frequentes que a obra evita...'
+                      }
+                      rows={4}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="nf-notes">{t('inspector.charNotesLabel')}</Label>
+                  <Textarea
+                    id="nf-notes"
+                    value={notes}
+                    onChange={(e) => setNotes(e.target.value)}
+                    rows={3}
+                  />
+                </div>
+
+                {availableRefs.length > 0 && (
+                  <div className="space-y-1.5">
+                    <Label>{t('inspector.charRefsLabel')}</Label>
+                    <AppReferencePicker
+                      references={availableRefs}
+                      selectedNames={refImages}
+                      onChange={setRefImages}
+                    />
+                  </div>
+                )}
               </div>
-            </div>
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="char-backstory">{t('inspector.charBackstoryLabel')}</Label>
+                  <Textarea
+                    id="char-backstory"
+                    value={backstory}
+                    onChange={(e) => setBackstory(e.target.value)}
+                    placeholder={t('inspector.charBackstoryPh')}
+                    rows={5}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="char-motivations">{t('inspector.charMotivationsLabel')}</Label>
+                  <Textarea
+                    id="char-motivations"
+                    value={motivations}
+                    onChange={(e) => setMotivations(e.target.value)}
+                    placeholder={t('inspector.charMotivationsPh')}
+                    rows={5}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="char-arc">{t('inspector.charArcLabel')}</Label>
+                  <Textarea
+                    id="char-arc"
+                    value={arc}
+                    onChange={(e) => setArc(e.target.value)}
+                    placeholder={t('inspector.charArcPh')}
+                    rows={4}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="char-relationships">{t('inspector.charRelationshipsLabel')}</Label>
+                  <Textarea
+                    id="char-relationships"
+                    value={relationships}
+                    onChange={(e) => setRelationships(e.target.value)}
+                    placeholder={t('inspector.charRelationshipsPh')}
+                    rows={4}
+                  />
+                </div>
+              </div>
+            )}
           </TabsContent>
 
           <TabsContent value="voice" className="mt-4 space-y-4">
