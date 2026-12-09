@@ -1,0 +1,64 @@
+export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
+
+export interface AgentProviderStatus {
+  id: AgentProviderId
+  name: string
+  taglinePt: string
+  taglineEn: string
+  accountHintPt: string
+  accountHintEn: string
+  installed: boolean
+  source: 'managed' | 'system' | 'none'
+  canInstall: boolean
+  authenticated: boolean
+  binaryPath?: string
+}
+
+export interface StudioContextPayload {
+  bookId?: string
+  bookTitle?: string
+  chapterId?: string
+  chapterTitle?: string
+  activeView?: string
+  selectedText?: string
+  locale?: 'pt-BR' | 'en'
+}
+
+export type AgentStreamEvent =
+  | { type: 'session'; sessionId: string }
+  | { type: 'tool'; name: string; detail?: string }
+  | { type: 'text'; delta: string }
+  | { type: 'done'; sessionId?: string }
+  | { type: 'error'; message: string }
+
+export interface AgentTurnSpawnSpec {
+  args: string[]
+  env?: Record<string, string>
+  cwd?: string
+}
+
+export interface AgentLoginResult {
+  ok: boolean
+  authUrl?: string
+  message: string
+}
+
+export interface AgentProviderAdapter {
+  readonly id: AgentProviderId
+  readonly name: string
+  readonly taglinePt: string
+  readonly taglineEn: string
+  readonly accountHintPt: string
+  readonly accountHintEn: string
+  readonly npmPackage?: string
+  readonly binName: string
+  checkAuth(binPath: string): Promise<boolean>
+  startLogin(binPath: string, mcpUrl: string): Promise<AgentLoginResult>
+  buildTurnSpec(opts: {
+    prompt: string
+    sessionId?: string
+    mcpConfigPath: string
+    booksRoot: string
+  }): AgentTurnSpawnSpec
+  parseStreamLine(line: string): AgentStreamEvent[]
+}

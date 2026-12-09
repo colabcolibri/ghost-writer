@@ -779,6 +779,43 @@ export const ptBR = {
     xrayOpenIssues: '{count} alertas abertos',
     xrayOpenThreads: '{count} fios ainda abertos',
   },
+  agent: {
+    headerButton: 'Chat IA',
+    drawerTitle: 'Coautor IA do Estúdio',
+    newChat: 'Nova conversa',
+    connectTitle: 'Conectar IA no Estúdio',
+    connectDesc:
+      'Escolha o provedor que você já usa. O estúdio gerencia o conector isoladamente e conecta sua conta pelo login oficial no navegador — sem precisar de terminal ou chave de API.',
+    connectCta: 'Conectar IA',
+    manageProviders: 'Conexões',
+    refreshStatus: 'Atualizar status',
+    statusReady: 'Conectado',
+    statusNeedsLogin: 'Falta login',
+    statusNotInstalled: 'Não preparado',
+    managedBadge: 'Gerenciado',
+    installBtn: 'Preparar conector',
+    installing: 'Preparando…',
+    loginBtn: 'Fazer login',
+    useProvider: 'Usar este',
+    openAuthLink: 'Abrir login no navegador',
+    installedSuccess: 'Conector instalado! Agora clique em "Fazer login" para conectar sua conta.',
+    installFailed: 'Não foi possível preparar o conector.',
+    loginFailed: 'Não foi possível iniciar o login.',
+    setupCardTitle: 'Conecte sua IA favorita',
+    setupCardDesc:
+      'Conecte Antigravity, Claude, Gemini ou ChatGPT dentro do estúdio para conversar com contexto vivo do seu livro e editar trechos ao vivo.',
+    emptyTitle: 'Pronto para escrever junto',
+    emptyDesc:
+      'O chat enxerga automaticamente o livro e o capítulo abertos. Peça ideias, revisões ou auditorias — nada é editado sem sua aprovação.',
+    thinking: 'Pensando e lendo o livro…',
+    contextPaused: 'Contexto do livro pausado',
+    toggleContext: 'Alternar contexto vivo do livro',
+    inputPlaceholder: 'Converse sobre este capítulo, peça opções ou revise trechos…',
+    send: 'Enviar',
+    stop: 'Parar',
+    streamError: 'Não foi possível concluir a resposta do agente.',
+    runInChat: 'Abrir no Chat',
+  },
 }
 
 export type TranslationDict = typeof ptBR

@@ -1,0 +1,140 @@
+export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
+
+export interface AgentProviderStatus {
+  id: AgentProviderId
+  name: string
+  taglinePt: string
+  taglineEn: string
+  accountHintPt: string
+  accountHintEn: string
+  installed: boolean
+  source: 'managed' | 'system' | 'none'
+  canInstall: boolean
+  authenticated: boolean
+  binaryPath?: string
+}
+
+export interface StudioContextPayload {
+  bookId?: string
+  bookTitle?: string
+  chapterId?: string
+  chapterTitle?: string
+  activeView?: string
+  selectedText?: string
+  locale?: 'pt-BR' | 'en'
+}
+
+export type AgentStreamEvent =
+  | { type: 'session'; sessionId: string }
+  | { type: 'tool'; name: string; detail?: string }
+  | { type: 'text'; delta: string }
+  | { type: 'done'; sessionId?: string }
+  | { type: 'error'; message: string }
+
+export interface AgentLoginResult {
+  ok: boolean
+  authUrl?: string
+  message: string
+}
+
+async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(url, {
+    headers: { 'Content-Type': 'application/json' },
+    ...init,
+  })
+  const text = await res.text()
+  if (!res.ok) {
+    let message = text || `HTTP ${res.status}`
+    try {
+      const parsed = JSON.parse(text) as { error?: string }
+      if (parsed.error) message = parsed.error
+    } catch {
+      // keep raw message
+    }
+    throw new Error(message)
+  }
+  return JSON.parse(text) as T
+}
+
+export const agentRepository = {
+  async listProviders(): Promise<AgentProviderStatus[]> {
+    const res = await requestJson<{ providers: AgentProviderStatus[] }>('/api/agent/providers')
+    return res.providers
+  },
+
+  async installProvider(providerId: AgentProviderId): Promise<AgentProviderStatus> {
+    const res = await requestJson<{ provider: AgentProviderStatus }>('/api/agent/install', {
+      method: 'POST',
+      body: JSON.stringify({ providerId }),
+    })
+    return res.provider
+  },
+
+  async loginProvider(providerId: AgentProviderId): Promise<AgentLoginResult> {
+    return requestJson<AgentLoginResult>('/api/agent/login', {
+      method: 'POST',
+      body: JSON.stringify({ providerId }),
+    })
+  },
+
+  async streamChat(
+    payload: {
+      providerId: AgentProviderId
+      prompt: string
+      sessionId?: string
+      context?: StudioContextPayload
+    },
+    onEvent: (event: AgentStreamEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<void> {
+    const res = await fetch('/api/agent/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+      signal,
+    })
+
+    if (!res.ok) {
+      const text = await res.text().catch(() => '')
+      let message = text || `HTTP ${res.status}`
+      try {
+        const parsed = JSON.parse(text) as { error?: string }
+        if (parsed.error) message = parsed.error
+      } catch {
+        // ignore
+      }
+      throw new Error(message)
+    }
+
+    if (!res.body) {
+      throw new Error('Stream indisponível.')
+    }
+
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const frames = buffer.split('\n\n')
+      buffer = frames.pop() ?? ''
+
+      for (const frame of frames) {
+        const dataLine = frame
+          .split('\n')
+          .find((l) => l.startsWith('data:'))
+        if (!dataLine) continue
+        const jsonStr = dataLine.slice('data:'.length).trim()
+        if (!jsonStr) continue
+        try {
+          const event = JSON.parse(jsonStr) as AgentStreamEvent
+          onEvent(event)
+        } catch {
+          // ignore malformed frames
+        }
+      }
+    }
+  },
+}

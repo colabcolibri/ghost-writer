@@ -51,6 +51,13 @@ import {
   type GwAppConfig,
 } from './core/config-store.ts'
 import {
+  handleAgentChatStream,
+  installAgentProvider,
+  listAgentProviders,
+  loginAgentProvider,
+} from './core/agent/agent-runner.ts'
+import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
+import {
   emitLiveTopics,
   ensureBooksWatcher,
   handleLiveEventsRequest,
@@ -155,6 +162,52 @@ export function booksApiPlugin(): Plugin {
           await handleLiveEventsRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Erro interno no stream'
+          if (!res.headersSent) {
+            sendJson(res, 500, { error: message })
+          }
+        }
+      })
+
+      server.middlewares.use('/api/agent', async (req, res) => {
+        try {
+          const url = new URL(req.url || '/', 'http://localhost')
+          const parts = url.pathname.split('/').filter(Boolean)
+          const method = req.method || 'GET'
+          const host = req.headers.host || '127.0.0.1:6010'
+          const mcpUrl = `http://${host}/mcp`
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'providers') {
+            const providers = await listAgentProviders()
+            return sendJson(res, 200, { providers })
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'install') {
+            const body = await readBody<{ providerId: AgentProviderId }>(req)
+            const provider = await installAgentProvider(body.providerId, mcpUrl)
+            return sendJson(res, 200, { provider })
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'login') {
+            const body = await readBody<{ providerId: AgentProviderId }>(req)
+            const result = await loginAgentProvider(body.providerId, mcpUrl)
+            return sendJson(res, 200, result)
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'chat') {
+            const body = await readBody<{
+              providerId: AgentProviderId
+              prompt: string
+              sessionId?: string
+              context?: StudioContextPayload
+            }>(req)
+            const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            await handleAgentChatStream(req, res, body, { booksRoot, mcpUrl })
+            return
+          }
+
+          return sendJson(res, 404, { error: 'Rota de agente não encontrada' })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Erro interno no agente'
           if (!res.headersSent) {
             sendJson(res, 500, { error: message })
           }

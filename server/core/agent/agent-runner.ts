@@ -1,0 +1,232 @@
+import { spawn } from 'node:child_process'
+import type { IncomingMessage, ServerResponse } from 'node:http'
+import { AGENT_ADAPTERS, AGENT_PROVIDER_ORDER } from './adapters.ts'
+import {
+  ensureManagedMcpConfig,
+  installManagedRuntime,
+  resolveProviderBinary,
+} from './runtime-manager.ts'
+import type {
+  AgentLoginResult,
+  AgentProviderId,
+  AgentProviderStatus,
+  AgentStreamEvent,
+  StudioContextPayload,
+} from './types.ts'
+
+export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
+  return Promise.all(
+    AGENT_PROVIDER_ORDER.map(async (id) => {
+      const adapter = AGENT_ADAPTERS[id]
+      const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
+      const authenticated = resolved ? await adapter.checkAuth(resolved.path) : false
+      return {
+        id: adapter.id,
+        name: adapter.name,
+        taglinePt: adapter.taglinePt,
+        taglineEn: adapter.taglineEn,
+        accountHintPt: adapter.accountHintPt,
+        accountHintEn: adapter.accountHintEn,
+        installed: Boolean(resolved),
+        source: resolved ? resolved.source : 'none',
+        canInstall: Boolean(adapter.npmPackage),
+        authenticated,
+        binaryPath: resolved?.path,
+      }
+    }),
+  )
+}
+
+export async function installAgentProvider(
+  providerId: AgentProviderId,
+  mcpUrl: string,
+): Promise<AgentProviderStatus> {
+  const adapter = AGENT_ADAPTERS[providerId]
+  if (!adapter) throw new Error('Provedor desconhecido.')
+  if (!adapter.npmPackage) {
+    throw new Error(`${adapter.name} não possui instalação automática via npm.`)
+  }
+  await ensureManagedMcpConfig(mcpUrl)
+  await installManagedRuntime(adapter.id, adapter.npmPackage)
+  const statuses = await listAgentProviders()
+  const updated = statuses.find((s) => s.id === providerId)
+  if (!updated) throw new Error('Falha ao verificar provedor após instalação.')
+  return updated
+}
+
+export async function loginAgentProvider(
+  providerId: AgentProviderId,
+  mcpUrl: string,
+): Promise<AgentLoginResult> {
+  const adapter = AGENT_ADAPTERS[providerId]
+  if (!adapter) throw new Error('Provedor desconhecido.')
+  await ensureManagedMcpConfig(mcpUrl)
+  const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
+  if (!resolved) {
+    throw new Error(`${adapter.name} ainda não está instalado no estúdio.`)
+  }
+  return adapter.startLogin(resolved.path, mcpUrl)
+}
+
+function buildContextEnvelope(
+  prompt: string,
+  context: StudioContextPayload | undefined,
+  hasSession: boolean,
+): string {
+  if (!context || (!context.bookId && !context.chapterId && !context.selectedText)) {
+    return prompt
+  }
+
+  const lines: string[] = []
+  if (!hasSession) {
+    lines.push(
+      '[Ghost Writer Studio — Contexto Vivo]',
+      'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
+      'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_replace_in_chapter.',
+    )
+  } else {
+    lines.push('[Contexto atual da tela do autor]')
+  }
+
+  if (context.bookTitle || context.bookId) {
+    lines.push(`- Livro aberto: "${context.bookTitle || context.bookId}" (bookId: "${context.bookId || ''}")`)
+  }
+  if (context.chapterTitle || context.chapterId) {
+    lines.push(
+      `- Capítulo em foco: "${context.chapterTitle || context.chapterId}" (chapterId: "${context.chapterId || ''}")`,
+    )
+  }
+  if (context.activeView) {
+    lines.push(`- Tela atual: ${context.activeView}`)
+  }
+  if (context.selectedText?.trim()) {
+    lines.push(`- Trecho selecionado pelo autor:\n"""\n${context.selectedText.trim().slice(0, 1500)}\n"""`)
+  }
+
+  return `${lines.join('\n')}\n\n---\n\n${prompt}`
+}
+
+function writeSseEvent(res: ServerResponse, event: AgentStreamEvent): void {
+  if (res.writableEnded) return
+  res.write(`event: agent\ndata: ${JSON.stringify(event)}\n\n`)
+}
+
+export async function handleAgentChatStream(
+  req: IncomingMessage,
+  res: ServerResponse,
+  payload: {
+    providerId: AgentProviderId
+    prompt: string
+    sessionId?: string
+    context?: StudioContextPayload
+  },
+  opts: { booksRoot: string; mcpUrl: string },
+): Promise<void> {
+  const adapter = AGENT_ADAPTERS[payload.providerId]
+  if (!adapter) {
+    res.statusCode = 400
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(JSON.stringify({ error: 'Provedor inválido.' }))
+    return
+  }
+
+  const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
+  if (!resolved) {
+    res.statusCode = 400
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(
+      JSON.stringify({
+        error: `${adapter.name} não está instalado. Clique em "Conectar IA" para preparar o conector.`,
+      }),
+    )
+    return
+  }
+
+  const mcpConfigPath = await ensureManagedMcpConfig(opts.mcpUrl)
+  const finalPrompt = buildContextEnvelope(
+    payload.prompt,
+    payload.context,
+    Boolean(payload.sessionId),
+  )
+
+  const spec = adapter.buildTurnSpec({
+    prompt: finalPrompt,
+    sessionId: payload.sessionId,
+    mcpConfigPath,
+    booksRoot: opts.booksRoot,
+  })
+
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache, no-transform')
+  res.setHeader('Connection', 'keep-alive')
+  res.setHeader('X-Accel-Buffering', 'no')
+  res.flushHeaders?.()
+
+  const child = spawn(resolved.path, spec.args, {
+    cwd: spec.cwd || opts.booksRoot,
+    env: { ...process.env, ...(spec.env || {}) },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+
+  let buffer = ''
+  let stderrText = ''
+  let lastSessionId = payload.sessionId
+  let emittedDone = false
+
+  const cleanup = () => {
+    if (!child.killed) {
+      try {
+        child.kill('SIGTERM')
+      } catch {
+        // ignore
+      }
+    }
+  }
+
+  req.on('close', cleanup)
+
+  child.stdout?.on('data', (chunk: Buffer) => {
+    buffer += chunk.toString('utf-8')
+    const lines = buffer.split('\n')
+    buffer = lines.pop() ?? ''
+
+    for (const line of lines) {
+      const events = adapter.parseStreamLine(line)
+      for (const ev of events) {
+        if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'done') emittedDone = true
+        writeSseEvent(res, ev)
+      }
+    }
+  })
+
+  child.stderr?.on('data', (chunk: Buffer) => {
+    stderrText += chunk.toString('utf-8')
+  })
+
+  child.on('error', (err) => {
+    writeSseEvent(res, { type: 'error', message: err.message })
+    if (!res.writableEnded) res.end()
+  })
+
+  child.on('close', (code) => {
+    if (buffer.trim()) {
+      for (const ev of adapter.parseStreamLine(buffer)) {
+        if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'done') emittedDone = true
+        writeSseEvent(res, ev)
+      }
+    }
+
+    if (code !== 0 && !emittedDone) {
+      const cleanErr = stderrText.trim().slice(0, 400) || `Processo encerrou com código ${code}.`
+      writeSseEvent(res, { type: 'error', message: cleanErr })
+    }
+
+    if (!emittedDone) {
+      writeSseEvent(res, { type: 'done', sessionId: lastSessionId })
+    }
+    if (!res.writableEnded) res.end()
+  })
+}

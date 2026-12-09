@@ -79,9 +79,14 @@ import type {
 interface BookThreadsViewProps {
   bundle: BookBundle
   onOpenChapter: (chapterId: string) => void
+  onOpenInAgentChat?: (prompt: string, displayLabel?: string) => void
 }
 
-export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps) {
+export function BookThreadsView({
+  bundle,
+  onOpenChapter,
+  onOpenInAgentChat,
+}: BookThreadsViewProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const { meta, characters, chaptersContent, tags } = bundle
@@ -287,6 +292,10 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
 
   async function handleCopyIssueWorkPrompt(issue: CoherenceIssue) {
     const prompt = buildIssueWorkPrompt(issue, { bookId: meta.id, title: meta.title }, locale)
+    if (onOpenInAgentChat) {
+      onOpenInAgentChat(prompt, `${t('threads.workWithAi')}: ${issue.title}`)
+      return
+    }
     await navigator.clipboard.writeText(prompt)
     setCopiedWorkId(issue.id)
     window.setTimeout(() => setCopiedWorkId((prev) => (prev === issue.id ? null : prev)), 2000)
@@ -294,6 +303,10 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
 
   async function handleCopyThreadWorkPrompt(thread: NarrativeThread) {
     const prompt = buildThreadWorkPrompt(thread, { bookId: meta.id, title: meta.title }, locale)
+    if (onOpenInAgentChat) {
+      onOpenInAgentChat(prompt, `${t('threads.workWithAi')}: ${thread.title}`)
+      return
+    }
     await navigator.clipboard.writeText(prompt)
     setCopiedWorkId(thread.id)
     window.setTimeout(() => setCopiedWorkId((prev) => (prev === thread.id ? null : prev)), 2000)
@@ -1047,16 +1060,40 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
                     {isEn ? pass.descEn : pass.descPt}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  variant={copied ? 'default' : 'outline'}
-                  size="sm"
-                  className="shrink-0 gap-1.5 text-xs"
-                  onClick={() => void handleCopySpecificPass(pass.id)}
-                >
-                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                  {copied ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
-                </Button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {onOpenInAgentChat && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      className="gap-1.5 text-xs"
+                      onClick={() => {
+                        const prompt = buildSpecificAuditPrompt(
+                          pass.id,
+                          { bookId: meta.id, title: meta.title, collectionId: data.collectionId },
+                          locale,
+                        )
+                        setAuditDialogOpen(false)
+                        onOpenInAgentChat(
+                          prompt,
+                          `${t('threads.copyAuditPrompt')}: ${isEn ? pass.titleEn : pass.titlePt}`,
+                        )
+                      }}
+                    >
+                      <Sparkles className="size-3.5" />
+                      {t('agent.runInChat')}
+                    </Button>
+                  )}
+                  <Button
+                    type="button"
+                    variant={copied ? 'default' : 'outline'}
+                    size="sm"
+                    className="gap-1.5 text-xs"
+                    onClick={() => void handleCopySpecificPass(pass.id)}
+                  >
+                    {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                    {copied ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
+                  </Button>
+                </div>
               </div>
             )
           })}

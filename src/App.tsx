@@ -11,6 +11,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  Sparkles,
 } from 'lucide-react'
 import {
   AppDialog,
@@ -30,6 +31,7 @@ import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
 import { captureMarkAnchor } from '@/lib/mark-anchoring'
 import { createId } from '@/lib/utils'
+import { StudioAgentDrawer, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
@@ -124,6 +126,8 @@ export function App() {
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [agentChatOpen, setAgentChatOpen] = useState(false)
+  const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
@@ -462,6 +466,16 @@ export function App() {
                 )}
               </span>
               <Button
+                variant={agentChatOpen ? 'default' : 'ghost'}
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 text-xs"
+                onClick={() => setAgentChatOpen((v) => !v)}
+                title={t('agent.drawerTitle')}
+              >
+                <Sparkles className="size-3.5" />
+                <span className="hidden sm:inline">{t('agent.headerButton')}</span>
+              </Button>
+              <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 px-2.5 text-xs"
@@ -556,7 +570,14 @@ export function App() {
             onJumpToLocation={handleJumpToLocation}
           />
         ) : activeView === 'threads' ? (
-          <BookThreadsView bundle={bundle} onOpenChapter={handleSelectChapter} />
+          <BookThreadsView
+            bundle={bundle}
+            onOpenChapter={handleSelectChapter}
+            onOpenInAgentChat={(prompt, displayLabel) => {
+              setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
+              setAgentChatOpen(true)
+            }}
+          />
         ) : !activeChapter ? (
           <BookOverviewView
             bundle={bundle}
@@ -639,6 +660,20 @@ export function App() {
         onRestored={async () => {
           await openBook(bundle.meta.id)
         }}
+      />
+
+      <StudioAgentDrawer
+        open={agentChatOpen}
+        onClose={() => setAgentChatOpen(false)}
+        context={{
+          bookId: bundle.meta.id,
+          bookTitle: bundle.meta.title,
+          chapterId: activeChapter?.id,
+          chapterTitle: activeChapter?.title,
+          activeView,
+        }}
+        queuedPrompt={queuedAgentPrompt}
+        onConsumeQueuedPrompt={() => setQueuedAgentPrompt(null)}
       />
 
       <AppDialog

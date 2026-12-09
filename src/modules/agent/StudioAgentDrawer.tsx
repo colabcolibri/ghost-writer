@@ -1,0 +1,570 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  AlertCircle,
+  BookOpen,
+  Eye,
+  EyeOff,
+  Loader2,
+  MessageSquarePlus,
+  Plug,
+  Send,
+  Sparkles,
+  Square,
+  Wrench,
+  X,
+} from 'lucide-react'
+import {
+  Badge,
+  Button,
+  ScrollArea,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@/components'
+import { useI18n } from '@/i18n'
+import {
+  agentRepository,
+  type AgentProviderId,
+  type AgentProviderStatus,
+  type StudioContextPayload,
+} from '@/lib/agent-repository'
+import { createId } from '@/lib/utils'
+import { ProviderConnectDialog } from './ProviderConnectDialog'
+
+export interface QueuedAgentPrompt {
+  id: number
+  prompt: string
+  displayLabel?: string
+}
+
+interface ChatToolActivity {
+  id: string
+  name: string
+  detail?: string
+}
+
+interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  displayLabel?: string
+  tools?: ChatToolActivity[]
+  error?: string
+  streaming?: boolean
+}
+
+interface StudioAgentDrawerProps {
+  open: boolean
+  onClose: () => void
+  context: StudioContextPayload
+  queuedPrompt: QueuedAgentPrompt | null
+  onConsumeQueuedPrompt: () => void
+}
+
+function friendlyToolName(raw: string, isEn: boolean): string {
+  const name = raw.replace(/^mcp__[^_]+__/, '').replace(/^gw_/, '')
+  const map: Record<string, [string, string]> = {
+    get_book_overview: ['Lendo visão geral do livro', 'Reading book overview'],
+    get_chapter: ['Lendo capítulo', 'Reading chapter'],
+    replace_in_chapter: ['Editando trecho', 'Editing passage'],
+    save_chapter: ['Salvando capítulo', 'Saving chapter'],
+    get_characters: ['Consultando elenco', 'Checking cast'],
+    upsert_character: ['Atualizando personagem', 'Updating character'],
+    get_tags: ['Lendo notas', 'Reading notes'],
+    add_mark: ['Criando nota', 'Adding note'],
+    get_threads: ['Consultando fios & coerência', 'Checking threads & coherence'],
+    upsert_thread: ['Mapeando fio', 'Mapping thread'],
+    report_coherence_issue: ['Registrando alerta', 'Logging alert'],
+    upsert_canon_fact: ['Registrando fato canônico', 'Recording canon fact'],
+    update_coherence_issue_status: ['Atualizando alerta', 'Updating alert'],
+    search_book: ['Buscando no livro', 'Searching book'],
+    search_collection: ['Buscando na coleção', 'Searching collection'],
+    history_log: ['Consultando histórico', 'Checking history'],
+  }
+  const found = map[name]
+  if (found) return isEn ? found[1] : found[0]
+  return name.replace(/_/g, ' ')
+}
+
+export function StudioAgentDrawer({
+  open,
+  onClose,
+  context,
+  queuedPrompt,
+  onConsumeQueuedPrompt,
+}: StudioAgentDrawerProps) {
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+
+  const [providers, setProviders] = useState<AgentProviderStatus[]>([])
+  const [loadingProviders, setLoadingProviders] = useState(true)
+  const [providerId, setProviderId] = useState<AgentProviderId>('agy')
+  const [connectOpen, setConnectOpen] = useState(false)
+  const [includeContext, setIncludeContext] = useState(true)
+  const [sessionId, setSessionId] = useState<string | undefined>(undefined)
+  const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [draft, setDraft] = useState('')
+  const [streaming, setStreaming] = useState(false)
+
+  const abortRef = useRef<AbortController | null>(null)
+  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const consumedPromptIdRef = useRef<number | null>(null)
+
+  const refreshProviders = useCallback(async () => {
+    setLoadingProviders(true)
+    try {
+      const list = await agentRepository.listProviders()
+      setProviders(list)
+      setProviderId((prev) => {
+        const current = list.find((p) => p.id === prev)
+        if (current?.installed && current.authenticated) return prev
+        const ready = list.find((p) => p.installed && p.authenticated)
+        if (ready) return ready.id
+        const installed = list.find((p) => p.installed)
+        return installed?.id ?? prev
+      })
+    } catch {
+      // keep UI resilient
+    } finally {
+      setLoadingProviders(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (open) {
+      void refreshProviders()
+    }
+  }, [open, refreshProviders])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+  }, [messages, streaming])
+
+  const activeProvider = useMemo(
+    () => providers.find((p) => p.id === providerId) ?? null,
+    [providers, providerId],
+  )
+  const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
+
+  const handleStop = useCallback(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    setStreaming(false)
+    setMessages((prev) =>
+      prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+    )
+  }, [])
+
+  const sendMessage = useCallback(
+    async (promptText: string, displayLabel?: string) => {
+      const clean = promptText.trim()
+      if (!clean || streaming) return
+
+      const userMsgId = createId('msg')
+      const assistantMsgId = createId('msg')
+
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: userMsgId,
+          role: 'user',
+          content: clean,
+          displayLabel,
+        },
+        {
+          id: assistantMsgId,
+          role: 'assistant',
+          content: '',
+          tools: [],
+          streaming: true,
+        },
+      ])
+      setDraft('')
+      setStreaming(true)
+
+      const controller = new AbortController()
+      abortRef.current = controller
+
+      try {
+        await agentRepository.streamChat(
+          {
+            providerId,
+            prompt: clean,
+            sessionId,
+            context: includeContext ? { ...context, locale } : undefined,
+          },
+          (event) => {
+            if (event.type === 'session') {
+              setSessionId(event.sessionId)
+              return
+            }
+            if (event.type === 'tool') {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantMsgId
+                    ? {
+                        ...m,
+                        tools: [
+                          ...(m.tools || []),
+                          { id: createId('tool'), name: event.name, detail: event.detail },
+                        ],
+                      }
+                    : m,
+                ),
+              )
+              return
+            }
+            if (event.type === 'text') {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantMsgId
+                    ? { ...m, content: `${m.content}${event.delta}` }
+                    : m,
+                ),
+              )
+              return
+            }
+            if (event.type === 'error') {
+              setMessages((prev) =>
+                prev.map((m) =>
+                  m.id === assistantMsgId
+                    ? { ...m, error: event.message, streaming: false }
+                    : m,
+                ),
+              )
+              return
+            }
+            if (event.type === 'done') {
+              if (event.sessionId) setSessionId(event.sessionId)
+              setMessages((prev) =>
+                prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
+              )
+            }
+          },
+          controller.signal,
+        )
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          const message = err instanceof Error ? err.message : t('agent.streamError')
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantMsgId ? { ...m, error: message, streaming: false } : m,
+            ),
+          )
+        }
+      } finally {
+        abortRef.current = null
+        setStreaming(false)
+        setMessages((prev) =>
+          prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
+        )
+      }
+    },
+    [streaming, providerId, sessionId, includeContext, context, locale, t],
+  )
+
+  // Auto-run queued prompt triggered from Threads / Audits
+  useEffect(() => {
+    if (!open || !queuedPrompt) return
+    if (consumedPromptIdRef.current === queuedPrompt.id) return
+    if (loadingProviders) return
+    consumedPromptIdRef.current = queuedPrompt.id
+    onConsumeQueuedPrompt()
+    if (isProviderReady) {
+      void sendMessage(queuedPrompt.prompt, queuedPrompt.displayLabel)
+    } else {
+      setDraft(queuedPrompt.prompt)
+      setConnectOpen(true)
+    }
+  }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt, sendMessage])
+
+  function handleNewConversation() {
+    handleStop()
+    setSessionId(undefined)
+    setMessages([])
+  }
+
+  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
+    if (event.key === 'Enter' && !event.shiftKey) {
+      event.preventDefault()
+      if (isProviderReady) {
+        void sendMessage(draft)
+      } else {
+        setConnectOpen(true)
+      }
+    }
+  }
+
+  if (!open) return null
+
+  const starters = isEn
+    ? [
+        'Review the pacing and rhythm of this chapter without editing yet',
+        'Suggest 3 ways to deepen the tension in the next scene',
+        'Check if the characters here match their profiles',
+      ]
+    : [
+        'Avalie o ritmo e o fluxo deste capítulo antes de editar qualquer coisa',
+        'Sugira 3 caminhos criativos para aprofundar a próxima cena',
+        'Confira se os personagens aqui estão fiéis às suas fichas',
+      ]
+
+  return (
+    <>
+      <aside className="bg-background fixed top-0 right-0 z-50 flex h-screen w-full max-w-md flex-col border-l shadow-2xl">
+        {/* Top bar */}
+        <div className="bg-surface/80 flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <Sparkles className="text-primary size-4 shrink-0" />
+            <span className="truncate font-serif text-base font-semibold">
+              {t('agent.drawerTitle')}
+            </span>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title={t('agent.newChat')}
+              onClick={handleNewConversation}
+            >
+              <MessageSquarePlus className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title={t('agent.connectTitle')}
+              onClick={() => setConnectOpen(true)}
+            >
+              <Plug className="size-4" />
+            </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8"
+              title={t('common.close')}
+              onClick={onClose}
+            >
+              <X className="size-4" />
+            </Button>
+          </div>
+        </div>
+
+        {/* Provider selector bar */}
+        <div className="bg-surface/40 flex items-center justify-between gap-2 border-b px-4 py-2">
+          <Select
+            value={providerId}
+            onValueChange={(v) => {
+              setProviderId(v as AgentProviderId)
+              setSessionId(undefined)
+            }}
+          >
+            <SelectTrigger className="h-8 w-auto min-w-44 text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {providers.map((p) => (
+                <SelectItem key={p.id} value={p.id}>
+                  {p.name} {p.installed && p.authenticated ? '●' : '○'}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            className="h-8 gap-1.5 px-2.5 text-xs"
+            onClick={() => setConnectOpen(true)}
+          >
+            <Plug className="size-3.5" />
+            {isProviderReady ? t('agent.manageProviders') : t('agent.connectCta')}
+          </Button>
+        </div>
+
+        {/* Messages stream */}
+        <ScrollArea className="min-h-0 flex-1">
+          <div className="space-y-4 p-4">
+            {!loadingProviders && !isProviderReady && messages.length === 0 ? (
+              <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
+                <Plug className="text-primary mx-auto size-6" />
+                <div className="space-y-1">
+                  <h4 className="font-serif text-lg font-semibold">
+                    {t('agent.setupCardTitle')}
+                  </h4>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {t('agent.setupCardDesc')}
+                  </p>
+                </div>
+                <Button size="sm" onClick={() => setConnectOpen(true)}>
+                  {t('agent.connectCta')}
+                </Button>
+              </div>
+            ) : messages.length === 0 ? (
+              <div className="space-y-4 py-6">
+                <div className="space-y-1 text-center">
+                  <h4 className="font-serif text-lg font-semibold">
+                    {t('agent.emptyTitle')}
+                  </h4>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {t('agent.emptyDesc')}
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {starters.map((starter) => (
+                    <button
+                      key={starter}
+                      type="button"
+                      onClick={() => void sendMessage(starter)}
+                      className="bg-card hover:bg-accent/50 block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
+                    >
+                      {starter}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={
+                    msg.role === 'user'
+                      ? 'bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
+                      : 'bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
+                  }
+                >
+                  {msg.role === 'user' ? (
+                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                      {msg.displayLabel || msg.content}
+                    </p>
+                  ) : (
+                    <>
+                      {msg.tools && msg.tools.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {msg.tools.map((tool) => (
+                            <Badge
+                              key={tool.id}
+                              variant="secondary"
+                              className="gap-1 px-2 py-0.5 text-xs font-normal"
+                            >
+                              <Wrench className="size-3 opacity-70" />
+                              <span>{friendlyToolName(tool.name, isEn)}</span>
+                              {tool.detail && (
+                                <span className="text-muted-foreground max-w-28 truncate">
+                                  · {tool.detail}
+                                </span>
+                              )}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+
+                      {msg.content ? (
+                        <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                          {msg.content}
+                        </div>
+                      ) : msg.streaming ? (
+                        <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                          <Loader2 className="size-3.5 animate-spin" />
+                          {t('agent.thinking')}
+                        </div>
+                      ) : null}
+
+                      {msg.error && (
+                        <div className="flex items-start gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
+                          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                          <span>{msg.error}</span>
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
+              ))
+            )}
+            <div ref={bottomRef} />
+          </div>
+        </ScrollArea>
+
+        {/* Live Context Pill + Composer */}
+        <div className="bg-surface/60 space-y-2 border-t p-3">
+          {context.bookTitle && (
+            <div className="flex items-center justify-between gap-2">
+              <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
+                <BookOpen className="size-3.5 shrink-0" />
+                <span className="truncate">
+                  {includeContext
+                    ? `${context.bookTitle}${context.chapterTitle ? ` · ${context.chapterTitle}` : ''}`
+                    : t('agent.contextPaused')}
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIncludeContext((prev) => !prev)}
+                className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-xs cursor-pointer"
+                title={t('agent.toggleContext')}
+              >
+                {includeContext ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
+              </button>
+            </div>
+          )}
+
+          <div className="flex items-end gap-2">
+            <Textarea
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder={t('agent.inputPlaceholder')}
+              rows={2}
+              className="min-h-12 resize-none text-sm"
+            />
+            {streaming ? (
+              <Button
+                type="button"
+                size="icon"
+                variant="destructive"
+                className="size-10 shrink-0"
+                title={t('agent.stop')}
+                onClick={handleStop}
+              >
+                <Square className="size-4" />
+              </Button>
+            ) : (
+              <Button
+                type="button"
+                size="icon"
+                className="size-10 shrink-0"
+                disabled={!draft.trim()}
+                title={t('agent.send')}
+                onClick={() =>
+                  isProviderReady ? void sendMessage(draft) : setConnectOpen(true)
+                }
+              >
+                <Send className="size-4" />
+              </Button>
+            )}
+          </div>
+        </div>
+      </aside>
+
+      <ProviderConnectDialog
+        open={connectOpen}
+        onOpenChange={setConnectOpen}
+        providers={providers}
+        onRefresh={refreshProviders}
+        onSelectProvider={(id) => {
+          setProviderId(id)
+          setSessionId(undefined)
+        }}
+      />
+    </>
+  )
+}
