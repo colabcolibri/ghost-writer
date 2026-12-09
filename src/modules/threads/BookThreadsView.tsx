@@ -4,8 +4,10 @@ import {
   AlertTriangle,
   BookMarked,
   Check,
+  Clock,
   Copy,
   GitBranch,
+  Pencil,
   Plus,
   Search,
   ShieldAlert,
@@ -120,7 +122,11 @@ export function BookThreadsView({
 
   // Canon dialog
   const [canonDialogOpen, setCanonDialogOpen] = useState(false)
+  const [editingCanon, setEditingCanon] = useState<CanonFact | null>(null)
   const [newCanonText, setNewCanonText] = useState('')
+  const [newCanonCategory, setNewCanonCategory] = useState('')
+  const [newCanonSourceChapterId, setNewCanonSourceChapterId] = useState('')
+  const [newCanonNotes, setNewCanonNotes] = useState('')
   const [newCanonScope, setNewCanonScope] = useState<'book' | 'collection'>('book')
   const [confirmDeleteThreadId, setConfirmDeleteThreadId] = useState<string | null>(null)
   const [confirmDeleteCanonId, setConfirmDeleteCanonId] = useState<string | null>(null)
@@ -259,19 +265,84 @@ export function BookThreadsView({
     await persist({ ...data, threads: data.threads.filter((tr) => tr.id !== id) })
   }
 
+  function openNewCanonDialog() {
+    setEditingCanon(null)
+    setNewCanonText('')
+    setNewCanonCategory('')
+    setNewCanonSourceChapterId('')
+    setNewCanonNotes('')
+    setNewCanonScope('book')
+    setCanonDialogOpen(true)
+  }
+
+  function openEditCanonDialog(fact: CanonFact) {
+    setEditingCanon(fact)
+    setNewCanonText(fact.statement)
+    setNewCanonCategory(fact.category || '')
+    setNewCanonSourceChapterId(fact.sourceChapterId || '')
+    setNewCanonNotes(fact.notes || '')
+    setNewCanonScope(fact.scope === 'collection' ? 'collection' : 'book')
+    setCanonDialogOpen(true)
+  }
+
   async function handleAddCanon(event: React.FormEvent) {
     event.preventDefault()
     if (!newCanonText.trim()) return
     const fact: CanonFact = {
-      id: createId('canon'),
+      id: editingCanon?.id || createId('canon'),
       statement: newCanonText.trim(),
+      category: newCanonCategory || undefined,
+      sourceChapterId: newCanonSourceChapterId || undefined,
+      notes: newCanonNotes.trim() || undefined,
       scope: data.hasCollection ? newCanonScope : 'book',
-      sourceBookId: meta.id,
+      sourceBookId: editingCanon?.sourceBookId || meta.id,
       updatedAt: new Date().toISOString(),
     }
+    setEditingCanon(null)
     setNewCanonText('')
     setCanonDialogOpen(false)
-    await persist({ ...data, canon: [fact, ...data.canon] })
+    const nextCanon = editingCanon
+      ? data.canon.map((c) => (c.id === fact.id ? fact : c))
+      : [fact, ...data.canon]
+    await persist({ ...data, canon: nextCanon })
+  }
+
+  const CANON_CATEGORY_LABELS: Record<string, string> = {
+    world: t('threads.canonCatWorld'),
+    rule: t('threads.canonCatRule'),
+    timeline: t('threads.canonCatTimeline'),
+    character: t('threads.canonCatCharacter'),
+    object: t('threads.canonCatObject'),
+    terminology: t('threads.canonCatTerminology'),
+  }
+
+  const latestAuditByPass = useMemo(() => {
+    const map = new Map<string, { ranAt: string; summary?: string }>()
+    for (const a of data.audits || []) {
+      const prev = map.get(a.passId)
+      if (!prev || a.ranAt > prev.ranAt) {
+        map.set(a.passId, { ranAt: a.ranAt, summary: a.summary })
+      }
+    }
+    return map
+  }, [data.audits])
+
+  const latestAudit = useMemo(() => {
+    const sorted = [...(data.audits || [])].sort((a, b) => b.ranAt.localeCompare(a.ranAt))
+    return sorted[0] || null
+  }, [data.audits])
+
+  function formatAuditDate(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat(locale === 'en' ? 'en-US' : 'pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(iso))
+    } catch {
+      return iso
+    }
   }
 
   async function handleDeleteCanon(id: string) {
@@ -464,21 +535,40 @@ export function BookThreadsView({
                 </TabsList>
               </Tabs>
 
-              {coherenceSubTab === 'canon' && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="h-8 text-xs"
-                  onClick={() => {
-                    setNewCanonText('')
-                    setNewCanonScope('book')
-                    setCanonDialogOpen(true)
-                  }}
-                >
-                  <Plus className="size-3.5" />
-                  {t('threads.addCanon')}
-                </Button>
-              )}
+              <div className="flex flex-wrap items-center gap-2">
+                {latestAudit && (
+                  <button
+                    type="button"
+                    onClick={() => setAuditDialogOpen(true)}
+                    className="bg-muted/50 hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer"
+                    title={latestAudit.summary || undefined}
+                  >
+                    <Clock className="size-3 shrink-0" />
+                    <span>
+                      {t('threads.lastAuditLabel')}{' '}
+                      <strong className="text-foreground font-medium">
+                        {(() => {
+                          const p = AUDIT_PASSES.find((item) => item.id === latestAudit.passId)
+                          return p ? (isEn ? p.titleEn : p.titlePt) : latestAudit.passId
+                        })()}
+                      </strong>{' '}
+                      · {formatAuditDate(latestAudit.ranAt)}
+                    </span>
+                  </button>
+                )}
+
+                {coherenceSubTab === 'canon' && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-8 text-xs"
+                    onClick={openNewCanonDialog}
+                  >
+                    <Plus className="size-3.5" />
+                    {kindLabels.addCanon}
+                  </Button>
+                )}
+              </div>
             </div>
 
             {coherenceSubTab === 'issues' ? (
@@ -548,14 +638,10 @@ export function BookThreadsView({
                         size="sm"
                         variant="outline"
                         className="h-8 text-xs"
-                        onClick={() => {
-                          setNewCanonText('')
-                          setNewCanonScope('book')
-                          setCanonDialogOpen(true)
-                        }}
+                        onClick={openNewCanonDialog}
                       >
                         <Plus className="size-3.5" />
-                        {t('threads.addCanon')}
+                        {kindLabels.addCanon}
                       </Button>
                     </CardContent>
                   </Card>
@@ -586,28 +672,68 @@ export function BookThreadsView({
                       </Card>
                     ) : (
                       <div className="grid gap-3 md:grid-cols-2">
-                        {filteredCanon.map((fact) => (
-                          <div
-                            key={fact.id}
-                            className="bg-card flex items-start justify-between gap-3 rounded-xl border p-4"
-                          >
-                            <div className="space-y-1.5">
-                              <p className="text-sm leading-relaxed">{fact.statement}</p>
-                              {fact.scope === 'collection' && (
-                                <Badge variant="outline" className="text-xs">
-                                  {t('inspector.collectionBadge')}
-                                </Badge>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setConfirmDeleteCanonId(fact.id)}
-                              className="text-muted-foreground hover:text-destructive shrink-0 p-1 cursor-pointer"
+                        {filteredCanon.map((fact) => {
+                          const sourceChapter = fact.sourceChapterId
+                            ? chapterById.get(fact.sourceChapterId)
+                            : undefined
+                          const catLabel = fact.category
+                            ? CANON_CATEGORY_LABELS[fact.category] || fact.category
+                            : null
+                          return (
+                            <div
+                              key={fact.id}
+                              className="bg-card flex items-start justify-between gap-3 rounded-xl border p-4"
                             >
-                              <Trash2 className="size-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                              <div className="min-w-0 space-y-2">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  {catLabel && (
+                                    <Badge variant="secondary" className="text-xs font-normal">
+                                      {catLabel}
+                                    </Badge>
+                                  )}
+                                  {fact.scope === 'collection' && (
+                                    <Badge variant="outline" className="text-xs">
+                                      {t('inspector.collectionBadge')}
+                                    </Badge>
+                                  )}
+                                  {sourceChapter && (
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenChapter(sourceChapter.id)}
+                                      className="text-primary hover:underline text-xs cursor-pointer"
+                                    >
+                                      {t('threads.canonSourcePrefix')} {sourceChapter.title.split('—')[0].trim()}
+                                    </button>
+                                  )}
+                                </div>
+                                <p className="text-sm leading-relaxed">{fact.statement}</p>
+                                {fact.notes && (
+                                  <p className="text-muted-foreground border-l-2 pl-2.5 text-xs leading-relaxed">
+                                    {fact.notes}
+                                  </p>
+                                )}
+                              </div>
+                              <div className="flex shrink-0 items-center gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => openEditCanonDialog(fact)}
+                                  className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
+                                  title={t('common.edit')}
+                                >
+                                  <Pencil className="size-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteCanonId(fact.id)}
+                                  className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
+                                  title={t('common.delete')}
+                                >
+                                  <Trash2 className="size-3.5" />
+                                </button>
+                              </div>
+                            </div>
+                          )
+                        })}
                       </div>
                     )}
                   </div>
@@ -1011,11 +1137,14 @@ export function BookThreadsView({
         </form>
       </AppDialog>
 
-      {/* Add Canon Fact Dialog */}
+      {/* Add / Edit Canon Fact Dialog */}
       <AppDialog
         open={canonDialogOpen}
-        onOpenChange={setCanonDialogOpen}
-        title={kindLabels.addCanon}
+        onOpenChange={(open) => {
+          setCanonDialogOpen(open)
+          if (!open) setEditingCanon(null)
+        }}
+        title={editingCanon ? t('threads.editCanonTitle') : kindLabels.addCanon}
         description={kindLabels.canonTitle}
         footer={
           <>
@@ -1038,6 +1167,55 @@ export function BookThreadsView({
               placeholder={t('threads.canonPh')}
               rows={3}
               required
+            />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>{t('threads.canonCategoryLabel')}</Label>
+              <Select
+                value={newCanonCategory || '__none__'}
+                onValueChange={(v) => setNewCanonCategory(v === '__none__' ? '' : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">{t('threads.canonCategoryNone')}</SelectItem>
+                  {Object.entries(CANON_CATEGORY_LABELS).map(([k, label]) => (
+                    <SelectItem key={k} value={k}>
+                      {label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t('threads.canonSourceChapterLabel')}</Label>
+              <Select
+                value={newCanonSourceChapterId || '__none__'}
+                onValueChange={(v) => setNewCanonSourceChapterId(v === '__none__' ? '' : v)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__none__">{t('threads.canonSourceChapterNone')}</SelectItem>
+                  {meta.chapters.map((ch) => (
+                    <SelectItem key={ch.id} value={ch.id}>
+                      {ch.title}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="canon-notes">{t('threads.canonNotesLabel')}</Label>
+            <Input
+              id="canon-notes"
+              value={newCanonNotes}
+              onChange={(e) => setNewCanonNotes(e.target.value)}
+              placeholder={t('threads.canonNotesPh')}
             />
           </div>
           {data.hasCollection && (
@@ -1094,6 +1272,14 @@ export function BookThreadsView({
                   </div>
                   <p className="text-muted-foreground text-xs leading-relaxed">
                     {isEn ? pass.descEn : pass.descPt}
+                  </p>
+                  <p className="text-muted-foreground/80 flex items-center gap-1 pt-0.5 text-[11px]">
+                    <Clock className="size-3 shrink-0" />
+                    {latestAuditByPass.get(pass.id)
+                      ? t('threads.auditLastRunAt', {
+                          date: formatAuditDate(latestAuditByPass.get(pass.id)!.ranAt),
+                        })
+                      : t('threads.auditNeverRun')}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">

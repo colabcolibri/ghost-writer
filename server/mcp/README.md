@@ -104,4 +104,4 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
 - **Fios Invisíveis, Cânone & Coerência (`server/mcp/tools/threads.ts`):**
   - `gw_get_threads`, `gw_upsert_thread`, `gw_delete_thread`
   - `gw_upsert_canon_fact`, `gw_delete_canon_fact`
-  - `gw_report_coherence_issue`, `gw_update_coherence_issue`
+  - `gw_report_coherence_issue`, `gw_update_coherence_issue`, `gw_record_audit_run`

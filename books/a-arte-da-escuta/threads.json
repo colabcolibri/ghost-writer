@@ -146,6 +146,63 @@
       "updatedAt": "2026-12-09T11:23:45.457Z"
     }
   ],
-  "canon": [],
+  "canon": [
+    {
+      "id": "canon-1796816258622",
+      "statement": "Nexália foi construída na confluência de três rios; seu nome deriva de uma palavra antiga que significa 'entrelaçamento'. Seus marcos incluem a Praça Central, o Café das Folhas (com 2º andar e jardim interno), o Distrito Antigo, o Distrito da Inovação, o Distrito Residencial, a Ponte das Convergências e a Biblioteca Municipal.",
+      "category": "geography",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "10-cap-02-paradoxo-de-nexalia",
+      "updatedAt": "2026-12-09T11:37:38.622Z"
+    },
+    {
+      "id": "canon-1796816258789",
+      "statement": "O Teatro dos Sussurros fica no Distrito Antigo, tem arquitetura circular que amplifica até o mais leve sussurro do palco, abriga o Círculo da Ressonância (assentos em espiral no antigo fosso da orquestra), vitrais restaurados e uma biblioteca adjacente; serve como sede discreta da Guilda dos Artistas da Escuta.",
+      "category": "location",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "11-cap-03-teatro-dos-sussurros",
+      "updatedAt": "2026-12-09T11:37:38.789Z"
+    },
+    {
+      "id": "canon-1796816258974",
+      "statement": "A Guilda dos Artistas da Escuta é um coletivo discreto (não secreto) que resgata 36 habilidades fundamentais em 3 movimentos (Eu Comigo, Eu e o Outro, Eu no Mundo) e 12 princípios; seus membros se veem como herdeiros dos antigos Tecelões fundadores de Nexália e usam envelopes selados com cera verde e diários verdes para missões práticas desenhadas por Sylas.",
+      "category": "organization",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "06-a-guilda",
+      "updatedAt": "2026-12-09T11:37:38.974Z"
+    },
+    {
+      "id": "canon-1796816259115",
+      "statement": "Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior como o Véu da Dúvida Constante) não são inimigos a combater, mas manifestações reais e perceptíveis de onde a conexão humana está falhando.",
+      "category": "world_rule",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "13-cap-05-ecos-do-presente",
+      "updatedAt": "2026-12-09T11:37:39.115Z"
+    },
+    {
+      "id": "canon-1796816259265",
+      "statement": "As percepções da Guilda são habilidades humanas naturais esquecidas (não sobrenaturais) e se manifestam de formas distintas: alguns membros veem padrões (como Aria e Nilo), enquanto outros os sentem intuitivamente (como Maya). Escuta genuína gera o Tecido Restaurado e, em conexões raras, O Encontro das Águas.",
+      "category": "world_rule",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "17-cap-09-encontro-das-aguas",
+      "updatedAt": "2026-12-09T11:37:39.265Z"
+    },
+    {
+      "id": "canon-1796816259399",
+      "statement": "No calendário de Nexália, o Festival das Luzes marca o meio do inverno e o Festival das Estações marca a chegada da primavera.",
+      "category": "calendar",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "18-cap-10-os-teceloes",
+      "updatedAt": "2026-12-09T11:37:39.399Z"
+    },
+    {
+      "id": "canon-1796816259533",
+      "statement": "A iniciativa Sementes no Concreto insere princípios de escuta em sistemas tradicionais (tecnologia, escolas, saúde); dela nasce o aplicativo Tecido (Nilo e Maya), que desacelera a comunicação digital e leva Elis ao Café das Folhas na primavera.",
+      "category": "plot_fact",
+      "sourceBookId": "a-arte-da-escuta",
+      "sourceChapterId": "16-cap-08-orquestra-invisivel",
+      "updatedAt": "2026-12-09T11:37:39.533Z"
+    }
+  ],
   "issues": []
 }

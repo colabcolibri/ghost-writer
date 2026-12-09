@@ -4,6 +4,7 @@ import {
   deleteCanonFact,
   deleteThread,
   readBookThreads,
+  recordAuditRun,
   updateCoherenceIssueStatus,
   upsertCanonFact,
   upsertCoherenceIssue,
@@ -115,7 +116,14 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         bookId: z.string().min(1),
         id: z.string().min(1).optional(),
         statement: z.string().min(1),
-        category: z.string().optional(),
+        category: z
+          .string()
+          .optional()
+          .describe('Ex: world, rule, timeline, character, object, terminology'),
+        notes: z
+          .string()
+          .optional()
+          .describe('Observação, exceção ou quem sabe deste fato (ex: Só Eco sabe até o Cap. 7)'),
         sourceBookId: z.string().optional(),
         sourceChapterId: z.string().optional(),
         scope: SCOPE_SCHEMA,
@@ -219,6 +227,45 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           bookId,
           `[mcp] update_coherence_issue: ${issueId} -> ${status}`,
           async () => updateCoherenceIssueStatus(booksRoot, bookId, issueId, status, scope),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_record_audit_run',
+    {
+      title: 'Registrar execução de auditoria',
+      description:
+        'Registra no histórico do livro qual passe de auditoria foi executado e quando, com resumo opcional e total de alertas reportados.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        passId: z
+          .enum([
+            'loose_threads',
+            'continuity',
+            'characters',
+            'timeline',
+            'voice',
+            'collection',
+            'full',
+          ])
+          .describe('ID do passe executado'),
+        summary: z.string().optional().describe('Resumo curto dos achados'),
+        issuesReported: z.number().int().min(0).optional(),
+        scope: SCOPE_SCHEMA,
+      },
+      annotations: { readOnlyHint: false, openWorldHint: false },
+    },
+    async ({ bookId, ...input }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] record_audit_run: ${input.passId}`,
+          async () => recordAuditRun(booksRoot, bookId, input),
         )
       } catch (err) {
         return errorResult(err)

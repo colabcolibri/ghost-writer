@@ -26,10 +26,20 @@ export interface CanonFactRecord {
   id: string
   statement: string
   category?: string
+  notes?: string
   sourceBookId?: string
   sourceChapterId?: string
   scope?: 'book' | 'collection'
   updatedAt: string
+}
+
+export interface AuditRunRecord {
+  id: string
+  passId: string
+  ranAt: string
+  summary?: string
+  issuesReported?: number
+  scope?: 'book' | 'collection'
 }
 
 export interface CoherenceIssueRecord {
@@ -49,9 +59,10 @@ export interface ThreadsFile {
   threads: NarrativeThreadRecord[]
   canon: CanonFactRecord[]
   issues: CoherenceIssueRecord[]
+  audits?: AuditRunRecord[]
 }
 
-const EMPTY_THREADS: ThreadsFile = { threads: [], canon: [], issues: [] }
+const EMPTY_THREADS: ThreadsFile = { threads: [], canon: [], issues: [], audits: [] }
 
 async function readThreadsFile(dir: string): Promise<ThreadsFile> {
   try {
@@ -61,9 +72,10 @@ async function readThreadsFile(dir: string): Promise<ThreadsFile> {
       threads: Array.isArray(parsed.threads) ? parsed.threads : [],
       canon: Array.isArray(parsed.canon) ? parsed.canon : [],
       issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+      audits: Array.isArray(parsed.audits) ? parsed.audits : [],
     }
   } catch {
-    return { threads: [], canon: [], issues: [] }
+    return { threads: [], canon: [], issues: [], audits: [] }
   }
 }
 
@@ -111,6 +123,7 @@ export async function readBookThreads(
     threads: mergeById(colData.threads, bookData.threads),
     canon: mergeById(colData.canon, bookData.canon),
     issues: mergeById(colData.issues, bookData.issues),
+    audits: mergeById(colData.audits || [], bookData.audits || []),
     hasCollection: true,
     collectionId: loc.collectionId,
   }
@@ -139,6 +152,7 @@ export async function saveBookThreads(
       threads: data.threads.map(({ scope: _s, ...rest }) => rest),
       canon: data.canon.map(({ scope: _s, ...rest }) => rest),
       issues: data.issues.map(({ scope: _s, ...rest }) => rest),
+      audits: (data.audits || []).map(({ scope: _s, ...rest }) => rest),
     })
     return
   }
@@ -147,11 +161,17 @@ export async function saveBookThreads(
     threads: data.threads.filter((t) => t.scope === 'collection').map(({ scope: _s, ...r }) => r),
     canon: data.canon.filter((c) => c.scope === 'collection').map(({ scope: _s, ...r }) => r),
     issues: data.issues.filter((i) => i.scope === 'collection').map(({ scope: _s, ...r }) => r),
+    audits: (data.audits || [])
+      .filter((a) => a.scope === 'collection')
+      .map(({ scope: _s, ...r }) => r),
   }
   const bookPayload: ThreadsFile = {
     threads: data.threads.filter((t) => t.scope !== 'collection').map(({ scope: _s, ...r }) => r),
     canon: data.canon.filter((c) => c.scope !== 'collection').map(({ scope: _s, ...r }) => r),
     issues: data.issues.filter((i) => i.scope !== 'collection').map(({ scope: _s, ...r }) => r),
+    audits: (data.audits || [])
+      .filter((a) => a.scope !== 'collection')
+      .map(({ scope: _s, ...r }) => r),
   }
   await Promise.all([
     writeThreadsFile(loc.collectionDir, colPayload),
@@ -214,6 +234,7 @@ export async function upsertCanonFact(
     id,
     statement: input.statement.trim(),
     category: input.category?.trim() || '',
+    notes: input.notes?.trim() || '',
     sourceBookId: input.sourceBookId || bookId,
     sourceChapterId: input.sourceChapterId,
     updatedAt: new Date().toISOString(),
@@ -289,6 +310,31 @@ export async function updateCoherenceIssueStatus(
   data.issues[idx] = { ...data.issues[idx], status, updatedAt: new Date().toISOString() }
   await writeThreadsFile(targetDir, data)
   return { ok: true, issue: data.issues[idx] }
+}
+
+export async function recordAuditRun(
+  booksRoot: string,
+  bookId: string,
+  input: {
+    passId: string
+    summary?: string
+    issuesReported?: number
+    scope?: 'book' | 'collection'
+  },
+) {
+  const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
+  const data = await readThreadsFile(targetDir)
+  const audits = data.audits || []
+  const record: AuditRunRecord = {
+    id: `audit-${input.passId}-${Date.now()}`,
+    passId: input.passId,
+    ranAt: new Date().toISOString(),
+    summary: input.summary?.trim() || '',
+    issuesReported: input.issuesReported,
+  }
+  data.audits = [record, ...audits].slice(0, 40)
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, scope: resolvedScope, audit: { ...record, scope: resolvedScope } }
 }
 
 export { EMPTY_THREADS }

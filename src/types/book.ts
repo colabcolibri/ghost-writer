@@ -267,10 +267,20 @@ export interface CanonFact {
   id: string
   statement: string
   category?: string
+  notes?: string
   sourceBookId?: string
   sourceChapterId?: string
   scope?: 'book' | 'collection'
   updatedAt: string
+}
+
+export interface AuditRunRecord {
+  id: string
+  passId: string
+  ranAt: string
+  summary?: string
+  issuesReported?: number
+  scope?: 'book' | 'collection'
 }
 
 export type CoherenceSeverity = 'inconsistency' | 'warning' | 'suggestion'
@@ -306,6 +316,7 @@ export interface BookThreadsData {
   threads: NarrativeThread[]
   canon: CanonFact[]
   issues: CoherenceIssue[]
+  audits?: AuditRunRecord[]
   hasCollection?: boolean
   collectionId?: string
 }

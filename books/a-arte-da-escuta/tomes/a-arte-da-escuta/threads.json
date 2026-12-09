@@ -349,6 +349,28 @@
   "canon": [],
   "issues": [
     {
+      "id": "issue-1796816259681",
+      "title": "Tensão leve de regra de mundo: \"padrões místicos\" (Pré-textual) vs. \"não são sobrenaturais\" (Cap. 9)",
+      "description": "Em 'Sobre a História' (07-a-historia), o texto descreve a teia como 'padrões místicos', enquanto no Cap. 9 (17-cap-09-encontro-das-aguas) Lumina afirma explicitamente que essas percepções 'não são sobrenaturais, mas perfeitamente naturais'. Vale alinhar 'padrões místicos' se a intenção for manter o tom 100% naturalista/poético.",
+      "severity": "suggestion",
+      "category": "world_rule",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "07-a-historia",
+          "quote": "perceber os padrões místicos que conectam ou distanciam as pessoas."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "quote": "Acreditamos que essas percepções não são sobrenaturais, mas perfeitamente naturais – habilidades humanas que foram esquecidas ou suprimidas"
+        }
+      ],
+      "createdAt": "2026-12-09T11:37:39.681Z",
+      "updatedAt": "2026-12-09T11:37:39.681Z"
+    },
+    {
       "id": "issue-1796812071276",
       "title": "Mudança brusca de ritmo entre os Caps. 1-6 (dias) e Caps. 7-10 (saltos de meses)",
       "description": "Marcado como intencional pelo formato de novela/fábula curta (~9,5 mil palavras): os Caps. 1-6 estabelecem a entrada de Nilo em ~1 semana e os Caps. 7-10 avançam por marcos estacionais (primavera, 6 meses, quase 1 ano, inverno).",
