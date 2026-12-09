@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, FileDown, FileText, Settings2, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Bookmark, FileDown, FileText, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppDialog,
   AppSectionHeader,
@@ -34,6 +34,7 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
+import { BookKnowledgeSection } from './BookKnowledgeSection'
 import type {
   BookAgentContext,
   BookBundle,
@@ -281,7 +282,7 @@ export function BookOverviewView({
         </div>
 
         <Tabs defaultValue="story-map" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3 sm:w-auto sm:inline-grid">
+          <TabsList className="grid w-full grid-cols-4 sm:w-auto sm:inline-grid">
             <TabsTrigger value="story-map" className="gap-1.5">
               <BookOpen className="size-3.5" />
               {t('overview.tabStoryMap')}
@@ -293,6 +294,10 @@ export function BookOverviewView({
             <TabsTrigger value="characters" className="gap-1.5">
               <Users className="size-3.5" />
               {t('overview.tabCharacters')}
+            </TabsTrigger>
+            <TabsTrigger value="knowledge" className="gap-1.5">
+              <FolderOpen className="size-3.5" />
+              {t('knowledge.tabLabel')}
             </TabsTrigger>
           </TabsList>
 
@@ -440,6 +445,10 @@ export function BookOverviewView({
                 )}
               </CardContent>
             </Card>
+          </TabsContent>
+
+          <TabsContent value="knowledge" className="space-y-6">
+            <BookKnowledgeSection bookId={meta.id} />
           </TabsContent>
         </Tabs>
       </div>

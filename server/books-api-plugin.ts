@@ -29,6 +29,12 @@ import {
   type BookMetaFile,
 } from './core/book-service.ts'
 import {
+  deleteKnowledgeFile,
+  listKnowledgeFiles,
+  readKnowledgeFile,
+  saveKnowledgeFile,
+} from './core/knowledge-service.ts'
+import {
   readBookThreads,
   saveBookThreads,
   type ThreadsFile,
@@ -503,6 +509,45 @@ export function booksApiPlugin(): Plugin {
               const payload = await readBody<ThreadsFile>(req)
               await saveBookThreads(booksRoot, bookId, payload)
               return sendJson(res, 200, { ok: true })
+            }
+          }
+
+          // GET/PUT/DELETE /api/books/:bookId/knowledge
+          if (parts[1] === 'knowledge') {
+            if (method === 'GET' && parts.length === 2) {
+              const data = await listKnowledgeFiles(booksRoot, bookId)
+              return sendJson(res, 200, data)
+            }
+            if (method === 'GET' && parts.length === 3 && parts[2] === 'file') {
+              const filePath = url.searchParams.get('path') || ''
+              const scope =
+                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
+              const file = await readKnowledgeFile(booksRoot, bookId, filePath, scope)
+              return sendJson(res, 200, file)
+            }
+            if (method === 'PUT' && parts.length === 3 && parts[2] === 'file') {
+              const body = await readBody<{
+                path: string
+                content: string
+                scope?: 'book' | 'collection'
+              }>(req)
+              const saved = await saveKnowledgeFile(
+                booksRoot,
+                bookId,
+                body.path,
+                body.content ?? '',
+                body.scope,
+              )
+              emitLiveTopics(['knowledge', 'history'])
+              return sendJson(res, 200, saved)
+            }
+            if (method === 'DELETE' && parts.length === 3 && parts[2] === 'file') {
+              const filePath = url.searchParams.get('path') || ''
+              const scope =
+                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
+              const result = await deleteKnowledgeFile(booksRoot, bookId, filePath, scope)
+              emitLiveTopics(['knowledge', 'history'])
+              return sendJson(res, 200, result)
             }
           }
 

@@ -1,0 +1,467 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import {
+  FileSpreadsheet,
+  FileText,
+  FolderOpen,
+  Layers,
+  Plus,
+  Search,
+  Table2,
+  Trash2,
+  Upload,
+} from 'lucide-react'
+import {
+  AppConfirmDialog,
+  AppDialog,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Textarea,
+} from '@/components'
+import { useLiveSync } from '@/hooks/use-live-sync'
+import { useI18n } from '@/i18n'
+import { knowledgeRepository } from '@/lib/knowledge-repository'
+import { markLocalMutation } from '@/lib/live-sync'
+import { formatRelativeDate } from '@/lib/text-metrics'
+import type { KnowledgeFileSummary } from '@/types/book'
+
+interface BookKnowledgeSectionProps {
+  bookId: string
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function parseDelimitedRows(content: string, ext: string): string[][] {
+  const delimiter = ext === '.tsv' ? '\t' : ','
+  return content
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .slice(0, 120)
+    .map((line) => {
+      const cells: string[] = []
+      let current = ''
+      let inQuotes = false
+      for (let i = 0; i < line.length; i += 1) {
+        const ch = line[i]
+        if (ch === '"') {
+          if (inQuotes && line[i + 1] === '"') {
+            current += '"'
+            i += 1
+          } else {
+            inQuotes = !inQuotes
+          }
+        } else if (ch === delimiter && !inQuotes) {
+          cells.push(current.trim())
+          current = ''
+        } else {
+          current += ch
+        }
+      }
+      cells.push(current.trim())
+      return cells
+    })
+}
+
+export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
+  const { t, locale } = useI18n()
+  const [files, setFiles] = useState<KnowledgeFileSummary[]>([])
+  const [hasCollection, setHasCollection] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [query, setQuery] = useState('')
+  const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+  const [editorOpen, setEditorOpen] = useState(false)
+  const [isNewFile, setIsNewFile] = useState(false)
+  const [editingPath, setEditingPath] = useState('')
+  const [editingScope, setEditingScope] = useState<'book' | 'collection'>('book')
+  const [editingContent, setEditingContent] = useState('')
+  const [csvPreviewMode, setCsvPreviewMode] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const [pendingDelete, setPendingDelete] = useState<KnowledgeFileSummary | null>(null)
+  const fileInputRef = useRef<HTMLInputElement | null>(null)
+
+  const refresh = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      try {
+        const res = await knowledgeRepository.list(bookId)
+        setFiles(res.files)
+        setHasCollection(res.hasCollection)
+      } catch {
+        // keep resilient
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [bookId],
+  )
+
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
+
+  useLiveSync(['knowledge'], () => {
+    void refresh(true)
+  })
+
+  const filteredFiles = useMemo(() => {
+    const q = query.trim().toLowerCase()
+    if (!q) return files
+    return files.filter(
+      (f) =>
+        f.path.toLowerCase().includes(q) ||
+        f.preview.toLowerCase().includes(q),
+    )
+  }, [files, query])
+
+  function openNewDialog() {
+    setIsNewFile(true)
+    setEditingPath('notas-do-mundo.md')
+    setEditingScope('book')
+    setEditingContent('')
+    setCsvPreviewMode(false)
+    setErrorMsg(null)
+    setEditorOpen(true)
+  }
+
+  async function openExistingFile(file: KnowledgeFileSummary) {
+    setErrorMsg(null)
+    try {
+      const detail = await knowledgeRepository.read(bookId, file.path, file.scope)
+      setIsNewFile(false)
+      setEditingPath(detail.path)
+      setEditingScope(detail.scope)
+      setEditingContent(detail.content)
+      setCsvPreviewMode(detail.ext === '.csv' || detail.ext === '.tsv')
+      setEditorOpen(true)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('knowledge.loadError'))
+    }
+  }
+
+  async function handleSaveFile(event: React.FormEvent) {
+    event.preventDefault()
+    if (!editingPath.trim()) return
+    setSaving(true)
+    setErrorMsg(null)
+    try {
+      markLocalMutation()
+      await knowledgeRepository.save(bookId, editingPath.trim(), editingContent, editingScope)
+      markLocalMutation()
+      setEditorOpen(false)
+      await refresh(true)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('knowledge.saveError'))
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function handleUploadFiles(event: React.ChangeEvent<HTMLInputElement>) {
+    const list = event.target.files
+    if (!list || list.length === 0) return
+    setErrorMsg(null)
+    try {
+      markLocalMutation()
+      for (const file of Array.from(list)) {
+        const text = await file.text()
+        await knowledgeRepository.save(bookId, file.name, text, 'book')
+      }
+      markLocalMutation()
+      await refresh(true)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('knowledge.saveError'))
+    } finally {
+      event.target.value = ''
+    }
+  }
+
+  async function handleConfirmDelete() {
+    if (!pendingDelete) return
+    try {
+      markLocalMutation()
+      await knowledgeRepository.remove(bookId, pendingDelete.path, pendingDelete.scope)
+      markLocalMutation()
+      setPendingDelete(null)
+      await refresh(true)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : t('knowledge.saveError'))
+    }
+  }
+
+  const isDelimited = editingPath.endsWith('.csv') || editingPath.endsWith('.tsv')
+  const tableRows = useMemo(
+    () =>
+      isDelimited && csvPreviewMode
+        ? parseDelimitedRows(editingContent, editingPath.endsWith('.tsv') ? '.tsv' : '.csv')
+        : [],
+    [isDelimited, csvPreviewMode, editingContent, editingPath],
+  )
+
+  return (
+    <div className="space-y-4">
+      <Card className="editorial-sheet">
+        <CardContent className="space-y-4 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <FolderOpen className="text-primary size-4" />
+                <h3 className="font-serif text-xl font-semibold">
+                  {t('knowledge.title')}
+                </h3>
+              </div>
+              <p className="text-muted-foreground max-w-2xl text-xs leading-relaxed">
+                {t('knowledge.subtitle')}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <input
+                ref={fileInputRef}
+                type="file"
+                multiple
+                accept=".txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log"
+                className="hidden"
+                onChange={(e) => void handleUploadFiles(e)}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5 text-xs"
+                onClick={() => fileInputRef.current?.click()}
+              >
+                <Upload className="size-3.5" />
+                {t('knowledge.upload')}
+              </Button>
+              <Button type="button" size="sm" className="gap-1.5 text-xs" onClick={openNewDialog}>
+                <Plus className="size-3.5" />
+                {t('knowledge.newFile')}
+              </Button>
+            </div>
+          </div>
+
+          {errorMsg && (
+            <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
+              {errorMsg}
+            </div>
+          )}
+
+          {files.length > 0 && (
+            <div className="relative">
+              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+              <Input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={t('knowledge.searchPh')}
+                className="h-9 pl-9 text-xs"
+              />
+            </div>
+          )}
+
+          {loading ? (
+            <p className="text-muted-foreground py-8 text-center text-xs">
+              {t('common.loading')}
+            </p>
+          ) : filteredFiles.length === 0 ? (
+            <div className="bg-surface/40 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-10 text-center">
+              <FolderOpen className="text-muted-foreground size-6" />
+              <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
+                {files.length === 0 ? t('knowledge.empty') : t('knowledge.emptySearch')}
+              </p>
+            </div>
+          ) : (
+            <div className="divide-y rounded-xl border">
+              {filteredFiles.map((file) => {
+                const isTable = file.ext === '.csv' || file.ext === '.tsv'
+                return (
+                  <div
+                    key={`${file.scope}:${file.path}`}
+                    className="hover:bg-accent/35 flex items-start justify-between gap-3 p-3.5 transition-colors"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => void openExistingFile(file)}
+                      className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
+                    >
+                      {isTable ? (
+                        <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      ) : (
+                        <FileText className="text-primary mt-0.5 size-4 shrink-0" />
+                      )}
+                      <div className="min-w-0 flex-1 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="truncate font-mono text-xs font-semibold">
+                            {file.path}
+                          </span>
+                          <Badge variant="outline" className="text-xs uppercase">
+                            {file.ext.replace('.', '')}
+                          </Badge>
+                          {file.scope === 'collection' && (
+                            <Badge variant="secondary" className="gap-1 text-xs">
+                              <Layers className="size-3" />
+                              {t('inspector.collectionBadge')}
+                            </Badge>
+                          )}
+                          <span className="text-muted-foreground text-xs">
+                            {formatBytes(file.sizeBytes)} · {formatRelativeDate(file.updatedAt, locale)}
+                          </span>
+                        </div>
+                        {file.preview && (
+                          <p className="text-muted-foreground truncate text-xs">
+                            {file.preview}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setPendingDelete(file)}
+                      className="text-muted-foreground hover:text-destructive shrink-0 cursor-pointer p-1"
+                      title={t('common.delete')}
+                    >
+                      <Trash2 className="size-3.5" />
+                    </button>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* File Viewer / Editor Dialog */}
+      <AppDialog
+        open={editorOpen}
+        onOpenChange={setEditorOpen}
+        title={isNewFile ? t('knowledge.newFileTitle') : editingPath}
+        description={t('knowledge.editorDesc')}
+        maxWidthClass="sm:max-w-3xl"
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setEditorOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" form="knowledge-form" disabled={saving || !editingPath.trim()}>
+              {saving ? t('common.loading') : t('common.saveChanges')}
+            </Button>
+          </>
+        }
+      >
+        <form id="knowledge-form" onSubmit={handleSaveFile} className="space-y-3.5">
+          <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
+            <div className="space-y-1.5">
+              <Label htmlFor="knowledge-path">{t('knowledge.pathLabel')}</Label>
+              <Input
+                id="knowledge-path"
+                value={editingPath}
+                onChange={(e) => setEditingPath(e.target.value)}
+                disabled={!isNewFile}
+                placeholder="Ex: cronologia.csv ou lore/guilda.md"
+                className="font-mono text-xs"
+                required
+              />
+            </div>
+
+            {hasCollection && (
+              <div className="space-y-1.5">
+                <Label>{t('threads.threadScopeLabel')}</Label>
+                <Select
+                  value={editingScope}
+                  onValueChange={(v) => setEditingScope(v as 'book' | 'collection')}
+                  disabled={!isNewFile}
+                >
+                  <SelectTrigger className="text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="book">{t('threads.scopeBook')}</SelectItem>
+                    <SelectItem value="collection">{t('threads.scopeCollection')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+          </div>
+
+          {isDelimited && (
+            <div className="flex items-center justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-7 gap-1.5 text-xs"
+                onClick={() => setCsvPreviewMode((v) => !v)}
+              >
+                <Table2 className="size-3.5" />
+                {csvPreviewMode ? t('knowledge.editRaw') : t('knowledge.previewTable')}
+              </Button>
+            </div>
+          )}
+
+          {isDelimited && csvPreviewMode && tableRows.length > 0 ? (
+            <div className="max-h-96 overflow-auto rounded-lg border">
+              <table className="w-full border-collapse text-left text-xs">
+                <thead className="bg-surface/80 border-b">
+                  <tr>
+                    {tableRows[0].map((cell, idx) => (
+                      <th key={idx} className="px-3 py-2 font-semibold">
+                        {cell}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y">
+                  {tableRows.slice(1).map((row, rIdx) => (
+                    <tr key={rIdx}>
+                      {tableRows[0].map((_, cIdx) => (
+                        <td key={cIdx} className="px-3 py-1.5 align-top">
+                          {row[cIdx] || ''}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <div className="space-y-1.5">
+              <Label htmlFor="knowledge-content">{t('knowledge.contentLabel')}</Label>
+              <Textarea
+                id="knowledge-content"
+                value={editingContent}
+                onChange={(e) => setEditingContent(e.target.value)}
+                rows={14}
+                className="font-mono text-xs leading-relaxed"
+                placeholder={t('knowledge.contentPh')}
+              />
+            </div>
+          )}
+        </form>
+      </AppDialog>
+
+      <AppConfirmDialog
+        open={Boolean(pendingDelete)}
+        onOpenChange={(next) => !next && setPendingDelete(null)}
+        title={t('knowledge.deleteTitle')}
+        description={t('knowledge.deleteDesc', { path: pendingDelete?.path || '' })}
+        confirmLabel={t('common.delete')}
+        destructive
+        onConfirm={() => void handleConfirmDelete()}
+      />
+    </div>
+  )
+}

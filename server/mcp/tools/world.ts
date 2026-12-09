@@ -45,7 +45,8 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     'gw_upsert_character',
     {
       title: 'Criar ou atualizar personagem',
-      description: 'Insere ou atualiza uma única ficha de personagem em characters.json pelo campo id.',
+      description:
+        'Insere ou atualiza uma única ficha de personagem em characters.json pelo campo id. Aceita também campos ricos do dossiê: backstory, motivations, arc, relationships, voiceNotes, traits, visualStyle, notes.',
       inputSchema: {
         bookId: z.string().min(1),
         character: z.record(z.string(), z.unknown()).describe('Objeto do personagem contendo id e name'),

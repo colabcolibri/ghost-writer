@@ -115,11 +115,26 @@ export interface CharacterProfile {
   role: string
   color: string
   summary: string
+  backstory?: string
+  motivations?: string
+  arc?: string
+  relationships?: string
+  voiceNotes?: string
   traits: string
   notes: string
   visualStyle?: string
   referenceImages?: string[]
   scope?: 'book' | 'collection'
+}
+
+export interface KnowledgeFileSummary {
+  path: string
+  name: string
+  ext: string
+  scope: 'book' | 'collection'
+  sizeBytes: number
+  updatedAt: string
+  preview: string
 }
 
 export interface IgnoredMention {

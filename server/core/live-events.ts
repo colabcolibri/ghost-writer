@@ -8,6 +8,7 @@ export type LiveEventTopic =
   | 'characters'
   | 'tags'
   | 'threads'
+  | 'knowledge'
   | 'illustrations'
   | 'assets'
   | 'collections'
@@ -37,6 +38,7 @@ function classifyPath(relPath: string): LiveEventTopic | null {
   }
 
   if (norm.includes('/chapters/') || norm.endsWith('.md')) return 'chapters'
+  if (norm.includes('/conhecimento/')) return 'knowledge'
   if (norm.endsWith('threads.json')) return 'threads'
   if (norm.endsWith('characters.json')) return 'characters'
   if (norm.endsWith('tags.json')) return 'tags'

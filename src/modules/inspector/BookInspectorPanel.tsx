@@ -24,7 +24,7 @@ import { bookRepository } from '@/lib/book-repository'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
 import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
-import { cn, createId } from '@/lib/utils'
+import { createId } from '@/lib/utils'
 import type {
   BookAsset,
   BookChapter,
@@ -33,6 +33,7 @@ import type {
   PassageMark,
   TagCategory,
 } from '@/types/book'
+import { CharacterEditorDialog } from './CharacterEditorDialog'
 
 export type InspectorTab = 'characters' | 'marks' | 'search'
 
@@ -76,15 +77,7 @@ export function BookInspectorPanel({
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all')
 
   // Character form state
-  const [editingCharId, setEditingCharId] = useState<string | null>(null)
-  const [charName, setCharName] = useState('')
-  const [charAliases, setCharAliases] = useState('')
-  const [charExcludeContexts, setCharExcludeContexts] = useState('')
-  const [charRole, setCharRole] = useState('')
-  const [charColor, setCharColor] = useState(CHARACTER_COLORS[0])
-  const [charSummary, setCharSummary] = useState('')
-  const [charVisualStyle, setCharVisualStyle] = useState('')
-  const [charRefImages, setCharRefImages] = useState<string[]>([])
+  const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null)
   const [availableRefs, setAvailableRefs] = useState<BookAsset[]>([])
   const [refLightbox, setRefLightbox] = useState<BookAsset | null>(null)
 
@@ -138,84 +131,21 @@ export function BookInspectorPanel({
   }, [tags.marks, selectedCategoryFilter])
 
   function openNewCharacterDialog() {
-    setEditingCharId(null)
-    setCharName('')
-    setCharAliases('')
-    setCharExcludeContexts('')
-    setCharRole('')
-    setCharColor(CHARACTER_COLORS[characters.length % CHARACTER_COLORS.length])
-    setCharSummary('')
-    setCharVisualStyle('')
-    setCharRefImages([])
+    setEditingCharacter(null)
     setCharDialogOpen(true)
   }
 
   function openEditCharacterDialog(char: CharacterProfile) {
-    setEditingCharId(char.id)
-    setCharName(char.name)
-    setCharAliases(char.aliases.join(', '))
-    setCharExcludeContexts((char.excludeContexts || []).join(', '))
-    setCharRole(char.role)
-    setCharColor(char.color)
-    setCharSummary(char.summary)
-    setCharVisualStyle(char.visualStyle || '')
-    setCharRefImages(char.referenceImages || [])
+    setEditingCharacter(char)
     setCharDialogOpen(true)
   }
 
-  function toggleCharRefImage(fileName: string) {
-    setCharRefImages((prev) =>
-      prev.includes(fileName) ? prev.filter((n) => n !== fileName) : [...prev, fileName],
-    )
-  }
-
-  async function handleSaveCharacter(event: React.FormEvent) {
-    event.preventDefault()
-    if (!charName.trim()) return
-    const aliases = charAliases
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    const excludeContexts = charExcludeContexts
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-
-    if (editingCharId) {
-      const next = characters.map((c) =>
-        c.id === editingCharId
-          ? {
-              ...c,
-              name: charName.trim(),
-              aliases,
-              excludeContexts,
-              role: charRole.trim(),
-              color: charColor,
-              summary: charSummary.trim(),
-              visualStyle: charVisualStyle.trim(),
-              referenceImages: charRefImages,
-            }
-          : c,
-      )
-      await onUpdateCharacters(next)
+  async function handleSaveCharacter(saved: CharacterProfile, isEdit: boolean) {
+    if (isEdit) {
+      await onUpdateCharacters(characters.map((c) => (c.id === saved.id ? saved : c)))
     } else {
-      const newChar: CharacterProfile = {
-        id: createId('char'),
-        name: charName.trim(),
-        aliases,
-        excludeContexts,
-        caseSensitive: true,
-        role: charRole.trim(),
-        color: charColor,
-        summary: charSummary.trim(),
-        visualStyle: charVisualStyle.trim(),
-        referenceImages: charRefImages,
-        traits: '',
-        notes: '',
-      }
-      await onUpdateCharacters([...characters, newChar])
+      await onUpdateCharacters([...characters, saved])
     }
-    setCharDialogOpen(false)
   }
 
   async function handleSaveCategory(event: React.FormEvent) {
@@ -404,6 +334,80 @@ export function BookInspectorPanel({
                             })}
                           </div>
                         )}
+
+                  {(focusedEntry.character.backstory ||
+                    focusedEntry.character.motivations ||
+                    focusedEntry.character.arc ||
+                    focusedEntry.character.relationships ||
+                    focusedEntry.character.traits ||
+                    focusedEntry.character.voiceNotes ||
+                    focusedEntry.character.notes) && (
+                    <div className="bg-card space-y-2 rounded-lg border p-2.5">
+                      <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+                        {t('inspector.charStoryDossier')}
+                      </p>
+                      {focusedEntry.character.backstory && (
+                        <div>
+                          <p className="text-xs font-medium">{t('inspector.charBackstoryLabel')}</p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.backstory}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.motivations && (
+                        <div>
+                          <p className="text-xs font-medium">
+                            {t('inspector.charMotivationsLabel')}
+                          </p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.motivations}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.arc && (
+                        <div>
+                          <p className="text-xs font-medium">{t('inspector.charArcLabel')}</p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.arc}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.relationships && (
+                        <div>
+                          <p className="text-xs font-medium">
+                            {t('inspector.charRelationshipsLabel')}
+                          </p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.relationships}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.traits && (
+                        <div>
+                          <p className="text-xs font-medium">{t('inspector.charTraitsLabel')}</p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.traits}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.voiceNotes && (
+                        <div>
+                          <p className="text-xs font-medium">{t('inspector.charVoiceLabel')}</p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.voiceNotes}
+                          </p>
+                        </div>
+                      )}
+                      {focusedEntry.character.notes && (
+                        <div>
+                          <p className="text-xs font-medium">{t('inspector.charNotesLabel')}</p>
+                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
+                            {focusedEntry.character.notes}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {(focusedEntry.character.visualStyle ||
                     (focusedEntry.character.referenceImages &&
@@ -726,125 +730,14 @@ export function BookInspectorPanel({
         </TabsContent>
       </Tabs>
 
-      {/* Character Modal */}
-      <AppDialog
+      <CharacterEditorDialog
         open={charDialogOpen}
         onOpenChange={setCharDialogOpen}
-        title={editingCharId ? t('inspector.editCharacterTitle') : t('inspector.newCharacterTitle')}
-        description={t('inspector.characterDialogDesc')}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setCharDialogOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" form="char-form" disabled={!charName.trim()}>
-              {t('common.save')}
-            </Button>
-          </>
-        }
-      >
-        <form id="char-form" onSubmit={handleSaveCharacter} className="space-y-3.5">
-          <div className="grid grid-cols-2 gap-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="char-name">{t('inspector.charNameLabel')}</Label>
-              <Input
-                id="char-name"
-                value={charName}
-                onChange={(e) => setCharName(e.target.value)}
-                placeholder="Ex: Eco"
-                required
-              />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="char-role">{t('inspector.charRoleLabel')}</Label>
-              <Input
-                id="char-role"
-                value={charRole}
-                onChange={(e) => setCharRole(e.target.value)}
-                placeholder="Ex: O Guardião"
-              />
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="char-aliases">{t('inspector.charAliasesLabel')}</Label>
-            <Input
-              id="char-aliases"
-              value={charAliases}
-              onChange={(e) => setCharAliases(e.target.value)}
-              placeholder="Ex: Guardião, O Guardião"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="char-exclude">Ignorar expressões (separadas por vírgula)</Label>
-            <Input
-              id="char-exclude"
-              value={charExcludeContexts}
-              onChange={(e) => setCharExcludeContexts(e.target.value)}
-              placeholder="Ex: rio Nilo, Eco do Vale"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label>Cor de destaque</Label>
-            <div className="flex gap-2">
-              {CHARACTER_COLORS.map((color) => (
-                <button
-                  key={color}
-                  type="button"
-                  onClick={() => setCharColor(color)}
-                  className="size-6 rounded-full border-2 cursor-pointer"
-                  style={{
-                    backgroundColor: color,
-                    borderColor: charColor === color ? 'currentColor' : 'transparent',
-                  }}
-                />
-              ))}
-            </div>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="char-summary">Resumo / Essência</Label>
-            <Textarea
-              id="char-summary"
-              value={charSummary}
-              onChange={(e) => setCharSummary(e.target.value)}
-              placeholder="Quem é esse personagem e o que ele representa na história?"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="char-visual">Estilo visual (para IA e ilustradores)</Label>
-            <Textarea
-              id="char-visual"
-              value={charVisualStyle}
-              onChange={(e) => setCharVisualStyle(e.target.value)}
-              placeholder="Ex: Roupa, idade, traços marcantes, objetos..."
-            />
-          </div>
-          {availableRefs.length > 0 && (
-            <div className="space-y-1.5">
-              <Label>Imagens de referência associadas</Label>
-              <div className="flex flex-wrap gap-1.5">
-                {availableRefs.map((refItem) => {
-                  const selected = charRefImages.includes(refItem.name)
-                  return (
-                    <button
-                      key={refItem.name}
-                      type="button"
-                      onClick={() => toggleCharRefImage(refItem.name)}
-                      className={cn(
-                        'rounded-md border px-2 py-1 text-xs transition-colors cursor-pointer',
-                        selected
-                          ? 'bg-primary text-primary-foreground border-primary'
-                          : 'bg-background text-muted-foreground hover:text-foreground',
-                      )}
-                    >
-                      {refItem.name}
-                    </button>
-                  )
-                })}
-              </div>
-            </div>
-          )}
-        </form>
-      </AppDialog>
+        character={editingCharacter}
+        availableRefs={availableRefs}
+        defaultColorIndex={characters.length}
+        onSave={handleSaveCharacter}
+      />
 
       {/* Character Reference Lightbox */}
       <AppImageLightbox

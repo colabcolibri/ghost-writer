@@ -36,7 +36,7 @@
       }
     ],
     "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
-    "targetWords": 45000,
+    "targetWords": 11000,
     "coverConfig": {
       "layout": "imagem-topo",
       "title": "A Teia Invisível",
@@ -78,14 +78,14 @@
       "textTone": "light"
     },
     "agentContext": {
+      "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
       "genreAndAudience": "Ficção filosófica, fábula contemporânea e realismo mágico sutil sobre a arte perdida da escuta e a qualidade dos vínculos humanos. A obra parte de uma provocação central: vivemos hiperconectados por dispositivos e interfaces, mas cercados por monólogos paralelos, pressa e isolamento. Voltado a leitores adultos — especialmente pessoas inquietas com o ruído da vida moderna, da cultura de performance e das conversas superficiais — que buscam profundidade, psicologia aplicada ao cotidiano, filosofia viva e beleza literária. Não é um livro de autoajuda, tampouco um manual corporativo de 'liderança' ou produtividade; ao contrário, como o próprio autor declara nos Agradecimentos, o livro se assume com humor e lucidez como sabidamente 'inútil e desnecessário', lembrando que uma vida com sentido não precisa ter utilidade instrumental o tempo todo.",
       "writingVoice": "O livro opera com duas vozes complementares e bem delimitadas. Nos capítulos da narrativa ('A Teia Invisível'), a narração é em 3ª pessoa onisciente próxima, com prosa contemplativa, sensorial e acolhedora, guiada pelos olhares de Aria, Eco, Cadenza, Sylas, Auris, Lumina e do aprendiz Nilo. Os diálogos nunca soam como palestras prontas: a sabedoria emerge de metáforas concretas e cotidianas — como os vitrais unidos pelo chumbo de Eco, a tensão entre dissonância e harmonia de Cadenza ou os desvios de atenção diante das telas. Já nos Agradecimentos e textos autorais diretos, a voz assume a 1ª pessoa íntima, honesta, levemente irônica e poética do autor conversando de igual para igual com o leitor sobre os atravessamentos de quarenta anos de vida. Deve-se evitar rigorosamente qualquer tom de RH, clichês motivacionais, listas prescritivas secas ou moralismo didático.",
       "worldRules": "Nexália ('entrelaçamento') é uma cidade paradoxal erguida na confluência de três rios, marcada pela tensão constante entre a Era da Aceleração (torres espelhadas, hologramas sobre fontes e o Distrito da Inovação onde Nilo programa aplicativos de 'engajamento') e o Distrito Antigo de ruas de pedra, artesãos, o Café das Folhas (refúgio de madeira polida e chás onde Aria escreve e desenha) e o Teatro dos Sussurros, cuja acústica circular abriga o Círculo da Ressonância e vitrais restaurados. Nas sombras dessa tecnocracia atua a Guilda dos Artistas da Escuta, dedicada a 36 habilidades em três camadas: escutar a si mesmo, escutar ao outro e escutar ao mundo. Seus seis mestres são Sylas (estrategista ex-militar que gira uma rosa), Auris (diplomata aposentado do relógio de bolso), Cadenza (maestrina da batuta e batom vermelho), Eco (guardião idoso e âncora silenciosa), Lumina (curadora da biblioteca) e Aria (poetisa e narradora de cabelos ruivos), além do novato Nilo e de Elis ao final. Apenas quem desperta a percepção da escuta enxerga a Teia Invisível, o Tecido Restaurado (nós de luz nascidos da presença genuína), o raro Encontro das Águas e os Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior, como o Véu da Dúvida Constante) — que jamais são inimigos a combater, mas mapas simbólicos de onde falta conexão.",
-      "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
       "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro."
     },
     "createdAt": "2026-12-08T14:25:00.000Z",
-    "updatedAt": "2026-12-09T08:46:56.569Z",
+    "updatedAt": "2026-12-09T10:09:12.200Z",
     "parts": [
       {
         "id": "pre-textuais",
@@ -277,7 +277,8 @@
       "lineHeight": 1.32,
       "paragraphGap": 8,
       "firstLineIndent": 24
-    }
+    },
+    "pageTemplate": "editorial-classico"
   },
   "characters": [
     {

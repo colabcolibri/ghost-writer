@@ -4,6 +4,7 @@ export type LiveEventTopic =
   | 'characters'
   | 'tags'
   | 'threads'
+  | 'knowledge'
   | 'illustrations'
   | 'assets'
   | 'collections'
