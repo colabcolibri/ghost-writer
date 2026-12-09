@@ -1,55 +1,207 @@
 {
   "meta": {
-    "id": "a-arte-da-escuta",
-    "title": "A Arte da Escuta",
-    "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+    "agentContext": {
+      "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro.",
+      "genreAndAudience": "Ficção filosófica, fábula contemporânea e realismo mágico sutil sobre a arte perdida da escuta e a qualidade dos vínculos humanos. A obra parte de uma provocação central: vivemos hiperconectados por dispositivos e interfaces, mas cercados por monólogos paralelos, pressa e isolamento. Voltado a leitores adultos — especialmente pessoas inquietas com o ruído da vida moderna, da cultura de performance e das conversas superficiais — que buscam profundidade, psicologia aplicada ao cotidiano, filosofia viva e beleza literária. Não é um livro de autoajuda, tampouco um manual corporativo de 'liderança' ou produtividade; ao contrário, como o próprio autor declara nos Agradecimentos, o livro se assume com humor e lucidez como sabidamente 'inútil e desnecessário', lembrando que uma vida com sentido não precisa ter utilidade instrumental o tempo todo.",
+      "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
+      "worldRules": "Nexália ('entrelaçamento') é uma cidade paradoxal erguida na confluência de três rios, marcada pela tensão constante entre a Era da Aceleração (torres espelhadas, hologramas sobre fontes e o Distrito da Inovação onde Nilo programa aplicativos de 'engajamento') e o Distrito Antigo de ruas de pedra, artesãos, o Café das Folhas (refúgio de madeira polida e chás onde Aria escreve e desenha) e o Teatro dos Sussurros, cuja acústica circular abriga o Círculo da Ressonância e vitrais restaurados. Nas sombras dessa tecnocracia atua a Guilda dos Artistas da Escuta, dedicada a 36 habilidades em três camadas: escutar a si mesmo, escutar ao outro e escutar ao mundo. Seus seis mestres são Sylas (estrategista ex-militar que gira uma rosa), Auris (diplomata aposentado do relógio de bolso), Cadenza (maestrina da batuta e batom vermelho), Eco (guardião idoso e âncora silenciosa), Lumina (curadora da biblioteca) e Aria (poetisa e narradora de cabelos ruivos), além do novato Nilo e de Elis ao final. Apenas quem desperta a percepção da escuta enxerga a Teia Invisível, o Tecido Restaurado (nós de luz nascidos da presença genuína), o raro Encontro das Águas e os Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior, como o Véu da Dúvida Constante) — que jamais são inimigos a combater, mas mapas simbólicos de onde falta conexão.",
+      "writingVoice": "O livro opera com duas vozes complementares e bem delimitadas. Nos capítulos da narrativa ('A Teia Invisível'), a narração é em 3ª pessoa onisciente próxima, com prosa contemplativa, sensorial e acolhedora, guiada pelos olhares de Aria, Eco, Cadenza, Sylas, Auris, Lumina e do aprendiz Nilo. Os diálogos nunca soam como palestras prontas: a sabedoria emerge de metáforas concretas e cotidianas — como os vitrais unidos pelo chumbo de Eco, a tensão entre dissonância e harmonia de Cadenza ou os desvios de atenção diante das telas. Já nos Agradecimentos e textos autorais diretos, a voz assume a 1ª pessoa íntima, honesta, levemente irônica e poética do autor conversando de igual para igual com o leitor sobre os atravessamentos de quarenta anos de vida. Deve-se evitar rigorosamente qualquer tom de RH, clichês motivacionais, listas prescritivas secas ou moralismo didático."
+    },
     "author": "Sérgio Luciano Jr.",
-    "language": "pt-BR",
-    "translations": [
+    "chapters": [
       {
-        "code": "en",
-        "label": "English",
-        "title": "The Art of Listening",
-        "subtitle": "The Invisible Web",
-        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
-        "chapterTitles": {
-          "01-capa": "Cover",
-          "02-agradecimentos": "Acknowledgments",
-          "03-sumario": "Table of Contents",
-          "04-introducao": "Introduction — The Lost Art",
-          "05-o-mundo": "The World — Nexália",
-          "06-a-guilda": "The Guild — The Listening Artists",
-          "07-a-historia": "About the Story",
-          "08-o-chamado": "Invitation — The Call",
-          "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
-          "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
-          "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
-          "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
-          "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
-          "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
-          "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
-          "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
-          "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
-          "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
-          "19-cap-11-o-convite": "Chapter 11 — The Invitation"
-        }
+        "file": "chapters/01-capa.md",
+        "id": "01-capa",
+        "kind": "cover",
+        "order": 1,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Capa"
+      },
+      {
+        "file": "chapters/02-agradecimentos.md",
+        "hideChrome": true,
+        "id": "02-agradecimentos",
+        "kind": "frontmatter",
+        "order": 2,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Agradecimentos"
+      },
+      {
+        "file": "chapters/03-sumario.md",
+        "id": "03-sumario",
+        "kind": "toc",
+        "order": 3,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Sumário"
+      },
+      {
+        "file": "chapters/04-introducao.md",
+        "id": "04-introducao",
+        "kind": "frontmatter",
+        "order": 4,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Introdução — A Arte Perdida"
+      },
+      {
+        "file": "chapters/05-o-mundo.md",
+        "id": "05-o-mundo",
+        "kind": "frontmatter",
+        "order": 5,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "O Mundo — Nexália"
+      },
+      {
+        "file": "chapters/06-a-guilda.md",
+        "id": "06-a-guilda",
+        "kind": "frontmatter",
+        "order": 6,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "A Guilda — Os Artistas da Escuta"
+      },
+      {
+        "file": "chapters/07-a-historia.md",
+        "id": "07-a-historia",
+        "kind": "frontmatter",
+        "order": 7,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Sobre a História"
+      },
+      {
+        "file": "chapters/08-o-chamado.md",
+        "id": "08-o-chamado",
+        "kind": "frontmatter",
+        "order": 8,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Convite — O Chamado"
+      },
+      {
+        "file": "chapters/09-cap-01-festival-das-luzes.md",
+        "id": "09-cap-01-festival-das-luzes",
+        "kind": "chapter",
+        "order": 9,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 1 — O Festival das Luzes"
+      },
+      {
+        "file": "chapters/10-cap-02-paradoxo-de-nexalia.md",
+        "id": "10-cap-02-paradoxo-de-nexalia",
+        "kind": "chapter",
+        "order": 10,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 2 — O Paradoxo de Nexália"
+      },
+      {
+        "file": "chapters/11-cap-03-teatro-dos-sussurros.md",
+        "id": "11-cap-03-teatro-dos-sussurros",
+        "kind": "chapter",
+        "order": 11,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 3 — O Teatro dos Sussurros"
+      },
+      {
+        "file": "chapters/12-cap-04-observador-observado.md",
+        "id": "12-cap-04-observador-observado",
+        "kind": "chapter",
+        "order": 12,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 4 — O Observador Observado"
+      },
+      {
+        "file": "chapters/13-cap-05-ecos-do-presente.md",
+        "id": "13-cap-05-ecos-do-presente",
+        "kind": "chapter",
+        "order": 13,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 5 — Ecos do Presente"
+      },
+      {
+        "file": "chapters/14-cap-06-primeiro-limiar.md",
+        "id": "14-cap-06-primeiro-limiar",
+        "kind": "chapter",
+        "order": 14,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 6 — O Primeiro Limiar"
+      },
+      {
+        "file": "chapters/15-cap-07-tecido-sendo-retecido.md",
+        "id": "15-cap-07-tecido-sendo-retecido",
+        "kind": "chapter",
+        "order": 15,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 7 — O Tecido Sendo Retecido"
+      },
+      {
+        "file": "chapters/16-cap-08-orquestra-invisivel.md",
+        "id": "16-cap-08-orquestra-invisivel",
+        "kind": "chapter",
+        "order": 16,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 8 — A Orquestra Invisível"
+      },
+      {
+        "file": "chapters/17-cap-09-encontro-das-aguas.md",
+        "id": "17-cap-09-encontro-das-aguas",
+        "kind": "chapter",
+        "order": 17,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 9 — O Encontro das Águas"
+      },
+      {
+        "file": "chapters/18-cap-10-os-teceloes.md",
+        "id": "18-cap-10-os-teceloes",
+        "kind": "chapter",
+        "order": 18,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 10 — Os Tecelões"
+      },
+      {
+        "file": "chapters/19-cap-11-o-convite.md",
+        "id": "19-cap-11-o-convite",
+        "kind": "chapter",
+        "order": 19,
+        "partId": "parte-1",
+        "status": "pronto",
+        "title": "Capítulo 11 — O Convite"
+      },
+      {
+        "file": "chapters/20-posfacio-partitura-da-guilda.md",
+        "id": "20-posfacio-partitura-da-guilda",
+        "kind": "backmatter",
+        "order": 20,
+        "partId": "pre-textuais",
+        "status": "pronto",
+        "title": "Posfácio — A Partitura da Guilda"
       }
     ],
-    "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
-    "targetWords": 11000,
     "coverConfig": {
-      "layout": "imagem-topo",
-      "title": "A Teia Invisível",
-      "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
       "author": "Sérgio Luciano Jr.",
+      "imageName": "capa-nilo-nexalia.webp",
       "language": "pt-BR",
+      "layout": "imagem-topo",
+      "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
+      "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
+      "textTone": "light",
+      "title": "A Teia Invisível",
       "translations": [
         {
-          "code": "en",
-          "label": "English",
-          "title": "The Art of Listening",
-          "subtitle": "The Invisible Web",
-          "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
           "chapterTitles": {
             "01-capa": "Cover",
             "02-agradecimentos": "Acknowledgments",
@@ -70,224 +222,72 @@
             "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
             "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
             "19-cap-11-o-convite": "Chapter 11 — The Invitation"
-          }
+          },
+          "code": "en",
+          "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
+          "label": "English",
+          "subtitle": "The Invisible Web",
+          "title": "The Art of Listening"
         }
-      ],
-      "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
-      "imageName": "capa-nilo-nexalia.webp",
-      "textTone": "light"
-    },
-    "agentContext": {
-      "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
-      "genreAndAudience": "Ficção filosófica, fábula contemporânea e realismo mágico sutil sobre a arte perdida da escuta e a qualidade dos vínculos humanos. A obra parte de uma provocação central: vivemos hiperconectados por dispositivos e interfaces, mas cercados por monólogos paralelos, pressa e isolamento. Voltado a leitores adultos — especialmente pessoas inquietas com o ruído da vida moderna, da cultura de performance e das conversas superficiais — que buscam profundidade, psicologia aplicada ao cotidiano, filosofia viva e beleza literária. Não é um livro de autoajuda, tampouco um manual corporativo de 'liderança' ou produtividade; ao contrário, como o próprio autor declara nos Agradecimentos, o livro se assume com humor e lucidez como sabidamente 'inútil e desnecessário', lembrando que uma vida com sentido não precisa ter utilidade instrumental o tempo todo.",
-      "writingVoice": "O livro opera com duas vozes complementares e bem delimitadas. Nos capítulos da narrativa ('A Teia Invisível'), a narração é em 3ª pessoa onisciente próxima, com prosa contemplativa, sensorial e acolhedora, guiada pelos olhares de Aria, Eco, Cadenza, Sylas, Auris, Lumina e do aprendiz Nilo. Os diálogos nunca soam como palestras prontas: a sabedoria emerge de metáforas concretas e cotidianas — como os vitrais unidos pelo chumbo de Eco, a tensão entre dissonância e harmonia de Cadenza ou os desvios de atenção diante das telas. Já nos Agradecimentos e textos autorais diretos, a voz assume a 1ª pessoa íntima, honesta, levemente irônica e poética do autor conversando de igual para igual com o leitor sobre os atravessamentos de quarenta anos de vida. Deve-se evitar rigorosamente qualquer tom de RH, clichês motivacionais, listas prescritivas secas ou moralismo didático.",
-      "worldRules": "Nexália ('entrelaçamento') é uma cidade paradoxal erguida na confluência de três rios, marcada pela tensão constante entre a Era da Aceleração (torres espelhadas, hologramas sobre fontes e o Distrito da Inovação onde Nilo programa aplicativos de 'engajamento') e o Distrito Antigo de ruas de pedra, artesãos, o Café das Folhas (refúgio de madeira polida e chás onde Aria escreve e desenha) e o Teatro dos Sussurros, cuja acústica circular abriga o Círculo da Ressonância e vitrais restaurados. Nas sombras dessa tecnocracia atua a Guilda dos Artistas da Escuta, dedicada a 36 habilidades em três camadas: escutar a si mesmo, escutar ao outro e escutar ao mundo. Seus seis mestres são Sylas (estrategista ex-militar que gira uma rosa), Auris (diplomata aposentado do relógio de bolso), Cadenza (maestrina da batuta e batom vermelho), Eco (guardião idoso e âncora silenciosa), Lumina (curadora da biblioteca) e Aria (poetisa e narradora de cabelos ruivos), além do novato Nilo e de Elis ao final. Apenas quem desperta a percepção da escuta enxerga a Teia Invisível, o Tecido Restaurado (nós de luz nascidos da presença genuína), o raro Encontro das Águas e os Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior, como o Véu da Dúvida Constante) — que jamais são inimigos a combater, mas mapas simbólicos de onde falta conexão.",
-      "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro."
+      ]
     },
     "createdAt": "2026-12-08T14:25:00.000Z",
-    "updatedAt": "2026-12-09T12:46:04.623Z",
+    "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
+    "id": "a-arte-da-escuta",
+    "language": "pt-BR",
+    "layoutConfig": {
+      "firstLineIndent": 24,
+      "fontSize": 16,
+      "lineHeight": 1.32,
+      "paragraphGap": 8
+    },
+    "pageTemplate": "editorial-classico",
     "parts": [
       {
         "id": "pre-textuais",
-        "title": "Pré-textuais",
-        "order": 1
+        "order": 1,
+        "title": "Pré-textuais"
       },
       {
         "id": "parte-1",
-        "title": "Parte I — A Teia Invisível",
-        "order": 2
-      }
-    ],
-    "chapters": [
-      {
-        "id": "01-capa",
-        "partId": "pre-textuais",
-        "kind": "cover",
-        "title": "Capa",
-        "status": "pronto",
-        "order": 1,
-        "file": "chapters/01-capa.md"
-      },
-      {
-        "id": "02-agradecimentos",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "hideChrome": true,
-        "title": "Agradecimentos",
-        "status": "ideia",
         "order": 2,
-        "file": "chapters/02-agradecimentos.md"
-      },
-      {
-        "id": "03-sumario",
-        "partId": "pre-textuais",
-        "kind": "toc",
-        "title": "Sumário",
-        "status": "pronto",
-        "order": 3,
-        "file": "chapters/03-sumario.md"
-      },
-      {
-        "id": "04-introducao",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "title": "Introdução — A Arte Perdida",
-        "status": "revisao",
-        "order": 4,
-        "file": "chapters/04-introducao.md"
-      },
-      {
-        "id": "05-o-mundo",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "title": "O Mundo — Nexália",
-        "status": "revisao",
-        "order": 5,
-        "file": "chapters/05-o-mundo.md"
-      },
-      {
-        "id": "06-a-guilda",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "title": "A Guilda — Os Artistas da Escuta",
-        "status": "revisao",
-        "order": 6,
-        "file": "chapters/06-a-guilda.md"
-      },
-      {
-        "id": "07-a-historia",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "title": "Sobre a História",
-        "status": "revisao",
-        "order": 7,
-        "file": "chapters/07-a-historia.md"
-      },
-      {
-        "id": "08-o-chamado",
-        "partId": "pre-textuais",
-        "kind": "frontmatter",
-        "title": "Convite — O Chamado",
-        "status": "revisao",
-        "order": 8,
-        "file": "chapters/08-o-chamado.md"
-      },
-      {
-        "id": "09-cap-01-festival-das-luzes",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 1 — O Festival das Luzes",
-        "status": "rascunho",
-        "order": 9,
-        "file": "chapters/09-cap-01-festival-das-luzes.md"
-      },
-      {
-        "id": "10-cap-02-paradoxo-de-nexalia",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 2 — O Paradoxo de Nexália",
-        "status": "rascunho",
-        "order": 10,
-        "file": "chapters/10-cap-02-paradoxo-de-nexalia.md"
-      },
-      {
-        "id": "11-cap-03-teatro-dos-sussurros",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 3 — O Teatro dos Sussurros",
-        "status": "rascunho",
-        "order": 11,
-        "file": "chapters/11-cap-03-teatro-dos-sussurros.md"
-      },
-      {
-        "id": "12-cap-04-observador-observado",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 4 — O Observador Observado",
-        "status": "rascunho",
-        "order": 12,
-        "file": "chapters/12-cap-04-observador-observado.md"
-      },
-      {
-        "id": "13-cap-05-ecos-do-presente",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 5 — Ecos do Presente",
-        "status": "rascunho",
-        "order": 13,
-        "file": "chapters/13-cap-05-ecos-do-presente.md"
-      },
-      {
-        "id": "14-cap-06-primeiro-limiar",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 6 — O Primeiro Limiar",
-        "status": "rascunho",
-        "order": 14,
-        "file": "chapters/14-cap-06-primeiro-limiar.md"
-      },
-      {
-        "id": "15-cap-07-tecido-sendo-retecido",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 7 — O Tecido Sendo Retecido",
-        "status": "rascunho",
-        "order": 15,
-        "file": "chapters/15-cap-07-tecido-sendo-retecido.md"
-      },
-      {
-        "id": "16-cap-08-orquestra-invisivel",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 8 — A Orquestra Invisível",
-        "status": "rascunho",
-        "order": 16,
-        "file": "chapters/16-cap-08-orquestra-invisivel.md"
-      },
-      {
-        "id": "17-cap-09-encontro-das-aguas",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 9 — O Encontro das Águas",
-        "status": "rascunho",
-        "order": 17,
-        "file": "chapters/17-cap-09-encontro-das-aguas.md"
-      },
-      {
-        "id": "18-cap-10-os-teceloes",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 10 — Os Tecelões",
-        "status": "rascunho",
-        "order": 18,
-        "file": "chapters/18-cap-10-os-teceloes.md"
-      },
-      {
-        "id": "19-cap-11-o-convite",
-        "partId": "parte-1",
-        "kind": "chapter",
-        "title": "Capítulo 11 — O Convite",
-        "status": "rascunho",
-        "order": 19,
-        "file": "chapters/19-cap-11-o-convite.md"
-      },
-      {
-        "id": "20-posfacio-partitura-da-guilda",
-        "partId": "pre-textuais",
-        "kind": "backmatter",
-        "title": "Posfácio — A Partitura da Guilda",
-        "status": "rascunho",
-        "order": 20,
-        "file": "chapters/20-posfacio-partitura-da-guilda.md"
+        "title": "Parte I — A Teia Invisível"
       }
     ],
-    "layoutConfig": {
-      "fontSize": 16,
-      "lineHeight": 1.32,
-      "paragraphGap": 8,
-      "firstLineIndent": 24
-    },
-    "pageTemplate": "editorial-classico"
+    "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+    "targetWords": 11000,
+    "title": "A Arte da Escuta",
+    "translations": [
+      {
+        "chapterTitles": {
+          "01-capa": "Cover",
+          "02-agradecimentos": "Acknowledgments",
+          "03-sumario": "Table of Contents",
+          "04-introducao": "Introduction — The Lost Art",
+          "05-o-mundo": "The World — Nexália",
+          "06-a-guilda": "The Guild — The Listening Artists",
+          "07-a-historia": "About the Story",
+          "08-o-chamado": "Invitation — The Call",
+          "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
+          "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
+          "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
+          "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
+          "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
+          "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
+          "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
+          "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
+          "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
+          "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
+          "19-cap-11-o-convite": "Chapter 11 — The Invitation"
+        },
+        "code": "en",
+        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
+        "label": "English",
+        "subtitle": "The Invisible Web",
+        "title": "The Art of Listening"
+      }
+    ],
+    "updatedAt": "2026-12-09T12:55:56.471Z"
   },
   "characters": [
     {
@@ -844,7 +844,7 @@
     "01-capa": "## **A TEIA INVISÍVEL**\n\n### ***Uma jornada através da arte esquecida da escuta***\n\nEm um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.\n\n*Uma jornada sobre escuta, conexão e os laços invisíveis que nos unem.*\n",
     "02-agradecimentos": "# Agradecimentos\n\nAgradeço a todas as pessoas com quem cruzei nestes últimos quarenta anos — e às que ainda cruzarei pela frente. Quem sou hoje, e quem ainda hei de me tornar, nasce justamente desse existir em coletividade, entre todas as dores e delícias do encontro.\n\nFica um apreço especial aos mestres da filosofia e da psicologia, e aos criadores de tecnologias — da prensa aos semicondutores — que abriram caminhos para que esses saberes chegassem até mim, mantendo-se vivos no refino contínuo do meu olhar sobre o mundo.\n\nAgradeço também aos mestres em vida que encontrei pelo caminho: professores e pessoas que me provocaram fundo, a ponto de transformarem pela raiz a minha forma de enxergar gente, vínculos e complexidade.\n\nSou feito de tudo isso — e de tantos outros fios invisíveis que me atravessaram sem que eu jamais soubesse. E este livro é, antes de tudo, o retrato desses atravessamentos. Vulgo, quem eu sou – ou imagino ser.\n\nPor fim, agradeço a você, por despender seu precioso tempo lendo — ainda que não todas as páginas — este inútil livro. Certas coisas na vida devem ser sabidamente inúteis e desnecessárias: são elas que nos lembram de que uma vida com sentido não precisa, o tempo todo, ter um propósito maior ou alguma utilidade.\n",
     "03-sumario": "# Sumário\n\nO índice completo é gerado automaticamente na aba Prévia a partir da estrutura do livro.\n",
-    "04-introducao": "# **A ARTE PERDIDA**\n\nNum mundo onde as conversas muitas vezes se transformam em uma cacofonia de desentendimentos e ruído, a preciosa arte de escutar está se tornando algo raro, gerando desunião e isolamento.\n\nPorém, há um espaço escondido, longe do ritmo frenético do dia a dia, onde a prática de escutar vai além do comum, criando uma conexão profunda com a essência de quem somos, e estreitando os laços com as pessoas e o mundo à nossa volta.\n\nNeste espaço secreto, uma comunidade se dedica a resgatar esta arte esquecida, explorando práticas ancestrais que reconectam os fios invisíveis entre as pessoas.\n",
+    "04-introducao": "# **A ARTE PERDIDA**\n\nNum mundo onde as conversas muitas vezes se transformam em uma cacofonia de desentendimentos e ruído, a preciosa arte de escutar está se tornando algo raro, gerando desunião e isolamento.\n\nPorém, há um espaço escondido, longe do ritmo frenético do dia a dia, onde a prática de escutar vai além do comum, criando uma conexão profunda com a essência de quem somos, e estreitando os laços com as pessoas e o mundo à nossa volta.\n\nNeste espaço discreto, uma comunidade se dedica a resgatar esta arte esquecida, explorando práticas ancestrais que reconectam os fios invisíveis entre as pessoas.\n",
     "05-o-mundo": "# **BEM-VINDO A NEXÁLIA**\n\n![Os Três Rios e as Torres de Nexália|abertura](assets/mundo-nexalia.webp)\n\n*Nexália é um mundo que espelha os desafios da nossa própria realidade, onde os laços humanos se fragmentaram na aceleração da vida moderna.*\n\nEm Nexália, uma terra onde a modernidade e a tradição dançam em tensão constante, ergue-se uma tapeçaria de conexões e isolamentos sob o véu do progresso tecnológico. É um lugar onde as luzes da inovação iluminam as sombras da desumanização, enquanto a magia da escuta genuína e da verdadeira conexão lentamente se desvanece.\n\nNeste cenário paradoxal, a sociedade se vê enredada em uma teia de individualismo, onde as relações frequentemente se tornam meras transações e os diálogos se transformam em monólogos paralelos. A escuta, que outrora fluía como um rio caudaloso de compreensão mútua, agora é apenas um riacho secando sob o sol implacável do progresso desenfreado.\n",
     "06-a-guilda": "# **OS ARTISTAS DA ESCUTA**\n\n![Os Artistas da Escuta|abertura](assets/guilda-artistas-escuta.webp)\n\nÀ sombra de uma tecnocracia que consome tanto a terra quanto seus habitantes, surge a **Guilda dos Artistas da Escuta** – um coletivo audacioso nascido da urgência de reverter a maré de desconexão que ameaça a essência de nossa existência.\n\nEste pequeno grupo trabalha nas sombras para restaurar o que foi perdido. Através de 36 habilidades fundamentais, os membros desta guilda aprendem a escutar em suas camadas mais profundas – eu comigo, eu e o outro, eu no mundo – tecendo novamente os fios invisíveis que conectam corações e mentes em um mundo fragmentado.\n",
     "07-a-historia": "# **A TEIA INVISÍVEL**\n\nEm meio aos arranha-céus espelhados e tecnologias avançadas de Nexália, existe algo que poucos conseguem perceber – uma teia de conexões que entrelaça cada pessoa, cada conversa, cada silêncio.\n\n\"A Teia Invisível\" nos convida a enxergar além do visível, a perceber os padrões sutis que conectam ou distanciam as pessoas. Uma narrativa sobre descoberta, mistério e o poder adormecido da verdadeira escuta.\n\nNas páginas que se seguem, a Guilda dos Artistas da Escuta desvela seus segredos através de uma história que ressoa nas profundezas de quem somos.\n",
@@ -860,7 +860,7 @@
     "17-cap-09-encontro-das-aguas": "## **O ENCONTRO DAS ÁGUAS**\n\nQuase um ano havia se passado desde que Nilo entrara acidentalmente no Teatro dos Sussurros. A Guilda havia crescido modestamente nesse período – não em busca de números, mas acolhendo aqueles que, como ele, mostravam afinidade natural com o trabalho.\n\nNilo agora facilitava sessões para novos membros, compartilhando as práticas básicas que haviam transformado sua própria percepção. Seu \"Véu da Dúvida Constante\" raramente aparecia, exceto em momentos de extremo estresse – e mesmo então, ele o reconhecia como um velho amigo que vinha avisar que algo precisava de atenção.\n\nFoi durante uma dessas sessões que algo extraordinário aconteceu. Entre os novos participantes estava Maya, a diretora de experiência do usuário de sua empresa. Ela havia finalmente aceitado seu convite discreto para conhecer a Guilda.\n\nNilo conduzia um exercício simples de escuta em pares quando notou um padrão incomum no ar. Entre dois participantes – Maya e um homem idoso chamado Theon – uma manifestação se formava, mas diferente de qualquer Antagonista que ele já havia visto.\n\nEra como uma dança de luz e sombra, entrelaçando-se em padrões complexos que pareciam responder ao ritmo da respiração dos dois. Nem separando-os como um Abismo Entre Seres, nem obscurecendo a realidade como um Véu Coletivo – mas criando algo novo, uma terceira realidade emergente do encontro entre os dois.\n\n\"O Encontro das Águas,\" murmurou Aria, que observava o mesmo fenômeno. \"Raro de se ver tão claramente.\"\n\nQuando o exercício terminou, Maya parecia profundamente afetada, quase desorientada.\n\n\"O que acabou de acontecer?\" perguntou ela. \"Foi como se... como se eu pudesse sentir os pensamentos dele formando-se, não apenas ouvir as palavras depois.\"\n\nNo Círculo da Ressonância, Eco se manifestou, sua voz calma preenchendo o espaço:\n\n\"O que vocês testemunharam é o que acontece quando a escuta verdadeira não é apenas uma técnica, mas um estado de ser. Não apenas ouvimos com os ouvidos, mas com todo o corpo, todo o ser.\"\n\nEle olhou diretamente para Maya, mas suas palavras eram para todos:\n\n\"Os Antagonistas nos mostram onde a conexão falha. Mas há também manifestações do oposto – do momento em que a conexão floresce além do ordinário, criando algo que não existia antes.\"\n\nMaya olhou ao redor, confusa:\n\n\"Antagonistas? Manifestações? Do que vocês estão falando?\"\n\nHouve um momento de silêncio constrangedor. Era raro que alguém passasse tanto tempo na presença da Guilda sem começar a perceber os padrões invisíveis que os membros podiam ver.\n\n\"Você não os vê?\" perguntou Nilo gentilmente.\n\nMaya balançou a cabeça. \"Ver o quê?\"\n\nFoi Lumina quem interviu, sua voz suave mas clara:\n\n\"Nem todos percebem da mesma forma. Alguns veem, outros sentem, outros ainda conhecem de formas que não podem ser facilmente descritas.\"\n\nEla se aproximou de Maya com um livro antigo nas mãos:\n\n\"Acreditamos que essas percepções não são sobrenaturais, mas perfeitamente naturais – habilidades humanas que foram esquecidas ou suprimidas na correria de nosso mundo moderno.\"\n\nMaya olhou para o grupo, ainda confusa, mas não descrente:\n\n\"Então vocês podem ver... o quê exatamente? Energias? Auras?\"\n\n\"Padrões,\" respondeu Eco. \"Padrões que se formam no espaço entre as pessoas – refletindo o estado da conexão ou da desconexão.\"\n\nNas semanas seguintes, Maya tornou-se uma visitante frequente do Teatro, embora ainda não pudesse ver o que os outros viam. Sua experiência era diferente – não visual, mas intuitiva, uma sensação quase física de quando a comunicação estava fluindo livremente ou encontrando bloqueios.\n\nSua perspectiva única trouxe novas dimensões ao trabalho da Guilda. Como profissional de experiência do usuário, ela tinha insights valiosos sobre como as interfaces tecnológicas poderiam ser redesenhadas para facilitar, e não impedir, conexões mais profundas.\n\n\"E se usássemos a tecnologia não apenas para transmitir informação mais rapidamente, mas para criar espaços digitais que incentivem a escuta verdadeira?\" propôs ela durante uma sessão especial.\n\nDessa colaboração nasceu um novo projeto: o desenvolvimento de uma aplicação que, ao contrário das tendências dominantes, usava algoritmos para desacelerar deliberadamente a comunicação, criar espaços de reflexão, e incentivar respostas que demonstrassem compreensão real em vez de reações impulsivas.\n\n\"Estamos hackeando o sistema de dentro para fora,\" brincou Nilo durante uma demonstração do protótipo para o grupo.\n\n\"Não,\" corrigiu Eco suavemente. \"Estamos lembrando ao sistema sua verdadeira natureza e propósito.\"\n",
     "18-cap-10-os-teceloes": "## **OS TECELÕES**\n\nO Festival das Luzes marcava o meio do inverno em Nexália, quando as noites eram mais longas e a cidade se iluminava com milhares de lanternas, hologramas e instalações luminosas. Era um tempo de reflexão e renovação, quando os Nexalianos tradicionalmente contemplavam o ano que passava e estabeleciam intenções para o ciclo seguinte.\n\nNo Teatro dos Sussurros, os membros da Guilda reuniam-se para sua própria celebração. O antigo edifício havia sido transformado para a ocasião: luminárias sutis destacavam os vitrais restaurados, e o Círculo da Ressonância estava decorado com padrões geométricos feitos de fitas reluzentes que representavam as conexões invisíveis que a Guilda trabalhava para fortalecer.\n\nA atmosfera era alegre, mas também solene. Ao longo do ano, cada membro havia enfrentado desafios pessoais e conquistado novas compreensões. Esta noite era para honrar essa jornada coletiva.\n\nNilo observava a cena com uma sensação de pertencimento que ainda o surpreendia às vezes. Sua vida havia mudado enormemente desde aquela primeira noite em que entrara acidentalmente no Teatro. Não apenas sua percepção, mas seu propósito no mundo havia se transformado.\n\n\"Pensativo esta noite?\" perguntou Aria, juntando-se a ele com duas taças do chá especial que Lumina havia preparado para a ocasião.\n\n\"Refletindo sobre o quanto mudei,\" respondeu Nilo, aceitando a bebida. \"E ao mesmo tempo, como sou essencialmente o mesmo.\"\n\nAria sorriu, compreendendo perfeitamente. \"O paradoxo da transformação verdadeira. Não nos tornamos outra pessoa, apenas mais plenamente nós mesmos.\"\n\nAo centro do Círculo, Eco se levantou. O silêncio caiu naturalmente sobre o grupo à medida que o guardião da Guilda começava a falar:\n\n\"Em tempos antigos,\" iniciou ele, sua voz ressoando claramente através do teatro, \"os povos que fundaram Nexália compreendiam algo que foi gradualmente esquecido. Eles sabiam que a realidade não é fixa nem imutável, mas constantemente tecida pelos fios invisíveis de nossas percepções, atenções e relações.\"\n\nEnquanto falava, Eco desenrolava um novelo de fio dourado, passando-o para Cadenza a seu lado.\n\n\"Chamavam a si mesmos de Tecelões,\" continuou ele, enquanto Cadenza passava o fio para o próximo membro, criando uma rede que começava a formar-se entre os participantes. \"Não porque criavam tecidos físicos, embora muitos também o fizessem, mas porque compreendiam seu papel na criação constante do tecido da realidade compartilhada.\"\n\nO fio dourado continuava a ser passado — pela mão livre de Cadenza, que repousara a batuta no colo, por Auris com seu relógio de bolso brilhando à meia-luz, por Sylas que girava devagar a mesma rosa entre os dedos antes de segurar a trama —, formando aos poucos um padrão complexo que conectava todos os presentes no círculo.\n\n\"A arte da escuta era central para os Tecelões, porque compreendiam que não podemos tecer com fios que não vemos ou sentimos. Escutar verdadeiramente é perceber os fios invisíveis que nos conectam – a nós mesmos, uns aos outros, e ao mundo à nossa volta.\"\n\nQuando o fio finalmente retornou a Eco, completando o circuito, ele continuou:\n\n\"O que fazemos aqui não é novo. É muito antigo. Tão antigo quanto a humanidade. Estamos apenas relembrando, redescobrindo, o que sempre esteve presente mas foi temporariamente esquecido.\"\n\nEco olhou diretamente para Nilo ao dizer:\n\n\"E ao fazermos isso, lembramos também que o tecido nunca está completo, nunca está 'perfeito' em um sentido final. Está sempre em processo, sempre sendo refeito, renovado, transformado.\"\n\nNilo sentiu as palavras ressoarem profundamente. Desde que se juntara à Guilda, parte dele ainda esperava um momento final de \"chegada\" – quando todos os Antagonistas desapareceriam, quando a escuta perfeita seria alcançada. Agora ele compreendia que essa expectativa em si era parte do problema.\n\nA perfeição não era o objetivo. O processo contínuo era o objetivo. A dança eterna entre conexão e desconexão, o trabalho constante de retecer o que se desfaz, de clarear o que se obscurece.\n\nApós o discurso de Eco, a celebração continuou com música, dança e conversas profundas que se estenderam pela noite.\n\nEm determinado momento, Nilo encontrou-se próximo à grande janela que dava vista para a cidade iluminada. Nexália brilhava com milhares de luzes – algumas tradicionais, outras nascidas das mais recentes tecnologias. Vista dali, a cidade parecia um reflexo do céu estrelado acima, igualmente complexa, igualmente deslumbrante.\n\nNilo percebeu então que não sentia mais a dicotomia que antes o dividira – a sensação de viver em \"dois mundos\". O Teatro dos Sussurros e a empresa de tecnologia, o antigo e o moderno, a tradição e a inovação – não eram opostos, mas partes complementares de uma realidade mais ampla.\n\n\"É bonito, não é?\" disse uma voz ao seu lado. Era Maya, que agora frequentava regularmente a Guilda, embora ainda não conseguisse \"ver\" o que os outros viam.\n\n\"Muito,\" concordou Nilo.\n\n\"Sabe o que descobri hoje?\" disse ela, olhando para a cidade. \"Estamos lançando nossa nova interface na próxima semana – aquela que incorpora os princípios de escuta que desenvolvemos aqui. E o nome do projeto? 'Tecido'.\" Ela riu. \"Escolhido muito antes de eu ouvir Eco usar essa metáfora.\"\n\nNilo sorriu, não surpreso. \"Talvez algumas metáforas sejam tão fundamentais que emergem independentemente.\"\n\n\"Ou talvez,\" sugeriu Aria, juntando-se silenciosamente a eles, \"o que fazemos aqui já esteja se espalhando de formas que não podemos rastrear conscientemente.\"\n\nOs três ficaram em silêncio por um momento, contemplando a cidade abaixo – com todas as suas contradições, seus desafios, sua beleza e complexidade.\n\n\"Qual será o próximo passo?\" perguntou Maya eventualmente.\n\nNilo pensou na pergunta. Um ano atrás, ele teria esperado um grande plano, uma estratégia clara para \"consertar\" o que via de errado em Nexália. Agora sua compreensão era diferente.\n\n\"Continuamos tecendo,\" respondeu ele. \"Um fio de cada vez.\"\n",
     "19-cap-11-o-convite": "## **O CONVITE**\n\nÀ medida que as estações mudavam em Nexália, o trabalho da Guilda continuava. O Festival das Luzes havia ficado para trás, mas a compreensão que trouxera permanecia: a teia invisível que conectava todos estava em constante processo de ser retecida, num equilíbrio dinâmico entre criação e dissolução.\n\nEm uma manhã de primavera, quando as primeiras flores começavam a colorir os jardins da cidade, Aria encontrava-se em seu lugar habitual no Café das Folhas. Era ali que ela frequentemente captava as histórias da Guilda, transformando experiências vividas em narrativas que ajudavam a preservar e transmitir os conhecimentos acumulados.\n\nA luz matinal entrava pelas janelas do café, criando padrões dançantes nas mesas de madeira polida. No canto mais afastado, Aria observava a movimentação da rua enquanto escrevia em seu caderno. Ocasionalmente, ela erguia os olhos para estudar os padrões invisíveis que se formavam entre as pessoas que passavam – um hábito que havia cultivado por anos.\n\nOs Antagonistas ainda existiam, é claro. Mas agora Aria podia ver algo mais: as correntes sutis de conexão que sempre haviam existido paralelamente, apenas esperando ser percebidas e nutridas.\n\n\"Você ainda está escrevendo aquela história?\" perguntou Eco, sentando-se à sua frente com uma xícara de chá fumegante. Mesmo após tantos anos, sua presença ainda trazia uma sensação de calma e clareza.\n\n\"Sempre a mesma história,\" sorriu Aria. \"Só que agora com mais capítulos.\"\n\nNo caderno à sua frente, palavras e desenhos se entrelaçavam, contando a história da Guilda dos Artistas da Escuta – suas origens, desafios, descobertas, e a jornada contínua de seus membros. As páginas mais recentes traziam o relato do inverno: o lançamento do aplicativo *Tecido*, a resistência imediata dos executivos diante da queda nas métricas de tempo de tela, e o esforço silencioso de Nilo e Maya para atravessar um Véu Coletivo denso e preservar o espaço de desaceleração dentro da plataforma.\n\n\"Não foi a vitória ampla que eles talvez desejassem,\" comentou Aria, passando os dedos pela borda da página. \"Conseguiram manter apenas um canto discreto do sistema funcionando assim.\"\n\nEco tomou um gole de chá, sereno. \"Uma semente no concreto não derruba o prédio, Aria. Ela apenas encontra a fresta.\"\n\n\"Acha que alguém vai ler um dia?\" perguntou Eco.\n\nAria considerou a pergunta. Seu trabalho como narradora da Guilda era mais do que apenas documentar eventos; era capturar a essência do que estavam aprendendo coletivamente, preservá-la para que outros pudessem encontrar seu próprio caminho.\n\n\"Espero que sim,\" respondeu finalmente. \"Mas não como uma história já concluída. Mais como... um convite a entrar na dança.\"\n\nEco assentiu, compreendendo perfeitamente.\n\nO olhar dele se perdeu por um segundo além da janela, na direção das torres espelhadas, e Aria reconheceu aquela sombra antiga que raramente o deixava: a de quem já vira cidades inteiras desaprenderem a escutar antes mesmo de o ruído ganhar nome.\n\n\"E a sua história?\" perguntou ela baixinho, apoiando os dedos sobre a capa do caderno. \"Um dia vai entrar nessas páginas também?\"\n\nEco voltou os olhos para a xícara, um meio sorriso guardando mais do que revelava. \"Talvez quando eu mesmo tiver coragem de escutá-la até o fim.\"\n\nDo outro lado do café, a porta se abriu e uma jovem entrou hesitantemente. Olhou ao redor, como se procurasse algo que não sabia exatamente como identificar. Aria notou imediatamente a névoa sutil que a envolvia – não particularmente densa, mas presente. Um tipo comum de Distorção do Interior.\n\n\"Parece que temos companhia,\" observou Eco tranquilamente.\n\nAria sorriu, fechando seu caderno.\n\n\"Toda história precisa de um novo começo,\" disse, levantando-se para receber a recém-chegada.\n\nA jovem pareceu surpresa quando Aria se aproximou, como se não esperasse ser notada.\n\n\"Olá,\" disse Aria gentilmente. \"Procurando por algo em particular?\"\n\nA jovem hesitou, então respondeu:\n\n\"Não tenho certeza. Alguém me falou sobre este lugar... disse que aqui eu poderia aprender sobre...\" Ela parou, parecendo embaraçada. \"Vai parecer estranho.\"\n\n\"Tente,\" encorajou Aria.\n\n\"Sobre como realmente escutar,\" completou a jovem. \"Não apenas ouvir, mas... você sabe.\"\n\n\"Começou numa conversa estranhamente calma, num aplicativo novo chamado *Tecido*,\" acrescentou Elis, quase como se justificasse a própria presença. \"Pela primeira vez em meses, ninguém estava com pressa de responder. E a pessoa do outro lado me disse para procurar este café.\"\n\nAria lançou um breve olhar de reconhecimento a Eco antes de sorrir e estender a mão:\n\n\"Sei exatamente. Meu nome é Aria.\"\n\n\"Elis,\" respondeu a jovem, apertando a mão oferecida.\n\n\"Bem-vinda, Elis,\" disse Aria. \"Sente-se. A conversa aqui costuma ir mais devagar.\"\n\nNo Café das Folhas, como em tantos outros lugares discretos por toda Nexália, a teia invisível continuava a ser retecida – um fio de cada vez, uma conversa de cada vez, uma história de cada vez.\n\nE em algum lugar, talvez até agora, outra pessoa encontra seu caminho para o Teatro dos Sussurros, guiada por nada mais que uma curiosidade persistente e a sensação de que algo importante está esperando para ser redescoberto.\n\nA porta está aberta. O círculo está formado. O convite, estendido.\n\nA jornada continua.\n",
-    "20-posfacio-partitura-da-guilda": "# **A PARTITURA DA GUILDA**\n\n*Nota de Cadenza*\n\nSe você chegou até aqui procurando uma fórmula rápida para \"melhorar sua comunicação\", pode fechar o caderno agora. Eu mesma já perdi a paciência mais vezes do que gostaria com quem entra no Teatro dos Sussurros querendo tocar a sinfonia inteira antes de sustentar dez segundos de silêncio.\n\nA escuta não é um conjunto de truques. É afinação. E afinar dói um pouco, porque exige admitir onde estamos desafinados.\n\nQuando Nilo cruzou a porta do Teatro — atraído por uma melodia que às vezes escapa da minha batuta e da própria acústica daquela sala para quem está pronto para ouvi-la — ele não recebeu um manual. Recebeu silêncio, um café e um diário verde. O que você acompanhou nesta história foi apenas o primeiro compasso: notas isoladas que soaram quando ele precisou delas.\n\nNa Guilda, organizamos nossa prática em trinta e seis habilidades, divididas em três movimentos: **Eu Comigo**, **Eu e o Outro** e **Eu no Mundo**. As marcadas com **✦** já ecoaram neste primeiro livro, mesmo sem nome. As outras ficam aqui como partitura aberta — porque cada novo volume desta série vai colocar um novo instrumento em cena, e um novo ruído tentando impedi-lo de soar.\n\n---\n\n## Movimento I — Eu Comigo\n\n### Autoconhecimento\n\n1. **Espelho da Alma (Autoempatia)** — Olhar para o próprio cansaço e para as próprias contradições sem usar o chicote da culpa nem a desculpa fácil.\n2. **Diálogos Internos (Introspecção Regular) ✦** — Sustentar uma conversa honesta consigo mesmo antes que o barulho da cidade decida o que você sente.\n3. **Detetives das Emoções (Consciência de Gatilhos) ✦** — Perceber o instante exato em que a névoa engrossa por dentro, em vez de só reagir quando o estrago já foi feito. *(Foi aqui que Nilo começou, com o diário verde.)*\n\n### Reflexão e Crescimento Pessoal\n\n4. **Arqueologia Pessoal (Análise de Experiências)** — Revolver o que já passou sem romantizar nem enterrar, só para entender o que ainda está ativo debaixo da pele.\n5. **Dançarino da Transformação (Abertura para Mudança) ✦** — Aceitar quando o compasso muda no meio da música, mesmo quando você já tinha decorado os passos antigos.\n6. **Escultor do Destino (Autodesenvolvimento Deliberado)** — Escolher o que cortar e o que manter em si mesmo, sabendo que ninguém esculpe pedra sem fazer poeira.\n\n### Resiliência e Adaptação\n\n7. **Capitão das Tempestades (Regulação Emocional) ✦** — Não tentar desligar a tempestade interna; apenas segurar o leme para não afundar junto com o susto.\n8. **Camaleão Social (Flexibilidade Comportamental)** — Mudar de registro conforme a sala em que se entra, sem vender a própria voz para caber nela.\n9. **Fênix Interior (Recuperação Resiliente)** — Voltar ao círculo depois de errar feio, sem fingir que não doeu nem transformar a queda em identidade.\n\n### Escolha Consciente\n\n10. **Sábio das Escolhas (Deliberação Ponderada)** — Criar um segundo de intervalo entre o impulso e a resposta, onde ainda existe liberdade.\n11. **Maestro Emocional (Autogestão Situacional)** — Decidir qual nota sustentar sob pressão, em vez de deixar o medo reger a cena.\n12. **Farol de Integridade (Alinhamento aos Valores)** — Manter a mesma afinação quando ninguém está olhando e quando a métrica da sala cobra o contrário.\n\n---\n\n## Movimento II — Eu e o Outro\n\n### Empatia Estratégica\n\n13. **Jardineiro de Histórias (Escuta Empática) ✦** — Dar espaço para que a história do outro respire inteira antes que você tente consertá-la ou reduzi-la ao seu próprio vocabulário.\n14. **Tradutor de Corações (Validação Empática)** — Reconhecer o peso real do que o outro sente, mesmo quando você não concorda com a conclusão dele.\n15. **Viajante de Mundos (Perspectiva Ampliada)** — Aceitar que a sua janela não mostra a cidade toda, e caminhar até o outro lado da praça para ver o que você não via.\n\n### Comunicação Consciente e Assertiva\n\n16. **Espelho de Verdades (Expressão Autêntica) ✦** — Dizer o que precisa ser dito sem máscara e sem crueldade — nem engolir tudo, nem atirar pedras.\n17. **Refletor de Crescimento (Feedback Empático)** — Devolver ao outro o que você percebeu de forma que ele consiga ouvir sem levantar um muro na mesma hora.\n18. **Navegante da Harmonia (Resolução Colaborativa de Conflitos)** — Entrar no atrito sem buscar um vencedor, sabendo que dissonância também faz parte da música.\n\n### Unidade na Diversidade\n\n19. **Explorador de Diversidades (Apreciação pela Diferença)** — Não apenas tolerar o que soa estranho ao seu ouvido, mas descobrir que o contraste é o que impede a melodia de virar monotonia.\n20. **Construtor de Pontes (Inclusão Intencional)** — Perceber quem ficou fora da roda e abrir espaço real na mesa, não só um aceno educado.\n21. **Conector de Mundos (Diálogo Intercultural)** — Atravessar idiomas, códigos e costumes diferentes sem traduzir tudo para a sua própria régua.\n\n### Relacionamentos de Longo Prazo\n\n22. **Tecelão de Confiança (Construção Ativa de Confiança) ✦** — Sustentar coerência entre o que se promete e o que se faz, fio por fio, muito depois que a empolgação inicial passa.\n23. **Jardineiro de Laços (Reciprocidade Relacional)** — Cuidar do vínculo nos dias comuns, não só quando há crise ou interesse em jogo.\n24. **Artesão da Cura (Reparação Proativa)** — Voltar para remendar o fio quando você mesmo o rompeu, em vez de fingir que o silêncio resolve o estrago.\n\n---\n\n## Movimento III — Eu no Mundo\n\n### Consciência do Contexto\n\n25. **Arqueólogo Cultural (Letramento Sociocultural)** — Ler os costumes, as feridas antigas e os pactos invisíveis de um lugar antes de sair opinando sobre ele.\n26. **Telescópio das Conexões (Pensamento Sistêmico) ✦** — Enxergar como uma pequena fala na ponte ou uma linha de código no escritório reverberam muito além da própria sala.\n27. **Farol de Ação (Envolvimento Social Informado)** — Não confundir boa intenção com lucidez: escutar o mundo com os pés no chão antes de escolher onde agir.\n\n### Influência no Sistema\n\n28. **Farol da Justiça (Liderança para Equidade)** — Usar o espaço que você ocupa para garantir que outras vozes tenham o mesmo direito de soar.\n29. **Catalisador de Mudanças (Mobilização para Ação)** — Despertar em um grupo a coragem prática de sair da reclamação passiva para o movimento conjunto.\n30. **Orquestrador de Soluções (Colaboração Intersectorial)** — Fazer mundos que costumam se evitar — como a tecnologia e o Teatro — trabalharem na mesma partitura.\n\n### Construção de Mudanças Significativas\n\n31. **Semeador de Futuros (Ação Orientada para o Impacto) ✦** — Plantar estruturas concretas de desaceleração dentro do concreto, mesmo sabendo que a colheita leva tempo.\n32. **Timoneiro do Futuro (Foco na Transformação)** — Não perder o rumo quando o entusiasmo da estreia passa e a resistência do sistema aparece nas métricas.\n33. **Espelho do Efeito (Reflexão sobre Impacto)** — Ter a honestidade de perguntar se o que você construiu realmente aproximou pessoas ou só criou um ruído mais bonito.\n\n### Reconhecimento das Dores do Mundo\n\n34. **Tecelão de Corações (Solidariedade Global)** — Não anestesiar a escuta diante do sofrimento distante só porque ele não bate à sua porta hoje.\n35. **Portador da Luz (Esperança Ativa) ✦** — Continuar tecendo mesmo sabendo que os Antagonistas não vão desaparecer para sempre — esperança aqui não é ingenuidade, é teimosia lúcida.\n36. **Voz da Justiça (Advocacy Compassivo)** — Falar por quem teve o microfone desligado, sem apagar a voz de quem você diz defender.\n\n---\n\n## Sobre os Ruídos que Ainda Virão\n\nNeste primeiro caderno, você encontrou três faces dos **Antagonistas**: as **Distorções do Interior** (como o *Véu da Dúvida Constante* que cercava Nilo), os **Abismos Entre Seres** e os **Véus Coletivos**.\n\nNão espere que desapareçam. Em Nexália — e fora dela — cada avanço na escuta revela formas mais sutis de desconexão. Nos próximos livros da Guilda, novas vozes vão assumir o círculo, outras habilidades desta partitura sairão do papel para o atrito da vida real, e novos Antagonistas vão testar o quanto estamos mesmo dispostos a ouvir.\n\nPor enquanto, guarde a batuta. A pausa também faz parte da música.\n"
+    "20-posfacio-partitura-da-guilda": "# **A PARTITURA DA GUILDA**\n\n*Nota de Cadenza*\n\nSe você chegou até aqui procurando uma fórmula rápida para \"melhorar sua comunicação\", pode fechar o caderno agora. Eu mesma já perdi a paciência mais vezes do que gostaria com quem entra no Teatro dos Sussurros querendo tocar a sinfonia inteira antes de sustentar dez segundos de silêncio.\n\nA escuta não é um conjunto de truques. É afinação. E afinar dói um pouco, porque exige admitir onde estamos desafinados.\n\nQuando Nilo cruzou a porta do Teatro — atraído por uma melodia que às vezes escapa da minha batuta e da própria acústica daquela sala para quem está pronto para ouvi-la — ele não recebeu um manual. Recebeu silêncio, um café e um diário verde. O que você acompanhou nesta história foi apenas o primeiro compasso: notas isoladas que soaram quando ele precisou delas.\n\nNa Guilda, organizamos nossa prática em trinta e seis habilidades, divididas em três movimentos: **Eu Comigo**, **Eu e o Outro** e **Eu no Mundo**. As marcadas com **✦** já ecoaram neste primeiro livro, mesmo sem nome. As outras ficam aqui como partitura aberta — porque cada novo volume desta série vai colocar um novo instrumento em cena, e um novo ruído tentando impedi-lo de soar.\n\n---\n\n## Movimento I — Eu Comigo\n\n### Autoconhecimento\n\n1. **Espelho da Alma (Autoempatia)** — Olhar para o próprio cansaço e para as próprias contradições sem usar o chicote da culpa nem a desculpa fácil.\n\n2. **Diálogos Internos (Introspecção Regular) ✦** — Sustentar uma conversa honesta consigo mesmo antes que o barulho da cidade decida o que você sente.\n\n3. **Detetives das Emoções (Consciência de Gatilhos) ✦** — Perceber o instante exato em que a névoa engrossa por dentro, em vez de só reagir quando o estrago já foi feito. *(Foi aqui que Nilo começou, com o diário verde.)*\n\n### Reflexão e Crescimento Pessoal\n\n4. **Arqueologia Pessoal (Análise de Experiências)** — Revolver o que já passou sem romantizar nem enterrar, só para entender o que ainda está ativo debaixo da pele.\n\n5. **Dançarino da Transformação (Abertura para Mudança) ✦** — Aceitar quando o compasso muda no meio da música, mesmo quando você já tinha decorado os passos antigos.\n\n6. **Escultor do Destino (Autodesenvolvimento Deliberado)** — Escolher o que cortar e o que manter em si mesmo, sabendo que ninguém esculpe pedra sem fazer poeira.\n\n### Resiliência e Adaptação\n\n7. **Capitão das Tempestades (Regulação Emocional) ✦** — Não tentar desligar a tempestade interna; apenas segurar o leme para não afundar junto com o susto.\n\n8. **Camaleão Social (Flexibilidade Comportamental)** — Mudar de registro conforme a sala em que se entra, sem vender a própria voz para caber nela.\n\n9. **Fênix Interior (Recuperação Resiliente)** — Voltar ao círculo depois de errar feio, sem fingir que não doeu nem transformar a queda em identidade.\n\n### Escolha Consciente\n\n10. **Sábio das Escolhas (Deliberação Ponderada)** — Criar um segundo de intervalo entre o impulso e a resposta, onde ainda existe liberdade.\n\n11. **Maestro Emocional (Autogestão Situacional)** — Decidir qual nota sustentar sob pressão, em vez de deixar o medo reger a cena.\n\n12. **Farol de Integridade (Alinhamento aos Valores)** — Manter a mesma afinação quando ninguém está olhando e quando a métrica da sala cobra o contrário.\n\n---\n\n## Movimento II — Eu e o Outro\n\n### Empatia Estratégica\n\n13. **Jardineiro de Histórias (Escuta Empática) ✦** — Dar espaço para que a história do outro respire inteira antes que você tente consertá-la ou reduzi-la ao seu próprio vocabulário.\n\n14. **Tradutor de Corações (Validação Empática)** — Reconhecer o peso real do que o outro sente, mesmo quando você não concorda com a conclusão dele.\n\n15. **Viajante de Mundos (Perspectiva Ampliada)** — Aceitar que a sua janela não mostra a cidade toda, e caminhar até o outro lado da praça para ver o que você não via.\n\n### Comunicação Consciente e Assertiva\n\n16. **Espelho de Verdades (Expressão Autêntica) ✦** — Dizer o que precisa ser dito sem máscara e sem crueldade — nem engolir tudo, nem atirar pedras.\n\n17. **Refletor de Crescimento (Feedback Empático)** — Devolver ao outro o que você percebeu de forma que ele consiga ouvir sem levantar um muro na mesma hora.\n\n18. **Navegante da Harmonia (Resolução Colaborativa de Conflitos)** — Entrar no atrito sem buscar um vencedor, sabendo que dissonância também faz parte da música.\n\n### Unidade na Diversidade\n\n19. **Explorador de Diversidades (Apreciação pela Diferença)** — Não apenas tolerar o que soa estranho ao seu ouvido, mas descobrir que o contraste é o que impede a melodia de virar monotonia.\n\n20. **Construtor de Pontes (Inclusão Intencional)** — Perceber quem ficou fora da roda e abrir espaço real na mesa, não só um aceno educado.\n\n21. **Conector de Mundos (Diálogo Intercultural)** — Atravessar idiomas, códigos e costumes diferentes sem traduzir tudo para a sua própria régua.\n\n### Relacionamentos de Longo Prazo\n\n22. **Tecelão de Confiança (Construção Ativa de Confiança) ✦** — Sustentar coerência entre o que se promete e o que se faz, fio por fio, muito depois que a empolgação inicial passa.\n\n23. **Jardineiro de Laços (Reciprocidade Relacional)** — Cuidar do vínculo nos dias comuns, não só quando há crise ou interesse em jogo.\n\n24. **Artesão da Cura (Reparação Proativa)** — Voltar para remendar o fio quando você mesmo o rompeu, em vez de fingir que o silêncio resolve o estrago.\n\n---\n\n## Movimento III — Eu no Mundo\n\n### Consciência do Contexto\n\n25. **Arqueólogo Cultural (Letramento Sociocultural)** — Ler os costumes, as feridas antigas e os pactos invisíveis de um lugar antes de sair opinando sobre ele.\n\n26. **Telescópio das Conexões (Pensamento Sistêmico) ✦** — Enxergar como uma pequena fala na ponte ou uma linha de código no escritório reverberam muito além da própria sala.\n\n27. **Farol de Ação (Envolvimento Social Informado)** — Não confundir boa intenção com lucidez: escutar o mundo com os pés no chão antes de escolher onde agir.\n\n### Influência no Sistema\n\n28. **Farol da Justiça (Liderança para Equidade)** — Usar o espaço que você ocupa para garantir que outras vozes tenham o mesmo direito de soar.\n\n29. **Catalisador de Mudanças (Mobilização para Ação)** — Despertar em um grupo a coragem prática de sair da reclamação passiva para o movimento conjunto.\n\n30. **Orquestrador de Soluções (Colaboração Intersectorial)** — Fazer mundos que costumam se evitar — como a tecnologia e o Teatro — trabalharem na mesma partitura.\n\n### Construção de Mudanças Significativas\n\n31. **Semeador de Futuros (Ação Orientada para o Impacto) ✦** — Plantar estruturas concretas de desaceleração dentro do concreto, mesmo sabendo que a colheita leva tempo.\n\n32. **Timoneiro do Futuro (Foco na Transformação)** — Não perder o rumo quando o entusiasmo da estreia passa e a resistência do sistema aparece nas métricas.\n\n33. **Espelho do Efeito (Reflexão sobre Impacto)** — Ter a honestidade de perguntar se o que você construiu realmente aproximou pessoas ou só criou um ruído mais bonito.\n\n### Reconhecimento das Dores do Mundo\n\n34. **Tecelão de Corações (Solidariedade Global)** — Não anestesiar a escuta diante do sofrimento distante só porque ele não bate à sua porta hoje.\n\n35. **Portador da Luz (Esperança Ativa) ✦** — Continuar tecendo mesmo sabendo que os Antagonistas não vão desaparecer para sempre — esperança aqui não é ingenuidade, é teimosia lúcida.\n\n36. **Voz da Justiça (Advocacy Compassivo)** — Falar por quem teve o microfone desligado, sem apagar a voz de quem você diz defender.\n\n---\n\n## Sobre os Ruídos que Ainda Virão\n\nNeste primeiro caderno, você encontrou três faces dos **Antagonistas**: as **Distorções do Interior** (como o *Véu da Dúvida Constante* que cercava Nilo), os **Abismos Entre Seres** e os **Véus Coletivos**.\n\nNão espere que desapareçam. Em Nexália — e fora dela — cada avanço na escuta revela formas mais sutis de desconexão. Nos próximos livros da Guilda, novas vozes vão assumir o círculo, outras habilidades desta partitura sairão do papel para o atrito da vida real, e novos Antagonistas vão testar o quanto estamos mesmo dispostos a ouvir.\n\nPor enquanto, guarde a batuta. A pausa também faz parte da música.\n"
   },
   "availableLanguages": [
     {

@@ -18,6 +18,9 @@ Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados
 - Use \`hideChrome: true\` para seções sem cabeçalho/numeração no PDF (ex: capa, dedicatória, epígrafe, agradecimentos, colofão).
 
 ## Sintaxe Markdown suportada (Leitor Web + PDF A5)
+- **Parágrafos vs. quebras de linha (Importante):**
+  - Use **linha em branco (\`\\n\\n\`, 2 Enters)** entre parágrafos normais de prosa e entre itens longos numerados (cada bloco vira um \`<p>\` separado com espaçamento/recuo editorial).
+  - Use **quebra simples (\`\\n\`, 1 Enter)** apenas quando quiser linhas coladas dentro do mesmo bloco (\`<br />\`), como em poesia/estrofes, assinaturas de cartas, dedicatórias ou listas curtas.
 - Títulos: \`#\`, \`##\`, \`###\`
 - Separador de cena: \`---\`
 - Ênfase inline: \`*itálico*\`, \`**negrito**\`, \`***negrito itálico***\`

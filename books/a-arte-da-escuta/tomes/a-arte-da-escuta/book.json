@@ -1,54 +1,206 @@
 {
-  "id": "a-arte-da-escuta",
-  "title": "A Arte da Escuta",
-  "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+  "agentContext": {
+    "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro.",
+    "genreAndAudience": "Ficção filosófica, fábula contemporânea e realismo mágico sutil sobre a arte perdida da escuta e a qualidade dos vínculos humanos. A obra parte de uma provocação central: vivemos hiperconectados por dispositivos e interfaces, mas cercados por monólogos paralelos, pressa e isolamento. Voltado a leitores adultos — especialmente pessoas inquietas com o ruído da vida moderna, da cultura de performance e das conversas superficiais — que buscam profundidade, psicologia aplicada ao cotidiano, filosofia viva e beleza literária. Não é um livro de autoajuda, tampouco um manual corporativo de 'liderança' ou produtividade; ao contrário, como o próprio autor declara nos Agradecimentos, o livro se assume com humor e lucidez como sabidamente 'inútil e desnecessário', lembrando que uma vida com sentido não precisa ter utilidade instrumental o tempo todo.",
+    "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
+    "worldRules": "Nexália ('entrelaçamento') é uma cidade paradoxal erguida na confluência de três rios, marcada pela tensão constante entre a Era da Aceleração (torres espelhadas, hologramas sobre fontes e o Distrito da Inovação onde Nilo programa aplicativos de 'engajamento') e o Distrito Antigo de ruas de pedra, artesãos, o Café das Folhas (refúgio de madeira polida e chás onde Aria escreve e desenha) e o Teatro dos Sussurros, cuja acústica circular abriga o Círculo da Ressonância e vitrais restaurados. Nas sombras dessa tecnocracia atua a Guilda dos Artistas da Escuta, dedicada a 36 habilidades em três camadas: escutar a si mesmo, escutar ao outro e escutar ao mundo. Seus seis mestres são Sylas (estrategista ex-militar que gira uma rosa), Auris (diplomata aposentado do relógio de bolso), Cadenza (maestrina da batuta e batom vermelho), Eco (guardião idoso e âncora silenciosa), Lumina (curadora da biblioteca) e Aria (poetisa e narradora de cabelos ruivos), além do novato Nilo e de Elis ao final. Apenas quem desperta a percepção da escuta enxerga a Teia Invisível, o Tecido Restaurado (nós de luz nascidos da presença genuína), o raro Encontro das Águas e os Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior, como o Véu da Dúvida Constante) — que jamais são inimigos a combater, mas mapas simbólicos de onde falta conexão.",
+    "writingVoice": "O livro opera com duas vozes complementares e bem delimitadas. Nos capítulos da narrativa ('A Teia Invisível'), a narração é em 3ª pessoa onisciente próxima, com prosa contemplativa, sensorial e acolhedora, guiada pelos olhares de Aria, Eco, Cadenza, Sylas, Auris, Lumina e do aprendiz Nilo. Os diálogos nunca soam como palestras prontas: a sabedoria emerge de metáforas concretas e cotidianas — como os vitrais unidos pelo chumbo de Eco, a tensão entre dissonância e harmonia de Cadenza ou os desvios de atenção diante das telas. Já nos Agradecimentos e textos autorais diretos, a voz assume a 1ª pessoa íntima, honesta, levemente irônica e poética do autor conversando de igual para igual com o leitor sobre os atravessamentos de quarenta anos de vida. Deve-se evitar rigorosamente qualquer tom de RH, clichês motivacionais, listas prescritivas secas ou moralismo didático."
+  },
   "author": "Sérgio Luciano Jr.",
-  "language": "pt-BR",
-  "translations": [
+  "chapters": [
     {
-      "code": "en",
-      "label": "English",
-      "title": "The Art of Listening",
-      "subtitle": "The Invisible Web",
-      "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
-      "chapterTitles": {
-        "01-capa": "Cover",
-        "02-agradecimentos": "Acknowledgments",
-        "03-sumario": "Table of Contents",
-        "04-introducao": "Introduction — The Lost Art",
-        "05-o-mundo": "The World — Nexália",
-        "06-a-guilda": "The Guild — The Listening Artists",
-        "07-a-historia": "About the Story",
-        "08-o-chamado": "Invitation — The Call",
-        "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
-        "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
-        "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
-        "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
-        "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
-        "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
-        "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
-        "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
-        "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
-        "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
-        "19-cap-11-o-convite": "Chapter 11 — The Invitation"
-      }
+      "file": "chapters/01-capa.md",
+      "id": "01-capa",
+      "kind": "cover",
+      "order": 1,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Capa"
+    },
+    {
+      "file": "chapters/02-agradecimentos.md",
+      "hideChrome": true,
+      "id": "02-agradecimentos",
+      "kind": "frontmatter",
+      "order": 2,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Agradecimentos"
+    },
+    {
+      "file": "chapters/03-sumario.md",
+      "id": "03-sumario",
+      "kind": "toc",
+      "order": 3,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Sumário"
+    },
+    {
+      "file": "chapters/04-introducao.md",
+      "id": "04-introducao",
+      "kind": "frontmatter",
+      "order": 4,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Introdução — A Arte Perdida"
+    },
+    {
+      "file": "chapters/05-o-mundo.md",
+      "id": "05-o-mundo",
+      "kind": "frontmatter",
+      "order": 5,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "O Mundo — Nexália"
+    },
+    {
+      "file": "chapters/06-a-guilda.md",
+      "id": "06-a-guilda",
+      "kind": "frontmatter",
+      "order": 6,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "A Guilda — Os Artistas da Escuta"
+    },
+    {
+      "file": "chapters/07-a-historia.md",
+      "id": "07-a-historia",
+      "kind": "frontmatter",
+      "order": 7,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Sobre a História"
+    },
+    {
+      "file": "chapters/08-o-chamado.md",
+      "id": "08-o-chamado",
+      "kind": "frontmatter",
+      "order": 8,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Convite — O Chamado"
+    },
+    {
+      "file": "chapters/09-cap-01-festival-das-luzes.md",
+      "id": "09-cap-01-festival-das-luzes",
+      "kind": "chapter",
+      "order": 9,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 1 — O Festival das Luzes"
+    },
+    {
+      "file": "chapters/10-cap-02-paradoxo-de-nexalia.md",
+      "id": "10-cap-02-paradoxo-de-nexalia",
+      "kind": "chapter",
+      "order": 10,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 2 — O Paradoxo de Nexália"
+    },
+    {
+      "file": "chapters/11-cap-03-teatro-dos-sussurros.md",
+      "id": "11-cap-03-teatro-dos-sussurros",
+      "kind": "chapter",
+      "order": 11,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 3 — O Teatro dos Sussurros"
+    },
+    {
+      "file": "chapters/12-cap-04-observador-observado.md",
+      "id": "12-cap-04-observador-observado",
+      "kind": "chapter",
+      "order": 12,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 4 — O Observador Observado"
+    },
+    {
+      "file": "chapters/13-cap-05-ecos-do-presente.md",
+      "id": "13-cap-05-ecos-do-presente",
+      "kind": "chapter",
+      "order": 13,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 5 — Ecos do Presente"
+    },
+    {
+      "file": "chapters/14-cap-06-primeiro-limiar.md",
+      "id": "14-cap-06-primeiro-limiar",
+      "kind": "chapter",
+      "order": 14,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 6 — O Primeiro Limiar"
+    },
+    {
+      "file": "chapters/15-cap-07-tecido-sendo-retecido.md",
+      "id": "15-cap-07-tecido-sendo-retecido",
+      "kind": "chapter",
+      "order": 15,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 7 — O Tecido Sendo Retecido"
+    },
+    {
+      "file": "chapters/16-cap-08-orquestra-invisivel.md",
+      "id": "16-cap-08-orquestra-invisivel",
+      "kind": "chapter",
+      "order": 16,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 8 — A Orquestra Invisível"
+    },
+    {
+      "file": "chapters/17-cap-09-encontro-das-aguas.md",
+      "id": "17-cap-09-encontro-das-aguas",
+      "kind": "chapter",
+      "order": 17,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 9 — O Encontro das Águas"
+    },
+    {
+      "file": "chapters/18-cap-10-os-teceloes.md",
+      "id": "18-cap-10-os-teceloes",
+      "kind": "chapter",
+      "order": 18,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 10 — Os Tecelões"
+    },
+    {
+      "file": "chapters/19-cap-11-o-convite.md",
+      "id": "19-cap-11-o-convite",
+      "kind": "chapter",
+      "order": 19,
+      "partId": "parte-1",
+      "status": "pronto",
+      "title": "Capítulo 11 — O Convite"
+    },
+    {
+      "file": "chapters/20-posfacio-partitura-da-guilda.md",
+      "id": "20-posfacio-partitura-da-guilda",
+      "kind": "backmatter",
+      "order": 20,
+      "partId": "pre-textuais",
+      "status": "pronto",
+      "title": "Posfácio — A Partitura da Guilda"
     }
   ],
-  "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
-  "targetWords": 11000,
   "coverConfig": {
-    "layout": "imagem-topo",
-    "title": "A Teia Invisível",
-    "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
     "author": "Sérgio Luciano Jr.",
+    "imageName": "capa-nilo-nexalia.webp",
     "language": "pt-BR",
+    "layout": "imagem-topo",
+    "subtitle": "Uma jornada através da [quase] esquecida arte da escuta",
+    "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
+    "textTone": "light",
+    "title": "A Teia Invisível",
     "translations": [
       {
-        "code": "en",
-        "label": "English",
-        "title": "The Art of Listening",
-        "subtitle": "The Invisible Web",
-        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
         "chapterTitles": {
           "01-capa": "Cover",
           "02-agradecimentos": "Acknowledgments",
@@ -69,222 +221,70 @@
           "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
           "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
           "19-cap-11-o-convite": "Chapter 11 — The Invitation"
-        }
+        },
+        "code": "en",
+        "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
+        "label": "English",
+        "subtitle": "The Invisible Web",
+        "title": "The Art of Listening"
       }
-    ],
-    "tagline": "Em um mundo cada vez mais conectado, porém paradoxalmente distante, convidamos você a explorar os mistérios da conexão humana.",
-    "imageName": "capa-nilo-nexalia.webp",
-    "textTone": "light"
-  },
-  "agentContext": {
-    "imageStyleGuide": "Direção visual oficial: Híbrido Editorial em Mundo Tecno-Antigo (Tecno-Arcano), equilibrando o artesanal clássico (pedra, madeira entalhada, latão, vitrais, papel envelhecido, alfaiataria atemporal) com tecnologia sutil e a magia silenciosa da escuta (arranha-céus espelhados ao fundo, hologramas translúcidos em âmbar e azul-petróleo, fios dourados luminosos da Teia Invisível). O livro adota dois tratamentos complementares: (1) Capa e Aberturas Principais em Pintura Editorial Clássica, com realismo pictórico atemporal, iluminação intimista e paleta quente/terrosa (papel creme, sépia, âmbar, verde-musgo, azul-petróleo envelhecido e vinho); (2) Cenas Internas e Vinhetas em Traço Fino / Nanquim Sépia sobre Papel Creme com apenas um elemento-chave destacado em dourado ou âmbar. Manter rigorosa continuidade visual com as fichas e escala oficial de altura da Guilda (Sylas > Auris > Cadenza > Eco > Lumina > Aria). Evitar terminantemente estética neon cyberpunk saturada, plástico moderno, render 3D genérico, fotografia de banco de imagens ou qualquer texto embutido dentro das artes.",
-    "genreAndAudience": "Ficção filosófica, fábula contemporânea e realismo mágico sutil sobre a arte perdida da escuta e a qualidade dos vínculos humanos. A obra parte de uma provocação central: vivemos hiperconectados por dispositivos e interfaces, mas cercados por monólogos paralelos, pressa e isolamento. Voltado a leitores adultos — especialmente pessoas inquietas com o ruído da vida moderna, da cultura de performance e das conversas superficiais — que buscam profundidade, psicologia aplicada ao cotidiano, filosofia viva e beleza literária. Não é um livro de autoajuda, tampouco um manual corporativo de 'liderança' ou produtividade; ao contrário, como o próprio autor declara nos Agradecimentos, o livro se assume com humor e lucidez como sabidamente 'inútil e desnecessário', lembrando que uma vida com sentido não precisa ter utilidade instrumental o tempo todo.",
-    "writingVoice": "O livro opera com duas vozes complementares e bem delimitadas. Nos capítulos da narrativa ('A Teia Invisível'), a narração é em 3ª pessoa onisciente próxima, com prosa contemplativa, sensorial e acolhedora, guiada pelos olhares de Aria, Eco, Cadenza, Sylas, Auris, Lumina e do aprendiz Nilo. Os diálogos nunca soam como palestras prontas: a sabedoria emerge de metáforas concretas e cotidianas — como os vitrais unidos pelo chumbo de Eco, a tensão entre dissonância e harmonia de Cadenza ou os desvios de atenção diante das telas. Já nos Agradecimentos e textos autorais diretos, a voz assume a 1ª pessoa íntima, honesta, levemente irônica e poética do autor conversando de igual para igual com o leitor sobre os atravessamentos de quarenta anos de vida. Deve-se evitar rigorosamente qualquer tom de RH, clichês motivacionais, listas prescritivas secas ou moralismo didático.",
-    "worldRules": "Nexália ('entrelaçamento') é uma cidade paradoxal erguida na confluência de três rios, marcada pela tensão constante entre a Era da Aceleração (torres espelhadas, hologramas sobre fontes e o Distrito da Inovação onde Nilo programa aplicativos de 'engajamento') e o Distrito Antigo de ruas de pedra, artesãos, o Café das Folhas (refúgio de madeira polida e chás onde Aria escreve e desenha) e o Teatro dos Sussurros, cuja acústica circular abriga o Círculo da Ressonância e vitrais restaurados. Nas sombras dessa tecnocracia atua a Guilda dos Artistas da Escuta, dedicada a 36 habilidades em três camadas: escutar a si mesmo, escutar ao outro e escutar ao mundo. Seus seis mestres são Sylas (estrategista ex-militar que gira uma rosa), Auris (diplomata aposentado do relógio de bolso), Cadenza (maestrina da batuta e batom vermelho), Eco (guardião idoso e âncora silenciosa), Lumina (curadora da biblioteca) e Aria (poetisa e narradora de cabelos ruivos), além do novato Nilo e de Elis ao final. Apenas quem desperta a percepção da escuta enxerga a Teia Invisível, o Tecido Restaurado (nós de luz nascidos da presença genuína), o raro Encontro das Águas e os Antagonistas (Abismos Entre Seres, Véus Coletivos e Distorções do Interior, como o Véu da Dúvida Constante) — que jamais são inimigos a combater, mas mapas simbólicos de onde falta conexão.",
-    "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro."
+    ]
   },
   "createdAt": "2026-12-08T14:25:00.000Z",
-  "updatedAt": "2026-12-09T12:46:04.623Z",
+  "description": "Em Nexália, a Guilda dos Artistas da Escuta resgata 36 habilidades fundamentais para reconectar os fios invisíveis entre eu comigo, eu e o outro, e eu no mundo.",
+  "id": "a-arte-da-escuta",
+  "language": "pt-BR",
+  "layoutConfig": {
+    "firstLineIndent": 24,
+    "fontSize": 16,
+    "lineHeight": 1.32,
+    "paragraphGap": 8
+  },
+  "pageTemplate": "editorial-classico",
   "parts": [
     {
       "id": "pre-textuais",
-      "title": "Pré-textuais",
-      "order": 1
+      "order": 1,
+      "title": "Pré-textuais"
     },
     {
       "id": "parte-1",
-      "title": "Parte I — A Teia Invisível",
-      "order": 2
-    }
-  ],
-  "chapters": [
-    {
-      "id": "01-capa",
-      "partId": "pre-textuais",
-      "kind": "cover",
-      "title": "Capa",
-      "status": "pronto",
-      "order": 1,
-      "file": "chapters/01-capa.md"
-    },
-    {
-      "id": "02-agradecimentos",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "hideChrome": true,
-      "title": "Agradecimentos",
-      "status": "ideia",
       "order": 2,
-      "file": "chapters/02-agradecimentos.md"
-    },
-    {
-      "id": "03-sumario",
-      "partId": "pre-textuais",
-      "kind": "toc",
-      "title": "Sumário",
-      "status": "pronto",
-      "order": 3,
-      "file": "chapters/03-sumario.md"
-    },
-    {
-      "id": "04-introducao",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "title": "Introdução — A Arte Perdida",
-      "status": "revisao",
-      "order": 4,
-      "file": "chapters/04-introducao.md"
-    },
-    {
-      "id": "05-o-mundo",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "title": "O Mundo — Nexália",
-      "status": "revisao",
-      "order": 5,
-      "file": "chapters/05-o-mundo.md"
-    },
-    {
-      "id": "06-a-guilda",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "title": "A Guilda — Os Artistas da Escuta",
-      "status": "revisao",
-      "order": 6,
-      "file": "chapters/06-a-guilda.md"
-    },
-    {
-      "id": "07-a-historia",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "title": "Sobre a História",
-      "status": "revisao",
-      "order": 7,
-      "file": "chapters/07-a-historia.md"
-    },
-    {
-      "id": "08-o-chamado",
-      "partId": "pre-textuais",
-      "kind": "frontmatter",
-      "title": "Convite — O Chamado",
-      "status": "revisao",
-      "order": 8,
-      "file": "chapters/08-o-chamado.md"
-    },
-    {
-      "id": "09-cap-01-festival-das-luzes",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 1 — O Festival das Luzes",
-      "status": "rascunho",
-      "order": 9,
-      "file": "chapters/09-cap-01-festival-das-luzes.md"
-    },
-    {
-      "id": "10-cap-02-paradoxo-de-nexalia",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 2 — O Paradoxo de Nexália",
-      "status": "rascunho",
-      "order": 10,
-      "file": "chapters/10-cap-02-paradoxo-de-nexalia.md"
-    },
-    {
-      "id": "11-cap-03-teatro-dos-sussurros",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 3 — O Teatro dos Sussurros",
-      "status": "rascunho",
-      "order": 11,
-      "file": "chapters/11-cap-03-teatro-dos-sussurros.md"
-    },
-    {
-      "id": "12-cap-04-observador-observado",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 4 — O Observador Observado",
-      "status": "rascunho",
-      "order": 12,
-      "file": "chapters/12-cap-04-observador-observado.md"
-    },
-    {
-      "id": "13-cap-05-ecos-do-presente",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 5 — Ecos do Presente",
-      "status": "rascunho",
-      "order": 13,
-      "file": "chapters/13-cap-05-ecos-do-presente.md"
-    },
-    {
-      "id": "14-cap-06-primeiro-limiar",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 6 — O Primeiro Limiar",
-      "status": "rascunho",
-      "order": 14,
-      "file": "chapters/14-cap-06-primeiro-limiar.md"
-    },
-    {
-      "id": "15-cap-07-tecido-sendo-retecido",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 7 — O Tecido Sendo Retecido",
-      "status": "rascunho",
-      "order": 15,
-      "file": "chapters/15-cap-07-tecido-sendo-retecido.md"
-    },
-    {
-      "id": "16-cap-08-orquestra-invisivel",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 8 — A Orquestra Invisível",
-      "status": "rascunho",
-      "order": 16,
-      "file": "chapters/16-cap-08-orquestra-invisivel.md"
-    },
-    {
-      "id": "17-cap-09-encontro-das-aguas",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 9 — O Encontro das Águas",
-      "status": "rascunho",
-      "order": 17,
-      "file": "chapters/17-cap-09-encontro-das-aguas.md"
-    },
-    {
-      "id": "18-cap-10-os-teceloes",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 10 — Os Tecelões",
-      "status": "rascunho",
-      "order": 18,
-      "file": "chapters/18-cap-10-os-teceloes.md"
-    },
-    {
-      "id": "19-cap-11-o-convite",
-      "partId": "parte-1",
-      "kind": "chapter",
-      "title": "Capítulo 11 — O Convite",
-      "status": "rascunho",
-      "order": 19,
-      "file": "chapters/19-cap-11-o-convite.md"
-    },
-    {
-      "id": "20-posfacio-partitura-da-guilda",
-      "partId": "pre-textuais",
-      "kind": "backmatter",
-      "title": "Posfácio — A Partitura da Guilda",
-      "status": "rascunho",
-      "order": 20,
-      "file": "chapters/20-posfacio-partitura-da-guilda.md"
+      "title": "Parte I — A Teia Invisível"
     }
   ],
-  "layoutConfig": {
-    "fontSize": 16,
-    "lineHeight": 1.32,
-    "paragraphGap": 8,
-    "firstLineIndent": 24
-  },
-  "pageTemplate": "editorial-classico"
+  "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
+  "targetWords": 11000,
+  "title": "A Arte da Escuta",
+  "translations": [
+    {
+      "chapterTitles": {
+        "01-capa": "Cover",
+        "02-agradecimentos": "Acknowledgments",
+        "03-sumario": "Table of Contents",
+        "04-introducao": "Introduction — The Lost Art",
+        "05-o-mundo": "The World — Nexália",
+        "06-a-guilda": "The Guild — The Listening Artists",
+        "07-a-historia": "About the Story",
+        "08-o-chamado": "Invitation — The Call",
+        "09-cap-01-festival-das-luzes": "Chapter 1 — The Festival of Lights",
+        "10-cap-02-paradoxo-de-nexalia": "Chapter 2 — The Paradox of Nexália",
+        "11-cap-03-teatro-dos-sussurros": "Chapter 3 — The Theater of Whispers",
+        "12-cap-04-observador-observado": "Chapter 4 — The Observer Observed",
+        "13-cap-05-ecos-do-presente": "Chapter 5 — Echoes of the Present",
+        "14-cap-06-primeiro-limiar": "Chapter 6 — The First Threshold",
+        "15-cap-07-tecido-sendo-retecido": "Chapter 7 — The Fabric Being Rewoven",
+        "16-cap-08-orquestra-invisivel": "Chapter 8 — The Invisible Orchestra",
+        "17-cap-09-encontro-das-aguas": "Chapter 9 — The Meeting of Waters",
+        "18-cap-10-os-teceloes": "Chapter 10 — The Weavers",
+        "19-cap-11-o-convite": "Chapter 11 — The Invitation"
+      },
+      "code": "en",
+      "description": "A philosophical fable about presence, silence, and the invisible threads that weave human connection together in an accelerated world.",
+      "label": "English",
+      "subtitle": "The Invisible Web",
+      "title": "The Art of Listening"
+    }
+  ],
+  "updatedAt": "2026-12-09T12:55:56.471Z"
 }
