@@ -136,10 +136,10 @@ function measureChapterPagesInDom(
       const el = document.createElement(tag)
       el.className =
         block.level === 1
-          ? 'mt-1 mb-3 text-center text-2xl font-semibold'
+          ? 'mt-1 mb-3 text-center text-2xl font-semibold text-balance hyphens-none'
           : block.level === 2
-            ? 'mt-2 mb-1.5 text-center text-lg font-medium italic'
-            : 'mt-1.5 mb-1 text-center text-base font-medium'
+            ? 'mt-2 mb-1.5 text-center text-lg font-medium italic text-balance hyphens-none'
+            : 'mt-1.5 mb-1 text-center text-base font-medium text-balance hyphens-none'
       el.textContent = stripMarkdownFormatting(block.text)
       measurerEl.appendChild(el)
       continue

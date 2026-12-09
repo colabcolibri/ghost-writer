@@ -1413,7 +1413,7 @@ export function BookReaderApp({
                       <h2
                         key={idx}
                         className={cn(
-                          'mt-10 mb-5 font-serif text-2xl font-semibold tracking-tight sm:text-3xl',
+                          'mt-10 mb-5 font-serif text-2xl font-semibold tracking-tight text-balance hyphens-none sm:text-3xl',
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
@@ -1427,7 +1427,7 @@ export function BookReaderApp({
                       <h2
                         key={idx}
                         className={cn(
-                          'mt-9 mb-4 font-serif text-xl font-semibold tracking-tight sm:text-2xl',
+                          'mt-9 mb-4 font-serif text-xl font-semibold tracking-tight text-balance hyphens-none sm:text-2xl',
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
@@ -1441,7 +1441,7 @@ export function BookReaderApp({
                       <h3
                         key={idx}
                         className={cn(
-                          'mt-7 mb-3 font-serif text-lg font-semibold sm:text-xl',
+                          'mt-7 mb-3 font-serif text-lg font-semibold text-balance hyphens-none sm:text-xl',
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >

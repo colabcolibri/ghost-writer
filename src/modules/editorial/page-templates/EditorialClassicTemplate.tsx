@@ -124,7 +124,7 @@ function renderSingleBlock(
       <h1
         key={idx}
         className={cn(
-          'mt-1 mb-3 text-2xl font-semibold',
+          'mt-1 mb-3 text-2xl font-semibold text-balance hyphens-none',
           block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
         )}
       >
@@ -137,7 +137,7 @@ function renderSingleBlock(
       <h2
         key={idx}
         className={cn(
-          'mt-2 mb-1.5 text-lg font-medium italic',
+          'mt-2 mb-1.5 text-lg font-medium italic text-balance hyphens-none',
           block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
         )}
       >
@@ -150,7 +150,7 @@ function renderSingleBlock(
       <h3
         key={idx}
         className={cn(
-          'mt-1.5 mb-1 text-base font-medium',
+          'mt-1.5 mb-1 text-base font-medium text-balance hyphens-none',
           block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-center',
         )}
       >

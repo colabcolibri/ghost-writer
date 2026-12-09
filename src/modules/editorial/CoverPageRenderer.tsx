@@ -85,8 +85,8 @@ export function CoverPageRenderer({
         >
           <div className="space-y-3 pt-4">
             <p className="text-xs tracking-[0.25em] uppercase opacity-85">{author}</p>
-            <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
-            {subtitle && <p className="mx-auto max-w-md text-lg italic opacity-90">{subtitle}</p>}
+            <h1 className="text-4xl font-semibold tracking-tight text-balance hyphens-none">{title}</h1>
+            {subtitle && <p className="mx-auto max-w-md text-lg italic opacity-90 text-balance">{subtitle}</p>}
           </div>
           {taglineParagraphs.length > 0 && (
             <div className="mx-auto max-w-md space-y-2 pb-2 text-sm leading-relaxed opacity-90">
