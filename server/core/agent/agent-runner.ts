@@ -43,6 +43,14 @@ interface ActiveAgentRun {
 
 const activeRuns = new Map<string, ActiveAgentRun>()
 
+function formatAgentErrorMessage(raw: string): string {
+  const trimmed = raw.trim().slice(0, 400)
+  if (/INVALID_ARGUMENT|code 400/i.test(trimmed)) {
+    return `${trimmed}\n\nDica: o histórico desta sessão pode conter um anexo ou argumento inválido (ex: PDF corrompido ou muito grande). Clique em "Nova conversa" (+) para continuar em uma sessão limpa.`
+  }
+  return trimmed
+}
+
 function emitRunEvent(run: ActiveAgentRun, event: AgentStreamEvent): void {
   run.events.push(event)
   for (const sub of run.subscribers) {
@@ -394,6 +402,7 @@ export async function handleAgentChatStream(
         if (ev.type === 'done') emittedDone = true
         if (ev.type === 'error') {
           void appendAgentLog('ERROR', `provider=${adapter.id} event_error=${ev.message}`)
+          ev.message = formatAgentErrorMessage(ev.message)
         }
         trackIfNativeSubagent(ev)
         emitRunEvent(run, ev)
@@ -430,7 +439,7 @@ export async function handleAgentChatStream(
       const cleanErr = stderrText.trim().slice(0, 400) || `Processo encerrou com código ${code}.`
       void appendAgentLog('ERROR', `provider=${adapter.id} exit=${code} stderr=${cleanErr}`)
       if (!emittedDone) {
-        emitRunEvent(run, { type: 'error', message: cleanErr })
+        emitRunEvent(run, { type: 'error', message: formatAgentErrorMessage(cleanErr) })
       }
     } else if (emittedTextChars === 0 && stderrText.trim()) {
       finalStatus = 'error'

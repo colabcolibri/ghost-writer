@@ -15,7 +15,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Listar arquivos de conhecimento da história',
       description:
-        'Lista os arquivos de referência/conhecimento (TXT, MD, CSV, JSON, YAML) da pasta conhecimento/ do livro e da coleção.',
+        'Lista os arquivos de referência/conhecimento (PDF, TXT, MD, CSV, JSON, YAML) da pasta conhecimento/ do livro e da coleção.',
       inputSchema: {
         bookId: z.string().min(1),
       },
@@ -36,17 +36,22 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Ler arquivo de conhecimento',
       description:
-        'Lê o conteúdo completo de um arquivo da pasta conhecimento/ (ex: cronologia.csv, lore-guilda.md, glossario.txt).',
+        'Lê o conteúdo de um arquivo da pasta conhecimento/ (PDF com texto extraído automaticamente, MD, TXT, CSV, JSON). Para arquivos longos/PDFs, retorna trechos paginados (use offset e maxChars para continuar a leitura).',
       inputSchema: {
         bookId: z.string().min(1),
         path: z.string().min(1),
         scope: z.enum(['book', 'collection']).optional(),
+        offset: z.number().int().min(0).optional(),
+        maxChars: z.number().int().min(1000).max(80000).optional(),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, path, scope }) => {
+    async ({ bookId, path, scope, offset, maxChars }) => {
       try {
-        const file = await readKnowledgeFile(booksRoot, bookId, path, scope)
+        const file = await readKnowledgeFile(booksRoot, bookId, path, scope, {
+          offset,
+          maxChars,
+        })
         return jsonResult(file)
       } catch (err) {
         return errorResult(err)
@@ -116,7 +121,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Buscar nos arquivos de conhecimento',
       description:
-        'Pesquisa um termo em todos os arquivos de conhecimento/referência (CSV, MD, TXT, JSON) do livro e da coleção.',
+        'Pesquisa um termo em todos os arquivos de conhecimento/referência (PDF, CSV, MD, TXT, JSON) do livro e da coleção.',
       inputSchema: {
         bookId: z.string().min(1),
         query: z.string().min(1),
