@@ -65,8 +65,6 @@ export function IllustrationCard({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
 
-  const statusMeta =
-    ILLUSTRATION_STATUS_META[item.status] ?? ILLUSTRATION_STATUS_META.planejada
   const itemRefs = item.referenceFiles ?? []
   const sceneNumber = String(index + 1).padStart(2, '0')
   const placementLabel = formatPlacementLabel(item.placement, isEn)
@@ -75,7 +73,7 @@ export function IllustrationCard({
     (isEn ? `Untitled illustration #${sceneNumber}` : `Ilustração #${sceneNumber}`)
 
   return (
-    <Card className="editorial-sheet group flex flex-col justify-between overflow-hidden transition-all hover:border-primary/40">
+    <Card className="editorial-sheet group flex flex-col justify-between gap-0 overflow-hidden py-0 transition-all hover:border-primary/40">
       {/* Main Content */}
       <div className="flex items-start gap-4 p-4">
         {/* Compact Thumbnail */}
@@ -212,7 +210,6 @@ export function IllustrationCard({
           onValueChange={(v) => onChangeStatus(item, v as IllustrationStatus)}
         >
           <SelectTrigger className="bg-background h-7 w-auto min-w-[124px] gap-1.5 rounded-lg px-2.5 text-xs">
-            <span className={`size-1.5 shrink-0 rounded-full ${statusMeta.dotClass}`} />
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
