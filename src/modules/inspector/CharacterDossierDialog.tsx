@@ -7,6 +7,7 @@ import {
   Button,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { formatProfileTextField } from '@/lib/book-kind-modules'
 import type { BookAsset, CharacterProfile } from '@/types/book'
 
 interface CharacterDossierDialogProps {
@@ -17,15 +18,16 @@ interface CharacterDossierDialogProps {
   onEdit?: (character: CharacterProfile) => void
 }
 
-function DossierBlock({ label, value }: { label: string; value?: string }) {
-  if (!value?.trim()) return null
+function DossierBlock({ label, value }: { label: string; value?: unknown }) {
+  const text = formatProfileTextField(value)
+  if (!text) return null
   return (
     <div className="bg-surface/50 space-y-1 rounded-xl border p-3.5">
       <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
         {label}
       </p>
       <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">
-        {value}
+        {text}
       </p>
     </div>
   )
@@ -44,18 +46,18 @@ export function CharacterDossierDialog({
   if (!character) return null
 
   const hasStory = Boolean(
-    character.backstory?.trim() ||
-      character.motivations?.trim() ||
-      character.arc?.trim() ||
-      character.relationships?.trim(),
+    formatProfileTextField(character.backstory) ||
+      formatProfileTextField(character.motivations) ||
+      formatProfileTextField(character.arc) ||
+      formatProfileTextField(character.relationships),
   )
   const hasVoiceVisual = Boolean(
-    character.traits?.trim() ||
-      character.physicalTraits?.trim() ||
-      character.quotes?.trim() ||
-      character.voiceNotes?.trim() ||
-      character.visualStyle?.trim() ||
-      character.notes?.trim() ||
+    formatProfileTextField(character.traits) ||
+      formatProfileTextField(character.physicalTraits) ||
+      formatProfileTextField(character.quotes) ||
+      formatProfileTextField(character.voiceNotes) ||
+      formatProfileTextField(character.visualStyle) ||
+      formatProfileTextField(character.notes) ||
       (character.referenceImages && character.referenceImages.length > 0),
   )
 

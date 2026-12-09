@@ -671,19 +671,60 @@ export async function deleteChapter(
   }
 }
 
+const CHARACTER_TEXT_FIELDS = [
+  'backstory',
+  'motivations',
+  'arc',
+  'relationships',
+  'physicalTraits',
+  'quotes',
+  'voiceNotes',
+  'definition',
+  'applicationSteps',
+  'commonPitfalls',
+  'visualStyle',
+] as const
+
+function normalizeProfileTextField(value: unknown): string {
+  if (typeof value === 'string') return value
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => normalizeProfileTextField(item).trim())
+      .filter(Boolean)
+      .join('\n')
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => {
+        const formatted = normalizeProfileTextField(v).trim()
+        return formatted ? `${k}: ${formatted}` : ''
+      })
+      .filter(Boolean)
+      .join('\n')
+  }
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  return ''
+}
+
 function normalizeCharacterRecord(raw: unknown): Record<string, unknown> {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
-  return {
+  const normalized: Record<string, unknown> = {
     ...c,
     id: typeof c.id === 'string' && c.id ? c.id : `char_${Date.now()}`,
     name: typeof c.name === 'string' && c.name ? c.name : String(c.id || 'Sem nome'),
     aliases: Array.isArray(c.aliases) ? c.aliases.filter((a): a is string => typeof a === 'string') : [],
-    role: typeof c.role === 'string' ? c.role : '',
+    role: normalizeProfileTextField(c.role),
     color: typeof c.color === 'string' && c.color ? c.color : '#6b7280',
-    summary: typeof c.summary === 'string' ? c.summary : '',
-    traits: typeof c.traits === 'string' ? c.traits : '',
-    notes: typeof c.notes === 'string' ? c.notes : '',
+    summary: normalizeProfileTextField(c.summary),
+    traits: normalizeProfileTextField(c.traits),
+    notes: normalizeProfileTextField(c.notes),
   }
+  for (const field of CHARACTER_TEXT_FIELDS) {
+    if (field in c && c[field] !== undefined) {
+      normalized[field] = normalizeProfileTextField(c[field])
+    }
+  }
+  return normalized
 }
 
 export async function readCharacters(booksRoot: string, bookId: string) {

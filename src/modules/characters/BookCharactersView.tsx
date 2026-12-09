@@ -29,6 +29,7 @@ import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import {
   ENTITY_KIND_OPTIONS,
+  formatProfileTextField,
   getBookKindModule,
   resolveEntityKind,
 } from '@/lib/book-kind-modules'
@@ -107,16 +108,17 @@ function DossierSectionCard({
   className,
 }: {
   label: string
-  value?: string
+  value?: unknown
   className?: string
 }) {
-  if (!value?.trim()) return null
+  const text = formatProfileTextField(value)
+  if (!text) return null
   return (
     <div className={cn('bg-card space-y-2 rounded-xl border p-4', className)}>
       <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
         {label}
       </p>
-      <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">{value}</p>
+      <p className="text-foreground/90 text-sm leading-relaxed whitespace-pre-wrap">{text}</p>
     </div>
   )
 }
@@ -595,7 +597,7 @@ export function BookCharactersView({
 
                   {/* TAB 2: VOZ & ESTILO */}
                   <TabsContent value="voice" className="mt-0 space-y-4">
-                    {selected.voiceNotes?.trim() ? (
+                    {formatProfileTextField(selected.voiceNotes) ? (
                       <DossierSectionCard
                         label={t('inspector.charVoiceLabel')}
                         value={selected.voiceNotes}

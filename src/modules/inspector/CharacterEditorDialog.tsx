@@ -19,6 +19,7 @@ import {
 import { useI18n } from '@/i18n'
 import {
   ENTITY_KIND_OPTIONS,
+  formatProfileTextField,
   getBookKindModule,
   resolveEntityKind,
 } from '@/lib/book-kind-modules'
@@ -102,26 +103,26 @@ export function CharacterEditorDialog({
     setTab('identity')
     if (character) {
       setEntityKind(resolveEntityKind(character, bookKind))
-      setName(character.name)
-      setRole(character.role)
+      setName(formatProfileTextField(character.name))
+      setRole(formatProfileTextField(character.role))
       setAliases((character.aliases || []).join(', '))
       setExcludeContexts((character.excludeContexts || []).join(', '))
       setColor(character.color)
-      setSummary(character.summary)
-      setBackstory(character.backstory || '')
-      setMotivations(character.motivations || '')
-      setArc(character.arc || '')
-      setRelationships(character.relationships || '')
-      setTraits(character.traits || '')
-      setPhysicalTraits(character.physicalTraits || '')
-      setQuotes(character.quotes || '')
-      setVoiceNotes(character.voiceNotes || '')
-      setDefinition(character.definition || '')
-      setApplicationSteps(character.applicationSteps || '')
-      setCommonPitfalls(character.commonPitfalls || '')
+      setSummary(formatProfileTextField(character.summary))
+      setBackstory(formatProfileTextField(character.backstory))
+      setMotivations(formatProfileTextField(character.motivations))
+      setArc(formatProfileTextField(character.arc))
+      setRelationships(formatProfileTextField(character.relationships))
+      setTraits(formatProfileTextField(character.traits))
+      setPhysicalTraits(formatProfileTextField(character.physicalTraits))
+      setQuotes(formatProfileTextField(character.quotes))
+      setVoiceNotes(formatProfileTextField(character.voiceNotes))
+      setDefinition(formatProfileTextField(character.definition))
+      setApplicationSteps(formatProfileTextField(character.applicationSteps))
+      setCommonPitfalls(formatProfileTextField(character.commonPitfalls))
       setIntroducedInChapterId(character.introducedInChapterId || '')
-      setVisualStyle(character.visualStyle || '')
-      setNotes(character.notes || '')
+      setVisualStyle(formatProfileTextField(character.visualStyle))
+      setNotes(formatProfileTextField(character.notes))
       setAvatarImage(character.avatarImage || '')
       setRefImages(character.referenceImages || [])
     } else {

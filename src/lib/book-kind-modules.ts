@@ -85,3 +85,25 @@ export const BOOK_KIND_MODULES: Record<BookKind, BookKindModuleSpec> = {
 export function getBookKindModule(kind: BookKind): BookKindModuleSpec {
   return BOOK_KIND_MODULES[kind] || BOOK_KIND_MODULES.fiction
 }
+
+/**
+ * Safely normalizes dossier/entity text fields that an MCP agent might save as
+ * a string, string[], or object into a clean displayable string.
+ */
+export function formatProfileTextField(value: unknown): string {
+  if (typeof value === 'string') return value.trim()
+  if (Array.isArray(value)) {
+    return value
+      .map((item) => (typeof item === 'string' ? item.trim() : String(item ?? '').trim()))
+      .filter(Boolean)
+      .map((line) => (line.startsWith('•') || line.startsWith('-') ? line : `• ${line}`))
+      .join('\n')
+  }
+  if (value && typeof value === 'object') {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([k, v]) => `${k}: ${formatProfileTextField(v)}`)
+      .filter((line) => !line.endsWith(': '))
+      .join('\n')
+  }
+  return ''
+}

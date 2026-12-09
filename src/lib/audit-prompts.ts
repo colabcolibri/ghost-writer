@@ -146,7 +146,8 @@ export function buildFullAuditPrompt(
         `   - Remove obsolete/duplicate items via \`gw_delete_character\` ONLY if they are not referenced in \`gw_get_illustrations\`.`,
         `   - Add missing core concepts and practices that structure the book.`,
         `3. **Read all chapters in order** with \`gw_get_chapter\`.`,
-        `4. **Audit across all Non-Fiction lenses:**`,
+        `4. **Audit across all Non-Fiction lenses (parallelize if supported):**`,
+        `   - If your runtime supports parallel subagents (\`invoke_subagent\` or \`gw_spawn_subtask\`), dispatch specialized subagents in parallel by lens (they share the book safely via server-side mutex) and consolidate at the end; otherwise run sequentially.`,
         `   - **Thesis & Open Loops:** map core arguments via \`gw_upsert_thread\` and flag unanswered promises.`,
         `   - **Conceptual Rigor & Terminology:** save canonical principles via \`gw_upsert_canon_fact\` and flag concepts used BEFORE they are introduced or conflicting terms.`,
         `   - **Cases, Practices & Applicability:** flag overly abstract chapters lacking examples or practices.`,
@@ -161,7 +162,7 @@ export function buildFullAuditPrompt(
       ``,
       `1. Call \`gw_get_book_overview\`, \`gw_get_characters\`, and \`gw_get_threads\`.`,
       `2. Read all chapters in order with \`gw_get_chapter\`.`,
-      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice**.`,
+      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice** (if your runtime supports \`invoke_subagent\` / \`gw_spawn_subtask\`, you may run lenses in parallel and consolidate).`,
       `4. Finish with \`gw_record_audit_run\` (\`passId: "full"\`) and deliver a prioritized editorial plan.`,
     ].join('\n')
   }
@@ -177,7 +178,8 @@ export function buildFullAuditPrompt(
       `   - Remova fichas obsoletas/duplicadas com \`gw_delete_character\` SOMENTE se não estiverem referenciadas em \`gw_get_illustrations\`.`,
       `   - Cadastre os conceitos-chave e práticas centrais que realmente estruturam a obra.`,
       `3. **Leitura integral em ordem:** Leia todos os capítulos textuais com \`gw_get_chapter\`.`,
-      `4. **Auditoria nas 5 lentes de Não-Ficção:**`,
+      `4. **Auditoria nas 5 lentes de Não-Ficção (paralelize se disponível):**`,
+      `   - Se o seu ambiente suportar subagentes paralelos (\`invoke_subagent\` ou \`gw_spawn_subtask\`), dispare subagentes especialistas por lente em paralelo (o servidor já protege gravações concorrentes via mutex) e consolide tudo ao final; caso contrário, execute em sequência.`,
       `   - **Tese, Argumentos & Pontas Soltas:** mapeie pilares e promessas didáticas via \`gw_upsert_thread\` e aponte argumentos sem fechamento.`,
       `   - **Rigor Conceitual & Terminologia:** registre definições canônicas via \`gw_upsert_canon_fact\` e flagre termos conflitantes ou conceitos citados ANTES de serem apresentados.`,
       `   - **Casos, Práticas & Aplicabilidade:** aponte capítulos abstratos demais sem exemplos/quadros/exercícios.`,
@@ -193,7 +195,7 @@ export function buildFullAuditPrompt(
     ``,
     `1. Chame \`gw_get_book_overview\`, \`gw_get_characters\` e \`gw_get_threads\`.`,
     `2. Leia os capítulos em ordem com \`gw_get_chapter\`.`,
-    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo**.`,
+    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo** (se o ambiente suportar \`invoke_subagent\` / \`gw_spawn_subtask\`, você pode rodar as lentes em paralelo e consolidar ao final).`,
     `4. Finalize com \`gw_record_audit_run\` (\`passId: "full"\`) e entregue o plano de ação priorizado.`,
   ].join('\n')
 }
