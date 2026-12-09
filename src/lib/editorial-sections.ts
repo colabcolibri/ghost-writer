@@ -263,15 +263,15 @@ export interface EditorialTocPageGroup<
   continued?: boolean
 }
 
-const TOC_FIRST_PAGE_UNITS = 15.5
-const TOC_NEXT_PAGE_UNITS = 19.5
-const TOC_GROUP_HEADER_UNITS = 1.9
-const TOC_GROUP_GAP_UNITS = 0.85
+const TOC_FIRST_PAGE_UNITS = 22
+const TOC_NEXT_PAGE_UNITS = 26
+const TOC_GROUP_HEADER_UNITS = 1.6
+const TOC_GROUP_GAP_UNITS = 0.6
 
 function estimateTocItemUnits(title: string): number {
   const len = (title || '').trim().length
-  const wrappedLines = Math.max(1, Math.ceil(len / 34))
-  return wrappedLines + 0.25
+  const wrappedLines = Math.max(1, Math.ceil(len / 48))
+  return wrappedLines + 0.15
 }
 
 /**
