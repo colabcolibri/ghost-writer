@@ -2,8 +2,13 @@ import type { AgentModelOption, AgentProviderId } from './agent-repository'
 
 export interface ChatToolActivity {
   id: string
+  stepId?: string
   name: string
   detail?: string
+  status?: 'running' | 'done'
+  input?: string
+  output?: string
+  durationMs?: number
 }
 
 export interface ChatMessage {

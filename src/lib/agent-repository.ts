@@ -40,7 +40,16 @@ export interface StudioContextPayload {
 
 export type AgentStreamEvent =
   | { type: 'session'; sessionId: string }
-  | { type: 'tool'; name: string; detail?: string }
+  | {
+      type: 'tool'
+      stepId?: string
+      name: string
+      detail?: string
+      status?: 'running' | 'done'
+      input?: string
+      output?: string
+      durationMs?: number
+    }
   | { type: 'text'; delta: string }
   | { type: 'done'; sessionId?: string }
   | { type: 'error'; message: string }

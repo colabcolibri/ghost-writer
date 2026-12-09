@@ -15,12 +15,10 @@ import {
   Sparkles,
   Square,
   Trash2,
-  Wrench,
   X,
 } from 'lucide-react'
 import {
   AppConfirmDialog,
-  Badge,
   Button,
   ScrollArea,
   Select,
@@ -51,6 +49,7 @@ import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@/lib/utils'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
+import { ToolActivityList } from './ToolActivityList'
 
 export interface QueuedAgentPrompt {
   id: number
@@ -64,31 +63,6 @@ interface StudioAgentDrawerProps {
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
   onConsumeQueuedPrompt: () => void
-}
-
-function friendlyToolName(raw: string, isEn: boolean): string {
-  const name = raw.replace(/^mcp__[^_]+__/, '').replace(/^gw_/, '')
-  const map: Record<string, [string, string]> = {
-    get_book_overview: ['Lendo visão geral do livro', 'Reading book overview'],
-    get_chapter: ['Lendo capítulo', 'Reading chapter'],
-    replace_in_chapter: ['Editando trecho', 'Editing passage'],
-    save_chapter: ['Salvando capítulo', 'Saving chapter'],
-    get_characters: ['Consultando elenco', 'Checking cast'],
-    upsert_character: ['Atualizando personagem', 'Updating character'],
-    get_tags: ['Lendo notas', 'Reading notes'],
-    add_mark: ['Criando nota', 'Adding note'],
-    get_threads: ['Consultando fios & coerência', 'Checking threads & coherence'],
-    upsert_thread: ['Mapeando fio', 'Mapping thread'],
-    report_coherence_issue: ['Registrando alerta', 'Logging alert'],
-    upsert_canon_fact: ['Registrando fato canônico', 'Recording canon fact'],
-    update_coherence_issue_status: ['Atualizando alerta', 'Updating alert'],
-    search_book: ['Buscando no livro', 'Searching book'],
-    search_collection: ['Buscando na coleção', 'Searching collection'],
-    history_log: ['Consultando histórico', 'Checking history'],
-  }
-  const found = map[name]
-  if (found) return isEn ? found[1] : found[0]
-  return name.replace(/_/g, ' ')
 }
 
 export function StudioAgentDrawer({
@@ -334,17 +308,42 @@ export function StudioAgentDrawer({
             }
             if (event.type === 'tool') {
               setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsgId
-                    ? {
-                        ...m,
-                        tools: [
-                          ...(m.tools || []),
-                          { id: createId('tool'), name: event.name, detail: event.detail },
-                        ],
+                prev.map((m) => {
+                  if (m.id !== assistantMsgId) return m
+                  const existing = m.tools || []
+                  if (event.stepId) {
+                    const idx = existing.findIndex((tItem) => tItem.stepId === event.stepId)
+                    if (idx >= 0) {
+                      const nextTools = [...existing]
+                      nextTools[idx] = {
+                        ...nextTools[idx],
+                        name: event.name || nextTools[idx].name,
+                        detail: event.detail ?? nextTools[idx].detail,
+                        status: event.status ?? nextTools[idx].status,
+                        input: event.input ?? nextTools[idx].input,
+                        output: event.output ?? nextTools[idx].output,
+                        durationMs: event.durationMs ?? nextTools[idx].durationMs,
                       }
-                    : m,
-                ),
+                      return { ...m, tools: nextTools }
+                    }
+                  }
+                  return {
+                    ...m,
+                    tools: [
+                      ...existing,
+                      {
+                        id: createId('tool'),
+                        stepId: event.stepId,
+                        name: event.name,
+                        detail: event.detail,
+                        status: event.status,
+                        input: event.input,
+                        output: event.output,
+                        durationMs: event.durationMs,
+                      },
+                    ],
+                  }
+                }),
               )
               return
             }
@@ -794,23 +793,7 @@ export function StudioAgentDrawer({
                     ) : (
                       <>
                         {msg.tools && msg.tools.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {msg.tools.map((tool) => (
-                              <Badge
-                                key={tool.id}
-                                variant="secondary"
-                                className="gap-1 px-2 py-0.5 text-xs font-normal"
-                              >
-                                <Wrench className="size-3 opacity-70" />
-                                <span>{friendlyToolName(tool.name, isEn)}</span>
-                                {tool.detail && (
-                                  <span className="text-muted-foreground max-w-28 truncate">
-                                    · {tool.detail}
-                                  </span>
-                                )}
-                              </Badge>
-                            ))}
-                          </div>
+                          <ToolActivityList tools={msg.tools} isEn={isEn} />
                         )}
 
                         {msg.content ? (

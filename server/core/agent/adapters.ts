@@ -178,8 +178,31 @@ function extractToolDetail(input: unknown): string | undefined {
   if (!input || typeof input !== 'object') return undefined
   const obj = input as Record<string, unknown>
   const candidate =
-    obj.chapterId || obj.bookId || obj.title || obj.query || obj.id || obj.name
-  return typeof candidate === 'string' && candidate.trim() ? candidate.trim() : undefined
+    obj.chapterId ||
+    obj.bookId ||
+    obj.title ||
+    obj.query ||
+    obj.id ||
+    obj.name ||
+    obj.Path ||
+    obj.path
+  if (typeof candidate !== 'string' || !candidate.trim()) return undefined
+  const trimmed = candidate.trim()
+  if (trimmed.includes('/')) {
+    return trimmed.split('/').pop() || trimmed
+  }
+  return trimmed
+}
+
+function formatCompactJson(value: unknown, maxLen = 1000): string | undefined {
+  if (value === undefined || value === null) return undefined
+  try {
+    const str = typeof value === 'string' ? value : JSON.stringify(value, null, 2)
+    if (!str || str === '{}') return undefined
+    return str.length > maxLen ? `${str.slice(0, maxLen)}…` : str
+  } catch {
+    return undefined
+  }
 }
 
 function parseGenericStreamJson(line: string): AgentStreamEvent[] {
@@ -222,8 +245,23 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
       }
       const stepType = typeof su.step_type === 'string' ? su.step_type : ''
       const state = typeof su.state === 'string' ? su.state : ''
-      const toolName: string | undefined =
+      const stepId =
+        typeof su.step_index === 'number' || typeof su.step_index === 'string'
+          ? `step-${su.step_index}`
+          : undefined
+      const durationMs =
+        typeof su.duration_seconds === 'number'
+          ? Math.round(su.duration_seconds * 1000)
+          : undefined
+
+      const toolInfo =
+        su.tool_info && typeof su.tool_info === 'object'
+          ? (su.tool_info as Record<string, unknown>)
+          : null
+
+      let rawToolName: string | undefined =
         (typeof su.tool_name === 'string' && su.tool_name) ||
+        (toolInfo && typeof toolInfo.name === 'string' ? toolInfo.name : undefined) ||
         (su.tool_call &&
         typeof su.tool_call === 'object' &&
         typeof (su.tool_call as Record<string, unknown>).name === 'string'
@@ -235,21 +273,39 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
           ? String((su.mcp_tool as Record<string, unknown>).tool_name)
           : undefined)
 
-      if (toolName && state !== 'DONE') {
-        const toolInput =
-          (su.tool_call && typeof su.tool_call === 'object'
-            ? (su.tool_call as Record<string, unknown>).arguments ||
-              (su.tool_call as Record<string, unknown>).input
-            : undefined) ||
-          (su.mcp_tool && typeof su.mcp_tool === 'object'
-            ? (su.mcp_tool as Record<string, unknown>).arguments
-            : undefined) ||
-          su.arguments ||
-          su.input
+      let rawParams: unknown =
+        toolInfo?.parameters ??
+        (su.tool_call && typeof su.tool_call === 'object'
+          ? (su.tool_call as Record<string, unknown>).arguments ||
+            (su.tool_call as Record<string, unknown>).input
+          : undefined) ??
+        (su.mcp_tool && typeof su.mcp_tool === 'object'
+          ? (su.mcp_tool as Record<string, unknown>).arguments
+          : undefined) ??
+        su.arguments ??
+        su.input
+
+      // Unwrap call_mcp_tool so we show the actual MCP tool name (e.g. gw_get_chapter) + its arguments
+      if (rawToolName === 'call_mcp_tool' && rawParams && typeof rawParams === 'object') {
+        const mcpParams = rawParams as Record<string, unknown>
+        if (typeof mcpParams.ToolName === 'string' && mcpParams.ToolName.trim()) {
+          rawToolName = mcpParams.ToolName.trim()
+        }
+        if (mcpParams.Arguments !== undefined) {
+          rawParams = mcpParams.Arguments
+        }
+      }
+
+      if (rawToolName) {
         events.push({
           type: 'tool',
-          name: toolName,
-          detail: extractToolDetail(toolInput),
+          stepId,
+          name: rawToolName,
+          detail: extractToolDetail(rawParams),
+          status: state === 'DONE' ? 'done' : 'running',
+          input: formatCompactJson(rawParams, 1000),
+          output: formatCompactJson(toolInfo?.output, 1200),
+          durationMs,
         })
       } else if (
         state === 'ACTIVE' &&
@@ -259,7 +315,7 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
         stepType !== 'thinking' &&
         !su.text_delta
       ) {
-        events.push({ type: 'tool', name: stepType })
+        events.push({ type: 'tool', stepId, name: stepType, status: 'running' })
       }
       return events
     }
