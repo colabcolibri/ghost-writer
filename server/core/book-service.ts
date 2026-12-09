@@ -41,6 +41,7 @@ export interface BookSummaryItem {
   subtitle: string
   author: string
   description: string
+  bookKind?: 'fiction' | 'nonfiction'
   targetWords: number
   updatedAt: string
   chapterCount: number
@@ -217,6 +218,7 @@ async function readBookSummaryFromDir(
     subtitle: meta.subtitle,
     author: meta.author,
     description: meta.description,
+    bookKind: meta.bookKind || 'fiction',
     targetWords: meta.targetWords,
     updatedAt: meta.updatedAt,
     chapterCount: meta.chapters.length,
@@ -494,6 +496,7 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
     subtitle: meta.subtitle,
     author: meta.author,
     description: meta.description,
+    bookKind: meta.bookKind || 'fiction',
     targetWords: meta.targetWords,
     updatedAt: meta.updatedAt,
     parts: [...meta.parts].sort((a, b) => a.order - b.order),

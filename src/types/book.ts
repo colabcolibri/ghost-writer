@@ -224,6 +224,7 @@ export interface BookSummary {
   subtitle: string
   author: string
   description: string
+  bookKind?: BookKind
   targetWords: number
   updatedAt: string
   chapterCount: number

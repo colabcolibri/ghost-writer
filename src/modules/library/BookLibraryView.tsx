@@ -340,12 +340,19 @@ export function BookLibraryView({
           <div className="flex w-full items-center justify-between gap-2">
             <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
               <Users className="size-3.5 shrink-0" />
-              {pluralize(
-                book.characterCount,
-                t('library.characterSingular'),
-                t('library.charactersCount'),
-                locale,
-              )}
+              {book.bookKind === 'nonfiction'
+                ? pluralize(
+                    book.characterCount,
+                    locale === 'en' ? 'concept/practice' : 'conceito/prática',
+                    locale === 'en' ? 'concepts & practices' : 'conceitos e práticas',
+                    locale,
+                  )
+                : pluralize(
+                    book.characterCount,
+                    t('library.characterSingular'),
+                    t('library.charactersCount'),
+                    locale,
+                  )}
             </span>
             <div className="flex items-center gap-1">
               {colContext ? (
@@ -949,7 +956,11 @@ export function BookLibraryView({
           if (!open) setDeleteBookTarget(null)
         }}
         title={`Deletar "${deleteBookTarget?.title ?? ''}"?`}
-        description="Todos os capítulos, personagens, ilustrações, imagens e histórico deste livro serão apagados permanentemente do disco."
+        description={
+          deleteBookTarget?.bookKind === 'nonfiction'
+            ? 'Todos os capítulos, conceitos, práticas, diagramas, imagens e histórico deste livro serão apagados permanentemente do disco.'
+            : 'Todos os capítulos, personagens, ilustrações, imagens e histórico deste livro serão apagados permanentemente do disco.'
+        }
         confirmLabel="Deletar livro"
         cancelLabel={t('common.cancel')}
         confirmMatchText="deletar"

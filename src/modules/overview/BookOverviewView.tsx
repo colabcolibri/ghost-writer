@@ -57,7 +57,8 @@ export function BookOverviewView({
 }: BookOverviewViewProps) {
   const { t } = useI18n()
   const { meta, characters, tags, chaptersContent } = bundle
-  const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
+  const bookKind = resolveBookKind(meta)
+  const kindLabels = getBookKindLabels(bookKind, t)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [coverConfigOpen, setCoverConfigOpen] = useState(false)
   const [exportReaderOpen, setExportReaderOpen] = useState(false)
@@ -186,7 +187,7 @@ export function BookOverviewView({
             icon={<BookOpen className="size-4" />}
           />
           <AppStatCard
-            label={t('overview.statCharacters')}
+            label={bookKind === 'nonfiction' ? kindLabels.castNav : t('overview.statCharacters')}
             value={characters.length}
             hint={t('overview.statCited', {
               count: characterMap.filter((c) => c.totalMentions > 0).length,
@@ -367,7 +368,11 @@ export function BookOverviewView({
               </CardHeader>
               <CardContent>
                 {characterMap.length === 0 ? (
-                  <p className="text-muted-foreground text-sm">{t('overview.charactersEmpty')}</p>
+                  <p className="text-muted-foreground text-sm">
+                    {bookKind === 'nonfiction'
+                      ? 'Nenhum conceito, prática ou estudo de caso cadastrado ainda.'
+                      : t('overview.charactersEmpty')}
+                  </p>
                 ) : (
                   <div className="divide-y rounded-xl border">
                     {characterMap.map(({ character, totalMentions, chapters }) => {
