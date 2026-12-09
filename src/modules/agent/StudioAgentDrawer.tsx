@@ -4,12 +4,14 @@ import {
   BookOpen,
   Eye,
   EyeOff,
+  History,
   Loader2,
   MessageSquarePlus,
   Plug,
   Send,
   Sparkles,
   Square,
+  Trash2,
   Wrench,
   X,
 } from 'lucide-react'
@@ -26,11 +28,19 @@ import {
 } from '@/components'
 import { useI18n } from '@/i18n'
 import {
+  deriveThreadTitle,
+  loadAgentThreads,
+  saveAgentThreads,
+  type ChatMessage,
+  type SavedAgentThread,
+} from '@/lib/agent-chat-store'
+import {
   agentRepository,
   type AgentProviderId,
   type AgentProviderStatus,
   type StudioContextPayload,
 } from '@/lib/agent-repository'
+import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@/lib/utils'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
 
@@ -38,22 +48,6 @@ export interface QueuedAgentPrompt {
   id: number
   prompt: string
   displayLabel?: string
-}
-
-interface ChatToolActivity {
-  id: string
-  name: string
-  detail?: string
-}
-
-interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  displayLabel?: string
-  tools?: ChatToolActivity[]
-  error?: string
-  streaming?: boolean
 }
 
 interface StudioAgentDrawerProps {
@@ -98,12 +92,18 @@ export function StudioAgentDrawer({
 }: StudioAgentDrawerProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
+  const bookKey = context.bookId || '__global__'
 
   const [providers, setProviders] = useState<AgentProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
   const [providerId, setProviderId] = useState<AgentProviderId>('agy')
+  const [model, setModel] = useState<string>('auto')
   const [connectOpen, setConnectOpen] = useState(false)
+  const [historyListOpen, setHistoryListOpen] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
+
+  const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState('')
@@ -112,6 +112,51 @@ export function StudioAgentDrawer({
   const abortRef = useRef<AbortController | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const consumedPromptIdRef = useRef<number | null>(null)
+
+  // Load saved threads when book changes
+  useEffect(() => {
+    const loaded = loadAgentThreads(bookKey)
+    setSavedThreads(loaded)
+    if (loaded.length > 0) {
+      const latest = loaded[0]
+      setActiveThreadId(latest.id)
+      setProviderId(latest.providerId)
+      setModel(latest.model || 'auto')
+      setSessionId(latest.sessionId)
+      setMessages(latest.messages)
+    } else {
+      setActiveThreadId(null)
+      setSessionId(undefined)
+      setMessages([])
+    }
+  }, [bookKey])
+
+  // Persist active thread whenever messages or sessionId change
+  useEffect(() => {
+    if (!activeThreadId || messages.length === 0) return
+    const firstUser = messages.find((m) => m.role === 'user')
+    const title = firstUser
+      ? deriveThreadTitle(firstUser.content, firstUser.displayLabel)
+      : t('agent.newChat')
+    const now = new Date().toISOString()
+
+    setSavedThreads((prev) => {
+      const existing = prev.find((tr) => tr.id === activeThreadId)
+      const updated: SavedAgentThread = {
+        id: activeThreadId,
+        bookId: bookKey,
+        title: existing?.title || title,
+        providerId,
+        model,
+        sessionId,
+        updatedAt: now,
+        messages,
+      }
+      const next = [updated, ...prev.filter((tr) => tr.id !== activeThreadId)]
+      saveAgentThreads(bookKey, next)
+      return next
+    })
+  }, [activeThreadId, messages, sessionId, providerId, model, bookKey, t])
 
   const refreshProviders = useCallback(async () => {
     setLoadingProviders(true)
@@ -147,21 +192,36 @@ export function StudioAgentDrawer({
     () => providers.find((p) => p.id === providerId) ?? null,
     [providers, providerId],
   )
+  const availableModels = useMemo(
+    () => activeProvider?.models ?? [{ id: 'auto', label: t('agent.modelAuto') }],
+    [activeProvider, t],
+  )
+
+  useEffect(() => {
+    if (!availableModels.some((m) => m.id === model)) {
+      setModel('auto')
+    }
+  }, [availableModels, model])
+
   const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
 
   const handleStop = useCallback(() => {
     abortRef.current?.abort()
     abortRef.current = null
     setStreaming(false)
-    setMessages((prev) =>
-      prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
-    )
+    setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
   }, [])
 
   const sendMessage = useCallback(
     async (promptText: string, displayLabel?: string) => {
       const clean = promptText.trim()
       if (!clean || streaming) return
+
+      const threadId = activeThreadId || createId('chat')
+      if (!activeThreadId) {
+        setActiveThreadId(threadId)
+      }
+      setHistoryListOpen(false)
 
       const userMsgId = createId('msg')
       const assistantMsgId = createId('msg')
@@ -192,6 +252,7 @@ export function StudioAgentDrawer({
         await agentRepository.streamChat(
           {
             providerId,
+            model: model !== 'auto' ? model : undefined,
             prompt: clean,
             sessionId,
             context: includeContext ? { ...context, locale } : undefined,
@@ -220,9 +281,7 @@ export function StudioAgentDrawer({
             if (event.type === 'text') {
               setMessages((prev) =>
                 prev.map((m) =>
-                  m.id === assistantMsgId
-                    ? { ...m, content: `${m.content}${event.delta}` }
-                    : m,
+                  m.id === assistantMsgId ? { ...m, content: `${m.content}${event.delta}` } : m,
                 ),
               )
               return
@@ -259,14 +318,13 @@ export function StudioAgentDrawer({
         abortRef.current = null
         setStreaming(false)
         setMessages((prev) =>
-          prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
+          prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
         )
       }
     },
-    [streaming, providerId, sessionId, includeContext, context, locale, t],
+    [activeThreadId, streaming, providerId, model, sessionId, includeContext, context, locale, t],
   )
 
-  // Auto-run queued prompt triggered from Threads / Audits
   useEffect(() => {
     if (!open || !queuedPrompt) return
     if (consumedPromptIdRef.current === queuedPrompt.id) return
@@ -283,8 +341,33 @@ export function StudioAgentDrawer({
 
   function handleNewConversation() {
     handleStop()
+    setActiveThreadId(null)
     setSessionId(undefined)
     setMessages([])
+    setHistoryListOpen(false)
+  }
+
+  function handleSelectSavedThread(thread: SavedAgentThread) {
+    handleStop()
+    setActiveThreadId(thread.id)
+    setProviderId(thread.providerId)
+    setModel(thread.model || 'auto')
+    setSessionId(thread.sessionId)
+    setMessages(thread.messages)
+    setHistoryListOpen(false)
+  }
+
+  function handleDeleteSavedThread(id: string) {
+    setSavedThreads((prev) => {
+      const next = prev.filter((tr) => tr.id !== id)
+      saveAgentThreads(bookKey, next)
+      return next
+    })
+    if (activeThreadId === id) {
+      setActiveThreadId(null)
+      setSessionId(undefined)
+      setMessages([])
+    }
   }
 
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
@@ -327,6 +410,16 @@ export function StudioAgentDrawer({
           <div className="flex shrink-0 items-center gap-1">
             <Button
               type="button"
+              variant={historyListOpen ? 'secondary' : 'ghost'}
+              size="icon"
+              className="size-8"
+              title={t('agent.savedThreads')}
+              onClick={() => setHistoryListOpen((v) => !v)}
+            >
+              <History className="size-4" />
+            </Button>
+            <Button
+              type="button"
               variant="ghost"
               size="icon"
               className="size-8"
@@ -358,16 +451,17 @@ export function StudioAgentDrawer({
           </div>
         </div>
 
-        {/* Provider selector bar */}
-        <div className="bg-surface/40 flex items-center justify-between gap-2 border-b px-4 py-2">
+        {/* Provider + Model selector bar */}
+        <div className="bg-surface/40 flex flex-wrap items-center gap-2 border-b px-4 py-2">
           <Select
             value={providerId}
             onValueChange={(v) => {
               setProviderId(v as AgentProviderId)
+              setModel('auto')
               setSessionId(undefined)
             }}
           >
-            <SelectTrigger className="h-8 w-auto min-w-44 text-xs">
+            <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -379,120 +473,197 @@ export function StudioAgentDrawer({
             </SelectContent>
           </Select>
 
+          <Select value={model} onValueChange={setModel}>
+            <SelectTrigger className="h-8 min-w-36 flex-1 whitespace-nowrap text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {availableModels.map((m) => (
+                <SelectItem key={m.id} value={m.id}>
+                  {m.id === 'auto' ? t('agent.modelAuto') : m.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+
           <Button
             type="button"
             variant="outline"
             size="sm"
-            className="h-8 gap-1.5 px-2.5 text-xs"
+            className="h-8 shrink-0 gap-1 px-2 text-xs"
             onClick={() => setConnectOpen(true)}
+            title={t('agent.connectTitle')}
           >
             <Plug className="size-3.5" />
-            {isProviderReady ? t('agent.manageProviders') : t('agent.connectCta')}
           </Button>
         </div>
 
-        {/* Messages stream */}
-        <ScrollArea className="min-h-0 flex-1">
-          <div className="space-y-4 p-4">
-            {!loadingProviders && !isProviderReady && messages.length === 0 ? (
-              <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
-                <Plug className="text-primary mx-auto size-6" />
-                <div className="space-y-1">
-                  <h4 className="font-serif text-lg font-semibold">
-                    {t('agent.setupCardTitle')}
-                  </h4>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    {t('agent.setupCardDesc')}
-                  </p>
-                </div>
-                <Button size="sm" onClick={() => setConnectOpen(true)}>
-                  {t('agent.connectCta')}
+        {/* Saved threads list (when toggled) */}
+        {historyListOpen ? (
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="space-y-2 p-4">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground text-xs font-medium">
+                  {t('agent.savedThreads')} ({savedThreads.length})
+                </span>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-7 gap-1 px-2 text-xs"
+                  onClick={handleNewConversation}
+                >
+                  <MessageSquarePlus className="size-3.5" />
+                  {t('agent.newChat')}
                 </Button>
               </div>
-            ) : messages.length === 0 ? (
-              <div className="space-y-4 py-6">
-                <div className="space-y-1 text-center">
-                  <h4 className="font-serif text-lg font-semibold">
-                    {t('agent.emptyTitle')}
-                  </h4>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    {t('agent.emptyDesc')}
-                  </p>
-                </div>
+
+              {savedThreads.length === 0 ? (
+                <p className="text-muted-foreground py-10 text-center text-xs">
+                  {t('agent.noSavedThreads')}
+                </p>
+              ) : (
                 <div className="space-y-2">
-                  {starters.map((starter) => (
-                    <button
-                      key={starter}
-                      type="button"
-                      onClick={() => void sendMessage(starter)}
-                      className="bg-card hover:bg-accent/50 block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
-                    >
-                      {starter}
-                    </button>
-                  ))}
+                  {savedThreads.map((tr) => {
+                    const active = tr.id === activeThreadId
+                    return (
+                      <div
+                        key={tr.id}
+                        className={`flex items-start justify-between gap-2 rounded-xl border p-3 transition-colors ${
+                          active ? 'border-primary/40 bg-primary/10' : 'bg-card hover:bg-accent/40'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => handleSelectSavedThread(tr)}
+                          className="min-w-0 flex-1 space-y-1 text-left cursor-pointer"
+                        >
+                          <p className="truncate text-xs font-semibold">{tr.title}</p>
+                          <p className="text-muted-foreground text-xs">
+                            {tr.providerId}
+                            {tr.model && tr.model !== 'auto' ? ` · ${tr.model}` : ''} ·{' '}
+                            {formatRelativeDate(tr.updatedAt, locale)}
+                          </p>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSavedThread(tr.id)}
+                          className="text-muted-foreground hover:text-destructive shrink-0 p-1 cursor-pointer"
+                          title={t('common.delete')}
+                        >
+                          <Trash2 className="size-3.5" />
+                        </button>
+                      </div>
+                    )
+                  })}
                 </div>
-              </div>
-            ) : (
-              messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={
-                    msg.role === 'user'
-                      ? 'bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
-                      : 'bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
-                  }
-                >
-                  {msg.role === 'user' ? (
-                    <p className="text-sm leading-relaxed whitespace-pre-wrap">
-                      {msg.displayLabel || msg.content}
+              )}
+            </div>
+          </ScrollArea>
+        ) : (
+          /* Messages stream */
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="space-y-4 p-4">
+              {!loadingProviders && !isProviderReady && messages.length === 0 ? (
+                <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
+                  <Plug className="text-primary mx-auto size-6" />
+                  <div className="space-y-1">
+                    <h4 className="font-serif text-lg font-semibold">
+                      {t('agent.setupCardTitle')}
+                    </h4>
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      {t('agent.setupCardDesc')}
                     </p>
-                  ) : (
-                    <>
-                      {msg.tools && msg.tools.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {msg.tools.map((tool) => (
-                            <Badge
-                              key={tool.id}
-                              variant="secondary"
-                              className="gap-1 px-2 py-0.5 text-xs font-normal"
-                            >
-                              <Wrench className="size-3 opacity-70" />
-                              <span>{friendlyToolName(tool.name, isEn)}</span>
-                              {tool.detail && (
-                                <span className="text-muted-foreground max-w-28 truncate">
-                                  · {tool.detail}
-                                </span>
-                              )}
-                            </Badge>
-                          ))}
-                        </div>
-                      )}
-
-                      {msg.content ? (
-                        <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-                          {msg.content}
-                        </div>
-                      ) : msg.streaming ? (
-                        <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                          <Loader2 className="size-3.5 animate-spin" />
-                          {t('agent.thinking')}
-                        </div>
-                      ) : null}
-
-                      {msg.error && (
-                        <div className="flex items-start gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
-                          <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
-                          <span>{msg.error}</span>
-                        </div>
-                      )}
-                    </>
-                  )}
+                  </div>
+                  <Button size="sm" onClick={() => setConnectOpen(true)}>
+                    {t('agent.connectCta')}
+                  </Button>
                 </div>
-              ))
-            )}
-            <div ref={bottomRef} />
-          </div>
-        </ScrollArea>
+              ) : messages.length === 0 ? (
+                <div className="space-y-4 py-6">
+                  <div className="space-y-1 text-center">
+                    <h4 className="font-serif text-lg font-semibold">
+                      {t('agent.emptyTitle')}
+                    </h4>
+                    <p className="text-muted-foreground text-xs leading-relaxed">
+                      {t('agent.emptyDesc')}
+                    </p>
+                  </div>
+                  <div className="space-y-2">
+                    {starters.map((starter) => (
+                      <button
+                        key={starter}
+                        type="button"
+                        onClick={() => void sendMessage(starter)}
+                        className="bg-card hover:bg-accent/50 block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
+                      >
+                        {starter}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                messages.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={
+                      msg.role === 'user'
+                        ? 'bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
+                        : 'bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
+                    }
+                  >
+                    {msg.role === 'user' ? (
+                      <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                        {msg.displayLabel || msg.content}
+                      </p>
+                    ) : (
+                      <>
+                        {msg.tools && msg.tools.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.tools.map((tool) => (
+                              <Badge
+                                key={tool.id}
+                                variant="secondary"
+                                className="gap-1 px-2 py-0.5 text-xs font-normal"
+                              >
+                                <Wrench className="size-3 opacity-70" />
+                                <span>{friendlyToolName(tool.name, isEn)}</span>
+                                {tool.detail && (
+                                  <span className="text-muted-foreground max-w-28 truncate">
+                                    · {tool.detail}
+                                  </span>
+                                )}
+                              </Badge>
+                            ))}
+                          </div>
+                        )}
+
+                        {msg.content ? (
+                          <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
+                            {msg.content}
+                          </div>
+                        ) : msg.streaming ? (
+                          <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                            <Loader2 className="size-3.5 animate-spin" />
+                            {t('agent.thinking')}
+                          </div>
+                        ) : null}
+
+                        {msg.error && (
+                          <div className="flex items-start gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
+                            <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
+                            <span>{msg.error}</span>
+                          </div>
+                        )}
+                      </>
+                    )}
+                  </div>
+                ))
+              )}
+              <div ref={bottomRef} />
+            </div>
+          </ScrollArea>
+        )}
 
         {/* Live Context Pill + Composer */}
         <div className="bg-surface/60 space-y-2 border-t p-3">
@@ -568,6 +739,7 @@ export function StudioAgentDrawer({
         onRefresh={refreshProviders}
         onSelectProvider={(id) => {
           setProviderId(id)
+          setModel('auto')
           setSessionId(undefined)
         }}
       />

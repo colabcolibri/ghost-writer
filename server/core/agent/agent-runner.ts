@@ -19,7 +19,10 @@ export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
     AGENT_PROVIDER_ORDER.map(async (id) => {
       const adapter = AGENT_ADAPTERS[id]
       const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
-      const authenticated = resolved ? await adapter.checkAuth(resolved.path) : false
+      const [authenticated, models] = await Promise.all([
+        resolved ? adapter.checkAuth(resolved.path) : Promise.resolve(false),
+        adapter.listModels(resolved?.path),
+      ])
       return {
         id: adapter.id,
         name: adapter.name,
@@ -32,6 +35,7 @@ export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
         canInstall: Boolean(adapter.npmPackage),
         authenticated,
         binaryPath: resolved?.path,
+        models,
       }
     }),
   )
@@ -116,6 +120,7 @@ export async function handleAgentChatStream(
   res: ServerResponse,
   payload: {
     providerId: AgentProviderId
+    model?: string
     prompt: string
     sessionId?: string
     context?: StudioContextPayload
@@ -152,6 +157,7 @@ export async function handleAgentChatStream(
   const spec = adapter.buildTurnSpec({
     prompt: finalPrompt,
     sessionId: payload.sessionId,
+    model: payload.model,
     mcpConfigPath,
     booksRoot: opts.booksRoot,
   })

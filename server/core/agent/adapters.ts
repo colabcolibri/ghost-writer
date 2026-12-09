@@ -5,6 +5,7 @@ import path from 'node:path'
 import { promisify } from 'node:util'
 import type {
   AgentLoginResult,
+  AgentModelOption,
   AgentProviderAdapter,
   AgentProviderId,
   AgentStreamEvent,
@@ -220,6 +221,34 @@ const agyAdapter: AgentProviderAdapter = {
       return false
     }
   },
+  async listModels(binPath) {
+    const fallback: AgentModelOption[] = [
+      { id: 'auto', label: 'Auto (padrão)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+      { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5' },
+      { id: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
+    ]
+    if (!binPath) return fallback
+    try {
+      const { stdout } = await execFileAsync(binPath, ['models'], { timeout: 4000 })
+      const parsed: AgentModelOption[] = [{ id: 'auto', label: 'Auto (padrão)' }]
+      const seen = new Set<string>(['auto'])
+      for (const rawLine of stdout.split('\n')) {
+        const line = rawLine.trim()
+        if (!line || line.startsWith('ERROR') || line.startsWith('I') || line.startsWith('E')) continue
+        const match = line.match(/^([a-zA-Z0-9._:/-]+)(?:\s+[-—|]\s*(.+)|\s{2,}(.+))?$/)
+        if (!match) continue
+        const id = match[1]
+        if (!id || id.length < 3 || seen.has(id) || /^(model|name|id|available|usage)/i.test(id)) continue
+        seen.add(id)
+        parsed.push({ id, label: (match[2] || match[3] || id).trim() })
+      }
+      return parsed.length > 1 ? parsed : fallback
+    } catch {
+      return fallback
+    }
+  },
   async startLogin() {
     return {
       ok: true,
@@ -227,8 +256,11 @@ const agyAdapter: AgentProviderAdapter = {
         'O Antigravity usa a conta já autenticada no Antigravity IDE / CLI local.',
     }
   },
-  buildTurnSpec({ prompt, sessionId, booksRoot }) {
+  buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
     const args = ['-p', prompt, '--output-format', 'stream-json', '--mode', 'accept-edits']
+    if (model && model !== 'auto') {
+      args.push('--model', model)
+    }
     if (sessionId) {
       args.push('--resume', sessionId)
     }
@@ -252,6 +284,14 @@ const claudeAdapter: AgentProviderAdapter = {
       (await fileExists(path.join(os.homedir(), '.claude', '.credentials.json')))
     )
   },
+  async listModels() {
+    return [
+      { id: 'auto', label: 'Auto (padrão)' },
+      { id: 'sonnet', label: 'Claude Sonnet' },
+      { id: 'opus', label: 'Claude Opus' },
+      { id: 'haiku', label: 'Claude Haiku' },
+    ]
+  },
   async startLogin(binPath) {
     return spawnLoginCapture(
       binPath,
@@ -259,7 +299,7 @@ const claudeAdapter: AgentProviderAdapter = {
       'Verifique a aba do navegador aberta pela Anthropic para concluir o login do Claude.',
     )
   },
-  buildTurnSpec({ prompt, sessionId, mcpConfigPath, booksRoot }) {
+  buildTurnSpec({ prompt, sessionId, model, mcpConfigPath, booksRoot }) {
     const args = [
       '-p',
       prompt,
@@ -271,6 +311,9 @@ const claudeAdapter: AgentProviderAdapter = {
       '--permission-mode',
       'acceptEdits',
     ]
+    if (model && model !== 'auto') {
+      args.push('--model', model)
+    }
     if (sessionId) {
       args.push('--resume', sessionId)
     }
@@ -295,6 +338,13 @@ const geminiAdapter: AgentProviderAdapter = {
       Boolean(process.env.GEMINI_API_KEY)
     )
   },
+  async listModels() {
+    return [
+      { id: 'auto', label: 'Auto (padrão)' },
+      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
+      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
+    ]
+  },
   async startLogin(binPath) {
     return spawnLoginCapture(
       binPath,
@@ -302,8 +352,11 @@ const geminiAdapter: AgentProviderAdapter = {
       'Verifique a aba do navegador aberta pelo Google para autorizar sua conta Gemini.',
     )
   },
-  buildTurnSpec({ prompt, sessionId, booksRoot }) {
+  buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
     const args = ['-p', prompt, '--output-format', 'stream-json']
+    if (model && model !== 'auto') {
+      args.push('--model', model)
+    }
     if (sessionId) {
       args.push('--resume', sessionId)
     }
@@ -327,6 +380,14 @@ const codexAdapter: AgentProviderAdapter = {
       Boolean(process.env.OPENAI_API_KEY)
     )
   },
+  async listModels() {
+    return [
+      { id: 'auto', label: 'Auto (padrão)' },
+      { id: 'gpt-5.4', label: 'GPT-5.4' },
+      { id: 'gpt-5.3-codex', label: 'GPT-5.3 Codex' },
+      { id: 'o3', label: 'o3' },
+    ]
+  },
   async startLogin(binPath) {
     return spawnLoginCapture(
       binPath,
@@ -334,10 +395,13 @@ const codexAdapter: AgentProviderAdapter = {
       'Verifique a aba do navegador aberta pela OpenAI para concluir o login do ChatGPT.',
     )
   },
-  buildTurnSpec({ prompt, sessionId, booksRoot }) {
+  buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
     const args = sessionId
       ? ['exec', 'resume', sessionId, '--json', prompt]
       : ['exec', '--json', prompt]
+    if (model && model !== 'auto') {
+      args.splice(1, 0, '--model', model)
+    }
     return { args, cwd: booksRoot }
   },
   parseStreamLine: parseGenericStreamJson,

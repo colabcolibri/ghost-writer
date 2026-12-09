@@ -1,0 +1,74 @@
+import type { AgentProviderId } from './agent-repository'
+
+export interface ChatToolActivity {
+  id: string
+  name: string
+  detail?: string
+}
+
+export interface ChatMessage {
+  id: string
+  role: 'user' | 'assistant'
+  content: string
+  displayLabel?: string
+  tools?: ChatToolActivity[]
+  error?: string
+  streaming?: boolean
+}
+
+export interface SavedAgentThread {
+  id: string
+  bookId: string
+  title: string
+  providerId: AgentProviderId
+  model: string
+  sessionId?: string
+  updatedAt: string
+  messages: ChatMessage[]
+}
+
+const STORAGE_PREFIX = 'gw:agent-threads:v1:'
+const MAX_THREADS_PER_BOOK = 30
+
+function keyForBook(bookId: string): string {
+  return `${STORAGE_PREFIX}${bookId || '__global__'}`
+}
+
+export function loadAgentThreads(bookId: string): SavedAgentThread[] {
+  if (typeof window === 'undefined') return []
+  try {
+    const raw = window.localStorage.getItem(keyForBook(bookId))
+    if (!raw) return []
+    const parsed = JSON.parse(raw) as SavedAgentThread[]
+    if (!Array.isArray(parsed)) return []
+    return parsed
+      .map((t) => ({
+        ...t,
+        messages: (t.messages || []).map((m) => ({ ...m, streaming: false })),
+      }))
+      .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
+  } catch {
+    return []
+  }
+}
+
+export function saveAgentThreads(bookId: string, threads: SavedAgentThread[]): void {
+  if (typeof window === 'undefined') return
+  try {
+    const trimmed = threads
+      .slice(0, MAX_THREADS_PER_BOOK)
+      .map((t) => ({
+        ...t,
+        messages: t.messages.map((m) => ({ ...m, streaming: false })),
+      }))
+    window.localStorage.setItem(keyForBook(bookId), JSON.stringify(trimmed))
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export function deriveThreadTitle(prompt: string, displayLabel?: string): string {
+  const source = (displayLabel || prompt).replace(/\s+/g, ' ').trim()
+  if (source.length <= 56) return source
+  return `${source.slice(0, 55)}…`
+}

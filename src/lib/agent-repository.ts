@@ -1,5 +1,10 @@
 export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
 
+export interface AgentModelOption {
+  id: string
+  label: string
+}
+
 export interface AgentProviderStatus {
   id: AgentProviderId
   name: string
@@ -12,6 +17,7 @@ export interface AgentProviderStatus {
   canInstall: boolean
   authenticated: boolean
   binaryPath?: string
+  models: AgentModelOption[]
 }
 
 export interface StudioContextPayload {
@@ -81,6 +87,7 @@ export const agentRepository = {
   async streamChat(
     payload: {
       providerId: AgentProviderId
+      model?: string
       prompt: string
       sessionId?: string
       context?: StudioContextPayload

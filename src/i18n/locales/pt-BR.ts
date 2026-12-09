@@ -815,6 +815,9 @@ export const ptBR = {
     stop: 'Parar',
     streamError: 'Não foi possível concluir a resposta do agente.',
     runInChat: 'Abrir no Chat',
+    savedThreads: 'Conversas salvas',
+    noSavedThreads: 'Nenhuma conversa salva neste livro ainda.',
+    modelAuto: 'Auto (padrão)',
   },
 }
 

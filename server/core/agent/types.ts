@@ -1,5 +1,10 @@
 export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
 
+export interface AgentModelOption {
+  id: string
+  label: string
+}
+
 export interface AgentProviderStatus {
   id: AgentProviderId
   name: string
@@ -12,6 +17,7 @@ export interface AgentProviderStatus {
   canInstall: boolean
   authenticated: boolean
   binaryPath?: string
+  models: AgentModelOption[]
 }
 
 export interface StudioContextPayload {
@@ -54,10 +60,12 @@ export interface AgentProviderAdapter {
   readonly npmPackage?: string
   readonly binName: string
   checkAuth(binPath: string): Promise<boolean>
+  listModels(binPath?: string): Promise<AgentModelOption[]>
   startLogin(binPath: string, mcpUrl: string): Promise<AgentLoginResult>
   buildTurnSpec(opts: {
     prompt: string
     sessionId?: string
+    model?: string
     mcpConfigPath: string
     booksRoot: string
   }): AgentTurnSpawnSpec

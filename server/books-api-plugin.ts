@@ -196,6 +196,7 @@ export function booksApiPlugin(): Plugin {
           if (method === 'POST' && parts.length === 1 && parts[0] === 'chat') {
             const body = await readBody<{
               providerId: AgentProviderId
+              model?: string
               prompt: string
               sessionId?: string
               context?: StudioContextPayload

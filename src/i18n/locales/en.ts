@@ -816,5 +816,8 @@ export const en: TranslationDict = {
     stop: 'Stop',
     streamError: 'Could not complete the agent response.',
     runInChat: 'Open in Chat',
+    savedThreads: 'Saved conversations',
+    noSavedThreads: 'No saved conversations for this book yet.',
+    modelAuto: 'Auto (default)',
   },
 }
