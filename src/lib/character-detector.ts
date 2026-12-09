@@ -13,7 +13,7 @@ function escapeRegex(value: string): string {
 }
 
 function getCharacterTerms(character: CharacterProfile): string[] {
-  return [character.name, ...character.aliases]
+  return [character.name, ...(character.aliases || [])]
     .map((term) => term.trim())
     .filter((term) => term.length >= 2)
     .sort((a, b) => b.length - a.length)

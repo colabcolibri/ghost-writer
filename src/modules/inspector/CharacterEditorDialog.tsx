@@ -72,7 +72,7 @@ export function CharacterEditorDialog({
     if (character) {
       setName(character.name)
       setRole(character.role)
-      setAliases(character.aliases.join(', '))
+      setAliases((character.aliases || []).join(', '))
       setExcludeContexts((character.excludeContexts || []).join(', '))
       setColor(character.color)
       setSummary(character.summary)

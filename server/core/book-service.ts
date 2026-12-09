@@ -806,7 +806,19 @@ export async function upsertCharacter(
   character: Record<string, unknown>,
 ) {
   const list = (await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>
-  const { next, action } = upsertRecordById(list, character)
+  const existing = list.find((c) => String(c.id || '') === String(character.id || ''))
+  const normalized: Record<string, unknown> = {
+    aliases: [],
+    role: '',
+    color: '#6b7280',
+    summary: '',
+    traits: '',
+    notes: '',
+    ...existing,
+    ...character,
+  }
+  if (!Array.isArray(normalized.aliases)) normalized.aliases = []
+  const { next, action } = upsertRecordById(list, normalized)
   await saveCharacters(booksRoot, bookId, next)
   return { action, count: next.length }
 }

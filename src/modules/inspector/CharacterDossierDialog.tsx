@@ -111,7 +111,7 @@ export function CharacterDossierDialog({
                   {t('inspector.collectionBadge')}
                 </Badge>
               )}
-              {character.aliases.map((alias) => (
+              {(character.aliases || []).map((alias) => (
                 <Badge key={alias} variant="outline" className="text-xs">
                   {alias}
                 </Badge>
