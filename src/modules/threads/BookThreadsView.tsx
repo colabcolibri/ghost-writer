@@ -85,7 +85,8 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
   const [threadDesc, setThreadDesc] = useState('')
   const [threadBeats, setThreadBeats] = useState<ThreadBeat[]>([])
 
-  // Quick canon form
+  // Canon dialog
+  const [canonDialogOpen, setCanonDialogOpen] = useState(false)
   const [newCanonText, setNewCanonText] = useState('')
   const [newCanonScope, setNewCanonScope] = useState<'book' | 'collection'>('book')
 
@@ -225,6 +226,7 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
       updatedAt: new Date().toISOString(),
     }
     setNewCanonText('')
+    setCanonDialogOpen(false)
     await persist({ ...data, canon: [fact, ...data.canon] })
   }
 
@@ -582,43 +584,29 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
 
             {/* Right: Canon Facts */}
             <div className="space-y-4 lg:col-span-5">
-              <h3 className="font-serif text-xl font-semibold">{t('threads.canonTitle')}</h3>
-
-              <form onSubmit={handleAddCanon} className="space-y-2">
-                <Textarea
-                  value={newCanonText}
-                  onChange={(e) => setNewCanonText(e.target.value)}
-                  placeholder={t('threads.canonPh')}
-                  rows={2}
-                />
-                <div className="flex items-center justify-between gap-2">
-                  {data.hasCollection ? (
-                    <Select
-                      value={newCanonScope}
-                      onValueChange={(v) => setNewCanonScope(v as 'book' | 'collection')}
-                    >
-                      <SelectTrigger className="h-8 w-44 text-xs">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="book">{t('threads.scopeBook')}</SelectItem>
-                        <SelectItem value="collection">{t('threads.scopeCollection')}</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  ) : (
-                    <span />
-                  )}
-                  <Button type="submit" size="sm" disabled={!newCanonText.trim()}>
-                    <Plus className="size-3.5" />
-                    {t('threads.addCanon')}
-                  </Button>
-                </div>
-              </form>
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="font-serif text-xl font-semibold">{t('threads.canonTitle')}</h3>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="h-8 text-xs"
+                  onClick={() => {
+                    setNewCanonText('')
+                    setNewCanonScope('book')
+                    setCanonDialogOpen(true)
+                  }}
+                >
+                  <Plus className="size-3.5" />
+                  {t('threads.addCanon')}
+                </Button>
+              </div>
 
               {data.canon.length === 0 ? (
-                <p className="text-muted-foreground py-6 text-center text-xs">
-                  {t('threads.emptyCanon')}
-                </p>
+                <Card className="editorial-sheet">
+                  <CardContent className="py-10 text-center">
+                    <p className="text-muted-foreground text-xs">{t('threads.emptyCanon')}</p>
+                  </CardContent>
+                </Card>
               ) : (
                 <div className="space-y-2">
                   {data.canon.map((fact) => (
@@ -960,6 +948,55 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
               </div>
             ))}
           </div>
+        </form>
+      </AppDialog>
+
+      {/* Add Canon Fact Dialog */}
+      <AppDialog
+        open={canonDialogOpen}
+        onOpenChange={setCanonDialogOpen}
+        title={t('threads.addCanon')}
+        description={t('threads.canonTitle')}
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setCanonDialogOpen(false)}>
+              {t('common.cancel')}
+            </Button>
+            <Button type="submit" form="canon-form" disabled={!newCanonText.trim()}>
+              {t('common.save')}
+            </Button>
+          </>
+        }
+      >
+        <form id="canon-form" onSubmit={handleAddCanon} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="canon-statement">{t('threads.canonTitle')}</Label>
+            <Textarea
+              id="canon-statement"
+              value={newCanonText}
+              onChange={(e) => setNewCanonText(e.target.value)}
+              placeholder={t('threads.canonPh')}
+              rows={3}
+              required
+            />
+          </div>
+          {data.hasCollection && (
+            <div className="space-y-1.5">
+              <Label>{t('threads.threadScopeLabel')}</Label>
+              <Select
+                value={newCanonScope}
+                onValueChange={(v) => setNewCanonScope(v as 'book' | 'collection')}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="book">{t('threads.scopeBook')}</SelectItem>
+                  <SelectItem value="collection">{t('threads.scopeCollection')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
         </form>
       </AppDialog>
 
