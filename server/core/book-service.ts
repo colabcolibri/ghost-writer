@@ -336,25 +336,46 @@ function normalizeIllustrationsList(raw: unknown): unknown[] {
   if (!Array.isArray(raw)) return []
   return raw
     .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
-    .map((item) => ({
-      ...item,
-      title: typeof item.title === 'string' ? item.title : '',
-      description: typeof item.description === 'string' ? item.description : '',
-      status:
-        item.status === 'planejada' ||
-        item.status === 'em_revisao' ||
-        item.status === 'gerada' ||
-        item.status === 'aprovada'
-          ? item.status
-          : 'planejada',
-      aspectRatio: typeof item.aspectRatio === 'string' && item.aspectRatio ? item.aspectRatio : '3:4',
-      characterIds: Array.isArray(item.characterIds)
-        ? item.characterIds.filter((x): x is string => typeof x === 'string')
-        : [],
-      referenceFiles: Array.isArray(item.referenceFiles)
-        ? item.referenceFiles.filter((x): x is string => typeof x === 'string')
-        : [],
-    }))
+    .map((item) => {
+      const title =
+        (typeof item.title === 'string' && item.title.trim()) ||
+        (typeof item.caption === 'string' && item.caption.trim()) ||
+        (typeof item.name === 'string' && item.name.trim()) ||
+        ''
+      const rawDesc = typeof item.description === 'string' ? item.description.trim() : ''
+      const rawNotes = typeof item.notes === 'string' ? item.notes.trim() : ''
+      const rawPromptNotes = typeof item.promptNotes === 'string' ? item.promptNotes.trim() : ''
+      const description = rawDesc || rawNotes
+      const promptNotes = rawPromptNotes || (rawDesc && rawNotes ? rawNotes : '')
+
+      let assetName = typeof item.assetName === 'string' ? item.assetName.trim() : ''
+      if (!assetName && typeof item.file === 'string' && item.file.trim()) {
+        assetName = item.file.trim().replace(/^assets\//i, '')
+      }
+
+      return {
+        ...item,
+        title,
+        description,
+        promptNotes: promptNotes || undefined,
+        assetName: assetName || undefined,
+        status:
+          item.status === 'planejada' ||
+          item.status === 'em_revisao' ||
+          item.status === 'gerada' ||
+          item.status === 'aprovada'
+            ? item.status
+            : 'planejada',
+        aspectRatio:
+          typeof item.aspectRatio === 'string' && item.aspectRatio ? item.aspectRatio : '3:4',
+        characterIds: Array.isArray(item.characterIds)
+          ? item.characterIds.filter((x): x is string => typeof x === 'string')
+          : [],
+        referenceFiles: Array.isArray(item.referenceFiles)
+          ? item.referenceFiles.filter((x): x is string => typeof x === 'string')
+          : [],
+      }
+    })
 }
 
 export async function loadBookBundle(booksRoot: string, bookId: string) {
