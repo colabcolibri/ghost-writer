@@ -139,3 +139,69 @@ export const ISSUE_STATUS_VISUALS: Record<CoherenceIssueStatus, string> = {
   intentional:
     'border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-300',
 }
+
+export interface CanonCategoryVisual {
+  badgeClass: string
+  accentBorderClass: string
+}
+
+const DEFAULT_CANON_VISUAL: CanonCategoryVisual = {
+  badgeClass: 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300',
+  accentBorderClass: 'border-l-amber-500/75',
+}
+
+export const CANON_CATEGORY_VISUALS: Record<string, CanonCategoryVisual> = {
+  world: {
+    badgeClass: 'border-teal-500/35 bg-teal-500/12 text-teal-800 dark:text-teal-300',
+    accentBorderClass: 'border-l-teal-500',
+  },
+  geography: {
+    badgeClass: 'border-teal-500/35 bg-teal-500/12 text-teal-800 dark:text-teal-300',
+    accentBorderClass: 'border-l-teal-500',
+  },
+  location: {
+    badgeClass: 'border-teal-500/35 bg-teal-500/12 text-teal-800 dark:text-teal-300',
+    accentBorderClass: 'border-l-teal-500',
+  },
+  rule: {
+    badgeClass: 'border-indigo-500/35 bg-indigo-500/12 text-indigo-800 dark:text-indigo-300',
+    accentBorderClass: 'border-l-indigo-500',
+  },
+  world_rule: {
+    badgeClass: 'border-indigo-500/35 bg-indigo-500/12 text-indigo-800 dark:text-indigo-300',
+    accentBorderClass: 'border-l-indigo-500',
+  },
+  timeline: {
+    badgeClass: 'border-sky-500/35 bg-sky-500/12 text-sky-800 dark:text-sky-300',
+    accentBorderClass: 'border-l-sky-500',
+  },
+  calendar: {
+    badgeClass: 'border-sky-500/35 bg-sky-500/12 text-sky-800 dark:text-sky-300',
+    accentBorderClass: 'border-l-sky-500',
+  },
+  character: {
+    badgeClass: 'border-rose-500/35 bg-rose-500/12 text-rose-800 dark:text-rose-300',
+    accentBorderClass: 'border-l-rose-500',
+  },
+  organization: {
+    badgeClass: 'border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-300',
+    accentBorderClass: 'border-l-violet-500',
+  },
+  object: {
+    badgeClass: 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300',
+    accentBorderClass: 'border-l-amber-500',
+  },
+  terminology: {
+    badgeClass: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',
+    accentBorderClass: 'border-l-emerald-500',
+  },
+  plot_fact: {
+    badgeClass: 'border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-300',
+    accentBorderClass: 'border-l-violet-500',
+  },
+}
+
+export function getCanonCategoryVisual(category?: string): CanonCategoryVisual {
+  if (!category) return DEFAULT_CANON_VISUAL
+  return CANON_CATEGORY_VISUALS[category.toLowerCase()] ?? DEFAULT_CANON_VISUAL
+}

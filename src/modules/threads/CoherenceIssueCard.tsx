@@ -49,11 +49,11 @@ export function CoherenceIssueCard({
 
   return (
     <Card
-      className={`editorial-sheet overflow-hidden border-l-4 ${severityVisual.accentBorderClass} ${
+      className={`editorial-sheet flex h-full flex-col overflow-hidden border-l-4 ${severityVisual.accentBorderClass} ${
         issue.status !== 'open' ? 'opacity-70' : ''
       }`}
     >
-      <CardContent className="space-y-3.5 p-5">
+      <CardContent className="flex flex-1 flex-col gap-3.5 p-5">
         {/* Band 1: Semantic badges */}
         <div className="flex flex-wrap items-center gap-1.5">
           <Badge
@@ -122,7 +122,7 @@ export function CoherenceIssueCard({
         )}
 
         {/* Band 4: Clean action footer */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           {issue.status === 'open' ? (
             <>
               <Button

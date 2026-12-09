@@ -7,7 +7,6 @@ import {
   Clock,
   Copy,
   GitBranch,
-  Pencil,
   Plus,
   Search,
   ShieldAlert,
@@ -61,9 +60,9 @@ import {
   type IssueFilterState,
   type ThreadFilterState,
 } from './AnalysisFilters'
+import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
 import { ThreadCard } from './ThreadCard'
-import { AuditSourceBadge } from './AuditSourceBadge'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { countWords, formatNumber } from '@/lib/text-metrics'
@@ -98,8 +97,7 @@ export function BookThreadsView({
   const { meta, characters, chaptersContent, tags } = bundle
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
 
-  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'xray'>('threads')
-  const [coherenceSubTab, setCoherenceSubTab] = useState<'issues' | 'canon'>('issues')
+  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon' | 'xray'>('threads')
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
@@ -459,7 +457,11 @@ export function BookThreadsView({
             </TabsTrigger>
             <TabsTrigger value="coherence" className="h-8 gap-1.5 px-3 text-xs">
               <ShieldAlert className="size-3.5" />
-              {t('threads.tabCoherence')} ({openIssuesCount})
+              {t('threads.issuesTitle')} ({openIssuesCount})
+            </TabsTrigger>
+            <TabsTrigger value="canon" className="h-8 gap-1.5 px-3 text-xs">
+              <BookMarked className="size-3.5" />
+              {kindLabels.canonTitle} ({data.canon.length})
             </TabsTrigger>
             <TabsTrigger value="xray" className="h-8 gap-1.5 px-3 text-xs">
               <Activity className="size-3.5" />
@@ -521,42 +523,116 @@ export function BookThreadsView({
         ) : activeTab === 'coherence' ? (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <Tabs
-                value={coherenceSubTab}
-                onValueChange={(v) => setCoherenceSubTab(v as 'issues' | 'canon')}
-              >
-                <TabsList className="h-auto min-h-9 flex-wrap p-1">
-                  <TabsTrigger value="issues" className="h-7 gap-1.5 px-3 text-xs">
-                    <ShieldAlert className="size-3.5" />
-                    {t('threads.issuesTitle')} ({data.issues.length})
-                  </TabsTrigger>
-                  <TabsTrigger value="canon" className="h-7 gap-1.5 px-3 text-xs">
-                    <BookMarked className="size-3.5" />
-                    {kindLabels.canonTitle} ({data.canon.length})
-                  </TabsTrigger>
-                </TabsList>
-              </Tabs>
+              {data.issues.length > 0 ? (
+                <div className="flex-1">
+                  <CoherenceFilterBar
+                    value={issueFilters}
+                    onChange={setIssueFilters}
+                    hasCollection={Boolean(data.hasCollection)}
+                    shownCount={filteredIssues.length}
+                    totalCount={data.issues.length}
+                  />
+                </div>
+              ) : (
+                <div />
+              )}
 
-              <div className="flex flex-wrap items-center gap-2">
-                {latestAudit && (
-                  <button
-                    type="button"
-                    onClick={() => setAuditDialogOpen(true)}
-                    className="bg-muted/50 hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer"
-                    title={latestAudit.summary || undefined}
+              {latestAudit && (
+                <button
+                  type="button"
+                  onClick={() => setAuditDialogOpen(true)}
+                  className="bg-muted/50 hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer"
+                  title={latestAudit.summary || undefined}
+                >
+                  <Clock className="size-3 shrink-0" />
+                  <span>
+                    {t('threads.lastAuditLabel')}{' '}
+                    <strong className="text-foreground font-medium">
+                      {getAuditPassLabel(latestAudit.passId, locale)}
+                    </strong>{' '}
+                    · {formatAuditDate(latestAudit.ranAt)}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {data.issues.length === 0 ? (
+              <Card className="editorial-sheet">
+                <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+                  <Sparkles className="text-muted-foreground size-6" />
+                  <p className="text-muted-foreground max-w-sm text-sm">
+                    {t('threads.emptyIssues')}
+                  </p>
+                  <Button variant="outline" size="sm" onClick={() => setAuditDialogOpen(true)}>
+                    <Sparkles className="size-3.5" />
+                    {t('threads.copyAuditPrompt')}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : filteredIssues.length === 0 ? (
+              <Card className="editorial-sheet">
+                <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
+                  <p className="text-muted-foreground text-sm">{t('threads.filterEmptyTitle')}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIssueFilters(DEFAULT_ISSUE_FILTERS)}
                   >
-                    <Clock className="size-3 shrink-0" />
-                    <span>
-                      {t('threads.lastAuditLabel')}{' '}
-                      <strong className="text-foreground font-medium">
-                        {getAuditPassLabel(latestAudit.passId, locale)}
-                      </strong>{' '}
-                      · {formatAuditDate(latestAudit.ranAt)}
-                    </span>
-                  </button>
-                )}
+                    {t('threads.filterClear')}
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid gap-4 lg:grid-cols-2">
+                {filteredIssues.map((issue) => (
+                  <CoherenceIssueCard
+                    key={issue.id}
+                    issue={issue}
+                    chapterById={chapterById}
+                    copied={copiedWorkId === issue.id}
+                    onOpenChapter={onOpenChapter}
+                    onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
+                    onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
+        ) : activeTab === 'canon' ? (
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {data.canon.length > 0 ? (
+                <div className="flex-1">
+                  <CanonFilterBar
+                    value={canonFilters}
+                    onChange={setCanonFilters}
+                    hasCollection={Boolean(data.hasCollection)}
+                    shownCount={filteredCanon.length}
+                    totalCount={data.canon.length}
+                  />
+                </div>
+              ) : (
+                <div />
+              )}
 
-                {coherenceSubTab === 'canon' && (
+              <Button
+                size="sm"
+                variant="outline"
+                className="h-8 text-xs"
+                onClick={openNewCanonDialog}
+              >
+                <Plus className="size-3.5" />
+                {kindLabels.addCanon}
+              </Button>
+            </div>
+
+            {data.canon.length === 0 ? (
+              <Card className="editorial-sheet">
+                <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
+                  <BookMarked className="text-muted-foreground size-6" />
+                  <p className="text-muted-foreground max-w-md text-sm">
+                    {kindLabels.emptyCanon}
+                  </p>
                   <Button
                     size="sm"
                     variant="outline"
@@ -566,181 +642,43 @@ export function BookThreadsView({
                     <Plus className="size-3.5" />
                     {kindLabels.addCanon}
                   </Button>
-                )}
-              </div>
-            </div>
-
-            {coherenceSubTab === 'issues' ? (
-              <div className="space-y-4">
-                {data.issues.length > 0 && (
-                  <CoherenceFilterBar
-                    value={issueFilters}
-                    onChange={setIssueFilters}
-                    hasCollection={Boolean(data.hasCollection)}
-                    shownCount={filteredIssues.length}
-                    totalCount={data.issues.length}
-                  />
-                )}
-
-                {data.issues.length === 0 ? (
-                  <Card className="editorial-sheet">
-                    <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-                      <Sparkles className="text-muted-foreground size-6" />
-                      <p className="text-muted-foreground max-w-sm text-sm">
-                        {t('threads.emptyIssues')}
-                      </p>
-                      <Button variant="outline" size="sm" onClick={() => setAuditDialogOpen(true)}>
-                        <Sparkles className="size-3.5" />
-                        {t('threads.copyAuditPrompt')}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : filteredIssues.length === 0 ? (
-                  <Card className="editorial-sheet">
-                    <CardContent className="flex flex-col items-center justify-center gap-3 py-10 text-center">
-                      <p className="text-muted-foreground text-sm">{t('threads.filterEmptyTitle')}</p>
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIssueFilters(DEFAULT_ISSUE_FILTERS)}
-                      >
-                        {t('threads.filterClear')}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="space-y-3">
-                    {filteredIssues.map((issue) => (
-                      <CoherenceIssueCard
-                        key={issue.id}
-                        issue={issue}
-                        chapterById={chapterById}
-                        copied={copiedWorkId === issue.id}
-                        onOpenChapter={onOpenChapter}
-                        onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
-                        onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
-                      />
-                    ))}
-                  </div>
-                )}
-              </div>
+                </CardContent>
+              </Card>
+            ) : filteredCanon.length === 0 ? (
+              <Card className="editorial-sheet">
+                <CardContent className="flex flex-col items-center gap-2 py-8 text-center">
+                  <p className="text-muted-foreground text-xs">{t('threads.filterEmptyTitle')}</p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => setCanonFilters(DEFAULT_CANON_FILTERS)}
+                  >
+                    {t('threads.filterClear')}
+                  </Button>
+                </CardContent>
+              </Card>
             ) : (
-              <div className="space-y-4">
-                {data.canon.length === 0 ? (
-                  <Card className="editorial-sheet">
-                    <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
-                      <BookMarked className="text-muted-foreground size-6" />
-                      <p className="text-muted-foreground max-w-md text-sm">
-                        {kindLabels.emptyCanon}
-                      </p>
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        className="h-8 text-xs"
-                        onClick={openNewCanonDialog}
-                      >
-                        <Plus className="size-3.5" />
-                        {kindLabels.addCanon}
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ) : (
-                  <div className="space-y-3">
-                    <CanonFilterBar
-                      value={canonFilters}
-                      onChange={setCanonFilters}
-                      hasCollection={Boolean(data.hasCollection)}
-                      shownCount={filteredCanon.length}
-                      totalCount={data.canon.length}
+              <div className="grid gap-4 md:grid-cols-2">
+                {filteredCanon.map((fact) => {
+                  const sourceChapter = fact.sourceChapterId
+                    ? chapterById.get(fact.sourceChapterId)
+                    : undefined
+                  const catLabel = fact.category
+                    ? CANON_CATEGORY_LABELS[fact.category] || fact.category
+                    : null
+                  return (
+                    <CanonFactCard
+                      key={fact.id}
+                      fact={fact}
+                      categoryLabel={catLabel}
+                      sourceChapter={sourceChapter}
+                      onOpenChapter={onOpenChapter}
+                      onEdit={openEditCanonDialog}
+                      onDelete={(id) => setConfirmDeleteCanonId(id)}
                     />
-                    {filteredCanon.length === 0 ? (
-                      <Card className="editorial-sheet">
-                        <CardContent className="flex flex-col items-center gap-2 py-8 text-center">
-                          <p className="text-muted-foreground text-xs">
-                            {t('threads.filterEmptyTitle')}
-                          </p>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="h-7 text-xs"
-                            onClick={() => setCanonFilters(DEFAULT_CANON_FILTERS)}
-                          >
-                            {t('threads.filterClear')}
-                          </Button>
-                        </CardContent>
-                      </Card>
-                    ) : (
-                      <div className="grid gap-3 md:grid-cols-2">
-                        {filteredCanon.map((fact) => {
-                          const sourceChapter = fact.sourceChapterId
-                            ? chapterById.get(fact.sourceChapterId)
-                            : undefined
-                          const catLabel = fact.category
-                            ? CANON_CATEGORY_LABELS[fact.category] || fact.category
-                            : null
-                          return (
-                            <div
-                              key={fact.id}
-                              className="bg-card flex items-start justify-between gap-3 rounded-xl border p-4"
-                            >
-                              <div className="min-w-0 space-y-2">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  {catLabel && (
-                                    <Badge variant="secondary" className="text-xs font-normal">
-                                      {catLabel}
-                                    </Badge>
-                                  )}
-                                  {fact.scope === 'collection' && (
-                                    <Badge variant="outline" className="text-xs">
-                                      {t('inspector.collectionBadge')}
-                                    </Badge>
-                                  )}
-                                  <AuditSourceBadge
-                                    auditPassId={fact.auditPassId}
-                                    auditRunAt={fact.auditRunAt}
-                                  />
-                                  {sourceChapter && (
-                                    <button
-                                      type="button"
-                                      onClick={() => onOpenChapter(sourceChapter.id)}
-                                      className="text-primary hover:underline text-xs cursor-pointer"
-                                    >
-                                      {t('threads.canonSourcePrefix')} {sourceChapter.title.split('—')[0].trim()}
-                                    </button>
-                                  )}
-                                </div>
-                                <p className="text-sm leading-relaxed">{fact.statement}</p>
-                                {fact.notes && (
-                                  <p className="text-muted-foreground border-l-2 pl-2.5 text-xs leading-relaxed">
-                                    {fact.notes}
-                                  </p>
-                                )}
-                              </div>
-                              <div className="flex shrink-0 items-center gap-1">
-                                <button
-                                  type="button"
-                                  onClick={() => openEditCanonDialog(fact)}
-                                  className="text-muted-foreground hover:text-foreground p-1 cursor-pointer"
-                                  title={t('common.edit')}
-                                >
-                                  <Pencil className="size-3.5" />
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => setConfirmDeleteCanonId(fact.id)}
-                                  className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
-                                  title={t('common.delete')}
-                                >
-                                  <Trash2 className="size-3.5" />
-                                </button>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
+                  )
+                })}
               </div>
             )}
           </div>
