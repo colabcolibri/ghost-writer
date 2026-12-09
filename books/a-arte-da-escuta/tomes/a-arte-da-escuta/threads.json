@@ -351,24 +351,13 @@
     {
       "id": "issue-1796816259681",
       "title": "Tensão leve de regra de mundo: \"padrões místicos\" (Pré-textual) vs. \"não são sobrenaturais\" (Cap. 9)",
-      "description": "Em 'Sobre a História' (07-a-historia), o texto descreve a teia como 'padrões místicos', enquanto no Cap. 9 (17-cap-09-encontro-das-aguas) Lumina afirma explicitamente que essas percepções 'não são sobrenaturais, mas perfeitamente naturais'. Vale alinhar 'padrões místicos' se a intenção for manter o tom 100% naturalista/poético.",
-      "severity": "suggestion",
+      "description": "Resolvido em 07-a-historia: ajustado 'padrões místicos' para 'padrões sutis', alinhando com a regra naturalista do Cap. 9 ('não são sobrenaturais, mas perfeitamente naturais').",
+      "severity": "warning",
       "category": "world_rule",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "07-a-historia",
-          "quote": "perceber os padrões místicos que conectam ou distanciam as pessoas."
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "17-cap-09-encontro-das-aguas",
-          "quote": "Acreditamos que essas percepções não são sobrenaturais, mas perfeitamente naturais – habilidades humanas que foram esquecidas ou suprimidas"
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T11:37:39.681Z",
-      "updatedAt": "2026-12-09T11:37:39.681Z"
+      "updatedAt": "2026-12-09T11:42:35.252Z"
     },
     {
       "id": "issue-1796812071276",
@@ -468,6 +457,29 @@
       "locations": [],
       "createdAt": "2026-12-09T01:04:23.020Z",
       "updatedAt": "2026-12-09T10:44:31.791Z"
+    }
+  ],
+  "audits": [
+    {
+      "id": "audit-continuity-1796816555828",
+      "passId": "continuity",
+      "ranAt": "2026-12-09T11:42:35.828Z",
+      "summary": "7 fatos do universo gravados no cânone (scope: collection); tensão leve 'padrões místicos' vs. 'não são sobrenaturais' corrigida em 07-a-historia para 'padrões sutis'.",
+      "issuesReported": 1
+    },
+    {
+      "id": "audit-timeline-1796816555643",
+      "passId": "timeline",
+      "ranAt": "2026-12-09T11:42:35.643Z",
+      "summary": "3 achados tratados: conflito de estação no Cap. 7 corrigido para primavera, sobreposição Cap. 9-10 ajustada para 'Quase um ano', e mudança de ritmo marcada como intentional.",
+      "issuesReported": 3
+    },
+    {
+      "id": "audit-loose_threads-1796816555484",
+      "passId": "loose_threads",
+      "ranAt": "2026-12-09T11:42:35.484Z",
+      "summary": "5 pontas soltas identificadas e resolvidas (Posfácio das 36 habilidades por Cadenza, melodia do Teatro, nome de Nilo no Cap. 5, retorno dos objetos no Cap. 10, desfecho do Tecido no Cap. 11); fios da série promovidos a ongoing (collection).",
+      "issuesReported": 5
     }
   ]
 }

@@ -58,7 +58,7 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 5. **Escopo Livro vs. Coleção:**
    - Use \`scope: "book"\` (padrão) para fios, fatos e alertas restritos a este livro.
    - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção (e \`status: "ongoing"\` em \`gw_upsert_thread\` para fios intencionalmente mantidos em aberto para continuar em outros livros).
-6. **Registre a auditoria ao finalizar:** ao concluir qualquer passe, chame \`gw_record_audit_run\` informando \`passId\`, \`summary\` e \`issuesReported\`, para que o autor veja exatamente qual auditoria rodou e quando.
+6. **Registre a auditoria ao finalizar (e vincule nos alertas):** sempre que chamar \`gw_report_coherence_issue\`, passe \`auditPassId\` (ex.: \`loose_threads\`, \`continuity\`, \`characters\`, \`timeline\`, \`voice\`, \`collection\`, \`full\`) para que cada card mostre em qual auditoria surgiu. Ao concluir o passe, chame \`gw_record_audit_run\` informando \`passId\`, \`summary\` e \`issuesReported\`.
 
 ## Regra por Tipo de Livro (\`bookKind\`)
 - **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens.

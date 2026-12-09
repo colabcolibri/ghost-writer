@@ -44,6 +44,7 @@ import {
   buildIssueWorkPrompt,
   buildSpecificAuditPrompt,
   buildThreadWorkPrompt,
+  getAuditPassLabel,
   type AuditPassId,
 } from '@/lib/audit-prompts'
 import {
@@ -547,10 +548,7 @@ export function BookThreadsView({
                     <span>
                       {t('threads.lastAuditLabel')}{' '}
                       <strong className="text-foreground font-medium">
-                        {(() => {
-                          const p = AUDIT_PASSES.find((item) => item.id === latestAudit.passId)
-                          return p ? (isEn ? p.titleEn : p.titlePt) : latestAudit.passId
-                        })()}
+                        {getAuditPassLabel(latestAudit.passId, locale)}
                       </strong>{' '}
                       · {formatAuditDate(latestAudit.ranAt)}
                     </span>

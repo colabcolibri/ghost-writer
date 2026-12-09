@@ -307,6 +307,8 @@ export interface CoherenceIssue {
   category: CoherenceCategory
   status: CoherenceIssueStatus
   locations: CoherenceIssueLocation[]
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   createdAt: string
   updatedAt: string

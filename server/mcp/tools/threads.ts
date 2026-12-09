@@ -180,6 +180,16 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
           .default('continuity'),
         status: z.enum(['open', 'resolved', 'intentional']).optional(),
+        auditPassId: z
+          .string()
+          .optional()
+          .describe(
+            'Identificador da auditoria que gerou/atualizou este alerta (ex: loose_threads, continuity, characters, timeline, voice, collection, full)',
+          ),
+        auditRunAt: z
+          .string()
+          .optional()
+          .describe('Data/hora ISO da auditoria (opcional; padrão agora quando auditPassId é informado)'),
         scope: SCOPE_SCHEMA,
         locations: z
           .array(

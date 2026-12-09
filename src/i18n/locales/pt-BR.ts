@@ -795,6 +795,7 @@ export const ptBR = {
     lastAuditLabel: 'Última auditoria:',
     auditLastRunAt: 'Última vez: {date}',
     auditNeverRun: 'Nunca rodada',
+    issueAuditSource: 'Auditoria: {pass}',
     title: 'Fios Invisíveis & Coerência',
     subtitle: 'Acompanhe tramas, promessas, fatos do universo, auditoria de coerência e ritmo narrativo.',
     tabThreads: 'Fios da História',

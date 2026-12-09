@@ -796,6 +796,7 @@ export const en: TranslationDict = {
     lastAuditLabel: 'Last audit:',
     auditLastRunAt: 'Last run: {date}',
     auditNeverRun: 'Never run',
+    issueAuditSource: 'Audit: {pass}',
     title: 'Invisible Threads & Coherence',
     subtitle: 'Track story arcs, promises, canon facts, coherence audits, and narrative pacing.',
     tabThreads: 'Story Threads',

@@ -1,6 +1,7 @@
-import { BookOpen, Check, CheckCircle2, Layers, RotateCcw, Sparkles } from 'lucide-react'
+import { BookOpen, Check, CheckCircle2, Clock, Layers, RotateCcw, Sparkles } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
+import { getAuditPassLabel } from '@/lib/audit-prompts'
 import type {
   BookChapter,
   CoherenceIssue,
@@ -25,8 +26,20 @@ export function CoherenceIssueCard({
   onWorkWithAi,
   onChangeStatus,
 }: CoherenceIssueCardProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const severityVisual = ISSUE_SEVERITY_VISUALS[issue.severity]
+
+  const formatAuditTimestamp = (iso?: string) => {
+    if (!iso) return ''
+    const d = new Date(iso)
+    if (Number.isNaN(d.getTime())) return ''
+    return d.toLocaleDateString(locale === 'en' ? 'en-US' : 'pt-BR', {
+      day: '2-digit',
+      month: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+    })
+  }
 
   const categoryLabel = (cat: CoherenceIssue['category']) => {
     const map: Record<CoherenceIssue['category'], string> = {
@@ -68,6 +81,15 @@ export function CoherenceIssueCard({
             <Badge variant="outline" className="gap-1 text-xs">
               <Layers className="size-3" />
               {t('inspector.collectionBadge')}
+            </Badge>
+          )}
+          {issue.auditPassId && (
+            <Badge variant="outline" className="text-muted-foreground gap-1 text-xs font-normal">
+              <Clock className="size-3 shrink-0" />
+              {t('threads.issueAuditSource', {
+                pass: getAuditPassLabel(issue.auditPassId, locale),
+              })}
+              {issue.auditRunAt ? ` · ${formatAuditTimestamp(issue.auditRunAt)}` : ''}
             </Badge>
           )}
           {issue.status !== 'open' && (

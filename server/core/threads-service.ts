@@ -50,6 +50,8 @@ export interface CoherenceIssueRecord {
   category: 'continuity' | 'character' | 'timeline' | 'loose_thread' | 'voice' | 'world_rule'
   status: 'open' | 'resolved' | 'intentional'
   locations: Array<{ bookId?: string; chapterId: string; quote?: string }>
+  auditPassId?: string
+  auditRunAt?: string
   scope?: 'book' | 'collection'
   createdAt: string
   updatedAt: string
@@ -274,6 +276,10 @@ export async function upsertCoherenceIssue(
   const now = new Date().toISOString()
   const idx = data.issues.findIndex((i) => i.id === id)
   const existing = idx >= 0 ? data.issues[idx] : null
+  const auditPassId = input.auditPassId?.trim() || existing?.auditPassId
+  const auditRunAt = input.auditPassId?.trim()
+    ? input.auditRunAt?.trim() || now
+    : input.auditRunAt?.trim() || existing?.auditRunAt
   const record: CoherenceIssueRecord = {
     id,
     title: input.title.trim(),
@@ -286,6 +292,8 @@ export async function upsertCoherenceIssue(
       chapterId: loc.chapterId,
       quote: loc.quote,
     })),
+    ...(auditPassId ? { auditPassId } : {}),
+    ...(auditRunAt ? { auditRunAt } : {}),
     createdAt: existing?.createdAt || now,
     updatedAt: now,
   }
