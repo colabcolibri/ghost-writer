@@ -257,6 +257,7 @@ export function StudioAgentDrawer({
   const [bookSubtasks, setBookSubtasks] = useState<AgentSubtaskRecord[]>([])
   const wokenSubtasksRef = useRef<Set<string>>(new Set())
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
+  const [pendingDeliverBatch, setPendingDeliverBatch] = useState<AgentSubtaskRecord[] | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
@@ -1519,11 +1520,7 @@ export function StudioAgentDrawer({
                 void agentRepository.deleteSubtask(taskId).then(refreshSubtasks)
               }}
               onNotifyAgent={(task) => {
-                wokenSubtasksRef.current.add(task.id)
-                void sendMessage(
-                  t('agent.subtaskAutoWakePrompt', { title: task.title, role: task.role }),
-                  `✓ ${task.role}: ${task.title}`,
-                )
+                setPendingDeliverBatch([task])
               }}
               onOpenGwLink={onNavigateGwLink}
             />
@@ -1714,7 +1711,7 @@ export function StudioAgentDrawer({
                   size="sm"
                   variant="outline"
                   className="h-6 shrink-0 border-amber-500/40 bg-background/80 px-2 text-[11px]"
-                  onClick={() => deliverQueuedSubtasks(pendingInboxSubtasks)}
+                  onClick={() => setPendingDeliverBatch(pendingInboxSubtasks)}
                 >
                   {isEn ? 'Deliver now' : 'Entregar agora'}
                 </Button>
@@ -1878,6 +1875,36 @@ export function StudioAgentDrawer({
         providers={providers}
         onRefresh={refreshProviders}
         onSelectProvider={(id) => handleSelectProvider(id)}
+      />
+
+      <AppConfirmDialog
+        open={Boolean(pendingDeliverBatch && pendingDeliverBatch.length > 0)}
+        onOpenChange={(next) => !next && setPendingDeliverBatch(null)}
+        title={
+          isEn
+            ? 'Deliver completed subtasks now?'
+            : 'Entregar sub-tasks prontas agora?'
+        }
+        description={
+          isEn
+            ? `You have ${pendingDeliverBatch?.length || 0} completed subtask(s) ready in the queue${
+                runningThreadSubtasksCount > 0
+                  ? ` (and ${runningThreadSubtasksCount} still running in parallel)`
+                  : ''
+              }. Delivering now will wake the main agent to process what is ready — any other running subtasks will keep working normally in the background.`
+            : `Você tem ${pendingDeliverBatch?.length || 0} sub-task(s) pronta(s) na fila${
+                runningThreadSubtasksCount > 0
+                  ? ` (e ${runningThreadSubtasksCount} ainda rodando em paralelo)`
+                  : ''
+              }. Entregar agora vai acordar o agente principal para processar o que já ficou pronto — as outras continuam trabalhando normalmente em background.`
+        }
+        confirmLabel={isEn ? 'Deliver now' : 'Entregar agora'}
+        onConfirm={() => {
+          if (pendingDeliverBatch && pendingDeliverBatch.length > 0) {
+            deliverQueuedSubtasks(pendingDeliverBatch)
+          }
+          setPendingDeliverBatch(null)
+        }}
       />
 
       <AppConfirmDialog
