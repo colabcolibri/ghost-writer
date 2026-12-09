@@ -646,7 +646,7 @@ export function BookThreadsView({
                                   {thread.description}
                                 </p>
                               )}
-                              <div className="text-muted-foreground flex flex-wrap items-center gap-1.5 pl-4 text-xs">
+                              <div className="flex flex-wrap items-center gap-1.5 pl-4">
                                 <Badge
                                   variant="outline"
                                   className={`px-2 py-0 text-xs font-medium ${statusVisual.badgeClass}`}
@@ -665,22 +665,26 @@ export function BookThreadsView({
                                     {t('inspector.collectionBadge')}
                                   </Badge>
                                 )}
-                                {spanLabel && (
-                                  <span className="text-foreground/75 font-medium tabular-nums">
-                                    {spanLabel}
-                                  </span>
-                                )}
-                                <span>
-                                  · {thread.beats.length}{' '}
-                                  {bookKind === 'nonfiction'
-                                    ? isEn
-                                      ? 'steps'
-                                      : 'etapas'
-                                    : isEn
-                                      ? 'beats'
-                                      : 'marcos'}
-                                </span>
                               </div>
+                              {(spanLabel || thread.beats.length > 0) && (
+                                <div className="text-muted-foreground flex items-center justify-between gap-2 pl-4 pt-0.5 text-xs tabular-nums">
+                                  <span className="truncate font-medium">
+                                    {spanLabel || ''}
+                                  </span>
+                                  {thread.beats.length > 0 && (
+                                    <span className="shrink-0">
+                                      {thread.beats.length}{' '}
+                                      {bookKind === 'nonfiction'
+                                        ? isEn
+                                          ? 'steps'
+                                          : 'etapas'
+                                        : isEn
+                                          ? 'beats'
+                                          : 'marcos'}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
                           </button>
                         )
