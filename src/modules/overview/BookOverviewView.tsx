@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Globe, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppSectionHeader,
   AppStatCard,
@@ -34,6 +34,7 @@ import {
   BookSettingsDialog,
   type BookSettingsTab,
 } from './BookSettingsDialog'
+import { ExportWebReaderDialog } from './ExportWebReaderDialog'
 import type {
   BookBundle,
   BookMeta,
@@ -57,6 +58,7 @@ export function BookOverviewView({
   const { meta, characters, tags, chaptersContent } = bundle
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [exportReaderOpen, setExportReaderOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [settingsTab, setSettingsTab] = useState<BookSettingsTab>('general')
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
@@ -123,7 +125,15 @@ export function BookOverviewView({
               <h1 className="font-serif text-3xl font-semibold tracking-tight">{meta.title}</h1>
               {meta.subtitle && <p className="text-muted-foreground mt-1 text-sm">{meta.subtitle}</p>}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setExportReaderOpen(true)}
+              >
+                <Globe className="size-4" />
+                {t('overview.exportWebReader')}
+              </Button>
               <Button
                 variant="outline"
                 size="sm"
@@ -487,6 +497,13 @@ export function BookOverviewView({
         meta={meta}
         sampleBookImageUrl={sampleBookImageUrl}
         onSave={onUpdateMeta}
+      />
+
+      <ExportWebReaderDialog
+        open={exportReaderOpen}
+        onOpenChange={setExportReaderOpen}
+        bookId={meta.id}
+        bookTitle={meta.title}
       />
 
       <CharacterDossierDialog

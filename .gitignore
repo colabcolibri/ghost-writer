@@ -1,6 +1,8 @@
 node_modules
 dist
+dist-reader
 dist-ssr
+exports
 *.local
 .DS_Store
 .gw-config.json

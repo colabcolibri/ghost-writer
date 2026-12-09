@@ -35,6 +35,10 @@ import {
   saveKnowledgeFile,
 } from './core/knowledge-service.ts'
 import {
+  exportReaderPackageAsZip,
+  exportReaderPackageToFolder,
+} from './core/reader-exporter.ts'
+import {
   readBookThreads,
   saveBookThreads,
   type ThreadsFile,
@@ -614,6 +618,33 @@ export function booksApiPlugin(): Plugin {
               emitLiveTopics(['knowledge', 'history'])
               return sendJson(res, 200, result)
             }
+          }
+
+          // POST /api/books/:bookId/export-reader
+          if (method === 'POST' && parts.length === 2 && parts[1] === 'export-reader') {
+            const body = await readBody<{
+              mode?: 'zip' | 'folder'
+              accessCode?: string
+              protectCopy?: boolean
+            }>(req)
+            const opts = {
+              projectRoot: process.cwd(),
+              booksRoot,
+              bookId,
+              accessCode: body.accessCode?.trim() || undefined,
+              protectCopy: Boolean(body.protectCopy),
+            }
+            if (body.mode === 'folder') {
+              const exported = await exportReaderPackageToFolder(opts)
+              return sendJson(res, 200, { ok: true, ...exported })
+            }
+            const { fileName, buffer } = await exportReaderPackageAsZip(opts)
+            res.statusCode = 200
+            res.setHeader('Content-Type', 'application/zip')
+            res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`)
+            res.setHeader('Content-Length', String(buffer.length))
+            res.end(buffer)
+            return
           }
 
           // PUT /api/books/:bookId/illustrations
