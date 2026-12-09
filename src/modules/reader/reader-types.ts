@@ -1,4 +1,4 @@
-import type { BookMeta } from '@/types/book'
+import type { BookFontFamilyId, BookMeta } from '@/types/book'
 
 export interface ReaderLanguageOption {
   code: string
@@ -38,6 +38,7 @@ export interface ReaderDataSource {
 
 export type ReaderThemeId = 'book' | 'light' | 'sepia' | 'night'
 export type ReaderMeasureId = 'compact' | 'comfortable' | 'wide'
+export type ReaderFontChoice = 'book' | BookFontFamilyId
 
 export interface ReaderBookmark {
   chapterId: string
@@ -51,6 +52,7 @@ export interface ReaderProgressState {
   completedChapters: string[]
   bookmarks: ReaderBookmark[]
   theme: ReaderThemeId
+  fontFamily: ReaderFontChoice
   fontSize: number
   measure: ReaderMeasureId
   lang?: string

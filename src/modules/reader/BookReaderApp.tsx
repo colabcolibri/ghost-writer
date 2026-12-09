@@ -21,7 +21,11 @@ import {
   X,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { resolveParagraphTypography } from '@/lib/editorial-typography'
+import {
+  BOOK_FONT_OPTIONS,
+  resolveBookFontOption,
+  resolveParagraphTypography,
+} from '@/lib/editorial-typography'
 import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filter-engine'
 import {
   groupEditorialBlocks,
@@ -40,6 +44,7 @@ import type {
   ReaderBookManifest,
   ReaderChapterPayload,
   ReaderDataSource,
+  ReaderFontChoice,
   ReaderMeasureId,
   ReaderProgressState,
   ReaderThemeId,
@@ -460,6 +465,18 @@ export function BookReaderApp({
 
   const { meta } = manifest
   const typography = resolveParagraphTypography(meta.layoutConfig)
+  const activeFontCss =
+    progress.fontFamily && progress.fontFamily !== 'book'
+      ? resolveBookFontOption({
+          ...(meta.layoutConfig || {
+            fontSize: 15,
+            lineHeight: 1.38,
+            paragraphGap: 8,
+            firstLineIndent: 24,
+          }),
+          fontFamily: progress.fontFamily,
+        }).cssFamily
+      : typography.fontFamilyCss
   const imageStyle = resolveBookImageStyle(meta.layoutConfig)
   const palette = getThemePalette(progress.theme, typography.paperColor)
   const activeLang = progress.lang || meta.language || 'pt-BR'
@@ -787,6 +804,49 @@ export function BookReaderApp({
                   </button>
                 )
               })}
+            </div>
+
+            {/* Font family */}
+            <div className="space-y-1.5">
+              <span className="text-xs opacity-70">
+                {isEn ? 'Font family' : 'Tipo de fonte'}
+              </span>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    {
+                      id: 'book' as ReaderFontChoice,
+                      label: isEn ? 'Book default' : 'Padrão do livro',
+                      cssFamily: typography.fontFamilyCss,
+                    },
+                    ...BOOK_FONT_OPTIONS.map((f) => ({
+                      id: f.id as ReaderFontChoice,
+                      label: f.label,
+                      cssFamily: f.cssFamily,
+                    })),
+                  ]
+                ).map((item) => {
+                  const active = (progress.fontFamily || 'book') === item.id
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => updateProgress((p) => ({ ...p, fontFamily: item.id }))}
+                      className="cursor-pointer truncate rounded-lg px-2.5 py-1.5 text-left text-xs transition-colors"
+                      style={{
+                        fontFamily: item.cssFamily,
+                        border: active
+                          ? `1.5px solid ${palette.accent}`
+                          : `1px solid ${palette.border}`,
+                        backgroundColor: active ? palette.surface : 'transparent',
+                        fontWeight: active ? 600 : 400,
+                      }}
+                    >
+                      {item.label}
+                    </button>
+                  )
+                })}
+              </div>
             </div>
 
             {/* Font size */}
@@ -1259,9 +1319,10 @@ export function BookReaderApp({
               </div>
             ) : (
               <article
-                className={cn('font-serif leading-[1.82]', typography.alignClass)}
+                className={cn('leading-[1.82]', typography.alignClass)}
                 style={{
                   ...typography.proseStyle,
+                  fontFamily: activeFontCss,
                   fontSize: `${progress.fontSize}px`,
                 }}
               >

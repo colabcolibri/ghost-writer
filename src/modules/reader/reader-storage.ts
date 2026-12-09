@@ -1,4 +1,5 @@
 import type {
+  ReaderFontChoice,
   ReaderMeasureId,
   ReaderProgressState,
   ReaderThemeId,
@@ -12,6 +13,7 @@ const DEFAULT_PROGRESS: ReaderProgressState = {
   completedChapters: [],
   bookmarks: [],
   theme: 'book',
+  fontFamily: 'book',
   fontSize: 18,
   measure: 'comfortable',
   updatedAt: new Date(0).toISOString(),
@@ -23,6 +25,17 @@ function isValidTheme(val: unknown): val is ReaderThemeId {
 
 function isValidMeasure(val: unknown): val is ReaderMeasureId {
   return val === 'compact' || val === 'comfortable' || val === 'wide'
+}
+
+function isValidFontChoice(val: unknown): val is ReaderFontChoice {
+  return (
+    val === 'book' ||
+    val === 'newsreader' ||
+    val === 'eb-garamond' ||
+    val === 'lora' ||
+    val === 'merriweather' ||
+    val === 'inter'
+  )
 }
 
 export function loadReaderProgress(bookId: string): ReaderProgressState {
@@ -56,6 +69,7 @@ export function loadReaderProgress(bookId: string): ReaderProgressState {
           )
         : [],
       theme: isValidTheme(parsed.theme) ? parsed.theme : 'book',
+      fontFamily: isValidFontChoice(parsed.fontFamily) ? parsed.fontFamily : 'book',
       fontSize:
         typeof parsed.fontSize === 'number' && parsed.fontSize >= 14 && parsed.fontSize <= 26
           ? parsed.fontSize
