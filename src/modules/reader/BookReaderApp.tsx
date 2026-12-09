@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUp,
   Bookmark,
   BookOpen,
   CheckCircle2,
@@ -98,9 +99,9 @@ function getThemePalette(theme: ReaderThemeId, bookPaperColor: string): ThemePal
       return {
         bg: bookPaperColor,
         fg: '#1f1c18',
-        muted: '#6b6257',
-        surface: 'rgba(31, 28, 24, 0.045)',
-        border: 'rgba(31, 28, 24, 0.11)',
+        muted: '#5c5347',
+        surface: 'rgba(31, 28, 24, 0.055)',
+        border: 'rgba(31, 28, 24, 0.15)',
         accent: '#7c2d12',
         isDark: false,
       }
@@ -1464,66 +1465,81 @@ export function BookReaderApp({
 
             {/* Bottom Editorial Chapter Transition */}
             <footer
-              className="mt-16 space-y-5 pt-8"
+              className="mt-16 space-y-6 pt-8 pb-6"
               style={{ borderTop: `1px solid ${palette.border}` }}
             >
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-3.5 sm:grid-cols-2">
                 {prevChapter ? (
                   <button
                     type="button"
                     onClick={() => navigateToChapter(prevChapter.id)}
-                    className="group flex cursor-pointer items-center gap-3 rounded-2xl p-4 text-left transition-all hover:-translate-y-0.5"
+                    className="group flex cursor-pointer items-center gap-3.5 rounded-2xl px-4 py-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:shadow-sm"
                     style={{
                       backgroundColor: palette.surface,
                       border: `1px solid ${palette.border}`,
                     }}
                   >
-                    <ChevronLeft className="size-4 shrink-0 opacity-60 transition-transform group-hover:-translate-x-0.5" />
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full transition-transform group-hover:-translate-x-0.5"
+                      style={{ border: `1px solid ${palette.border}` }}
+                    >
+                      <ChevronLeft className="size-4" />
+                    </span>
                     <div className="min-w-0">
                       <span
-                        className="block text-[10px] tracking-[0.16em] uppercase"
+                        className="block text-[10px] font-semibold tracking-[0.16em] uppercase"
                         style={{ color: palette.muted }}
                       >
-                        {isEn ? 'Previous' : 'Anterior'}
+                        {isEn ? 'Previous chapter' : 'Capítulo anterior'}
                       </span>
-                      <span className="mt-0.5 block truncate font-serif text-sm font-medium">
+                      <span className="mt-0.5 block truncate font-serif text-[15px] font-medium">
                         {prevChapter.title}
                       </span>
                     </div>
                   </button>
                 ) : (
-                  <div />
+                  <div className="hidden sm:block" />
                 )}
 
                 {nextChapter ? (
                   <button
                     type="button"
                     onClick={() => navigateToChapter(nextChapter.id, true)}
-                    className="group flex cursor-pointer items-center justify-end gap-3 rounded-2xl p-4 text-right transition-all hover:-translate-y-0.5"
+                    className="group flex cursor-pointer items-center justify-between gap-3.5 rounded-2xl px-4 py-4 text-right transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md sm:justify-end"
                     style={{
-                      backgroundColor: palette.surface,
-                      border: `1px solid ${palette.border}`,
+                      backgroundColor: palette.isDark
+                        ? 'rgba(217, 155, 82, 0.12)'
+                        : 'rgba(124, 45, 18, 0.06)',
+                      border: `1px solid ${
+                        palette.isDark
+                          ? 'rgba(217, 155, 82, 0.35)'
+                          : 'rgba(124, 45, 18, 0.28)'
+                      }`,
                     }}
                   >
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1 text-left sm:text-right">
                       <span
-                        className="block text-[10px] tracking-[0.16em] uppercase"
-                        style={{ color: palette.muted }}
+                        className="block text-[10px] font-semibold tracking-[0.16em] uppercase"
+                        style={{ color: palette.accent }}
                       >
                         {isEn ? 'Next chapter' : 'Próximo capítulo'}
                       </span>
-                      <span className="mt-0.5 block truncate font-serif text-sm font-medium">
+                      <span className="mt-0.5 block truncate font-serif text-[15px] font-semibold">
                         {nextChapter.title}
                       </span>
                     </div>
-                    <ChevronRight className="size-4 shrink-0 opacity-60 transition-transform group-hover:translate-x-0.5" />
+                    <span
+                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-white transition-transform group-hover:translate-x-0.5"
+                      style={{ backgroundColor: palette.accent }}
+                    >
+                      <ChevronRight className="size-4" />
+                    </span>
                   </button>
                 ) : (
                   <div
-                    className="flex items-center justify-center gap-2 rounded-2xl p-4 text-xs"
+                    className="flex items-center justify-center gap-2 rounded-2xl px-4 py-4 text-xs font-medium"
                     style={{
                       backgroundColor: palette.surface,
-                      color: palette.muted,
                       border: `1px solid ${palette.border}`,
                     }}
                   >
@@ -1533,21 +1549,61 @@ export function BookReaderApp({
                 )}
               </div>
 
+              {/* Clean bottom progress & quick actions bar */}
               <div
-                className="flex items-center justify-between text-[11px]"
-                style={{ color: palette.muted }}
+                className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs"
+                style={{
+                  backgroundColor: palette.surface,
+                  border: `1px solid ${palette.border}`,
+                }}
               >
-                <span>
-                  {completedCount} / {readableChapters.length}{' '}
-                  {isEn ? 'chapters read' : 'capítulos lidos'} ({bookProgressPct}%)
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setShowCoverLanding(true)}
-                  className="cursor-pointer underline opacity-75 hover:opacity-100"
-                >
-                  {isEn ? 'Back to cover' : 'Voltar à capa'}
-                </button>
+                <div className="flex items-center gap-3">
+                  <div
+                    className="h-1.5 w-20 overflow-hidden rounded-full"
+                    style={{ backgroundColor: palette.border }}
+                  >
+                    <div
+                      className="h-full rounded-full transition-all"
+                      style={{
+                        width: `${bookProgressPct}%`,
+                        backgroundColor: palette.accent,
+                      }}
+                    />
+                  </div>
+                  <span className="font-medium">
+                    {completedCount}/{readableChapters.length}{' '}
+                    <span style={{ color: palette.muted }}>
+                      {isEn ? 'chapters' : 'capítulos'} · {bookProgressPct}%
+                    </span>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                    style={{
+                      backgroundColor: palette.bg,
+                      border: `1px solid ${palette.border}`,
+                    }}
+                  >
+                    <ArrowUp className="size-3.5" />
+                    <span>{isEn ? 'Top' : 'Topo'}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowCoverLanding(true)}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                    style={{
+                      backgroundColor: palette.bg,
+                      border: `1px solid ${palette.border}`,
+                    }}
+                  >
+                    <BookOpen className="size-3.5" />
+                    <span>{isEn ? 'Cover' : 'Voltar à capa'}</span>
+                  </button>
+                </div>
               </div>
             </footer>
           </div>
