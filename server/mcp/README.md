@@ -91,12 +91,14 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
   - `gw_get_characters`, `gw_upsert_character`, `gw_delete_character`, `gw_save_characters`
   - `gw_get_tags`, `gw_add_mark`, `gw_update_mark`, `gw_delete_mark`, `gw_upsert_tag_category`, `gw_delete_tag_category`, `gw_save_tags`
   - `gw_get_illustrations`, `gw_upsert_illustration`, `gw_delete_illustration`, `gw_save_illustrations`
-  - `gw_list_images` *(lista `assets/` e `referencias/imagens/`)*
+  - `gw_list_images`, `gw_save_image` *(lista e salva imagens em `assets/` e `referencias/imagens/`, incluindo fotos 3×4)*
+- **Base de Conhecimento (`server/mcp/tools/knowledge.ts`):**
+  - `gw_list_knowledge_files`, `gw_read_knowledge_file`, `gw_save_knowledge_file`, `gw_delete_knowledge_file`, `gw_search_knowledge` *(arquivos `.md`, `.txt`, `.csv`, `.json` em `conhecimento/` do livro e da coleção)*
 - **Histórico & Rollback por livro (`server/mcp/tools/history.ts`):**
   - Cada mutação MCP grava automaticamente um snapshot no Git interno do livro (`books/<id>/.git`) ou da coleção (`books/<collectionId>/.git`).
   - `gw_history_log`, `gw_history_snapshot`, `gw_history_diff`, `gw_history_restore` *(cria safety snapshot antes de reverter)*
-- **Coleções & Tomos (`server/mcp/tools/collections.ts`):**
-  - `gw_list_collections`, `gw_create_collection`, `gw_promote_book_to_collection`, `gw_add_tome`
+- **Coleções & Livros (`server/mcp/tools/collections.ts`):**
+  - `gw_list_collections`, `gw_create_collection`, `gw_promote_book_to_collection`, `gw_add_tome`, `gw_update_collection`, `gw_reorder_collection_books`, `gw_attach_book_to_collection`, `gw_detach_book_from_collection`
   - `gw_get_collection_overview`, `gw_search_collection`, `gw_get_collection_characters`, `gw_upsert_collection_character`
 - **Fios Invisíveis, Cânone & Coerência (`server/mcp/tools/threads.ts`):**
   - `gw_get_threads`, `gw_upsert_thread`, `gw_delete_thread`

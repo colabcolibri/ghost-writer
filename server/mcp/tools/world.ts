@@ -1,3 +1,4 @@
+import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
@@ -406,6 +407,67 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
               )
             : []
         return jsonResult({ assets, references })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_save_image',
+    {
+      title: 'Salvar imagem no livro (assets ou referências)',
+      description:
+        'Salva uma imagem (a partir de sourcePath local ou base64Data) em assets/ (ilustrações finais) ou referencias/imagens/ (fichas visuais e fotos 3x4 de personagens).',
+      inputSchema: {
+        bookId: z.string().min(1),
+        kind: z.enum(['assets', 'references']).describe('assets/ ou referencias/imagens/'),
+        fileName: z.string().min(1).describe('Nome do arquivo (ex: avatar-eco.png ou cap01-cena.webp)'),
+        sourcePath: z.string().optional().describe('Caminho absoluto de um arquivo de imagem local para copiar'),
+        base64Data: z.string().optional().describe('Conteúdo da imagem em base64 (opcional se sourcePath for informado)'),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, kind, fileName, sourcePath, base64Data }) => {
+      try {
+        if (!sourcePath && !base64Data) {
+          throw new Error('Informe sourcePath ou base64Data para salvar a imagem.')
+        }
+        const safeName = path.basename(fileName.trim()).replace(/[^a-zA-Z0-9._-]/g, '-')
+        const ext = path.extname(safeName).toLowerCase()
+        if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) {
+          throw new Error('Extensão inválida. Use .png, .jpg, .jpeg, .webp, .gif ou .svg.')
+        }
+
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] save_image (${kind}): ${safeName}`,
+          async () => {
+            const bookDir = resolveBookDir(booksRoot, bookId)
+            const targetDir =
+              kind === 'assets'
+                ? path.join(bookDir, 'assets')
+                : path.join(bookDir, 'referencias', 'imagens')
+            await fs.mkdir(targetDir, { recursive: true })
+            const targetPath = path.join(targetDir, safeName)
+
+            let buffer: Buffer
+            if (sourcePath) {
+              buffer = await fs.readFile(path.resolve(sourcePath))
+            } else {
+              const cleaned = (base64Data || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '')
+              buffer = Buffer.from(cleaned, 'base64')
+            }
+
+            await fs.writeFile(targetPath, buffer)
+            const relativeUrl =
+              kind === 'assets'
+                ? `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(safeName)}`
+                : `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(safeName)}`
+            return { ok: true, fileName: safeName, kind, url: relativeUrl, bytes: buffer.length }
+          },
+        )
       } catch (err) {
         return errorResult(err)
       }

@@ -171,7 +171,8 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
     'gw_upsert_collection_character',
     {
       title: 'Criar/atualizar personagem da Coleção',
-      description: 'Adiciona ou atualiza um personagem compartilhado entre todos os tomos da coleção.',
+      description:
+        'Adiciona ou atualiza um personagem compartilhado entre todos os livros da coleção. Aceita todos os campos do dossiê: backstory, motivations, arc, relationships, physicalTraits, quotes, voiceNotes, traits, visualStyle, avatarImage (foto 3x4 em referencias/imagens/), referenceImages, notes.',
       inputSchema: {
         collectionId: z.string().min(1),
         character: z.record(z.string(), z.unknown()),

@@ -7,7 +7,8 @@ const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial 
 2. Leia o índice e os metadados com \`gw_get_book_overview\` (nunca tente ler todos os capítulos de uma vez).
 3. Leia apenas o capítulo alvo com \`gw_get_chapter\`.
 4. Para edições pontuais em capítulos longos, prefira \`gw_replace_in_chapter\`. Use \`gw_save_chapter\` apenas para reescritas completas ou criação de novos capítulos.
-5. Consulte personagens (\`gw_get_characters\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
+5. Consulte personagens (\`gw_get_characters\`), base de conhecimento (\`gw_list_knowledge_files\`, \`gw_read_knowledge_file\`, \`gw_search_knowledge\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
+6. Para salvar novas ilustrações ou retratos 3×4 de personagens, use \`gw_save_image\` (\`kind: "assets"\` ou \`"references"\`) e vincule \`avatarImage\` / \`referenceImages\` via \`gw_upsert_character\`.
 
 ## Seções pré-textuais, textuais e pós-textuais
 Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados (\`kind\`) e/ou \`preset\`:
@@ -67,8 +68,8 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 - Confronte cada capítulo novo contra o cânone e capítulos anteriores; reporte contradições com \`category: "continuity"\` ou \`"world_rule"\` listando os dois \`locations\` em conflito.
 
 ### 3. Elenco & Comportamento (\`characters\`)
-- Leia \`gw_get_characters\` (incluindo elenco compartilhado da coleção), \`gw_get_book_overview\` e os capítulos.
-- Verifique se ações, falas, conhecimento e papel de cada personagem condizem com sua ficha.
+- Leia \`gw_get_characters\` (incluindo elenco compartilhado da coleção), \`gw_list_knowledge_files\` / \`gw_search_knowledge\`, \`gw_get_book_overview\` e os capítulos.
+- Verifique se ações, falas, aparência física (\`physicalTraits\`), voz (\`voiceNotes\`), frases (\`quotes\`) e papel de cada personagem condizem com sua ficha.
 - Reporte quebras de coerência psicológica, confusão de nomes/papéis ou ausências longas inexplicadas com \`category: "character"\`.
 - Registre arcos principais via \`gw_upsert_thread\` (\`kind: "character_arc"\`).
 
