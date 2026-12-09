@@ -137,6 +137,7 @@ export async function spawnSubtask(input: SpawnSubtaskInput): Promise<AgentSubta
     id,
     threadId: input.threadId || 'default',
     bookId: input.bookId,
+    source: 'gw',
     title: input.title.trim(),
     role: input.role.trim() || 'Especialista',
     prompt: input.prompt.trim(),
@@ -319,6 +320,7 @@ export async function consumePendingInboxForThread(
   const pending = list.filter(
     (item) =>
       item.threadId === threadId &&
+      item.source !== 'native' &&
       item.status !== 'running' &&
       !item.deliveredToParent,
   )
@@ -329,4 +331,103 @@ export async function consumePendingInboxForThread(
   await persistSubtasks()
   publishLiveTopics(['subtasks'])
   return pending
+}
+
+export interface NativeSubagentEventInput {
+  parentRunId: string
+  stepKey: string
+  threadId: string
+  bookId?: string
+  providerId: AgentProviderId
+  model?: string
+  title: string
+  role: string
+  subagentType?: string
+  prompt: string
+  status: 'running' | 'done'
+  durationMs?: number
+  externalId?: string
+  resultSummary?: string
+}
+
+export async function recordNativeSubagentEvent(
+  input: NativeSubagentEventInput,
+): Promise<AgentSubtaskRecord> {
+  const list = await loadSubtasks()
+  const stableId = `native-${input.parentRunId.slice(0, 8)}-${input.stepKey.replace(/[^a-zA-Z0-9_-]/g, '_')}`
+  let record = list.find(
+    (item) =>
+      item.id === stableId ||
+      (input.externalId && item.externalId === input.externalId),
+  )
+
+  const nowIso = new Date().toISOString()
+
+  if (!record) {
+    record = {
+      id: stableId,
+      threadId: input.threadId || 'default',
+      bookId: input.bookId,
+      source: 'native',
+      subagentType: input.subagentType,
+      externalId: input.externalId,
+      parentRunId: input.parentRunId,
+      title: input.title,
+      role: input.role,
+      prompt: input.prompt,
+      providerId: input.providerId,
+      model: input.model,
+      status: input.status,
+      createdAt: nowIso,
+      finishedAt: input.status === 'done' ? nowIso : undefined,
+      durationMs: input.durationMs,
+      steps: [],
+      result: input.resultSummary,
+      deliveredToParent: true,
+    }
+    list.unshift(record)
+    if (list.length > MAX_PERSISTED_SUBTASKS) list.length = MAX_PERSISTED_SUBTASKS
+  } else {
+    if (input.title && record.title === 'invoke_subagent') record.title = input.title
+    if (input.role && record.role === 'Subagente') record.role = input.role
+    if (input.subagentType && !record.subagentType) record.subagentType = input.subagentType
+    if (input.externalId && !record.externalId) record.externalId = input.externalId
+    if (input.prompt && !record.prompt) record.prompt = input.prompt
+    if (input.resultSummary) record.result = input.resultSummary
+    if (input.durationMs !== undefined) record.durationMs = input.durationMs
+    if (input.status === 'done' && record.status === 'running') {
+      record.status = 'done'
+      record.finishedAt = nowIso
+      if (record.durationMs === undefined) {
+        record.durationMs = Math.max(0, Date.now() - new Date(record.createdAt).getTime())
+      }
+    }
+  }
+
+  await persistSubtasks()
+  publishLiveTopics(['subtasks'])
+  return record
+}
+
+export async function finalizeNativeSubagentsForRun(
+  parentRunId: string,
+  finalStatus: 'done' | 'error',
+): Promise<void> {
+  const list = await loadSubtasks()
+  let dirty = false
+  const nowIso = new Date().toISOString()
+  for (const item of list) {
+    if (item.source === 'native' && item.parentRunId === parentRunId && item.status === 'running') {
+      item.status = finalStatus
+      item.finishedAt = nowIso
+      if (item.durationMs === undefined) {
+        item.durationMs = Math.max(0, Date.now() - new Date(item.createdAt).getTime())
+      }
+      dirty = true
+    }
+  }
+  if (dirty) {
+    await persistSubtasks()
+    publishLiveTopics(['subtasks'])
+  }
 }

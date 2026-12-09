@@ -10,7 +10,15 @@ import {
   installManagedRuntime,
   resolveProviderBinary,
 } from './runtime-manager.ts'
-import { consumePendingInboxForThread } from './subtask-manager.ts'
+import {
+  isNativeSubagentTool,
+  normalizeNativeSubagentTool,
+} from './subagent-normalizer.ts'
+import {
+  consumePendingInboxForThread,
+  finalizeNativeSubagentsForRun,
+  recordNativeSubagentEvent,
+} from './subtask-manager.ts'
 import type {
   AgentLoginResult,
   AgentModelOption,
@@ -45,6 +53,7 @@ function emitRunEvent(run: ActiveAgentRun, event: AgentStreamEvent): void {
 function finalizeRun(run: ActiveAgentRun, status: 'done' | 'error'): void {
   if (run.status !== 'running') return
   run.status = status
+  void finalizeNativeSubagentsForRun(run.runId, status)
   for (const sub of run.subscribers) {
     if (!sub.writableEnded) sub.end()
   }
@@ -346,6 +355,32 @@ export async function handleAgentChatStream(
     run.subscribers.delete(res)
   })
 
+  const trackIfNativeSubagent = (ev: AgentStreamEvent) => {
+    if (ev.type !== 'tool' || !isNativeSubagentTool(ev.name)) return
+    const normalized = normalizeNativeSubagentTool({
+      toolName: ev.name,
+      detail: ev.detail,
+      input: ev.input,
+      output: ev.output,
+    })
+    void recordNativeSubagentEvent({
+      parentRunId: runId,
+      stepKey: ev.stepId || ev.detail || ev.name,
+      threadId: payload.context?.threadId || 'default',
+      bookId: payload.context?.bookId,
+      providerId: adapter.id,
+      model: payload.model,
+      title: normalized.title,
+      role: normalized.role,
+      subagentType: normalized.subagentType,
+      prompt: normalized.prompt,
+      status: ev.status === 'done' ? 'done' : 'running',
+      durationMs: ev.durationMs,
+      externalId: normalized.externalId,
+      resultSummary: normalized.resultSummary,
+    })
+  }
+
   child.stdout?.on('data', (chunk: Buffer) => {
     buffer += chunk.toString('utf-8')
     const lines = buffer.split('\n')
@@ -360,6 +395,7 @@ export async function handleAgentChatStream(
         if (ev.type === 'error') {
           void appendAgentLog('ERROR', `provider=${adapter.id} event_error=${ev.message}`)
         }
+        trackIfNativeSubagent(ev)
         emitRunEvent(run, ev)
       }
     }
@@ -383,6 +419,7 @@ export async function handleAgentChatStream(
         if (ev.type === 'session') run.lastSessionId = ev.sessionId
         if (ev.type === 'text') emittedTextChars += ev.delta.length
         if (ev.type === 'done') emittedDone = true
+        trackIfNativeSubagent(ev)
         emitRunEvent(run, ev)
       }
     }

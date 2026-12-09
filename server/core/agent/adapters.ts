@@ -178,9 +178,14 @@ function extractToolDetail(input: unknown): string | undefined {
   if (!input || typeof input !== 'object') return undefined
   const obj = input as Record<string, unknown>
   const candidate =
+    obj.Role ||
+    obj.role ||
+    obj.title ||
+    obj.description ||
+    obj.TypeName ||
+    obj.subagent_type ||
     obj.chapterId ||
     obj.bookId ||
-    obj.title ||
     obj.query ||
     obj.id ||
     obj.name ||

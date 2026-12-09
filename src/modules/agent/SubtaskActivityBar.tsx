@@ -13,10 +13,13 @@ import {
 import { Badge, Button } from '@/components'
 import { useI18n } from '@/i18n'
 import type { AgentSubtaskRecord } from '@/lib/agent-repository'
+import { computeSubtaskDisplayStatus, type SubtaskDisplayStatus } from './agent-work-status'
 import { ChatMarkdown } from './ChatMarkdown'
 
 interface SubtaskActivityBarProps {
   subtasks: AgentSubtaskRecord[]
+  open?: boolean
+  onOpenChange?: (open: boolean) => void
   onCancel: (taskId: string) => void
   onDelete: (taskId: string) => void
   onNotifyAgent?: (task: AgentSubtaskRecord) => void
@@ -34,18 +37,59 @@ function formatDuration(ms?: number): string {
 
 export function SubtaskActivityBar({
   subtasks,
+  open,
+  onOpenChange,
   onCancel,
   onDelete,
   onNotifyAgent,
   onOpenGwLink,
 }: SubtaskActivityBarProps) {
   const { t } = useI18n()
-  const [expanded, setExpanded] = useState(false)
+  const [internalExpanded, setInternalExpanded] = useState(false)
   const [openTaskIds, setOpenTaskIds] = useState<Set<string>>(new Set())
 
-  if (subtasks.length === 0) return null
+  const expanded = open !== undefined ? open : internalExpanded
+  const setExpanded = (next: boolean) => {
+    setInternalExpanded(next)
+    onOpenChange?.(next)
+  }
+
+  if (subtasks.length === 0 && !expanded) return null
 
   const runningCount = subtasks.filter((st) => st.status === 'running').length
+  const pendingCount = subtasks.filter(
+    (st) => computeSubtaskDisplayStatus(st) === 'pending',
+  ).length
+
+  function statusBadgeProps(status: SubtaskDisplayStatus): { label: string; className: string } {
+    switch (status) {
+      case 'running':
+        return {
+          label: t('agent.workStatusRunning'),
+          className: 'border-sky-500/35 bg-sky-500/10 text-sky-600 dark:text-sky-400',
+        }
+      case 'pending':
+        return {
+          label: t('agent.workStatusPending'),
+          className: 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400',
+        }
+      case 'done':
+        return {
+          label: t('agent.workStatusDone'),
+          className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+        }
+      case 'error':
+        return {
+          label: t('agent.workStatusError'),
+          className: 'border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+        }
+      case 'cancelled':
+        return {
+          label: t('agent.subtaskStatusCancelled'),
+          className: 'border-border bg-muted/60 text-muted-foreground',
+        }
+    }
+  }
 
   function toggleTaskDetail(id: string) {
     setOpenTaskIds((prev) => {
@@ -60,21 +104,25 @@ export function SubtaskActivityBar({
     <div className="border-border/60 bg-surface/75 shrink-0 border-b text-xs">
       <button
         type="button"
-        onClick={() => setExpanded((prev) => !prev)}
+        onClick={() => setExpanded(!expanded)}
         className="hover:bg-accent/40 flex w-full cursor-pointer items-center justify-between gap-2 px-3.5 py-2 transition-colors"
       >
         <div className="flex items-center gap-2">
           {runningCount > 0 ? (
             <Loader2 className="text-primary size-3.5 animate-spin shrink-0" />
+          ) : pendingCount > 0 ? (
+            <Clock className="size-3.5 shrink-0 text-amber-500" />
           ) : (
             <Layers className="text-muted-foreground size-3.5 shrink-0" />
           )}
           <span className="font-medium">
             {runningCount > 0
               ? t('agent.subtasksRunning', { count: runningCount })
-              : t('agent.subtasksHistory', { count: subtasks.length })}
+              : pendingCount > 0
+                ? t('agent.subtasksPending', { count: pendingCount })
+                : t('agent.subtasksHistory', { count: subtasks.length })}
           </span>
-          {runningCount > 0 && subtasks.length > runningCount && (
+          {(runningCount > 0 || pendingCount > 0) && subtasks.length > runningCount && (
             <span className="text-muted-foreground text-[11px]">
               · {subtasks.length} total
             </span>
@@ -89,127 +137,157 @@ export function SubtaskActivityBar({
 
       {expanded && (
         <div className="max-h-72 space-y-2 overflow-y-auto border-t px-3 py-2.5">
-          {subtasks.map((task) => {
-            const isOpen = openTaskIds.has(task.id)
-            const isRunning = task.status === 'running'
-            return (
-              <div
-                key={task.id}
-                className="bg-card overflow-hidden rounded-lg border"
-              >
-                <div className="flex items-center justify-between gap-2 px-2.5 py-2">
-                  <button
-                    type="button"
-                    onClick={() => toggleTaskDetail(task.id)}
-                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
-                  >
-                    {isRunning ? (
-                      <Loader2 className="text-primary size-3.5 animate-spin shrink-0" />
-                    ) : task.status === 'done' ? (
-                      <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
-                    ) : (
-                      <XCircle className="size-3.5 shrink-0 text-rose-500" />
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="truncate font-medium">{task.title}</span>
-                        <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
-                          {task.role}
-                        </Badge>
-                      </div>
-                      <div className="text-muted-foreground mt-0.5 flex items-center gap-2 text-[10px]">
-                        <span className="font-mono">{task.providerId}</span>
-                        {task.steps.length > 0 && (
-                          <span>
-                            · {t('agent.subtaskStepsLabel', { count: task.steps.length })}
-                          </span>
-                        )}
-                        {task.durationMs ? (
-                          <span className="inline-flex items-center gap-0.5">
-                            · <Clock className="size-2.5" /> {formatDuration(task.durationMs)}
-                          </span>
-                        ) : null}
-                      </div>
-                    </div>
-                  </button>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    {isRunning ? (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="text-destructive h-6 px-1.5 text-[11px]"
-                        onClick={() => onCancel(task.id)}
-                      >
-                        {t('agent.subtaskCancel')}
-                      </Button>
-                    ) : (
-                      <>
-                        {task.status === 'done' && !task.deliveredToParent && onNotifyAgent && (
-                          <Button
-                            type="button"
+          {subtasks.length === 0 ? (
+            <p className="text-muted-foreground py-4 text-center text-xs">
+              {t('agent.subtasksEmpty')}
+            </p>
+          ) : (
+            subtasks.map((task) => {
+              const isOpen = openTaskIds.has(task.id)
+              const displayStatus = computeSubtaskDisplayStatus(task)
+              const isRunning = displayStatus === 'running'
+              const badge = statusBadgeProps(displayStatus)
+              const isNative = task.source === 'native'
+              return (
+                <div
+                  key={task.id}
+                  className="bg-card overflow-hidden rounded-lg border"
+                >
+                  <div className="flex items-center justify-between gap-2 px-2.5 py-2">
+                    <button
+                      type="button"
+                      onClick={() => toggleTaskDetail(task.id)}
+                      className="flex min-w-0 flex-1 cursor-pointer items-center gap-2 text-left"
+                    >
+                      {isRunning ? (
+                        <Loader2 className="text-primary size-3.5 animate-spin shrink-0" />
+                      ) : displayStatus === 'pending' ? (
+                        <Clock className="size-3.5 shrink-0 text-amber-500" />
+                      ) : displayStatus === 'done' ? (
+                        <CheckCircle2 className="size-3.5 shrink-0 text-emerald-500" />
+                      ) : (
+                        <XCircle className="size-3.5 shrink-0 text-rose-500" />
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="truncate font-medium">{task.title}</span>
+                          <Badge
                             variant="outline"
-                            size="sm"
-                            className="h-6 gap-1 px-2 text-[10px]"
-                            onClick={() => onNotifyAgent(task)}
+                            className={`px-1.5 py-0 text-[10px] font-medium ${badge.className}`}
                           >
-                            <Send className="size-2.5" />
-                            {t('agent.subtaskDeliverNow')}
-                          </Button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => onDelete(task.id)}
-                          className="text-muted-foreground hover:text-destructive cursor-pointer p-1"
-                          title={t('common.delete')}
-                        >
-                          <Trash2 className="size-3" />
-                        </button>
-                      </>
-                    )}
-                  </div>
-                </div>
+                            {badge.label}
+                          </Badge>
+                          <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                            {task.role}
+                          </Badge>
+                        </div>
+                        <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <span className="font-mono">{task.providerId}</span>
+                          <span>
+                            · {isNative ? task.subagentType || t('agent.subtaskSourceNative') : 'GW'}
+                          </span>
+                          {task.steps.length > 0 && (
+                            <span>
+                              · {t('agent.subtaskStepsLabel', { count: task.steps.length })}
+                            </span>
+                          )}
+                          {task.durationMs ? (
+                            <span className="inline-flex items-center gap-0.5">
+                              · <Clock className="size-2.5" /> {formatDuration(task.durationMs)}
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </button>
 
-                {isOpen && (
-                  <div className="bg-surface/50 space-y-2 border-t px-3 py-2.5 text-xs">
-                    {task.steps.length > 0 && (
-                      <div className="space-y-1">
-                        <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-                          {t('agent.subtaskStepsLabel', { count: task.steps.length })}
-                        </p>
-                        <div className="flex flex-wrap gap-1">
-                          {task.steps.map((st) => (
-                            <Badge
-                              key={st.id}
-                              variant="secondary"
-                              className="font-mono text-[10px] font-normal"
+                    <div className="flex shrink-0 items-center gap-1">
+                      {isRunning && !isNative ? (
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          className="text-destructive h-6 px-1.5 text-[11px]"
+                          onClick={() => onCancel(task.id)}
+                        >
+                          {t('agent.subtaskCancel')}
+                        </Button>
+                      ) : !isRunning ? (
+                        <>
+                          {displayStatus === 'pending' && onNotifyAgent && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="h-6 gap-1 px-2 text-[10px]"
+                              onClick={() => onNotifyAgent(task)}
                             >
-                              {st.name}
-                              {st.detail ? `: ${st.detail.slice(0, 32)}` : ''}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                    {task.error && (
-                      <p className="text-destructive text-xs leading-relaxed">{task.error}</p>
-                    )}
-                    {task.result && (
-                      <div className="space-y-1">
-                        <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-                          {t('agent.subtaskResultLabel')}
-                        </p>
-                        <div className="max-h-48 overflow-y-auto rounded-md border bg-background/70 p-2.5">
-                          <ChatMarkdown content={task.result} onNavigateGwLink={onOpenGwLink} />
-                        </div>
-                      </div>
-                    )}
+                              <Send className="size-2.5" />
+                              {t('agent.subtaskDeliverNow')}
+                            </Button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => onDelete(task.id)}
+                            className="text-muted-foreground hover:text-destructive cursor-pointer p-1"
+                            title={t('common.delete')}
+                          >
+                            <Trash2 className="size-3" />
+                          </button>
+                        </>
+                      ) : null}
+                    </div>
                   </div>
-                )}
-              </div>
-            )
-          })}
+
+                  {isOpen && (
+                    <div className="bg-surface/50 space-y-2 border-t px-3 py-2.5 text-xs">
+                      {task.prompt && (
+                        <div className="space-y-1">
+                          <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            {t('agent.subtaskPromptLabel')}
+                          </p>
+                          <p className="text-muted-foreground line-clamp-4 whitespace-pre-wrap text-[11px] leading-relaxed">
+                            {task.prompt}
+                          </p>
+                        </div>
+                      )}
+                      {task.steps.length > 0 && (
+                        <div className="space-y-1">
+                          <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            {t('agent.subtaskStepsLabel', { count: task.steps.length })}
+                          </p>
+                          <div className="flex flex-wrap gap-1">
+                            {task.steps.map((st) => (
+                              <Badge
+                                key={st.id}
+                                variant="secondary"
+                                className="font-mono text-[10px] font-normal"
+                              >
+                                {st.name}
+                                {st.detail ? `: ${st.detail.slice(0, 32)}` : ''}
+                              </Badge>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                      {task.error && (
+                        <p className="text-destructive text-xs leading-relaxed">{task.error}</p>
+                      )}
+                      {task.result && (
+                        <div className="space-y-1">
+                          <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            {t('agent.subtaskResultLabel')}
+                          </p>
+                          <div className="max-h-48 overflow-y-auto rounded-md border bg-background/70 p-2.5">
+                            <ChatMarkdown content={task.result} onNavigateGwLink={onOpenGwLink} />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )
+            })
+          )}
         </div>
       )}
     </div>

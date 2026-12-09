@@ -50,10 +50,16 @@ export interface AgentSubtaskStep {
   at: string
 }
 
+export type AgentSubtaskSource = 'gw' | 'native'
+
 export interface AgentSubtaskRecord {
   id: string
   threadId: string
   bookId?: string
+  source?: AgentSubtaskSource
+  subagentType?: string
+  externalId?: string
+  parentRunId?: string
   title: string
   role: string
   prompt: string

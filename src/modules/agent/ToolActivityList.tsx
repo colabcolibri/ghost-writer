@@ -1,10 +1,30 @@
 import { useState } from 'react'
-import { CheckCircle2, ChevronDown, ChevronRight, Loader2, Wrench } from 'lucide-react'
+import {
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  Clock,
+  Layers,
+  Loader2,
+  Wrench,
+  XCircle,
+} from 'lucide-react'
+import { Badge } from '@/components'
 import type { ChatToolActivity } from '@/lib/agent-chat-store'
+import type { AgentSubtaskRecord } from '@/lib/agent-repository'
+import {
+  computeSubtaskDisplayStatus,
+  extractSubagentInputMeta,
+  findLinkedSubtask,
+  isSubagentToolName,
+  type SubtaskDisplayStatus,
+} from './agent-work-status'
 
 interface ToolActivityListProps {
   tools: ChatToolActivity[]
   isEn: boolean
+  subtasks?: AgentSubtaskRecord[]
+  onOpenSubtasksHistory?: () => void
 }
 
 function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean): string {
@@ -44,11 +64,52 @@ function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean
     write_file: ['Escreveu arquivo', 'Wrote file'],
     list_resources: ['Consultou guias MCP', 'Checked MCP guides'],
     read_resource: ['Leu guia MCP', 'Read MCP guide'],
+    spawn_subtask: ['Subagente paralelo', 'Parallel subagent'],
+    list_subtasks: ['Consultou subagentes', 'Checked subagents'],
+    get_subtask: ['Leu retorno de subagente', 'Read subagent result'],
+    cancel_subtask: ['Cancelou subagente', 'Cancelled subagent'],
+    invoke_subagent: ['Subagente', 'Subagent'],
+    task: ['Subagente', 'Subagent'],
+    agent: ['Subagente', 'Subagent'],
+    spawn_agent: ['Subagente', 'Subagent'],
   }
 
-  const found = map[name]
+  const found = map[name.toLowerCase()] || map[name]
   if (found) return isEn ? found[1] : found[0]
   return name.replace(/_/g, ' ')
+}
+
+function subtaskBadgeMeta(status: SubtaskDisplayStatus, isEn: boolean): {
+  label: string
+  className: string
+} {
+  switch (status) {
+    case 'running':
+      return {
+        label: isEn ? 'Running' : 'Em andamento',
+        className: 'border-sky-500/35 bg-sky-500/10 text-sky-600 dark:text-sky-400',
+      }
+    case 'pending':
+      return {
+        label: isEn ? 'Pending' : 'Pendente',
+        className: 'border-amber-500/35 bg-amber-500/10 text-amber-600 dark:text-amber-400',
+      }
+    case 'done':
+      return {
+        label: isEn ? 'Done' : 'Concluído',
+        className: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+      }
+    case 'error':
+      return {
+        label: isEn ? 'Error' : 'Erro',
+        className: 'border-rose-500/35 bg-rose-500/10 text-rose-600 dark:text-rose-400',
+      }
+    case 'cancelled':
+      return {
+        label: isEn ? 'Cancelled' : 'Cancelado',
+        className: 'border-border bg-muted/60 text-muted-foreground',
+      }
+  }
 }
 
 function formatDuration(ms?: number): string | null {
@@ -57,7 +118,12 @@ function formatDuration(ms?: number): string | null {
   return `${(ms / 1000).toFixed(1)}s`
 }
 
-export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
+export function ToolActivityList({
+  tools,
+  isEn,
+  subtasks = [],
+  onOpenSubtasksHistory,
+}: ToolActivityListProps) {
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({})
 
   if (tools.length === 0) return null
@@ -70,9 +136,27 @@ export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
     <div className="bg-surface/50 divide-y rounded-xl border border-border/70">
       {tools.map((tool) => {
         const expanded = Boolean(expandedIds[tool.id])
-        const hasDetails = Boolean(tool.input || tool.output || tool.name)
-        const duration = formatDuration(tool.durationMs)
-        const running = tool.status === 'running'
+        const isSubagent = isSubagentToolName(tool.name)
+        const linkedSubtask = isSubagent ? findLinkedSubtask(tool, subtasks) : undefined
+        const subagentMeta = isSubagent ? extractSubagentInputMeta(tool) : undefined
+        const linkedStatus: SubtaskDisplayStatus | null = linkedSubtask
+          ? computeSubtaskDisplayStatus(linkedSubtask)
+          : isSubagent
+            ? tool.status === 'running'
+              ? 'running'
+              : 'done'
+            : null
+
+        const hasDetails = Boolean(tool.input || tool.output || tool.name || linkedSubtask)
+        const duration = formatDuration(linkedSubtask?.durationMs ?? tool.durationMs)
+        const running = linkedStatus ? linkedStatus === 'running' : tool.status === 'running'
+        const displayDetail =
+          linkedSubtask?.title ||
+          subagentMeta?.title ||
+          subagentMeta?.role ||
+          subagentMeta?.typeName ||
+          tool.detail
+        const statusBadge = linkedStatus ? subtaskBadgeMeta(linkedStatus, isEn) : null
 
         return (
           <div key={tool.id} className="text-xs">
@@ -83,7 +167,11 @@ export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
             >
               {running ? (
                 <Loader2 className="text-primary size-3.5 shrink-0 animate-spin" />
-              ) : tool.status === 'done' ? (
+              ) : linkedStatus === 'error' || linkedStatus === 'cancelled' ? (
+                <XCircle className="size-3.5 shrink-0 text-rose-500" />
+              ) : linkedStatus === 'pending' ? (
+                <Clock className="size-3.5 shrink-0 text-amber-500" />
+              ) : tool.status === 'done' || linkedStatus === 'done' ? (
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               ) : (
                 <Wrench className="text-muted-foreground size-3.5 shrink-0" />
@@ -93,12 +181,21 @@ export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
                 {friendlyToolName(tool.name, tool.detail, isEn)}
               </span>
 
-              {tool.detail && (
+              {displayDetail && (
                 <span className="text-muted-foreground min-w-0 flex-1 truncate font-mono">
-                  {tool.detail}
+                  {displayDetail}
                 </span>
               )}
-              {!tool.detail && <span className="flex-1" />}
+              {!displayDetail && <span className="flex-1" />}
+
+              {statusBadge && (
+                <Badge
+                  variant="outline"
+                  className={`shrink-0 px-1.5 py-0 text-[10px] font-medium ${statusBadge.className}`}
+                >
+                  {statusBadge.label}
+                </Badge>
+              )}
 
               {duration && (
                 <span className="text-muted-foreground shrink-0 font-mono opacity-75">
@@ -117,9 +214,56 @@ export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
             {expanded && (
               <div className="bg-background/60 space-y-2 border-t px-3 py-2.5">
                 <div className="text-muted-foreground flex items-center justify-between gap-2 font-mono text-xs">
-                  <span>{tool.name}</span>
-                  {duration && <span>{duration}</span>}
+                  <span className="truncate">
+                    {tool.name}
+                    {linkedSubtask?.subagentType || subagentMeta?.typeName
+                      ? ` · ${linkedSubtask?.subagentType || subagentMeta?.typeName}`
+                      : ''}
+                  </span>
+                  <div className="flex shrink-0 items-center gap-2">
+                    {duration && <span>{duration}</span>}
+                    {linkedSubtask && onOpenSubtasksHistory && (
+                      <button
+                        type="button"
+                        onClick={onOpenSubtasksHistory}
+                        className="text-primary hover:underline inline-flex items-center gap-1 font-sans text-[11px] font-medium cursor-pointer"
+                      >
+                        <Layers className="size-3" />
+                        {isEn ? 'Open history' : 'Ver histórico'}
+                      </button>
+                    )}
+                  </div>
                 </div>
+
+                {linkedSubtask && linkedSubtask.steps.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {linkedSubtask.steps.map((st) => (
+                      <Badge
+                        key={st.id}
+                        variant="secondary"
+                        className="font-mono text-[10px] font-normal"
+                      >
+                        {st.name}
+                        {st.detail ? `: ${st.detail.slice(0, 28)}` : ''}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {linkedSubtask?.error && (
+                  <p className="text-destructive text-xs leading-relaxed">{linkedSubtask.error}</p>
+                )}
+
+                {linkedSubtask?.result && (
+                  <div className="space-y-1">
+                    <p className="text-muted-foreground text-xs font-medium">
+                      {isEn ? 'Subagent summary' : 'Resumo do subagente'}
+                    </p>
+                    <pre className="bg-surface/80 max-h-44 overflow-auto rounded-lg border p-2 font-sans text-xs leading-relaxed whitespace-pre-wrap break-words">
+                      {linkedSubtask.result}
+                    </pre>
+                  </div>
+                )}
 
                 {tool.input && (
                   <div className="space-y-1">
@@ -132,7 +276,7 @@ export function ToolActivityList({ tools, isEn }: ToolActivityListProps) {
                   </div>
                 )}
 
-                {tool.output && (
+                {tool.output && !linkedSubtask?.result && (
                   <div className="space-y-1">
                     <p className="text-muted-foreground text-xs font-medium">
                       {isEn ? 'Result' : 'Retorno'}

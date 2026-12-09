@@ -3,9 +3,12 @@ import {
   AlertCircle,
   BookOpen,
   Check,
+  CheckCircle2,
+  Clock,
   Eye,
   EyeOff,
   History,
+  Layers,
   Loader2,
   Maximize2,
   MessageSquarePlus,
@@ -21,6 +24,7 @@ import {
 import {
   AppConfirmDialog,
   AppDictationButton,
+  Badge,
   Button,
   ScrollArea,
   Select,
@@ -54,6 +58,10 @@ import {
 } from '@/lib/agent-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@/lib/utils'
+import {
+  computeThreadWorkStatus,
+  type AgentWorkStatus,
+} from './agent-work-status'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
 import { SubtaskActivityBar } from './SubtaskActivityBar'
@@ -194,11 +202,12 @@ export function StudioAgentDrawer({
   )
   const [connectOpen, setConnectOpen] = useState(false)
   const [historyListOpen, setHistoryListOpen] = useState(false)
+  const [subtasksPanelOpen, setSubtasksPanelOpen] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
-  const [subtasks, setSubtasks] = useState<AgentSubtaskRecord[]>([])
+  const [bookSubtasks, setBookSubtasks] = useState<AgentSubtaskRecord[]>([])
   const wokenSubtasksRef = useRef<Set<string>>(new Set())
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
@@ -707,13 +716,82 @@ export function StudioAgentDrawer({
   const refreshSubtasks = useCallback(async () => {
     try {
       const list = await agentRepository.listSubtasks(
-        activeThreadId ? { threadId: activeThreadId } : { bookId: context.bookId },
+        context.bookId ? { bookId: context.bookId } : undefined,
       )
-      setSubtasks(list)
+      setBookSubtasks(list)
     } catch {
       // Keep chat resilient if subtasks endpoint is unavailable
     }
-  }, [activeThreadId, context.bookId])
+  }, [context.bookId])
+
+  const subtasks = useMemo(
+    () =>
+      activeThreadId
+        ? bookSubtasks.filter((st) => st.threadId === activeThreadId)
+        : bookSubtasks,
+    [bookSubtasks, activeThreadId],
+  )
+
+  const activeWorkSummary = useMemo(
+    () =>
+      computeThreadWorkStatus({
+        isStreaming: streaming,
+        messages,
+        subtasks,
+      }),
+    [streaming, messages, subtasks],
+  )
+
+  const renderWorkStatusBadge = useCallback(
+    (status: AgentWorkStatus, runningSubtasks = 0) => {
+      if (status === 'idle') return null
+      if (status === 'running') {
+        return (
+          <Badge
+            variant="outline"
+            className="gap-1 border-sky-500/35 bg-sky-500/10 px-1.5 py-0 text-[10px] font-medium text-sky-600 dark:text-sky-400"
+          >
+            <Loader2 className="size-2.5 animate-spin" />
+            {runningSubtasks > 0
+              ? t('agent.workStatusRunningWithSubtasks', { count: runningSubtasks })
+              : t('agent.workStatusRunning')}
+          </Badge>
+        )
+      }
+      if (status === 'pending') {
+        return (
+          <Badge
+            variant="outline"
+            className="gap-1 border-amber-500/35 bg-amber-500/10 px-1.5 py-0 text-[10px] font-medium text-amber-600 dark:text-amber-400"
+          >
+            <Clock className="size-2.5" />
+            {t('agent.workStatusPending')}
+          </Badge>
+        )
+      }
+      if (status === 'error') {
+        return (
+          <Badge
+            variant="outline"
+            className="gap-1 border-rose-500/35 bg-rose-500/10 px-1.5 py-0 text-[10px] font-medium text-rose-600 dark:text-rose-400"
+          >
+            <AlertCircle className="size-2.5" />
+            {t('agent.workStatusError')}
+          </Badge>
+        )
+      }
+      return (
+        <Badge
+          variant="outline"
+          className="gap-1 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+        >
+          <CheckCircle2 className="size-2.5" />
+          {t('agent.workStatusDone')}
+        </Badge>
+      )
+    },
+    [t],
+  )
 
   useEffect(() => {
     void refreshSubtasks()
@@ -723,13 +801,14 @@ export function StudioAgentDrawer({
     void refreshSubtasks()
   })
 
-  // Reactive wakeup: when a background subtask finishes while the main thread is idle,
+  // Reactive wakeup: when a background GW subtask finishes while the main thread is idle,
   // wake the parent agent automatically so it processes the delivered inbox result.
   useEffect(() => {
     if (!activeThreadId || streaming || !isProviderReady || !open) return
     const newlyDone = subtasks.find(
       (st) =>
         st.threadId === activeThreadId &&
+        st.source !== 'native' &&
         st.status === 'done' &&
         !st.deliveredToParent &&
         !wokenSubtasksRef.current.has(st.id),
@@ -831,10 +910,11 @@ export function StudioAgentDrawer({
               className="size-9 shrink-0 rounded-xl border border-border/70 object-cover shadow-xs"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="truncate font-serif text-base font-semibold">
                   {t('agent.drawerTitle')}
                 </span>
+                {renderWorkStatusBadge(activeWorkSummary.status, activeWorkSummary.runningSubtasks)}
               </div>
               {activeProvider?.account && (
                 <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
@@ -847,6 +927,32 @@ export function StudioAgentDrawer({
             </div>
 
             <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant={subtasksPanelOpen ? 'secondary' : 'ghost'}
+                size="icon"
+                className="relative size-8"
+                title={t('agent.subtasksToggleTitle')}
+                onClick={() => {
+                  setHistoryListOpen(false)
+                  setSubtasksPanelOpen((v) => !v)
+                }}
+              >
+                <Layers className="size-4" />
+                {subtasks.length > 0 && (
+                  <span
+                    className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-4 ${
+                      activeWorkSummary.runningSubtasks > 0
+                        ? 'bg-sky-500 text-white'
+                        : activeWorkSummary.pendingSubtasks > 0
+                          ? 'bg-amber-500 text-white'
+                          : 'bg-muted-foreground/80 text-background'
+                    }`}
+                  >
+                    {subtasks.length}
+                  </span>
+                )}
+              </Button>
               <Button
                 type="button"
                 variant={historyListOpen ? 'secondary' : 'ghost'}
@@ -1049,6 +1155,12 @@ export function StudioAgentDrawer({
                 <div className="space-y-2">
                   {savedThreads.map((tr) => {
                     const active = tr.id === activeThreadId
+                    const trSubtasks = bookSubtasks.filter((st) => st.threadId === tr.id)
+                    const trWork = computeThreadWorkStatus({
+                      isStreaming: active && streaming,
+                      messages: active ? messages : tr.messages,
+                      subtasks: trSubtasks,
+                    })
                     return (
                       <div
                         key={tr.id}
@@ -1061,7 +1173,12 @@ export function StudioAgentDrawer({
                           onClick={() => handleSelectSavedThread(tr)}
                           className="min-w-0 flex-1 space-y-1 text-left cursor-pointer"
                         >
-                          <p className="truncate text-xs font-semibold">{tr.title}</p>
+                          <div className="flex items-center gap-1.5">
+                            <p className="min-w-0 flex-1 truncate text-xs font-semibold">
+                              {tr.title}
+                            </p>
+                            {renderWorkStatusBadge(trWork.status, trWork.runningSubtasks)}
+                          </div>
                           <p className="text-muted-foreground text-xs">
                             {tr.providerId}
                             {tr.model && tr.model !== 'auto' ? ` · ${tr.model}` : ''} ·{' '}
@@ -1087,6 +1204,8 @@ export function StudioAgentDrawer({
           <>
             <SubtaskActivityBar
               subtasks={subtasks}
+              open={subtasksPanelOpen}
+              onOpenChange={setSubtasksPanelOpen}
               onCancel={(taskId) => {
                 void agentRepository.cancelSubtask(taskId).then(refreshSubtasks)
               }}
@@ -1165,7 +1284,12 @@ export function StudioAgentDrawer({
                     ) : (
                       <>
                         {msg.tools && msg.tools.length > 0 && (
-                          <ToolActivityList tools={msg.tools} isEn={isEn} />
+                          <ToolActivityList
+                            tools={msg.tools}
+                            isEn={isEn}
+                            subtasks={subtasks}
+                            onOpenSubtasksHistory={() => setSubtasksPanelOpen(true)}
+                          />
                         )}
 
                         {msg.content ? (
