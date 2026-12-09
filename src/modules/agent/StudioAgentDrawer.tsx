@@ -14,7 +14,6 @@ import {
   RefreshCw,
   Send,
   ShieldCheck,
-  Sparkles,
   Square,
   Trash2,
   X,
@@ -511,15 +510,19 @@ export function StudioAgentDrawer({
         <aside
           className={`bg-background fixed right-5 bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
             expandedWindow
-              ? 'h-[calc(100vh-7rem)] w-[min(680px,calc(100vw-2.5rem))]'
-              : 'h-[min(640px,calc(100vh-7.5rem))] w-[min(430px,calc(100vw-2.5rem))]'
+              ? 'h-[calc(100vh-7rem)] w-[min(780px,calc(100vw-2.5rem))]'
+              : 'h-[min(660px,calc(100vh-7.5rem))] w-[min(540px,calc(100vw-2.5rem))]'
           }`}
         >
           {/* Top bar */}
-          <div className="bg-surface/85 flex items-center justify-between gap-2 border-b px-4 py-3">
+          <div className="bg-surface/85 flex items-center justify-between gap-2.5 border-b px-4 py-3">
+            <img
+              src="./gw-mascot.jpg"
+              alt="GW Mascot"
+              className="size-9 shrink-0 rounded-xl border border-border/70 object-cover shadow-xs"
+            />
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
-                <Sparkles className="text-primary size-4 shrink-0" />
                 <span className="truncate font-serif text-base font-semibold">
                   {t('agent.drawerTitle')}
                 </span>
@@ -790,7 +793,12 @@ export function StudioAgentDrawer({
                 </div>
               ) : messages.length === 0 ? (
                 <div className="space-y-4 py-6">
-                  <div className="space-y-1 text-center">
+                  <div className="space-y-2 text-center">
+                    <img
+                      src="./gw-mascot.jpg"
+                      alt="GW Mascot"
+                      className="mx-auto size-16 rounded-2xl border border-border/70 object-cover shadow-md"
+                    />
                     <h4 className="font-serif text-lg font-semibold">
                       {t('agent.emptyTitle')}
                     </h4>
@@ -924,24 +932,29 @@ export function StudioAgentDrawer({
         </aside>
       )}
 
-      {/* Floating Launcher Pill (bottom-right) */}
+      {/* Floating Mascot Launcher Pill (bottom-right) */}
       <button
         type="button"
         onClick={onToggle}
         title={t('agent.drawerTitle')}
-        className={`fixed right-5 bottom-5 z-50 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] ${
+        className={`fixed right-5 bottom-5 z-50 inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-full border pr-4 pl-1.5 text-sm font-medium shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] ${
           open
             ? 'bg-primary text-primary-foreground border-primary'
             : 'bg-card text-foreground hover:bg-accent border-border'
         }`}
       >
-        {streaming ? (
-          <Loader2 className="size-4 animate-spin" />
-        ) : open ? (
-          <X className="size-4" />
-        ) : (
-          <Sparkles className="text-primary size-4" />
-        )}
+        <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60">
+          <img
+            src="./gw-mascot.jpg"
+            alt="GW Mascot"
+            className="size-full object-cover"
+          />
+          {streaming && (
+            <span className="bg-background/75 absolute inset-0 flex items-center justify-center">
+              <Loader2 className="text-primary size-4 animate-spin" />
+            </span>
+          )}
+        </span>
         <span>{t('agent.headerButton')}</span>
       </button>
 
