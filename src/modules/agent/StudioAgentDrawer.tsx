@@ -34,7 +34,9 @@ import { useI18n } from '@/i18n'
 import {
   deriveThreadTitle,
   loadAgentThreads,
+  loadCachedModels,
   saveAgentThreads,
+  saveCachedModels,
   type ChatMessage,
   type SavedAgentThread,
 } from '@/lib/agent-chat-store'
@@ -47,6 +49,7 @@ import {
 } from '@/lib/agent-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@/lib/utils'
+import { ChatMarkdown } from './ChatMarkdown'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
 
 export interface QueuedAgentPrompt {
@@ -203,15 +206,18 @@ export function StudioAgentDrawer({
   )
 
   const refreshModels = useCallback(
-    async (targetProvider: AgentProviderId, force = false) => {
-      setLoadingModels(true)
+    async (targetProvider: AgentProviderId, force = false, silent = false) => {
+      if (!silent) setLoadingModels(true)
       try {
         const list = await agentRepository.listModels(targetProvider, force)
         setModels(list)
+        if (list.length > 0) {
+          saveCachedModels(targetProvider, list)
+        }
       } catch {
-        setModels([])
+        if (!silent) setModels([])
       } finally {
-        setLoadingModels(false)
+        if (!silent) setLoadingModels(false)
       }
     },
     [],
@@ -219,10 +225,19 @@ export function StudioAgentDrawer({
 
   useEffect(() => {
     if (!open || !activeProvider?.installed) {
-      setModels([])
       return
     }
-    void refreshModels(providerId, false)
+    const cached = loadCachedModels(providerId)
+    if (cached && cached.models.length > 0) {
+      // Instant 0ms hydration from persistent cache — no loading flicker!
+      setModels(cached.models)
+      setLoadingModels(false)
+      if (cached.isStale) {
+        void refreshModels(providerId, false, true)
+      }
+      return
+    }
+    void refreshModels(providerId, false, false)
   }, [open, providerId, activeProvider?.installed, refreshModels])
 
   const availableModels = useMemo(
@@ -551,7 +566,11 @@ export function StudioAgentDrawer({
             </SelectContent>
           </Select>
 
-          <Select value={model} onValueChange={setModel} disabled={loadingModels}>
+          <Select
+            value={model}
+            onValueChange={setModel}
+            disabled={loadingModels && models.length === 0}
+          >
             <SelectTrigger className="h-8 min-w-36 flex-1 whitespace-nowrap text-xs">
               <SelectValue
                 placeholder={loadingModels ? t('agent.loadingModels') : t('agent.modelAuto')}
@@ -790,9 +809,7 @@ export function StudioAgentDrawer({
                         )}
 
                         {msg.content ? (
-                          <div className="text-sm leading-relaxed whitespace-pre-wrap break-words">
-                            {msg.content}
-                          </div>
+                          <ChatMarkdown content={msg.content} />
                         ) : msg.streaming ? (
                           <div className="text-muted-foreground flex items-center gap-2 text-xs">
                             <Loader2 className="size-3.5 animate-spin" />

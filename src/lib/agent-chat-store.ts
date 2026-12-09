@@ -1,4 +1,4 @@
-import type { AgentProviderId } from './agent-repository'
+import type { AgentModelOption, AgentProviderId } from './agent-repository'
 
 export interface ChatToolActivity {
   id: string
@@ -71,4 +71,45 @@ export function deriveThreadTitle(prompt: string, displayLabel?: string): string
   const source = (displayLabel || prompt).replace(/\s+/g, ' ').trim()
   if (source.length <= 56) return source
   return `${source.slice(0, 55)}…`
+}
+
+const MODELS_CACHE_PREFIX = 'gw:agent-models:v1:'
+const MODELS_STALE_MS = 6 * 60 * 60 * 1000 // 6 hours
+
+export interface CachedModelsEntry {
+  models: AgentModelOption[]
+  updatedAt: number
+  isStale: boolean
+}
+
+export function loadCachedModels(providerId: AgentProviderId): CachedModelsEntry | null {
+  if (typeof window === 'undefined') return null
+  try {
+    const raw = window.localStorage.getItem(`${MODELS_CACHE_PREFIX}${providerId}`)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as { models?: AgentModelOption[]; updatedAt?: number }
+    if (!Array.isArray(parsed.models) || typeof parsed.updatedAt !== 'number') return null
+    return {
+      models: parsed.models,
+      updatedAt: parsed.updatedAt,
+      isStale: Date.now() - parsed.updatedAt > MODELS_STALE_MS,
+    }
+  } catch {
+    return null
+  }
+}
+
+export function saveCachedModels(
+  providerId: AgentProviderId,
+  models: AgentModelOption[],
+): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.setItem(
+      `${MODELS_CACHE_PREFIX}${providerId}`,
+      JSON.stringify({ models, updatedAt: Date.now() }),
+    )
+  } catch {
+    // ignore storage quota errors
+  }
 }
