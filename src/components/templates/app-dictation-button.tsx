@@ -8,6 +8,7 @@ import { cn } from '@/lib/utils'
 export interface AppDictationButtonProps {
   onTranscript: (text: string) => void
   onInterimChange?: (interim: string) => void
+  onErrorChange?: (error: string | null) => void
   disabled?: boolean
   className?: string
 }
@@ -15,13 +16,14 @@ export interface AppDictationButtonProps {
 export function AppDictationButton({
   onTranscript,
   onInterimChange,
+  onErrorChange,
   disabled,
   className,
 }: AppDictationButtonProps) {
   const { locale, t } = useI18n()
   const lang = locale === 'en' ? 'en-US' : 'pt-BR'
 
-  const { supported, listening, interimText, toggle } = useSpeechDictation({
+  const { supported, listening, interimText, error, toggle } = useSpeechDictation({
     lang,
     onFinalTranscript: onTranscript,
   })
@@ -29,6 +31,10 @@ export function AppDictationButton({
   useEffect(() => {
     onInterimChange?.(interimText)
   }, [interimText, onInterimChange])
+
+  useEffect(() => {
+    onErrorChange?.(error)
+  }, [error, onErrorChange])
 
   if (!supported) return null
 
@@ -39,7 +45,7 @@ export function AppDictationButton({
       variant={listening ? 'destructive' : 'outline'}
       disabled={disabled}
       onClick={toggle}
-      title={listening ? t('common.dictateStop') : t('common.dictateStart')}
+      title={error ? `${t('common.dictateStart')} (${error})` : listening ? t('common.dictateStop') : t('common.dictateStart')}
       className={cn(
         'size-9 shrink-0 transition-all',
         listening && 'animate-pulse',

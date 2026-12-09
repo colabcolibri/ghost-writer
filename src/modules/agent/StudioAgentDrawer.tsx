@@ -200,6 +200,7 @@ export function StudioAgentDrawer({
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [interimSpeech, setInterimSpeech] = useState('')
+  const [speechError, setSpeechError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
@@ -1141,17 +1142,26 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          {interimSpeech && (
-            <div className="bg-primary/5 text-muted-foreground rounded-md border border-primary/20 px-2.5 py-1 text-xs italic">
-              {interimSpeech}…
+          {speechError && (
+            <div className="bg-destructive/10 text-destructive rounded-md border border-destructive/30 px-2.5 py-1 text-xs">
+              Ditado indisponível ({speechError}). Verifique a permissão do microfone no navegador.
             </div>
           )}
 
           <div className="flex items-end gap-1.5">
             <Textarea
               ref={textareaRef}
-              value={draft}
-              onChange={(e) => setDraft(e.target.value)}
+              value={
+                interimSpeech
+                  ? draft.trim()
+                    ? `${draft.trimEnd()} ${interimSpeech}`
+                    : interimSpeech
+                  : draft
+              }
+              onChange={(e) => {
+                setInterimSpeech('')
+                setDraft(e.target.value)
+              }}
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
@@ -1159,10 +1169,12 @@ export function StudioAgentDrawer({
             />
             <AppDictationButton
               className="size-10"
-              onTranscript={(text) =>
+              onTranscript={(text) => {
+                setSpeechError(null)
                 setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
-              }
+              }}
               onInterimChange={setInterimSpeech}
+              onErrorChange={setSpeechError}
             />
             {streaming ? (
               <Button

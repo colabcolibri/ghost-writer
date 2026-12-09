@@ -57,8 +57,18 @@ export function useSpeechDictation({
   const [error, setError] = useState<string | null>(null)
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null)
+  const interimRef = useRef('')
   const onFinalRef = useRef(onFinalTranscript)
   onFinalRef.current = onFinalTranscript
+
+  const flushInterim = useCallback(() => {
+    const pending = interimRef.current.trim()
+    if (pending) {
+      interimRef.current = ''
+      setInterimText('')
+      onFinalRef.current(pending)
+    }
+  }, [])
 
   const stop = useCallback(() => {
     try {
@@ -67,9 +77,10 @@ export function useSpeechDictation({
       // ignore if already stopped
     }
     recognitionRef.current = null
+    flushInterim()
     setListening(false)
     setInterimText('')
-  }, [])
+  }, [flushInterim])
 
   const start = useCallback(() => {
     const RecognitionCtor = getSpeechRecognitionCtor()
@@ -91,15 +102,20 @@ export function useSpeechDictation({
         const result = event.results[i]
         const transcript = result[0]?.transcript || ''
         if (result.isFinal) {
-          finalChunk += transcript
+          finalChunk += `${transcript} `
         } else {
           interim += transcript
         }
       }
 
-      setInterimText(interim.trim())
+      const cleanInterim = interim.trim()
+      interimRef.current = cleanInterim
+      setInterimText(cleanInterim)
+
       const cleanFinal = finalChunk.trim()
       if (cleanFinal) {
+        interimRef.current = ''
+        setInterimText('')
         onFinalRef.current(cleanFinal)
       }
     }
@@ -108,12 +124,14 @@ export function useSpeechDictation({
       if (ev.error !== 'aborted' && ev.error !== 'no-speech') {
         setError(ev.error)
       }
+      flushInterim()
       setListening(false)
       setInterimText('')
     }
 
     recognition.onend = () => {
       recognitionRef.current = null
+      flushInterim()
       setListening(false)
       setInterimText('')
     }
