@@ -734,13 +734,15 @@ export function StudioAgentDrawer({
 
   const starters = isEn
     ? [
+        'Start a new Fiction story from scratch (follow gw://guide/book-creation)',
+        'Structure a Non-Fiction / Guide / Essay book (follow gw://guide/book-creation)',
         'Review the pacing and rhythm of this chapter without editing yet',
-        'Suggest 3 ways to deepen the tension in the next scene',
         'Check if the characters here match their profiles',
       ]
     : [
+        'Quero começar uma história do zero (Ficção) — siga o playbook gw://guide/book-creation',
+        'Quero estruturar um livro de Não-Ficção / Guia / Ensaio — siga o playbook gw://guide/book-creation',
         'Avalie o ritmo e o fluxo deste capítulo antes de editar qualquer coisa',
-        'Sugira 3 caminhos criativos para aprofundar a próxima cena',
         'Confira se os personagens aqui estão fiéis às suas fichas',
       ]
 

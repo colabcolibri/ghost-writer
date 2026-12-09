@@ -92,6 +92,41 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 - Registre arcos e fatos multi-livro com \`scope: "collection"\` e conflitos entre livros com \`scope: "collection"\`.
 `
 
+const BOOK_CREATION_PLAYBOOK = `# Ghost Writer — Playbook de Criação Guiada (Ficção & Não-Ficção)
+
+Use este playbook quando o autor quiser começar ou estruturar um livro do zero.
+**Regra de ouro:** conduza uma **entrevista leve, uma estação por vez** (nunca despeje 20 perguntas nem crie todos os capítulos sem aprovação).
+
+## Estação 1 — Descoberta & Briefing (comum a todos os livros)
+Faça 4 perguntas curtas ao autor:
+1. Qual é a ideia-semente (ou o problema central que o livro resolve)?
+2. É **Ficção** (história, romance, fábula, série) ou **Não-Ficção** (guia, técnico, ensaio, negócios, método)?
+3. Quem é o leitor ideal e qual tom/voz narrativa combina com a obra?
+4. É livro único ou parte de uma coleção?
+
+Com as respostas, salve \`agentContext\` via \`gw_update_book_meta\` e crie \`conhecimento/briefing.md\` via \`gw_save_knowledge_file\`.
+
+## Estação 2 — Núcleo do Livro (ramifica pelo tipo)
+
+### Se for Ficção (História)
+- **Universo & Regras:** cenário, época e leis do mundo → \`conhecimento/universo.md\` + fatos objetivos em \`gw_upsert_canon_fact\`.
+- **Elenco:** protagonista, oposição/antagonista e aliados → \`gw_upsert_character\` (nome, papel, \`backstory\`, \`motivations\`, \`arc\`, \`voiceNotes\`, \`physicalTraits\`).
+- **Fios Iniciais:** trama central, arcos de personagem e mistérios → \`gw_upsert_thread\`.
+
+### Se for Não-Ficção (Ensaio, Técnico, Negócios, Guia/Método)
+- **Não precisa forçar personagens:** se não houver personagens/casos recorrentes, deixe o Elenco vazio.
+- **Tese & Promessa:** o que o leitor transforma do início ao fim → \`conhecimento/tese-e-estrutura.md\`.
+- **Princípios & Definições Imutáveis:** registre conceitos-chave e regras do método em \`gw_upsert_canon_fact\` (assim a auditoria garante que nenhum capítulo contradiz outro).
+- **Pilares / Argumentos / Casos:** registre grandes linhas de raciocínio em \`gw_upsert_thread\` (\`kind: "theme"\` ou \`"plot"\`, usando \`status: "ongoing"\` se continuar em outro livro da coleção).
+
+## Estação 3 — Escaleta / Mapa de Capítulos
+- Proponha a estrutura de **Partes** e **Capítulos** (na ficção: conflito e fios de cada capítulo; na não-ficção: tese do capítulo, pontos-chave e exemplos/práticas).
+- Só crie os capítulos (\`gw_upsert_part\` + \`gw_save_chapter\` com \`status: "ideia"\`) após o autor aprovar a escaleta.
+
+## Estação 4 — Escrita & Lapidação
+- Trabalhe capítulo a capítulo com \`gw_get_chapter\` e \`gw_replace_in_chapter\`, sempre consultando \`conhecimento/\`, \`agentContext\` e os fios previstos para aquele capítulo.
+`
+
 export function registerEditorialResources(server: McpServer): void {
   server.registerResource(
     'formatting-guide',
@@ -128,6 +163,26 @@ export function registerEditorialResources(server: McpServer): void {
           uri: uri.href,
           mimeType: 'text/markdown',
           text: AUDITING_GUIDE,
+        },
+      ],
+    }),
+  )
+
+  server.registerResource(
+    'book-creation-playbook',
+    'gw://guide/book-creation',
+    {
+      title: 'Ghost Writer Guided Book Creation Playbook',
+      description:
+        'Playbook passo a passo para iniciar e estruturar livros do zero (Ficção e Não-Ficção) via entrevista guiada.',
+      mimeType: 'text/markdown',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'text/markdown',
+          text: BOOK_CREATION_PLAYBOOK,
         },
       ],
     }),
