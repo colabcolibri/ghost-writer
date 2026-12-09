@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react'
-import { AlertTriangle, Bookmark, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, Bookmark, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
   AppConfirmDialog,
   AppDialog,
@@ -21,20 +21,25 @@ import {
 } from '@/components'
 import { useI18n } from '@/i18n'
 import { searchBookContent } from '@/lib/book-search'
+import { buildCharacterMap } from '@/lib/character-detector'
 import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { createId } from '@/lib/utils'
+import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
 import type {
   BookChapter,
   BookTagsData,
+  CharacterProfile,
   PassageMark,
   TagCategory,
 } from '@/types/book'
 
-export type InspectorTab = 'marks' | 'search'
+export type InspectorTab = 'marks' | 'appearances' | 'search'
 
 interface BookInspectorPanelProps {
   chapters: BookChapter[]
   chaptersContent: Record<string, string>
+  characters: CharacterProfile[]
+  focusedCharacterId?: string | null
   activeChapterId: string | null
   tags: BookTagsData
   activeTab: InspectorTab
@@ -48,6 +53,8 @@ const CATEGORY_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', 
 export function BookInspectorPanel({
   chapters,
   chaptersContent,
+  characters,
+  focusedCharacterId,
   activeChapterId,
   tags,
   activeTab,
@@ -57,8 +64,29 @@ export function BookInspectorPanel({
 }: BookInspectorPanelProps) {
   const { t } = useI18n()
   const [searchQuery, setSearchQuery] = useState('')
+  const [selectedCharacterId, setSelectedCharacterId] = useState<string>(focusedCharacterId || '')
   const [catDialogOpen, setCatDialogOpen] = useState(false)
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all')
+
+  const characterMap = useMemo(
+    () => buildCharacterMap(chapters, chaptersContent, characters, tags.ignoredMentions || []),
+    [chapters, chaptersContent, characters, tags.ignoredMentions],
+  )
+
+  useEffect(() => {
+    if (focusedCharacterId && characters.some((c) => c.id === focusedCharacterId)) {
+      setSelectedCharacterId(focusedCharacterId)
+    }
+  }, [focusedCharacterId, characters])
+
+  const activeAppearanceEntry = useMemo(() => {
+    if (characterMap.length === 0) return null
+    return (
+      characterMap.find((e) => e.character.id === selectedCharacterId) ||
+      characterMap.find((e) => e.totalMentions > 0) ||
+      characterMap[0]
+    )
+  }, [characterMap, selectedCharacterId])
 
   // Tag category form state
   const [catName, setCatName] = useState('')
@@ -195,6 +223,10 @@ export function BookInspectorPanel({
             <TabsTrigger value="marks" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabNotesTitle')}>
               <Bookmark className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabNotes')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="appearances" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabAppearancesTitle')}>
+              <MapPin className="size-3.5 shrink-0" />
+              <span className="truncate">{t('inspector.tabAppearances')}</span>
             </TabsTrigger>
             <TabsTrigger value="search" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabSearchTitle')}>
               <Search className="size-3.5 shrink-0" />
@@ -372,6 +404,48 @@ export function BookInspectorPanel({
                   </button>
                 ))}
               </div>
+            )}
+          </ScrollArea>
+        </TabsContent>
+
+        {/* TAB 2: APARIÇÕES DE PERSONAGENS */}
+        <TabsContent value="appearances" className="mt-0 flex min-h-0 flex-1 flex-col">
+          <div className="border-border/50 border-b px-3 py-2">
+            {characterMap.length === 0 ? (
+              <p className="text-muted-foreground py-1 text-xs">{t('overview.charactersEmpty')}</p>
+            ) : (
+              <Select
+                value={activeAppearanceEntry?.character.id || ''}
+                onValueChange={setSelectedCharacterId}
+              >
+                <SelectTrigger className="h-8 text-xs">
+                  <SelectValue placeholder={t('inspector.selectCharacterPh')} />
+                </SelectTrigger>
+                <SelectContent>
+                  {characterMap.map((entry) => (
+                    <SelectItem key={entry.character.id} value={entry.character.id}>
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="size-2 shrink-0 rounded-full"
+                          style={{ backgroundColor: entry.character.color }}
+                        />
+                        <span>{entry.character.name}</span>
+                        <span className="text-muted-foreground">({entry.totalMentions})</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            )}
+          </div>
+
+          <ScrollArea className="min-h-0 flex-1 px-3 py-3">
+            {activeAppearanceEntry && (
+              <CharacterAppearancesList
+                entry={activeAppearanceEntry}
+                compact
+                onJumpToLocation={onJumpToLocation}
+              />
             )}
           </ScrollArea>
         </TabsContent>

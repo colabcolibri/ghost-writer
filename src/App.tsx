@@ -71,7 +71,8 @@ function readInitialUrlState() {
   const layoutMode: PreviewLayoutMode =
     params.get('layout') === 'continuous' ? 'continuous' : 'paginated'
   const rawPanel = params.get('panel')
-  const panel: InspectorTab = rawPanel === 'search' ? 'search' : 'marks'
+  const panel: InspectorTab =
+    rawPanel === 'search' || rawPanel === 'appearances' ? rawPanel : 'marks'
   const assetsTab: AssetSection =
     params.get('assetsTab') === 'references' ? 'references' : 'assets'
   const focusedChar = params.get('char')
@@ -548,6 +549,8 @@ export function App() {
           <BookInspectorPanel
             chapters={bundle.meta.chapters}
             chaptersContent={bundle.chaptersContent}
+            characters={bundle.characters}
+            focusedCharacterId={focusedCharacterId}
             activeChapterId={activeView === 'chapter' ? activeChapterId : null}
             tags={bundle.tags}
             activeTab={inspectorTab}

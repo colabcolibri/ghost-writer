@@ -30,6 +30,7 @@ import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { bookRepository } from '@/lib/book-repository'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { cn } from '@/lib/utils'
+import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { CharacterEditorDialog } from '@/modules/inspector/CharacterEditorDialog'
 import type { BookAsset, BookBundle, CharacterProfile } from '@/types/book'
@@ -650,48 +651,10 @@ export function BookCharactersView({
                       <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                         {t('inspector.castAppearancesTitle')} ({selectedEntry.totalMentions})
                       </p>
-                      {selectedEntry.chapters.length === 0 ? (
-                        <p className="text-muted-foreground text-sm italic">
-                          {t('inspector.castNoAppearances')}
-                        </p>
-                      ) : (
-                        <div className="space-y-4">
-                          {selectedEntry.chapters.map((ch) => (
-                            <div key={ch.chapterId} className="space-y-2">
-                              <p className="text-sm font-medium">
-                                {ch.chapterTitle}{' '}
-                                <span className="text-muted-foreground font-normal">
-                                  ({ch.count})
-                                </span>
-                              </p>
-                              <div className="space-y-1.5">
-                                {ch.occurrences.map((occ) => (
-                                  <button
-                                    key={occ.id}
-                                    type="button"
-                                    onClick={() =>
-                                      onJumpToLocation(occ.chapterId, occ.paragraphIndex)
-                                    }
-                                    className="hover:bg-accent/60 bg-muted/30 block w-full rounded-lg px-3 py-2 text-left text-sm leading-relaxed transition-colors cursor-pointer"
-                                  >
-                                    <span className="text-muted-foreground">{occ.before}</span>
-                                    <mark
-                                      className="rounded px-1 font-medium"
-                                      style={{
-                                        backgroundColor: `${selected.color}22`,
-                                        color: selected.color,
-                                      }}
-                                    >
-                                      {occ.matchedText}
-                                    </mark>
-                                    <span className="text-muted-foreground">{occ.after}</span>
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
+                      <CharacterAppearancesList
+                        entry={selectedEntry}
+                        onJumpToLocation={onJumpToLocation}
+                      />
                     </div>
                   </TabsContent>
                 </Tabs>
