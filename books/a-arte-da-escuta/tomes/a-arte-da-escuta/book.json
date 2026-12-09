@@ -254,6 +254,14 @@
       "corners": "subtle",
       "showCaptions": false,
       "applyToCover": true
+    },
+    "editorialRules": {
+      "avoidOrphanHeadings": true,
+      "noIndentAfterHeading": true,
+      "avoidOrphanDividers": true,
+      "hideOpeningHeader": true,
+      "dropCap": false,
+      "startChaptersOnOddPage": false
     }
   },
   "pageTemplate": "editorial-classico",
@@ -302,6 +310,6 @@
       "title": "The Art of Listening"
     }
   ],
-  "updatedAt": "2026-12-09T14:06:31.870Z",
+  "updatedAt": "2026-12-09T20:00:43.806Z",
   "bookKind": "fiction"
 }
