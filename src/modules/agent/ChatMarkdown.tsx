@@ -3,17 +3,22 @@ import { Check, Copy } from 'lucide-react'
 
 interface ChatMarkdownProps {
   content: string
+  onNavigateGwLink?: (href: string) => void
 }
 
 function isSafeUrl(raw: string): boolean {
   return /^https?:\/\//i.test(raw.trim())
 }
 
+function isGwLink(raw: string): boolean {
+  return /^gw:\/\//i.test(raw.trim())
+}
+
 /**
  * Parses inline markdown tokens into safe React nodes:
  * inline code, links, bold+italic, bold, italic, strikethrough.
  */
-function renderInline(text: string): ReactNode[] {
+function renderInline(text: string, onNavigateGwLink?: (href: string) => void): ReactNode[] {
   const nodes: ReactNode[] = []
   const tokenRe =
     /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*[^*\n]+\*\*\*)|(\*\*[^*\n]+\*\*|__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)/g
@@ -39,7 +44,19 @@ function renderInline(text: string): ReactNode[] {
     } else if (match[2]) {
       const label = match[3]
       const href = match[4]
-      if (isSafeUrl(href)) {
+      if (isGwLink(href)) {
+        nodes.push(
+          <button
+            key={key++}
+            type="button"
+            onClick={() => onNavigateGwLink?.(href.trim())}
+            className="bg-primary/10 text-primary hover:bg-primary/20 inline rounded px-1.5 py-0.5 text-left font-medium underline decoration-primary/40 underline-offset-2 transition-colors cursor-pointer"
+            title={href.trim()}
+          >
+            {renderInline(label, onNavigateGwLink)}
+          </button>,
+        )
+      } else if (isSafeUrl(href)) {
         nodes.push(
           <a
             key={key++}
@@ -48,7 +65,7 @@ function renderInline(text: string): ReactNode[] {
             rel="noopener noreferrer"
             className="text-primary underline underline-offset-4 hover:opacity-80"
           >
-            {renderInline(label)}
+            {renderInline(label, onNavigateGwLink)}
           </a>,
         )
       } else {
@@ -139,7 +156,7 @@ function isTableSeparator(line: string): boolean {
   return cells.length > 0 && cells.every((c) => /^:?-{3,}:?$/.test(c))
 }
 
-export function ChatMarkdown({ content }: ChatMarkdownProps) {
+export function ChatMarkdown({ content, onNavigateGwLink }: ChatMarkdownProps) {
   const lines = content.replace(/\r\n/g, '\n').split('\n')
   const blocks: ReactNode[] = []
   let i = 0
@@ -189,7 +206,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
             : 'text-sm font-semibold leading-snug'
       blocks.push(
         <div key={key++} className={cls}>
-          {renderInline(text)}
+          {renderInline(text, onNavigateGwLink)}
         </div>,
       )
       i += 1
@@ -212,7 +229,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
               <tr>
                 {headers.map((h, idx) => (
                   <th key={idx} className="px-2.5 py-1.5 font-semibold">
-                    {renderInline(h)}
+                    {renderInline(h, onNavigateGwLink)}
                   </th>
                 ))}
               </tr>
@@ -222,7 +239,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
                 <tr key={rIdx}>
                   {headers.map((_, cIdx) => (
                     <td key={cIdx} className="px-2.5 py-1.5 align-top">
-                      {renderInline(row[cIdx] || '')}
+                      {renderInline(row[cIdx] || '', onNavigateGwLink)}
                     </td>
                   ))}
                 </tr>
@@ -247,7 +264,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
           className="border-primary/40 text-muted-foreground border-l-2 pl-3 text-sm italic leading-relaxed"
         >
           {quoteLines.map((ql, idx) => (
-            <p key={idx}>{renderInline(ql)}</p>
+            <p key={idx}>{renderInline(ql, onNavigateGwLink)}</p>
           ))}
         </blockquote>,
       )
@@ -264,7 +281,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
       blocks.push(
         <ul key={key++} className="list-disc space-y-1 pl-5 text-sm leading-relaxed">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>{renderInline(item, onNavigateGwLink)}</li>
           ))}
         </ul>,
       )
@@ -281,7 +298,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
       blocks.push(
         <ol key={key++} className="list-decimal space-y-1 pl-5 text-sm leading-relaxed">
           {items.map((item, idx) => (
-            <li key={idx}>{renderInline(item)}</li>
+            <li key={idx}>{renderInline(item, onNavigateGwLink)}</li>
           ))}
         </ol>,
       )
@@ -304,7 +321,7 @@ export function ChatMarkdown({ content }: ChatMarkdownProps) {
         {paraLines.map((pl, idx) => (
           <Fragment key={idx}>
             {idx > 0 && <br />}
-            {renderInline(pl)}
+            {renderInline(pl, onNavigateGwLink)}
           </Fragment>
         ))}
       </p>,

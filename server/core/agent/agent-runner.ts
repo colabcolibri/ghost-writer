@@ -193,6 +193,11 @@ function buildContextEnvelope(
       '[Ghost Writer Studio — Contexto Vivo]',
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
       'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_replace_in_chapter.',
+      'Links clicáveis no Studio: sempre que mencionar um item específico do livro, prefira criar links Markdown internos `gw://` para que o autor clique e abra direto na tela:',
+      '  - Capítulo: [Nome do Capítulo](gw://chapter/<chapterId>)',
+      '  - Personagem: [Nome](gw://character/<characterId>)',
+      '  - Fios & Coerência: [Título do fio/alerta](gw://threads) ou [Coerência](gw://threads/coherence) ou [Cânone](gw://threads/canon)',
+      '  - Plano de Ilustrações: [Texto](gw://illustrations) | Visão Geral: [Texto](gw://overview)',
     )
   } else {
     lines.push('[Contexto atual da tela do autor]')

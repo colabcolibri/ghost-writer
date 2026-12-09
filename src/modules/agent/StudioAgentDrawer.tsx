@@ -68,6 +68,7 @@ interface StudioAgentDrawerProps {
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
   onConsumeQueuedPrompt: () => void
+  onNavigateGwLink?: (href: string) => void
 }
 
 interface PersistedActiveRun {
@@ -141,6 +142,7 @@ export function StudioAgentDrawer({
   context,
   queuedPrompt,
   onConsumeQueuedPrompt,
+  onNavigateGwLink,
 }: StudioAgentDrawerProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
@@ -1045,7 +1047,7 @@ export function StudioAgentDrawer({
                         )}
 
                         {msg.content ? (
-                          <ChatMarkdown content={msg.content} />
+                          <ChatMarkdown content={msg.content} onNavigateGwLink={onNavigateGwLink} />
                         ) : msg.streaming ? (
                           <div className="text-muted-foreground flex items-center gap-2 text-xs">
                             <Loader2 className="size-3.5 animate-spin" />

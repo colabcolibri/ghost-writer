@@ -696,6 +696,24 @@ export function App() {
         }}
         queuedPrompt={queuedAgentPrompt}
         onConsumeQueuedPrompt={() => setQueuedAgentPrompt(null)}
+        onNavigateGwLink={(href) => {
+          const routePart = href.replace(/^gw:\/\//i, '').replace(/^\/+/, '')
+          const [kind, target] = routePart.split('/')
+          if (kind === 'chapter' && target) {
+            handleSelectChapter(decodeURIComponent(target))
+          } else if (kind === 'character' && target) {
+            setFocusedCharacterId(decodeURIComponent(target))
+            setActiveView('characters')
+          } else if (kind === 'characters') {
+            setActiveView('characters')
+          } else if (kind === 'threads' || kind === 'coherence' || kind === 'canon') {
+            setActiveView('threads')
+          } else if (kind === 'illustrations') {
+            setActiveView('illustrations')
+          } else if (kind === 'overview') {
+            setActiveView('overview')
+          }
+        }}
       />
 
       <AppDialog
