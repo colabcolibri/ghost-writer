@@ -332,6 +332,31 @@ export async function createBook(
   return { id }
 }
 
+function normalizeIllustrationsList(raw: unknown): unknown[] {
+  if (!Array.isArray(raw)) return []
+  return raw
+    .filter((item): item is Record<string, unknown> => Boolean(item && typeof item === 'object'))
+    .map((item) => ({
+      ...item,
+      title: typeof item.title === 'string' ? item.title : '',
+      description: typeof item.description === 'string' ? item.description : '',
+      status:
+        item.status === 'planejada' ||
+        item.status === 'em_revisao' ||
+        item.status === 'gerada' ||
+        item.status === 'aprovada'
+          ? item.status
+          : 'planejada',
+      aspectRatio: typeof item.aspectRatio === 'string' && item.aspectRatio ? item.aspectRatio : '3:4',
+      characterIds: Array.isArray(item.characterIds)
+        ? item.characterIds.filter((x): x is string => typeof x === 'string')
+        : [],
+      referenceFiles: Array.isArray(item.referenceFiles)
+        ? item.referenceFiles.filter((x): x is string => typeof x === 'string')
+        : [],
+    }))
+}
+
 export async function loadBookBundle(booksRoot: string, bookId: string) {
   const loc = await resolveBookLocation(booksRoot, bookId)
   const { bookDir } = loc
@@ -361,7 +386,9 @@ export async function loadBookBundle(booksRoot: string, bookId: string) {
     categories: [],
     marks: [],
   })
-  const illustrations = await readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), [])
+  const illustrations = normalizeIllustrationsList(
+    await readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), []),
+  )
 
   const chaptersContent: Record<string, string> = {}
   for (const ch of meta.chapters) {
@@ -629,12 +656,14 @@ export async function saveTags(booksRoot: string, bookId: string, tags: unknown)
 
 export async function readIllustrations(booksRoot: string, bookId: string) {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-  return readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), [])
+  return normalizeIllustrationsList(
+    await readJson<unknown[]>(path.join(bookDir, 'illustrations.json'), []),
+  )
 }
 
 export async function saveIllustrations(booksRoot: string, bookId: string, illustrations: unknown[]) {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-  await writeJson(path.join(bookDir, 'illustrations.json'), illustrations)
+  await writeJson(path.join(bookDir, 'illustrations.json'), normalizeIllustrationsList(illustrations))
 }
 
 export async function collectImagesRecursive(

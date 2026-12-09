@@ -107,7 +107,7 @@ const ASPECT_OPTIONS: Array<{
 
 function buildAgentBriefing(item: BookIllustration, bundle: BookBundle): string {
   const chapter = bundle.meta.chapters.find((c) => c.id === item.chapterId)
-  const chars = item.characterIds
+  const chars = (item.characterIds ?? [])
     .map((id) => bundle.characters.find((c) => c.id === id))
     .filter((c): c is CharacterProfile => Boolean(c))
 
@@ -141,9 +141,10 @@ function buildAgentBriefing(item: BookIllustration, bundle: BookBundle): string 
     }
   }
 
-  if (item.referenceFiles.length > 0) {
+  const refFiles = item.referenceFiles ?? []
+  if (refFiles.length > 0) {
     lines.push('', '## Imagens de Referência (referencias/imagens/)')
-    for (const ref of item.referenceFiles) {
+    for (const ref of refFiles) {
       lines.push(`- ${ref}`)
     }
   }
@@ -271,11 +272,11 @@ export function BookIllustrationsView({
     setTitle(item.title)
     setChapterId(item.chapterId || 'none')
     setPlacement(item.placement || '')
-    setStatus(item.status)
-    setAspectRatio(item.aspectRatio)
-    setDescription(item.description)
-    setCharacterIds(item.characterIds)
-    setReferenceFiles(item.referenceFiles)
+    setStatus(item.status || 'planejada')
+    setAspectRatio(item.aspectRatio || '3:4')
+    setDescription(item.description || '')
+    setCharacterIds(item.characterIds ?? [])
+    setReferenceFiles(item.referenceFiles ?? [])
     setAssetName(item.assetName || '')
     setPromptNotes(item.promptNotes || '')
     setDialogOpen(true)
@@ -472,10 +473,11 @@ export function BookIllustrationsView({
             {filtered.map((item, idx) => {
               const chapter = item.chapterId ? chapterById.get(item.chapterId) : undefined
               const asset = item.assetName ? assetByName.get(item.assetName) : undefined
-              const statusMeta = STATUS_META[item.status]
-              const linkedChars = item.characterIds
+              const statusMeta = STATUS_META[item.status] ?? STATUS_META.planejada
+              const linkedChars = (item.characterIds ?? [])
                 .map((id) => charById.get(id))
                 .filter((c): c is CharacterProfile => Boolean(c))
+              const itemRefs = item.referenceFiles ?? []
               const sceneNumber = String(idx + 1).padStart(2, '0')
 
               return (
@@ -548,7 +550,7 @@ export function BookIllustrationsView({
                         {item.description}
                       </p>
 
-                      {(linkedChars.length > 0 || item.referenceFiles.length > 0) && (
+                      {(linkedChars.length > 0 || itemRefs.length > 0) && (
                         <div className="flex flex-wrap items-center gap-1.5 pt-1">
                           {linkedChars.map((ch) => (
                             <span
@@ -562,7 +564,7 @@ export function BookIllustrationsView({
                               {ch.name}
                             </span>
                           ))}
-                          {item.referenceFiles.length > 0 && (
+                          {itemRefs.length > 0 && (
                             <button
                               type="button"
                               onClick={() => setRefsDialogItem(item)}
@@ -570,7 +572,7 @@ export function BookIllustrationsView({
                               className="bg-background hover:bg-accent text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] transition-colors cursor-pointer"
                             >
                               <Layers className="size-3" />
-                              {item.referenceFiles.length} refs
+                              {itemRefs.length} refs
                             </button>
                           )}
                         </div>
@@ -841,13 +843,13 @@ export function BookIllustrationsView({
       >
         {refsDialogItem && (
           <div className="space-y-5">
-            {refsDialogItem.referenceFiles.length > 0 && (
+            {(refsDialogItem.referenceFiles ?? []).length > 0 && (
               <div className="space-y-2.5">
                 <p className="text-xs font-semibold tracking-wider uppercase opacity-75">
                   {t('illustrations.sceneReferencesGroup')}
                 </p>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                  {refsDialogItem.referenceFiles.map((refName) => {
+                  {(refsDialogItem.referenceFiles ?? []).map((refName) => {
                     const refAsset = refByName.get(refName)
                     return (
                       <div
@@ -886,7 +888,7 @@ export function BookIllustrationsView({
               </div>
             )}
 
-            {refsDialogItem.characterIds.map((charId) => {
+            {(refsDialogItem.characterIds ?? []).map((charId) => {
               const ch = charById.get(charId)
               if (!ch?.referenceImages?.length) return null
               return (

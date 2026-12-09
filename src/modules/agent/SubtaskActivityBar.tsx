@@ -186,9 +186,9 @@ export function SubtaskActivityBar({
                           <span>
                             · {isNative ? task.subagentType || t('agent.subtaskSourceNative') : 'GW'}
                           </span>
-                          {task.steps.length > 0 && (
+                          {(task.steps ?? []).length > 0 && (
                             <span>
-                              · {t('agent.subtaskStepsLabel', { count: task.steps.length })}
+                              · {t('agent.subtaskStepsLabel', { count: (task.steps ?? []).length })}
                             </span>
                           )}
                           {task.durationMs ? (
@@ -250,13 +250,13 @@ export function SubtaskActivityBar({
                           </p>
                         </div>
                       )}
-                      {task.steps.length > 0 && (
+                      {(task.steps ?? []).length > 0 && (
                         <div className="space-y-1">
                           <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
-                            {t('agent.subtaskStepsLabel', { count: task.steps.length })}
+                            {t('agent.subtaskStepsLabel', { count: (task.steps ?? []).length })}
                           </p>
                           <div className="flex flex-wrap gap-1">
-                            {task.steps.map((st) => (
+                            {(task.steps ?? []).map((st) => (
                               <Badge
                                 key={st.id}
                                 variant="secondary"

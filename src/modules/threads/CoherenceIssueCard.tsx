@@ -99,9 +99,9 @@ export function CoherenceIssueCard({
         </div>
 
         {/* Band 3: Evidence locations with clickable chapter + quote */}
-        {issue.locations.length > 0 && (
+        {(issue.locations ?? []).length > 0 && (
           <div className="space-y-2">
-            {issue.locations.map((loc, idx) => {
+            {(issue.locations ?? []).map((loc, idx) => {
               const ch = chapterById.get(loc.chapterId)
               return (
                 <button

@@ -236,9 +236,9 @@ export function ToolActivityList({
                   </div>
                 </div>
 
-                {linkedSubtask && linkedSubtask.steps.length > 0 && (
+                {linkedSubtask && (linkedSubtask.steps ?? []).length > 0 && (
                   <div className="flex flex-wrap gap-1">
-                    {linkedSubtask.steps.map((st) => (
+                    {(linkedSubtask.steps ?? []).map((st) => (
                       <Badge
                         key={st.id}
                         variant="secondary"

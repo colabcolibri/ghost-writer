@@ -103,14 +103,14 @@ export function filterThreads(
       if (effectiveScope !== f.scope) return false
     }
     if (f.chapterId !== 'all') {
-      const inChapter = tr.beats.some((b) => b.chapterId === f.chapterId)
+      const inChapter = (tr.beats ?? []).some((b) => b.chapterId === f.chapterId)
       if (!inChapter) return false
     }
     if (q) {
       const haystack = [
         tr.title,
         tr.description || '',
-        ...tr.beats.map((b) => b.summary),
+        ...(tr.beats ?? []).map((b) => b.summary),
       ]
         .join(' ')
         .toLowerCase()
