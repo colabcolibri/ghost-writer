@@ -4,7 +4,7 @@
     "title": "Capa — Nilo diante da Cidade de Nexália",
     "chapterId": "01-capa",
     "placement": "Capa principal (Pintura Editorial Clássica)",
-    "status": "aprovada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Nilo em primeiro plano de perfil/costas observando Nexália no encontro dos três rios ao entardecer, com torres espelhadas ao longe, casario antigo e lanternas quentes conectadas por sutis fios dourados da Teia Invisível.",
     "characterIds": [
@@ -14,7 +14,7 @@
       "ficha-nilo.webp",
       "local-01-nexalia-vista.webp"
     ],
-    "assetName": "capa-nilo-nexalia.webp",
+    "assetName": "capa-nilo-nexalia.jpg",
     "promptNotes": "Pintura Editorial Clássica sem texto embutido; respiro superior para título.",
     "updatedAt": "2026-12-08T17:24:00.000Z"
   },
@@ -32,7 +32,7 @@
     ],
     "promptNotes": "Pintura Editorial Clássica; manter tensão entre modernidade espelhada e casario antigo de local-01-nexalia-vista.jpg.",
     "updatedAt": "2026-12-08T17:15:53.510Z",
-    "assetName": "mundo-nexalia.webp"
+    "assetName": "mundo-nexalia.jpg"
   },
   {
     "id": "ilu-guilda-membros",
@@ -62,7 +62,7 @@
     ],
     "promptNotes": "Respeitar a escala oficial de altura: Sylas > Auris > Cadenza > Eco > Lumina > Aria.",
     "updatedAt": "2026-12-08T17:15:53.513Z",
-    "assetName": "guilda-artistas-escuta.webp"
+    "assetName": "guilda-artistas-escuta.jpg"
   },
   {
     "id": "ilu-cap01-festival",
@@ -83,7 +83,7 @@
     ],
     "promptNotes": "Contraste entre a luz artificial dos hologramas na praça e os fios dourados sutis percebidos por Aria e Cadenza.",
     "updatedAt": "2026-12-08T17:15:53.513Z",
-    "assetName": "cap01-festival-das-luzes.webp"
+    "assetName": "cap01-festival-das-luzes.jpg"
   },
   {
     "id": "ilu-cap02-paradoxo",
@@ -131,7 +131,7 @@
     ],
     "promptNotes": "Manter arquitetura circular de local-03-teatro-sussurros.jpg com atmosfera acústica intimista.",
     "updatedAt": "2026-12-08T17:15:53.513Z",
-    "assetName": "cap03-teatro-sussurros.webp"
+    "assetName": "cap03-teatro-sussurros.jpg"
   },
   {
     "id": "ilu-cap04-observador",

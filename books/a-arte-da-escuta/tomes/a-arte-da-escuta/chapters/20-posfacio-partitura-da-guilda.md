@@ -122,7 +122,11 @@ Na Guilda, organizamos nossa prática em trinta e seis habilidades, divididas em
 
 ## Sobre os Ruídos que Ainda Virão
 
-Neste primeiro caderno, você encontrou três faces dos **Antagonistas**: as **Distorções do Interior** (como o *Véu da Dúvida Constante* que cercava Nilo), os **Abismos Entre Seres** e os **Véus Coletivos**.
+Neste primeiro caderno, você encontrou três faces dos **Antagonistas** — que não são vilões, mas os nomes que damos para a névoa que se forma quando a escuta falha:
+
+* **Distorções do Interior** (como o *Véu da Dúvida Constante* ao redor de Nilo) — o ruído em **Eu Comigo**, quando o medo ou a pressa embaçam o que você mesmo sente.
+* **Abismos Entre Seres** — o ruído em **Eu e o Outro**, quando duas pessoas falam ao mesmo tempo e as palavras chegam distorcidas antes de tocar quem ouve.
+* **Véus Coletivos** — o ruído em **Eu no Mundo**, aquela fumaça densa de jargões, métricas e automatismos que faz uma sala inteira concordar sem ter se escutado.
 
 Não espere que desapareçam. Em Nexália — e fora dela — cada avanço na escuta revela formas mais sutis de desconexão. Nos próximos livros da Guilda, novas vozes vão assumir o círculo, outras habilidades desta partitura sairão do papel para o atrito da vida real, e novos Antagonistas vão testar o quanto estamos mesmo dispostos a ouvir.
 

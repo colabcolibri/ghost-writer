@@ -22,7 +22,7 @@ Abaixo, o festival continuava. Um grupo de jovens dançava em círculo, seus mov
 
 Foi nesse momento que o primeiro Antagonista da noite se manifestou.
 
-![O primeiro Abismo Entre Seres na praça do Festival das Luzes](assets/cap02-paradoxo-nexalia.jpg)
+![O primeiro Abismo Entre Seres na praça do Festival das Luzes|esquerda,media](assets/cap02-paradoxo-nexalia.jpg)
 
 Nenhum dos presentes no festival podia vê-lo, exceto pelas quatro pessoas na mesa do café. Entre os dançarinos surgiu uma névoa indistinta, que se movia como fumaça mas parecia ter propósito. Quando dois jovens tentaram se comunicar, a névoa se interpôs, distorcendo as palavras que saíam de suas bocas antes que chegassem aos ouvidos do outro.
 

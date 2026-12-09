@@ -1,6 +1,6 @@
 ## **O TEATRO DOS SUSSURROS**
 
-![O Círculo da Ressonância no Teatro dos Sussurros|abertura](assets/cap03-teatro-sussurros.webp)
+![O Círculo da Ressonância no Teatro dos Sussurros|abertura](assets/cap03-teatro-sussurros.jpg)
 
 À medida que a noite avançava, os quatro amigos deixaram o Café das Folhas e caminharam juntos pelas ruas de pedra do Distrito Antigo. Passaram por lojas que vendiam as mais recentes tecnologias e por pequenas tendas onde artesãos trabalhavam com métodos passados de geração a geração.
 

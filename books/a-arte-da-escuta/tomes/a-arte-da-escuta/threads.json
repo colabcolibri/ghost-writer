@@ -532,6 +532,13 @@
   ],
   "audits": [
     {
+      "id": "audit-full-1796825306902",
+      "passId": "full",
+      "ranAt": "2026-12-09T14:08:26.902Z",
+      "summary": "Auditoria final consolidada pós-edições: 20/20 seções em 'pronto' (9.645 palavras), 10 fios (6 resolved, 4 ongoing na coleção), 7 fatos canônicos, 12 issues tratadas (11 resolved, 1 intentional, 0 abertas), 9 personagens com ficha + 3x4 e todas as ilustrações unificadas em Nanquim Sépia + Fios Dourados.",
+      "issuesReported": 0
+    },
+    {
       "id": "audit-voice-1796820327706",
       "passId": "voice",
       "ranAt": "2026-12-09T12:45:27.706Z",

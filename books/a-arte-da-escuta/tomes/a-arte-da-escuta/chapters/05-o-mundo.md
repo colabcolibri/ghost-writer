@@ -1,6 +1,6 @@
 # **BEM-VINDO A NEXÁLIA**
 
-![Os Três Rios e as Torres de Nexália|abertura](assets/mundo-nexalia.webp)
+![Os Três Rios e as Torres de Nexália|abertura](assets/mundo-nexalia.jpg)
 
 *Nexália é um mundo que espelha os desafios da nossa própria realidade, onde os laços humanos se fragmentaram na aceleração da vida moderna.*
 

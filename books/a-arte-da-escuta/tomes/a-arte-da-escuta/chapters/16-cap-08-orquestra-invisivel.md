@@ -12,7 +12,7 @@ Os outros executivos assentiam, satisfeitos. Para eles, mais tempo no aplicativo
 
 "E se otimizássemos para significado ao invés de tempo?" sugeriu Nilo, surpreendendo a si mesmo com sua ousadia.
 
-![Nilo e Maya na sala de reuniões diante dos Véus Coletivos](assets/cap08-orquestra-invisivel.jpg)
+![Nilo e Maya na sala de reuniões diante dos Véus Coletivos|direita,media](assets/cap08-orquestra-invisivel.jpg)
 
 A sala ficou em silêncio. Alguns executivos trocaram olhares confusos.
 
