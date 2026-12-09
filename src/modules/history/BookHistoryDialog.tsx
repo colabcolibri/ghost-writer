@@ -1,16 +1,27 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
+  Bookmark,
+  ChevronDown,
+  ChevronRight,
   FileDiff,
   FileText,
   GitCommitHorizontal,
   Loader2,
   RotateCcw,
   Save,
+  Sparkles,
 } from 'lucide-react'
 import { AppConfirmDialog, AppDialog, Badge, Button, Input, ScrollArea } from '@/components'
 import { useI18n } from '@/i18n'
 import { bookRepository, type BookHistoryEntry } from '@/lib/book-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
+import {
+  buildHistoryTimeline,
+  describeHistoryEntry,
+  formatFriendlyFileLabel,
+  type HistoryActionKind,
+  type HistorySessionItem,
+} from './history-timeline'
 
 interface BookHistoryDialogProps {
   open: boolean
@@ -103,6 +114,26 @@ function parseUnifiedDiff(raw: string): ParsedDiffFile[] {
   return files
 }
 
+function ActionIcon({
+  kind,
+  active,
+}: {
+  kind: HistoryActionKind
+  active: boolean
+}) {
+  const color = active ? 'text-primary' : 'text-muted-foreground'
+  if (kind === 'edit' || kind === 'audit' || kind === 'meta') {
+    return <Sparkles className={`mt-0.5 size-3.5 shrink-0 ${active ? 'text-primary' : 'text-amber-600 dark:text-amber-400'}`} />
+  }
+  if (kind === 'manual') {
+    return <Bookmark className={`mt-0.5 size-3.5 shrink-0 ${active ? 'text-primary' : 'text-emerald-600 dark:text-emerald-400'}`} />
+  }
+  if (kind === 'restore') {
+    return <RotateCcw className={`mt-0.5 size-3.5 shrink-0 ${color}`} />
+  }
+  return <GitCommitHorizontal className={`mt-0.5 size-3.5 shrink-0 ${color}`} />
+}
+
 const WORKING_SELECTION = '__working__'
 
 export function BookHistoryDialog({
@@ -120,7 +151,8 @@ export function BookHistoryDialog({
     dirtyCount: 0,
     diff: '',
   })
-  const [selectedHash, setSelectedHash] = useState<string | null>(null)
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [expandedSessions, setExpandedSessions] = useState<Record<string, boolean>>({})
   const [selectedFilePath, setSelectedFilePath] = useState<string | null>(null)
   const [fileFilter, setFileFilter] = useState<'text' | 'images' | 'all'>('text')
   const [changesOnly, setChangesOnly] = useState(true)
@@ -131,8 +163,22 @@ export function BookHistoryDialog({
   const [savingSnap, setSavingSnap] = useState(false)
   const [restoreTarget, setRestoreTarget] = useState<{
     entry: BookHistoryEntry
+    label: string
     filePath?: string
   } | null>(null)
+
+  const timelineItems = useMemo(
+    () => buildHistoryTimeline(entries, isEn),
+    [entries, isEn],
+  )
+
+  const sessionById = useMemo(() => {
+    const map = new Map<string, HistorySessionItem>()
+    for (const item of timelineItems) {
+      if (item.type === 'session') map.set(item.id, item)
+    }
+    return map
+  }, [timelineItems])
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -142,16 +188,19 @@ export function BookHistoryDialog({
       setScope(res.scope)
       setEntries(res.entries)
       setWorkingChanges(wc)
-      setSelectedHash((prev) => {
+      const built = buildHistoryTimeline(res.entries, isEn)
+      setSelectedId((prev) => {
         if (prev === WORKING_SELECTION && wc.dirtyCount > 0) return WORKING_SELECTION
-        if (prev && res.entries.some((e) => e.hash === prev)) return prev
+        if (prev && (res.entries.some((e) => e.hash === prev) || built.some((b) => b.id === prev))) {
+          return prev
+        }
         if (wc.dirtyCount > 0) return WORKING_SELECTION
-        return res.entries[0]?.hash ?? null
+        return built[0]?.id ?? null
       })
     } finally {
       setLoading(false)
     }
-  }, [bookId])
+  }, [bookId, isEn])
 
   useEffect(() => {
     if (open) {
@@ -161,9 +210,16 @@ export function BookHistoryDialog({
     }
   }, [open, refresh])
 
-  const isWorkingSelected = selectedHash === WORKING_SELECTION
-  const selectedIndex = entries.findIndex((e) => e.hash === selectedHash)
+  const isWorkingSelected = selectedId === WORKING_SELECTION
+  const selectedSession = selectedId ? sessionById.get(selectedId) ?? null : null
+  const selectedIndex = selectedSession
+    ? -1
+    : entries.findIndex((e) => e.hash === selectedId)
   const selectedEntry = selectedIndex >= 0 ? entries[selectedIndex] : null
+  const selectedDescribed = useMemo(
+    () => (selectedEntry ? describeHistoryEntry(selectedEntry, isEn) : null),
+    [selectedEntry, isEn],
+  )
 
   useEffect(() => {
     if (!open) return
@@ -171,6 +227,30 @@ export function BookHistoryDialog({
       setDiffText(workingChanges.diff || '')
       setDiffLoading(false)
       return
+    }
+    if (selectedSession) {
+      let cancelled = false
+      setDiffLoading(true)
+      const fromRef = selectedSession.beforeSessionEntry
+        ? selectedSession.beforeSessionEntry.shortHash
+        : selectedSession.oldestEntry.shortHash
+      const toRef = selectedSession.beforeSessionEntry
+        ? selectedSession.newestEntry.shortHash
+        : '__commit__'
+      void bookRepository
+        .getHistoryDiff(bookId, fromRef, toRef)
+        .then((res) => {
+          if (!cancelled) setDiffText(res.diff || '')
+        })
+        .catch(() => {
+          if (!cancelled) setDiffText('')
+        })
+        .finally(() => {
+          if (!cancelled) setDiffLoading(false)
+        })
+      return () => {
+        cancelled = true
+      }
     }
     if (!selectedEntry) {
       setDiffText('')
@@ -193,7 +273,16 @@ export function BookHistoryDialog({
     return () => {
       cancelled = true
     }
-  }, [open, bookId, isWorkingSelected, workingChanges.diff, selectedEntry, selectedIndex, diffMode])
+  }, [
+    open,
+    bookId,
+    isWorkingSelected,
+    workingChanges.diff,
+    selectedSession,
+    selectedEntry,
+    selectedIndex,
+    diffMode,
+  ])
 
   const parsedFiles = useMemo(() => parseUnifiedDiff(diffText), [diffText])
 
@@ -212,7 +301,6 @@ export function BookHistoryDialog({
     return parsedFiles
   }, [parsedFiles, fileFilter])
 
-  // Auto-select first matching file whenever commit/filter changes
   useEffect(() => {
     if (filteredFiles.length === 0) {
       if (fileFilter === 'text' && imageFilesCount > 0) {
@@ -233,10 +321,23 @@ export function BookHistoryDialog({
     [parsedFiles, selectedFilePath],
   )
 
-  const statusLabel = (status: 'A' | 'D' | 'M') => {
-    if (status === 'A') return isEn ? 'Added (new file)' : 'Adicionado (novo)'
-    if (status === 'D') return isEn ? 'Deleted' : 'Removido'
-    return isEn ? 'Modified' : 'Editado'
+  const statusBadge = (status: 'A' | 'D' | 'M') => {
+    if (status === 'A') {
+      return {
+        label: isEn ? 'New' : 'Novo',
+        className: 'border-emerald-500/35 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
+      }
+    }
+    if (status === 'D') {
+      return {
+        label: isEn ? 'Removed' : 'Removido',
+        className: 'border-rose-500/35 bg-rose-500/12 text-rose-700 dark:text-rose-300',
+      }
+    }
+    return {
+      label: isEn ? 'Edited' : 'Editado',
+      className: 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300',
+    }
   }
 
   const displayLines = useMemo(() => {
@@ -246,6 +347,10 @@ export function BookHistoryDialog({
       : activeFile.lines
   }, [activeFile, changesOnly])
 
+  function toggleSessionExpanded(sessionId: string) {
+    setExpandedSessions((prev) => ({ ...prev, [sessionId]: !prev[sessionId] }))
+  }
+
   async function handleCreateSnapshot(event: React.FormEvent) {
     event.preventDefault()
     if (!note.trim()) return
@@ -253,7 +358,7 @@ export function BookHistoryDialog({
     try {
       await bookRepository.createSnapshot(bookId, note.trim())
       setNote('')
-      setSelectedHash(null)
+      setSelectedId(null)
       await refresh()
     } finally {
       setSavingSnap(false)
@@ -268,10 +373,22 @@ export function BookHistoryDialog({
       restoreTarget.filePath,
     )
     setRestoreTarget(null)
-    setSelectedHash(null)
+    setSelectedId(null)
     await onRestored()
     await refresh()
   }
+
+  const activeHeaderTitle = activeFile
+    ? formatFriendlyFileLabel(activeFile.path, isEn).label
+    : selectedSession
+      ? selectedSession.title
+      : selectedDescribed?.title || ''
+
+  const activeHeaderId = selectedSession
+    ? `#${selectedSession.oldestEntry.shortHash}..#${selectedSession.newestEntry.shortHash}`
+    : selectedEntry
+      ? `#${selectedEntry.shortHash}`
+      : ''
 
   return (
     <>
@@ -289,7 +406,7 @@ export function BookHistoryDialog({
         }
       >
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-hidden">
-          {/* Manual commit bar */}
+          {/* Manual snapshot bar */}
           <form onSubmit={handleCreateSnapshot} className="flex shrink-0 gap-2">
             <Input
               value={note}
@@ -308,12 +425,13 @@ export function BookHistoryDialog({
             </Button>
           </form>
 
-          {/* GitHub-Desktop 3-pane layout: Commits | Changed Files | Diff */}
-          <div className="grid min-h-0 flex-1 gap-3 overflow-hidden lg:grid-cols-[240px_260px_1fr]">
-            {/* Pane 1: Timeline / Commits */}
+          {/* 3-pane layout: Timeline (Sessions & Commits) | Edited Files | Visual Diff */}
+          <div className="grid min-h-0 flex-1 gap-3 overflow-hidden lg:grid-cols-[276px_256px_1fr]">
+            {/* Pane 1: Visual Timeline */}
             <div className="bg-surface/60 flex min-h-0 flex-col overflow-hidden rounded-xl border">
-              <div className="border-b px-3 py-2 text-xs font-medium">
-                {isEn ? 'Commits' : 'Commits'} ({entries.length})
+              <div className="flex items-center justify-between border-b px-3 py-2 text-xs font-medium">
+                <span>{isEn ? 'Timeline' : 'Linha do tempo'}</span>
+                <span className="text-muted-foreground">{entries.length}</span>
               </div>
               <ScrollArea className="min-h-0 flex-1">
                 {loading ? (
@@ -325,59 +443,176 @@ export function BookHistoryDialog({
                     {workingChanges.dirtyCount > 0 && (
                       <button
                         type="button"
-                        onClick={() => setSelectedHash(WORKING_SELECTION)}
-                        className={`flex w-full cursor-pointer items-start gap-2 px-3 py-2.5 text-left transition-colors ${
+                        onClick={() => setSelectedId(WORKING_SELECTION)}
+                        className={`flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left transition-colors ${
                           isWorkingSelected ? 'bg-amber-500/15' : 'hover:bg-accent/50'
                         }`}
                       >
                         <FileDiff className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-                        <div className="min-w-0 flex-1 space-y-0.5">
-                          <div className="flex items-center justify-between gap-1">
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
                             <span className="truncate text-xs font-semibold">
-                              {isEn ? 'Uncommitted' : 'Pendentes'}
+                              {isEn ? 'Unsaved changes' : 'Edições em aberto'}
                             </span>
                             <Badge variant="outline" className="shrink-0 text-xs">
                               {workingChanges.dirtyCount}
                             </Badge>
                           </div>
                           <p className="text-muted-foreground truncate text-xs">
-                            {isEn ? 'Working changes' : 'Sem commit ainda'}
+                            {isEn ? 'Not saved as a point yet' : 'Ainda sem ponto salvo'}
                           </p>
                         </div>
                       </button>
                     )}
 
-                    {entries.map((entry, idx) => {
-                      const active = entry.hash === selectedHash
+                    {timelineItems.map((item) => {
+                      if (item.type === 'session') {
+                        const active = selectedId === item.id
+                        const expanded = Boolean(expandedSessions[item.id])
+                        const hasActiveChild = item.entries.some(
+                          (child) => child.entry.hash === selectedId,
+                        )
+                        return (
+                          <div
+                            key={item.id}
+                            className={active ? 'bg-primary/10' : hasActiveChild ? 'bg-surface/80' : ''}
+                          >
+                            <div className="flex items-start gap-1 px-2 py-2.5">
+                              <button
+                                type="button"
+                                aria-label={expanded ? 'Collapse' : 'Expand'}
+                                onClick={() => toggleSessionExpanded(item.id)}
+                                className="text-muted-foreground hover:text-foreground mt-0.5 shrink-0 rounded p-0.5 transition-colors cursor-pointer"
+                              >
+                                {expanded ? (
+                                  <ChevronDown className="size-3.5" />
+                                ) : (
+                                  <ChevronRight className="size-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setSelectedId(item.id)}
+                                className="min-w-0 flex-1 cursor-pointer space-y-1 text-left"
+                              >
+                                <div className="flex items-center justify-between gap-1.5">
+                                  <span className="inline-flex min-w-0 items-center gap-1.5">
+                                    <Sparkles className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" />
+                                    <span className="truncate text-xs font-semibold">
+                                      {item.title}
+                                    </span>
+                                  </span>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    {item.isHead && (
+                                      <Badge variant="secondary" className="px-1.5 py-0 text-xs">
+                                        {isEn ? 'Current' : 'Atual'}
+                                      </Badge>
+                                    )}
+                                    <Badge variant="outline" className="px-1.5 py-0 text-xs">
+                                      {item.entries.length}
+                                    </Badge>
+                                  </div>
+                                </div>
+
+                                {item.summary && (
+                                  <p className="text-muted-foreground truncate text-xs">
+                                    {item.summary}
+                                  </p>
+                                )}
+
+                                <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+                                  <span className="truncate">
+                                    {formatRelativeDate(item.date, locale)}
+                                  </span>
+                                  <span className="shrink-0 font-mono opacity-75">
+                                    #{item.newestEntry.shortHash}
+                                  </span>
+                                </div>
+                              </button>
+                            </div>
+
+                            {expanded && (
+                              <div className="border-t border-border/60 bg-background/40 py-1 pl-6 pr-2">
+                                <div className="space-y-0.5 border-l border-border pl-2.5">
+                                  {item.entries.map((child) => {
+                                    const childActive = selectedId === child.entry.hash
+                                    return (
+                                      <button
+                                        key={child.entry.hash}
+                                        type="button"
+                                        onClick={() => {
+                                          setSelectedId(child.entry.hash)
+                                          setDiffMode('commit')
+                                        }}
+                                        className={`flex w-full cursor-pointer flex-col gap-0.5 rounded-md px-2 py-1.5 text-left transition-colors ${
+                                          childActive
+                                            ? 'bg-primary/12 text-foreground'
+                                            : 'hover:bg-accent/50'
+                                        }`}
+                                      >
+                                        <span className="truncate text-xs font-medium">
+                                          {child.title}
+                                        </span>
+                                        {child.detail && (
+                                          <span className="text-muted-foreground truncate text-xs">
+                                            {child.detail}
+                                          </span>
+                                        )}
+                                        <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+                                          <span>{formatRelativeDate(child.entry.date, locale)}</span>
+                                          <span className="font-mono opacity-75">
+                                            #{child.entry.shortHash}
+                                          </span>
+                                        </div>
+                                      </button>
+                                    )
+                                  })}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )
+                      }
+
+                      const { described, isHead, index } = item
+                      const active = selectedId === described.entry.hash
                       return (
                         <button
-                          key={entry.hash}
+                          key={described.entry.hash}
                           type="button"
                           onClick={() => {
-                            setSelectedHash(entry.hash)
-                            if (idx === 0) setDiffMode('commit')
+                            setSelectedId(described.entry.hash)
+                            if (index === 0) setDiffMode('commit')
                           }}
-                          className={`flex w-full cursor-pointer items-start gap-2 px-3 py-2.5 text-left transition-colors ${
+                          className={`flex w-full cursor-pointer items-start gap-2.5 px-3 py-2.5 text-left transition-colors ${
                             active ? 'bg-primary/10' : 'hover:bg-accent/50'
                           }`}
                         >
-                          <GitCommitHorizontal
-                            className={`mt-0.5 size-4 shrink-0 ${
-                              idx === 0 || active ? 'text-primary' : 'text-muted-foreground'
-                            }`}
-                          />
-                          <div className="min-w-0 flex-1 space-y-0.5">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-xs font-medium">{entry.message}</span>
-                              {idx === 0 && (
-                                <Badge variant="secondary" className="shrink-0 text-xs">
-                                  HEAD
+                          <ActionIcon kind={described.kind} active={active || isHead} />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span className="truncate text-xs font-medium">
+                                {described.title}
+                              </span>
+                              {isHead && (
+                                <Badge variant="secondary" className="shrink-0 px-1.5 py-0 text-xs">
+                                  {isEn ? 'Current' : 'Atual'}
                                 </Badge>
                               )}
                             </div>
-                            <p className="text-muted-foreground font-mono text-xs">
-                              {entry.shortHash} · {formatRelativeDate(entry.date, locale)}
-                            </p>
+                            {described.detail && (
+                              <p className="text-muted-foreground truncate text-xs">
+                                {described.detail}
+                              </p>
+                            )}
+                            <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
+                              <span className="truncate">
+                                {formatRelativeDate(described.entry.date, locale)}
+                              </span>
+                              <span className="shrink-0 font-mono opacity-75">
+                                #{described.entry.shortHash}
+                              </span>
+                            </div>
                           </div>
                         </button>
                       )
@@ -387,11 +622,11 @@ export function BookHistoryDialog({
               </ScrollArea>
             </div>
 
-            {/* Pane 2: Changed files list (independent scroll!) */}
+            {/* Pane 2: Edited files list */}
             <div className="bg-surface/40 flex min-h-0 flex-col overflow-hidden rounded-xl border">
               <div className="space-y-1.5 border-b px-3 py-2">
                 <div className="flex items-center justify-between text-xs font-medium">
-                  <span>{isEn ? 'Changed files' : 'Arquivos'}</span>
+                  <span>{isEn ? 'What changed' : 'O que foi editado'}</span>
                   <span className="text-muted-foreground">{parsedFiles.length}</span>
                 </div>
                 {imageFilesCount > 0 && (
@@ -446,83 +681,66 @@ export function BookHistoryDialog({
                   <div className="divide-y">
                     {filteredFiles.map((file) => {
                       const active = file.path === selectedFilePath
-                      const parts = file.path.split('/')
-                      const fileName = parts[parts.length - 1]
-                      const dirName = parts.slice(0, -1).join('/')
+                      const friendly = formatFriendlyFileLabel(file.path, isEn)
+                      const badge = statusBadge(file.status)
                       return (
                         <button
                           key={file.path}
                           type="button"
                           onClick={() => setSelectedFilePath(file.path)}
-                          title={`${statusLabel(file.status)} — ${file.path}`}
-                          className={`flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left transition-colors ${
+                          title={file.path}
+                          className={`flex w-full cursor-pointer flex-col gap-1.5 px-3 py-2.5 text-left transition-colors ${
                             active ? 'bg-primary/10' : 'hover:bg-accent/50'
                           }`}
                         >
-                          <div className="flex min-w-0 items-start gap-2">
-                            <span
-                              title={statusLabel(file.status)}
-                              className={`mt-0.5 shrink-0 font-mono text-xs font-bold ${
-                                file.status === 'A'
-                                  ? 'text-emerald-600 dark:text-emerald-400'
-                                  : file.status === 'D'
-                                    ? 'text-rose-600 dark:text-rose-400'
-                                    : 'text-amber-600 dark:text-amber-400'
-                              }`}
-                            >
-                              {file.status}
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs font-medium capitalize">
+                              {friendly.label}
                             </span>
-                            <div className="min-w-0">
-                              <p className="truncate font-mono text-xs font-medium">{fileName}</p>
-                              {dirName && (
-                                <p className="text-muted-foreground truncate font-mono text-xs">
-                                  {dirName}
-                                </p>
-                              )}
-                            </div>
+                            <span
+                              className={`shrink-0 rounded border px-1.5 py-0 text-xs font-medium ${badge.className}`}
+                            >
+                              {badge.label}
+                            </span>
                           </div>
-                          <span className="shrink-0 font-mono text-xs">
-                            {file.additions > 0 && (
-                              <span className="text-emerald-600 dark:text-emerald-400">
-                                +{file.additions}
-                              </span>
-                            )}
-                            {file.deletions > 0 && (
-                              <span className="ml-1 text-rose-600 dark:text-rose-400">
-                                -{file.deletions}
-                              </span>
-                            )}
-                          </span>
+                          <div className="flex items-center justify-between gap-2 text-xs">
+                            <span className="text-muted-foreground truncate font-mono opacity-80">
+                              {friendly.sublabel}
+                            </span>
+                            <span className="shrink-0 font-mono">
+                              {file.additions > 0 && (
+                                <span className="text-emerald-600 dark:text-emerald-400">
+                                  +{file.additions}
+                                </span>
+                              )}
+                              {file.deletions > 0 && (
+                                <span className="ml-1.5 text-rose-600 dark:text-rose-400">
+                                  -{file.deletions}
+                                </span>
+                              )}
+                            </span>
+                          </div>
                         </button>
                       )
                     })}
                   </div>
                 )}
               </ScrollArea>
-              <div className="text-muted-foreground flex items-center justify-between border-t px-3 py-1.5 font-mono text-xs">
-                <span>
-                  <strong className="text-emerald-600 dark:text-emerald-400">A</strong>{' '}
-                  {isEn ? 'New' : 'Novo'}
-                </span>
-                <span>
-                  <strong className="text-amber-600 dark:text-amber-400">M</strong>{' '}
-                  {isEn ? 'Edited' : 'Editado'}
-                </span>
-                <span>
-                  <strong className="text-rose-600 dark:text-rose-400">D</strong>{' '}
-                  {isEn ? 'Deleted' : 'Removido'}
-                </span>
-              </div>
             </div>
 
-            {/* Pane 3: Diff viewer (full height!) */}
+            {/* Pane 3: Visual Diff Viewer */}
             <div className="bg-card flex min-h-0 flex-col overflow-hidden rounded-xl border">
               <div className="bg-surface/60 flex flex-wrap items-center justify-between gap-2 border-b px-3.5 py-2">
-                <div className="flex min-w-0 items-center gap-1.5">
+                <div className="flex min-w-0 items-center gap-2">
                   <FileText className="text-muted-foreground size-3.5 shrink-0" />
-                  <span className="truncate font-mono text-xs font-medium">
-                    {activeFile?.path || selectedEntry?.message || ''}
+                  <span className="truncate text-xs font-semibold capitalize">
+                    {activeHeaderTitle}
                   </span>
+                  {activeHeaderId && (
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs opacity-75">
+                      {activeHeaderId}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex flex-wrap items-center gap-1.5">
@@ -536,7 +754,7 @@ export function BookHistoryDialog({
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {isEn ? 'Changes' : 'Mudanças'}
+                      {isEn ? 'Edited' : 'Editado'}
                     </button>
                     <button
                       type="button"
@@ -547,11 +765,31 @@ export function BookHistoryDialog({
                           : 'text-muted-foreground hover:text-foreground'
                       }`}
                     >
-                      {isEn ? 'Full' : 'Completo'}
+                      {isEn ? 'Context' : 'Contexto'}
                     </button>
                   </div>
 
-                  {!isWorkingSelected && selectedEntry && selectedIndex > 0 && (
+                  {selectedSession && selectedSession.beforeSessionEntry && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-7 gap-1 px-2 text-xs"
+                      onClick={() =>
+                        setRestoreTarget({
+                          entry: selectedSession.beforeSessionEntry!,
+                          label: isEn
+                            ? `Undo "${selectedSession.title}" (${selectedSession.entries.length} changes)`
+                            : `Desfazer "${selectedSession.title}" (${selectedSession.entries.length} alterações)`,
+                        })
+                      }
+                    >
+                      <RotateCcw className="size-3" />
+                      {isEn ? 'Undo session' : 'Desfazer sessão'}
+                    </Button>
+                  )}
+
+                  {!isWorkingSelected && !selectedSession && selectedEntry && selectedIndex > 0 && (
                     <>
                       <div className="bg-muted/80 flex rounded-md p-0.5 text-xs">
                         <button
@@ -563,7 +801,7 @@ export function BookHistoryDialog({
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                         >
-                          Commit
+                          {isEn ? 'Step' : 'Passo'}
                         </button>
                         <button
                           type="button"
@@ -574,7 +812,7 @@ export function BookHistoryDialog({
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                         >
-                          {isEn ? 'vs HEAD' : 'vs Atual'}
+                          {isEn ? 'vs Current' : 'vs Atual'}
                         </button>
                       </div>
 
@@ -587,6 +825,7 @@ export function BookHistoryDialog({
                           onClick={() =>
                             setRestoreTarget({
                               entry: selectedEntry,
+                              label: selectedDescribed?.title || selectedEntry.message,
                               filePath: activeFile.path,
                             })
                           }
@@ -600,7 +839,12 @@ export function BookHistoryDialog({
                         variant="outline"
                         size="sm"
                         className="h-7 gap-1 px-2 text-xs"
-                        onClick={() => setRestoreTarget({ entry: selectedEntry })}
+                        onClick={() =>
+                          setRestoreTarget({
+                            entry: selectedEntry,
+                            label: selectedDescribed?.title || selectedEntry.message,
+                          })
+                        }
                       >
                         <RotateCcw className="size-3" />
                         {t('history.restore')}
@@ -630,7 +874,7 @@ export function BookHistoryDialog({
                       />
                     )}
                     <p className="text-muted-foreground text-xs">
-                      {statusLabel(activeFile.status)} · {activeFile.path}
+                      {statusBadge(activeFile.status).label} · {activeFile.path}
                     </p>
                   </div>
                 ) : displayLines.length === 0 ? (
@@ -638,17 +882,17 @@ export function BookHistoryDialog({
                     {t('history.noDiff')}
                   </p>
                 ) : (
-                  <div className="py-2 font-mono text-xs leading-relaxed">
+                  <div className="space-y-0.5 py-2.5 font-mono text-xs leading-relaxed">
                     {displayLines.slice(0, 400).map((line, i) => (
                       <div
                         key={i}
-                        className={`px-3.5 py-0.5 whitespace-pre-wrap break-words ${
+                        className={`px-3.5 py-1 whitespace-pre-wrap break-words ${
                           line.type === 'add'
-                            ? 'bg-emerald-500/12 text-emerald-800 dark:text-emerald-300'
+                            ? 'border-l-2 border-emerald-500 bg-emerald-500/12 text-emerald-900 dark:text-emerald-200'
                             : line.type === 'del'
-                              ? 'bg-rose-500/12 text-rose-800 dark:text-rose-300'
+                              ? 'border-l-2 border-rose-500 bg-rose-500/12 text-rose-900 dark:text-rose-200'
                               : line.type === 'hunk'
-                                ? 'bg-muted/60 text-muted-foreground my-1 py-1'
+                                ? 'bg-muted/60 text-muted-foreground my-1.5 py-1'
                                 : 'text-foreground/80'
                         }`}
                       >
@@ -669,8 +913,8 @@ export function BookHistoryDialog({
         title={t('history.confirmTitle')}
         description={
           restoreTarget?.filePath
-            ? `${restoreTarget.filePath} ← ${restoreTarget.entry.message}`
-            : t('history.confirmDesc', { message: restoreTarget?.entry.message || '' })
+            ? `${restoreTarget.filePath} ← ${restoreTarget.label}`
+            : t('history.confirmDesc', { message: restoreTarget?.label || '' })
         }
         confirmLabel={t('history.confirmButton')}
         onConfirm={() => void handleConfirmRestore()}
