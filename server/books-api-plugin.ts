@@ -54,6 +54,7 @@ import {
   handleAgentChatStream,
   installAgentProvider,
   listAgentProviders,
+  listProviderModels,
   loginAgentProvider,
 } from './core/agent/agent-runner.ts'
 import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
@@ -179,6 +180,13 @@ export function booksApiPlugin(): Plugin {
           if (method === 'GET' && parts.length === 1 && parts[0] === 'providers') {
             const providers = await listAgentProviders()
             return sendJson(res, 200, { providers })
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'models') {
+            const providerId = (url.searchParams.get('providerId') || 'agy') as AgentProviderId
+            const forceRefresh = url.searchParams.get('refresh') === '1'
+            const models = await listProviderModels(providerId, forceRefresh)
+            return sendJson(res, 200, { models })
           }
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'install') {

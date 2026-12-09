@@ -817,7 +817,11 @@ export const ptBR = {
     runInChat: 'Abrir no Chat',
     savedThreads: 'Conversas salvas',
     noSavedThreads: 'Nenhuma conversa salva neste livro ainda.',
-    modelAuto: 'Auto (padrão)',
+    modelAuto: 'Auto (padrão da CLI)',
+    loadingModels: 'Carregando modelos da CLI…',
+    refreshModels: 'Atualizar lista de modelos',
+    modelPickerTitle: 'Modelos disponíveis na CLI',
+    modelPickerEmpty: 'Nenhum modelo extra retornado pela CLI — usando o padrão configurado na CLI.',
   },
 }
 

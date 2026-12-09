@@ -17,7 +17,6 @@ export interface AgentProviderStatus {
   canInstall: boolean
   authenticated: boolean
   binaryPath?: string
-  models: AgentModelOption[]
 }
 
 export interface StudioContextPayload {

@@ -818,6 +818,10 @@ export const en: TranslationDict = {
     runInChat: 'Open in Chat',
     savedThreads: 'Saved conversations',
     noSavedThreads: 'No saved conversations for this book yet.',
-    modelAuto: 'Auto (default)',
+    modelAuto: 'Auto (CLI default)',
+    loadingModels: 'Fetching models from CLI…',
+    refreshModels: 'Refresh model list',
+    modelPickerTitle: 'Available CLI models',
+    modelPickerEmpty: 'No extra models reported by this CLI — using its configured default.',
   },
 }

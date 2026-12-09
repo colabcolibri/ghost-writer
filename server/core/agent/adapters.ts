@@ -13,6 +13,31 @@ import type {
 
 const execFileAsync = promisify(execFile)
 const URL_RE = /https:\/\/[^\s"'<>]+/i
+const ANSI_RE = /\x1b\[[0-9;]*[a-zA-Z]/g
+
+function parseTabularModelLines(stdout: string): AgentModelOption[] {
+  const models: AgentModelOption[] = []
+  const seen = new Set<string>()
+
+  for (const rawLine of stdout.split('\n')) {
+    // Strip spinner frames separated by \r (keep only final segment on the line)
+    const afterCr = rawLine.includes('\r') ? rawLine.slice(rawLine.lastIndexOf('\r') + 1) : rawLine
+    const line = afterCr.replace(ANSI_RE, '').trim()
+    if (!line) continue
+    if (/^(fetching|loading|error|warning|usage|available|model\s+name)/i.test(line)) continue
+
+    // Matches both tab-separated (piped) and multi-space-aligned (TTY) columns
+    const match = line.match(/^([a-zA-Z0-9._:/-]+)(?:\t+|\s{2,})(.+)$/)
+    if (!match) continue
+    const id = match[1].trim()
+    const label = match[2].trim()
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+    models.push({ id, label })
+  }
+
+  return models
+}
 
 async function fileExists(p: string): Promise<boolean> {
   try {
@@ -222,31 +247,15 @@ const agyAdapter: AgentProviderAdapter = {
     }
   },
   async listModels(binPath) {
-    const fallback: AgentModelOption[] = [
-      { id: 'auto', label: 'Auto (padrão)' },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-      { id: 'claude-sonnet-4-5', label: 'Claude Sonnet 4.5' },
-      { id: 'claude-opus-4-5', label: 'Claude Opus 4.5' },
-    ]
-    if (!binPath) return fallback
+    if (!binPath) return []
     try {
-      const { stdout } = await execFileAsync(binPath, ['models'], { timeout: 4000 })
-      const parsed: AgentModelOption[] = [{ id: 'auto', label: 'Auto (padrão)' }]
-      const seen = new Set<string>(['auto'])
-      for (const rawLine of stdout.split('\n')) {
-        const line = rawLine.trim()
-        if (!line || line.startsWith('ERROR') || line.startsWith('I') || line.startsWith('E')) continue
-        const match = line.match(/^([a-zA-Z0-9._:/-]+)(?:\s+[-—|]\s*(.+)|\s{2,}(.+))?$/)
-        if (!match) continue
-        const id = match[1]
-        if (!id || id.length < 3 || seen.has(id) || /^(model|name|id|available|usage)/i.test(id)) continue
-        seen.add(id)
-        parsed.push({ id, label: (match[2] || match[3] || id).trim() })
-      }
-      return parsed.length > 1 ? parsed : fallback
+      const { stdout } = await execFileAsync(binPath, ['models'], {
+        timeout: 25_000,
+        maxBuffer: 2 * 1024 * 1024,
+      })
+      return parseTabularModelLines(stdout)
     } catch {
-      return fallback
+      return []
     }
   },
   async startLogin() {
@@ -285,11 +294,11 @@ const claudeAdapter: AgentProviderAdapter = {
     )
   },
   async listModels() {
+    // Claude Code has no non-interactive list-models command; expose only its official CLI aliases
     return [
-      { id: 'auto', label: 'Auto (padrão)' },
-      { id: 'sonnet', label: 'Claude Sonnet' },
-      { id: 'opus', label: 'Claude Opus' },
-      { id: 'haiku', label: 'Claude Haiku' },
+      { id: 'sonnet', label: 'Sonnet (alias oficial)' },
+      { id: 'opus', label: 'Opus (alias oficial)' },
+      { id: 'haiku', label: 'Haiku (alias oficial)' },
     ]
   },
   async startLogin(binPath) {
@@ -338,12 +347,37 @@ const geminiAdapter: AgentProviderAdapter = {
       Boolean(process.env.GEMINI_API_KEY)
     )
   },
-  async listModels() {
-    return [
-      { id: 'auto', label: 'Auto (padrão)' },
-      { id: 'gemini-2.5-pro', label: 'Gemini 2.5 Pro' },
-      { id: 'gemini-2.5-flash', label: 'Gemini 2.5 Flash' },
-    ]
+  async listModels(binPath) {
+    if (!binPath) return []
+    try {
+      const { stdout } = await execFileAsync(binPath, ['models', 'list', '--output-format', 'json'], {
+        timeout: 15_000,
+      })
+      const parsed = JSON.parse(stdout) as unknown
+      if (Array.isArray(parsed)) {
+        return parsed
+          .map((item) => {
+            if (typeof item === 'string') return { id: item, label: item }
+            if (item && typeof item === 'object') {
+              const obj = item as Record<string, unknown>
+              const id = String(obj.id || obj.name || '')
+              const label = String(obj.displayName || obj.label || id)
+              return id ? { id, label } : null
+            }
+            return null
+          })
+          .filter((x): x is AgentModelOption => Boolean(x))
+      }
+    } catch {
+      // Fallback to --list-models tabular output
+      try {
+        const { stdout } = await execFileAsync(binPath, ['--list-models'], { timeout: 15_000 })
+        return parseTabularModelLines(stdout)
+      } catch {
+        return []
+      }
+    }
+    return []
   },
   async startLogin(binPath) {
     return spawnLoginCapture(
@@ -381,12 +415,17 @@ const codexAdapter: AgentProviderAdapter = {
     )
   },
   async listModels() {
-    return [
-      { id: 'auto', label: 'Auto (padrão)' },
-      { id: 'gpt-5.4', label: 'GPT-5.4' },
-      { id: 'gpt-5.3-codex', label: 'GPT-5.3 Codex' },
-      { id: 'o3', label: 'o3' },
-    ]
+    // Codex CLI reads active model from ~/.codex/config.toml when set; avoid hardcoding stale IDs
+    try {
+      const raw = await fs.readFile(path.join(os.homedir(), '.codex', 'config.toml'), 'utf-8')
+      const match = raw.match(/^\s*model\s*=\s*"([^"]+)"/m)
+      if (match?.[1]) {
+        return [{ id: match[1], label: `${match[1]} (config)` }]
+      }
+    } catch {
+      // no local codex config yet
+    }
+    return []
   },
   async startLogin(binPath) {
     return spawnLoginCapture(

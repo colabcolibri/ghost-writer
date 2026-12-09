@@ -2,12 +2,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   BookOpen,
+  Check,
   Eye,
   EyeOff,
   History,
   Loader2,
   MessageSquarePlus,
   Plug,
+  RefreshCw,
   Send,
   Sparkles,
   Square,
@@ -36,6 +38,7 @@ import {
 } from '@/lib/agent-chat-store'
 import {
   agentRepository,
+  type AgentModelOption,
   type AgentProviderId,
   type AgentProviderStatus,
   type StudioContextPayload,
@@ -97,6 +100,9 @@ export function StudioAgentDrawer({
   const [providers, setProviders] = useState<AgentProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
   const [providerId, setProviderId] = useState<AgentProviderId>('agy')
+  const [models, setModels] = useState<AgentModelOption[]>([])
+  const [loadingModels, setLoadingModels] = useState(false)
+  const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [model, setModel] = useState<string>('auto')
   const [connectOpen, setConnectOpen] = useState(false)
   const [historyListOpen, setHistoryListOpen] = useState(false)
@@ -192,16 +198,40 @@ export function StudioAgentDrawer({
     () => providers.find((p) => p.id === providerId) ?? null,
     [providers, providerId],
   )
-  const availableModels = useMemo(
-    () => activeProvider?.models ?? [{ id: 'auto', label: t('agent.modelAuto') }],
-    [activeProvider, t],
+
+  const refreshModels = useCallback(
+    async (targetProvider: AgentProviderId, force = false) => {
+      setLoadingModels(true)
+      try {
+        const list = await agentRepository.listModels(targetProvider, force)
+        setModels(list)
+      } catch {
+        setModels([])
+      } finally {
+        setLoadingModels(false)
+      }
+    },
+    [],
   )
 
   useEffect(() => {
-    if (!availableModels.some((m) => m.id === model)) {
+    if (!open || !activeProvider?.installed) {
+      setModels([])
+      return
+    }
+    void refreshModels(providerId, false)
+  }, [open, providerId, activeProvider?.installed, refreshModels])
+
+  const availableModels = useMemo(
+    () => [{ id: 'auto', label: t('agent.modelAuto') }, ...models],
+    [models, t],
+  )
+
+  useEffect(() => {
+    if (!loadingModels && model !== 'auto' && models.length > 0 && !models.some((m) => m.id === model)) {
       setModel('auto')
     }
-  }, [availableModels, model])
+  }, [loadingModels, models, model])
 
   const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
 
@@ -216,6 +246,28 @@ export function StudioAgentDrawer({
     async (promptText: string, displayLabel?: string) => {
       const clean = promptText.trim()
       if (!clean || streaming) return
+
+      // Handle /model slash command right inside the chat
+      if (clean === '/model' || clean === '/models') {
+        setDraft('')
+        setHistoryListOpen(false)
+        setModelPickerOpen(true)
+        if (models.length === 0 && !loadingModels) {
+          void refreshModels(providerId, true)
+        }
+        return
+      }
+      if (clean.startsWith('/model ')) {
+        const requested = clean.slice('/model '.length).trim()
+        if (requested) {
+          setModel(requested)
+          setDraft('')
+          setModelPickerOpen(false)
+        }
+        return
+      }
+
+      setModelPickerOpen(false)
 
       const threadId = activeThreadId || createId('chat')
       if (!activeThreadId) {
@@ -322,7 +374,20 @@ export function StudioAgentDrawer({
         )
       }
     },
-    [activeThreadId, streaming, providerId, model, sessionId, includeContext, context, locale, t],
+    [
+      activeThreadId,
+      streaming,
+      providerId,
+      model,
+      models.length,
+      loadingModels,
+      refreshModels,
+      sessionId,
+      includeContext,
+      context,
+      locale,
+      t,
+    ],
   )
 
   useEffect(() => {
@@ -473,18 +538,36 @@ export function StudioAgentDrawer({
             </SelectContent>
           </Select>
 
-          <Select value={model} onValueChange={setModel}>
+          <Select value={model} onValueChange={setModel} disabled={loadingModels}>
             <SelectTrigger className="h-8 min-w-36 flex-1 whitespace-nowrap text-xs">
-              <SelectValue />
+              <SelectValue
+                placeholder={loadingModels ? t('agent.loadingModels') : t('agent.modelAuto')}
+              />
             </SelectTrigger>
             <SelectContent>
               {availableModels.map((m) => (
                 <SelectItem key={m.id} value={m.id}>
-                  {m.id === 'auto' ? t('agent.modelAuto') : m.label}
+                  {m.id === 'auto'
+                    ? loadingModels
+                      ? t('agent.loadingModels')
+                      : t('agent.modelAuto')
+                    : m.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            className="size-8 shrink-0"
+            disabled={loadingModels || !activeProvider?.installed}
+            onClick={() => void refreshModels(providerId, true)}
+            title={t('agent.refreshModels')}
+          >
+            <RefreshCw className={`size-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
+          </Button>
 
           <Button
             type="button"
@@ -497,6 +580,61 @@ export function StudioAgentDrawer({
             <Plug className="size-3.5" />
           </Button>
         </div>
+
+        {/* Inline /model picker panel */}
+        {modelPickerOpen && (
+          <div className="bg-surface/90 max-h-64 overflow-y-auto border-b p-3 space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold">{t('agent.modelPickerTitle')}</span>
+              <button
+                type="button"
+                onClick={() => setModelPickerOpen(false)}
+                className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
+              >
+                <X className="size-3.5" />
+              </button>
+            </div>
+            {loadingModels ? (
+              <div className="text-muted-foreground flex items-center gap-2 py-4 text-xs">
+                <Loader2 className="size-3.5 animate-spin" />
+                {t('agent.loadingModels')}
+              </div>
+            ) : availableModels.length <= 1 ? (
+              <p className="text-muted-foreground py-2 text-xs">{t('agent.modelPickerEmpty')}</p>
+            ) : (
+              <div className="space-y-1">
+                {availableModels.map((m) => {
+                  const selected = m.id === model
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setModel(m.id)
+                        setModelPickerOpen(false)
+                      }}
+                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
+                        selected
+                          ? 'border-primary/40 bg-primary/10 font-medium'
+                          : 'bg-card hover:bg-accent/50 border-transparent'
+                      }`}
+                    >
+                      <span className="truncate">{m.label}</span>
+                      <span className="flex shrink-0 items-center gap-1.5">
+                        {m.id !== 'auto' && (
+                          <span className="text-muted-foreground font-mono text-xs opacity-75">
+                            {m.id}
+                          </span>
+                        )}
+                        {selected && <Check className="text-primary size-3.5" />}
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Saved threads list (when toggled) */}
         {historyListOpen ? (

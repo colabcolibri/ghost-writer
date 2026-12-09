@@ -17,7 +17,6 @@ export interface AgentProviderStatus {
   canInstall: boolean
   authenticated: boolean
   binaryPath?: string
-  models: AgentModelOption[]
 }
 
 export interface StudioContextPayload {
@@ -67,6 +66,18 @@ export const agentRepository = {
   async listProviders(): Promise<AgentProviderStatus[]> {
     const res = await requestJson<{ providers: AgentProviderStatus[] }>('/api/agent/providers')
     return res.providers
+  },
+
+  async listModels(
+    providerId: AgentProviderId,
+    refresh = false,
+  ): Promise<AgentModelOption[]> {
+    const qs = new URLSearchParams({ providerId })
+    if (refresh) qs.set('refresh', '1')
+    const res = await requestJson<{ models: AgentModelOption[] }>(
+      `/api/agent/models?${qs.toString()}`,
+    )
+    return res.models
   },
 
   async installProvider(providerId: AgentProviderId): Promise<AgentProviderStatus> {

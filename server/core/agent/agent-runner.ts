@@ -8,21 +8,22 @@ import {
 } from './runtime-manager.ts'
 import type {
   AgentLoginResult,
+  AgentModelOption,
   AgentProviderId,
   AgentProviderStatus,
   AgentStreamEvent,
   StudioContextPayload,
 } from './types.ts'
 
+const MODEL_CACHE_TTL_MS = 10 * 60 * 1000
+const modelsCache = new Map<AgentProviderId, { expiresAt: number; models: AgentModelOption[] }>()
+
 export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
   return Promise.all(
     AGENT_PROVIDER_ORDER.map(async (id) => {
       const adapter = AGENT_ADAPTERS[id]
       const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
-      const [authenticated, models] = await Promise.all([
-        resolved ? adapter.checkAuth(resolved.path) : Promise.resolve(false),
-        adapter.listModels(resolved?.path),
-      ])
+      const authenticated = resolved ? await adapter.checkAuth(resolved.path) : false
       return {
         id: adapter.id,
         name: adapter.name,
@@ -35,10 +36,32 @@ export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
         canInstall: Boolean(adapter.npmPackage),
         authenticated,
         binaryPath: resolved?.path,
-        models,
       }
     }),
   )
+}
+
+export async function listProviderModels(
+  providerId: AgentProviderId,
+  forceRefresh = false,
+): Promise<AgentModelOption[]> {
+  const adapter = AGENT_ADAPTERS[providerId]
+  if (!adapter) return []
+
+  const cached = modelsCache.get(providerId)
+  if (!forceRefresh && cached && cached.expiresAt > Date.now()) {
+    return cached.models
+  }
+
+  const resolved = await resolveProviderBinary(adapter.id, adapter.binName)
+  if (!resolved) return []
+
+  const models = await adapter.listModels(resolved.path)
+  modelsCache.set(providerId, {
+    expiresAt: Date.now() + MODEL_CACHE_TTL_MS,
+    models,
+  })
+  return models
 }
 
 export async function installAgentProvider(
