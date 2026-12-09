@@ -9,7 +9,16 @@ export type PageTemplateId =
   | 'moderno-nao-ficcao'
   | 'caderno-pratico'
   | 'ensaio-academico'
-export type CoverLayoutId = 'imagem-cheia' | 'imagem-topo' | 'imagem-central' | 'tipografico'
+export type CoverLayoutId =
+  | 'imagem-cheia'
+  | 'imagem-topo'
+  | 'imagem-central'
+  | 'tipografico'
+  | 'arte-pronta'
+
+export type CoverLogoSize = 'sm' | 'md' | 'lg'
+export type CoverFrameStyle = 'none' | 'thin' | 'double'
+export type CoverOverlayStrength = 'soft' | 'medium' | 'strong'
 
 export interface BookCoverConfig {
   layout: CoverLayoutId
@@ -17,7 +26,24 @@ export interface BookCoverConfig {
   subtitle?: string
   author?: string
   tagline?: string
+  /** Optional eyebrow label above the title (e.g. collection name or edition) */
+  eyebrow?: string
+  /** Optional publisher / imprint text shown at the bottom of the cover */
+  publisher?: string
   imageName?: string
+  /** Optional publisher/imprint logo image filename stored in book assets/ */
+  logoName?: string
+  logoSize?: CoverLogoSize
+  /** Invert dark logos to white for dark covers */
+  logoInvert?: boolean
+  /** Custom background hex color for non-full-bleed layouts (empty = paper color) */
+  backgroundColor?: string
+  /** Custom text hex color (empty = automatic high-contrast color) */
+  textColor?: string
+  /** Editorial border frame inset inside the cover */
+  frameStyle?: CoverFrameStyle
+  /** Gradient scrim strength for 'imagem-cheia' layout */
+  overlayStrength?: CoverOverlayStrength
   textTone?: 'light' | 'dark'
 }
 

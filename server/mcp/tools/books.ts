@@ -375,6 +375,61 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_update_book_cover',
+    {
+      title: 'Atualizar configuração da capa do livro',
+      description:
+        'Atualiza parcialmente coverConfig em book.json: layout (imagem-central, imagem-cheia, imagem-topo, tipografico, arte-pronta), imagem principal, logo inferior da editora (logoName, logoSize, logoInvert), selo superior (eyebrow), editora (publisher), paleta própria (backgroundColor, textColor), moldura (frameStyle) e véu de contraste (overlayStrength).',
+      inputSchema: {
+        bookId: z.string().min(1).describe('ID do livro'),
+        layout: z
+          .enum(['imagem-cheia', 'imagem-topo', 'imagem-central', 'tipografico', 'arte-pronta'])
+          .optional(),
+        title: z.string().optional(),
+        subtitle: z.string().optional(),
+        author: z.string().optional(),
+        eyebrow: z.string().optional().describe('Selo superior (ex.: Coleção / 2ª Edição)'),
+        publisher: z.string().optional().describe('Nome da editora/selo exibido no rodapé da capa'),
+        tagline: z.string().optional(),
+        imageName: z.string().optional().describe('Nome do arquivo de imagem da capa em assets/'),
+        logoName: z.string().optional().describe('Nome do arquivo de logo em assets/ (exibido no rodapé)'),
+        logoSize: z.enum(['sm', 'md', 'lg']).optional(),
+        logoInvert: z.boolean().optional().describe('Inverte logo escuro para branco em capas escuras'),
+        backgroundColor: z.string().optional().describe('Cor hex de fundo da capa (vazio = papel do miolo)'),
+        textColor: z.string().optional().describe('Cor hex do texto da capa (vazio = automático)'),
+        frameStyle: z.enum(['none', 'thin', 'double']).optional(),
+        overlayStrength: z.enum(['soft', 'medium', 'strong']).optional(),
+        textTone: z.enum(['light', 'dark']).optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, ...fields }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_cover', async () => {
+          const bundle = await loadBookBundle(booksRoot, bookId)
+          if (!bundle) throw new Error(`Livro não encontrado: ${bookId}`)
+          const currentMeta = bundle.meta as BookMetaFile & {
+            coverConfig?: Record<string, unknown>
+          }
+          const nextCover = {
+            layout: 'imagem-central',
+            ...(currentMeta.coverConfig || {}),
+            ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
+          }
+          const updatedMeta = {
+            ...currentMeta,
+            coverConfig: nextCover,
+          }
+          const result = await updateBookMeta(booksRoot, bookId, updatedMeta as BookMetaFile)
+          return { ok: true, updatedAt: result.updatedAt, coverConfig: nextCover }
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_upsert_part',
     {
       title: 'Criar ou atualizar Parte (Corpo)',
