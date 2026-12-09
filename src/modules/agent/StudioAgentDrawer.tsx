@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
+  ArrowDown,
   BookOpen,
   Check,
   CheckCircle2,
@@ -250,6 +251,7 @@ export function StudioAgentDrawer({
   const [connectOpen, setConnectOpen] = useState(false)
   const [historyListOpen, setHistoryListOpen] = useState(false)
   const [subtasksPanelOpen, setSubtasksPanelOpen] = useState(false)
+  const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
@@ -605,12 +607,15 @@ export function StudioAgentDrawer({
 
     const updateNearBottom = () => {
       const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
-      isNearBottomRef.current = distance <= 80
+      const near = distance <= 80
+      isNearBottomRef.current = near
+      setShowScrollToBottom(!near && viewport.scrollHeight > viewport.clientHeight + 80)
     }
 
+    updateNearBottom()
     viewport.addEventListener('scroll', updateNearBottom, { passive: true })
     return () => viewport.removeEventListener('scroll', updateNearBottom)
-  }, [open, historyListOpen, activeThreadId])
+  }, [open, historyListOpen, activeThreadId, messages.length])
 
   useEffect(() => {
     if (!open || historyListOpen) return
@@ -618,6 +623,7 @@ export function StudioAgentDrawer({
     if (scrolledThreadRef.current !== threadKey) {
       scrolledThreadRef.current = threadKey
       isNearBottomRef.current = true
+      setShowScrollToBottom(false)
       const raf = window.requestAnimationFrame(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
       })
@@ -1525,8 +1531,9 @@ export function StudioAgentDrawer({
               onOpenGwLink={onNavigateGwLink}
             />
             {/* Messages stream */}
-            <ScrollArea className="min-h-0 flex-1">
-            <div className="space-y-4 p-4">
+            <div className="relative flex min-h-0 flex-1 flex-col">
+              <ScrollArea className="min-h-0 flex-1">
+              <div className="space-y-4 p-4">
               {!loadingProviders && !isProviderReady && messages.length === 0 ? (
                 <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
                   <Plug className="text-primary mx-auto size-6" />
@@ -1632,6 +1639,21 @@ export function StudioAgentDrawer({
               <div ref={bottomRef} />
             </div>
           </ScrollArea>
+              {showScrollToBottom && messages.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    isNearBottomRef.current = true
+                    setShowScrollToBottom(false)
+                    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
+                  }}
+                  className="bg-background/95 hover:bg-accent text-foreground/85 border-border/80 absolute bottom-3 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium shadow-md backdrop-blur-xs transition-all"
+                >
+                  <ArrowDown className="size-3" />
+                  {isEn ? 'Jump to bottom' : 'Ir para o final'}
+                </button>
+              )}
+            </div>
           </>
         )}
 

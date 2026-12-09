@@ -10,7 +10,7 @@ import {
   Trash2,
   XCircle,
 } from 'lucide-react'
-import { Badge, Button } from '@/components'
+import { AppConfirmDialog, Badge, Button } from '@/components'
 import { useI18n } from '@/i18n'
 import type { AgentSubtaskRecord } from '@/lib/agent-repository'
 import { computeSubtaskDisplayStatus, type SubtaskDisplayStatus } from './agent-work-status'
@@ -44,9 +44,14 @@ export function SubtaskActivityBar({
   onNotifyAgent,
   onOpenGwLink,
 }: SubtaskActivityBarProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
   const [internalExpanded, setInternalExpanded] = useState(false)
   const [openTaskIds, setOpenTaskIds] = useState<Set<string>>(new Set())
+  const [confirmAction, setConfirmAction] = useState<{
+    kind: 'delete' | 'cancel'
+    task: AgentSubtaskRecord
+  } | null>(null)
 
   const expanded = open !== undefined ? open : internalExpanded
   const setExpanded = (next: boolean) => {
@@ -207,7 +212,7 @@ export function SubtaskActivityBar({
                           variant="ghost"
                           size="sm"
                           className="text-destructive h-6 px-1.5 text-[11px]"
-                          onClick={() => onCancel(task.id)}
+                          onClick={() => setConfirmAction({ kind: 'cancel', task })}
                         >
                           {t('agent.subtaskCancel')}
                         </Button>
@@ -227,7 +232,7 @@ export function SubtaskActivityBar({
                           )}
                           <button
                             type="button"
-                            onClick={() => onDelete(task.id)}
+                            onClick={() => setConfirmAction({ kind: 'delete', task })}
                             className="text-muted-foreground hover:text-destructive cursor-pointer p-1"
                             title={t('common.delete')}
                           >
@@ -290,6 +295,50 @@ export function SubtaskActivityBar({
           )}
         </div>
       )}
+      <AppConfirmDialog
+        open={Boolean(confirmAction)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setConfirmAction(null)
+        }}
+        title={
+          confirmAction?.kind === 'cancel'
+            ? isEn
+              ? 'Cancel running subagent?'
+              : 'Cancelar subagente em andamento?'
+            : isEn
+              ? 'Delete subagent record?'
+              : 'Excluir subagente do histórico?'
+        }
+        description={
+          confirmAction?.kind === 'cancel'
+            ? isEn
+              ? `This will stop "${confirmAction.task.title}" before it finishes.`
+              : `Isso vai interromper "${confirmAction.task.title}" antes de concluir o trabalho.`
+            : isEn
+              ? `This will permanently remove "${confirmAction?.task.title || ''}" and its output from the subtasks list.`
+              : `Isso vai remover permanentemente "${confirmAction?.task.title || ''}" e o resultado dele da lista de subagentes.`
+        }
+        confirmLabel={
+          confirmAction?.kind === 'cancel'
+            ? isEn
+              ? 'Cancel subagent'
+              : 'Cancelar subagente'
+            : isEn
+              ? 'Delete'
+              : 'Excluir'
+        }
+        cancelLabel={t('common.cancel')}
+        destructive
+        onConfirm={() => {
+          if (!confirmAction) return
+          if (confirmAction.kind === 'cancel') {
+            onCancel(confirmAction.task.id)
+          } else {
+            onDelete(confirmAction.task.id)
+          }
+          setConfirmAction(null)
+        }}
+      />
     </div>
   )
 }
