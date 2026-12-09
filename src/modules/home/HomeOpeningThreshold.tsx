@@ -26,28 +26,35 @@ export function HomeOpeningThreshold({
   const [hovered, setHovered] = useState<HomeTrack | null>(null)
 
   return (
-    <main className="relative mx-auto flex min-h-full max-w-6xl flex-col justify-center overflow-x-hidden px-5 py-6 sm:px-8 lg:py-8">
-      {/* Reactive atmospheric light orbs behind the threshold */}
-      <div
-        aria-hidden
-        className={`animate-gw-aurora pointer-events-none absolute -top-24 -left-24 -z-10 size-[440px] rounded-full blur-3xl transition-opacity duration-700 ${
-          hovered === 'nonfiction' ? 'opacity-20' : hovered === 'fiction' ? 'opacity-95' : 'opacity-55'
-        }`}
-        style={{
-          background:
-            'radial-gradient(circle, color-mix(in oklab, var(--primary) 26%, transparent), transparent 68%)',
-        }}
-      />
-      <div
-        aria-hidden
-        className={`animate-gw-aurora pointer-events-none absolute -right-24 bottom-0 -z-10 size-[460px] rounded-full blur-3xl transition-opacity duration-700 ${
-          hovered === 'fiction' ? 'opacity-20' : hovered === 'nonfiction' ? 'opacity-95' : 'opacity-50'
-        }`}
-        style={{
-          background:
-            'radial-gradient(circle, oklch(0.62 0.14 215 / 0.22), transparent 68%)',
-        }}
-      />
+    <main className="relative mx-auto flex min-h-full max-w-6xl flex-col justify-center px-5 py-6 sm:px-8 lg:py-8">
+      {/* Reactive atmospheric light orbs clipped cleanly so they never trigger scroll */}
+      <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+        <div
+          className={`animate-gw-aurora absolute -top-24 -left-24 size-[440px] rounded-full blur-3xl transition-opacity duration-700 ${
+            hovered === 'nonfiction'
+              ? 'opacity-20'
+              : hovered === 'fiction'
+                ? 'opacity-95'
+                : 'opacity-55'
+          }`}
+          style={{
+            background:
+              'radial-gradient(circle, color-mix(in oklab, var(--primary) 26%, transparent), transparent 68%)',
+          }}
+        />
+        <div
+          className={`animate-gw-aurora absolute -right-24 bottom-0 size-[460px] rounded-full blur-3xl transition-opacity duration-700 ${
+            hovered === 'fiction'
+              ? 'opacity-20'
+              : hovered === 'nonfiction'
+                ? 'opacity-95'
+                : 'opacity-50'
+          }`}
+          style={{
+            background: 'radial-gradient(circle, oklch(0.54 0.16 14 / 0.28), transparent 68%)',
+          }}
+        />
+      </div>
 
       {/* PURE NEUTRAL EDITORIAL HERO — CHOREOGRAPHED ENTRANCE */}
       <section className="mx-auto max-w-3xl space-y-4 text-center">
@@ -105,7 +112,7 @@ export function HomeOpeningThreshold({
           <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
+        <div className="grid gap-6 pb-2 md:grid-cols-2">
           {/* PORTAL I — FICTION */}
           <button
             type="button"
@@ -183,7 +190,7 @@ export function HomeOpeningThreshold({
             </div>
           </button>
 
-          {/* PORTAL II — NON-FICTION */}
+          {/* PORTAL II — NON-FICTION (EDITORIAL BORDEAUX / WINE IDENTITY) */}
           <button
             type="button"
             onClick={() => onOpenPortal('nonfiction')}
@@ -191,17 +198,17 @@ export function HomeOpeningThreshold({
             onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered('nonfiction')}
             onBlur={() => setHovered(null)}
-            className={`animate-gw-fade-up gw-delay-4 editorial-sheet group border-border/70 bg-card/70 relative flex cursor-pointer flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-sky-400/60 hover:shadow-2xl sm:p-6 ${
+            className={`animate-gw-fade-up gw-delay-4 editorial-sheet group border-border/70 bg-card/70 relative flex cursor-pointer flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-500 hover:-translate-y-1 hover:border-rose-400/55 hover:shadow-xl sm:p-6 ${
               hovered === 'fiction' ? 'opacity-70 scale-[0.985]' : 'opacity-100'
             }`}
           >
-            {/* Subtle architectural blueprint grid + cool studio glow */}
+            {/* Subtle architectural blueprint grid + warm burgundy editorial glow */}
             <div
               aria-hidden
-              className="pointer-events-none absolute inset-0 opacity-[0.22] transition-opacity duration-500 group-hover:opacity-[0.4]"
+              className="pointer-events-none absolute inset-0 opacity-[0.22] transition-opacity duration-500 group-hover:opacity-[0.42]"
               style={{
                 backgroundImage:
-                  'radial-gradient(circle at 85% 20%, oklch(0.66 0.14 215 / 0.25), transparent 55%), radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px)',
+                  'radial-gradient(circle at 85% 20%, oklch(0.52 0.16 14 / 0.30), transparent 58%), radial-gradient(color-mix(in oklab, var(--foreground) 13%, transparent) 1px, transparent 1px)',
                 backgroundSize: '100% 100%, 20px 20px',
               }}
             />
@@ -212,7 +219,7 @@ export function HomeOpeningThreshold({
             {/* Giant subtle Roman numeral watermark */}
             <span
               aria-hidden
-              className="font-serif pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none text-sky-400/[0.08] italic transition-colors duration-500 select-none group-hover:text-sky-400/[0.17]"
+              className="font-serif pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none text-rose-400/[0.08] italic transition-colors duration-500 select-none group-hover:text-rose-400/[0.17]"
             >
               II
             </span>
@@ -225,7 +232,7 @@ export function HomeOpeningThreshold({
                   aria-hidden
                   className="bg-card/95 border-border/80 absolute -top-1.5 -right-2.5 flex aspect-[3/4] w-20 rotate-6 flex-col justify-between rounded-lg border p-2 shadow-md transition-transform duration-500 group-hover:translate-x-1.5 group-hover:-translate-y-1 group-hover:rotate-12 sm:w-24"
                 >
-                  <FileSpreadsheet className="size-3.5 text-teal-400" />
+                  <FileSpreadsheet className="size-3.5 text-rose-400" />
                   <div className="space-y-1 opacity-60">
                     <div className="bg-foreground/30 h-1 w-full rounded" />
                     <div className="bg-foreground/20 h-1 w-4/5 rounded" />
@@ -254,8 +261,8 @@ export function HomeOpeningThreshold({
 
               <div className="min-w-0 flex-1 space-y-2.5">
                 <div className="flex items-center gap-2">
-                  <Compass className="size-3.5 text-sky-400" />
-                  <span className="text-[11px] font-medium tracking-[0.2em] text-sky-400 uppercase">
+                  <Compass className="size-3.5 text-rose-400" />
+                  <span className="text-[11px] font-medium tracking-[0.2em] text-rose-400 uppercase">
                     Portal II
                   </span>
                 </div>
@@ -279,10 +286,10 @@ export function HomeOpeningThreshold({
             </div>
 
             <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-xs font-medium tracking-[0.16em] uppercase">
-              <span className="text-sky-400">
+              <span className="text-rose-400">
                 {isEn ? 'Step into Non-Fiction' : 'Entrar em Não-Ficção'}
               </span>
-              <span className="flex size-8 items-center justify-center rounded-full border border-sky-400/40 bg-sky-400/10 text-sky-400 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-sky-400 group-hover:text-slate-950">
+              <span className="flex size-8 items-center justify-center rounded-full border border-rose-400/40 bg-rose-400/12 text-rose-300 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-rose-500 group-hover:text-white">
                 <ArrowRight className="size-4" />
               </span>
             </div>

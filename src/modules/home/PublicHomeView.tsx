@@ -52,7 +52,13 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
       <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-40" />
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] bg-[radial-gradient(ellipse_65%_50%_at_50%_14%,color-mix(in_oklab,var(--primary)_13%,transparent),transparent_72%)]"
+        className="pointer-events-none absolute inset-x-0 top-0 h-[620px] transition-all duration-700"
+        style={{
+          background:
+            activePortal === 'nonfiction'
+              ? 'radial-gradient(ellipse 65% 50% at 50% 14%, oklch(0.52 0.16 14 / 0.22), transparent 72%)'
+              : 'radial-gradient(ellipse 65% 50% at 50% 14%, color-mix(in oklab, var(--primary) 13%, transparent), transparent 72%)',
+        }}
       />
 
       <HomeHeader
@@ -81,6 +87,11 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
           <main
             key={activePortal}
             className="animate-gw-portal-enter relative mx-auto max-w-6xl px-5 sm:px-8"
+            style={
+              activePortal === 'nonfiction'
+                ? ({ '--primary': 'oklch(0.68 0.14 14)' } as React.CSSProperties)
+                : undefined
+            }
           >
             {/* PORTAL OPENING HEADER */}
             <section className="border-border/60 border-b py-16 text-center md:py-24">
