@@ -1,0 +1,435 @@
+{
+  "threads": [
+    {
+      "id": "arco-nilo-tecelao",
+      "title": "Arco de Nilo: da desconexão à integração como Tecelão",
+      "kind": "character_arc",
+      "status": "resolved",
+      "description": "Jornada de Nilo desde a solidão e o 'Véu da Dúvida Constante' ao chegar em Nexália até sua integração como facilitador e Tecelão na Guilda.",
+      "beats": [
+        {
+          "chapterId": "12-cap-04-observador-observado",
+          "kind": "planted",
+          "summary": "Nilo, recém-chegado a Nexália e envolvido por 'Distorções do Interior', entra no Teatro dos Sussurros atraído por uma melodia estranha.",
+          "id": "beat-1796778240980-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "developed",
+          "summary": "No Café das Folhas, confessa a Aria que vê névoas ('Véu da Dúvida Constante'); Eco confirma que são padrões reais.",
+          "id": "beat-1796778240980-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "kind": "developed",
+          "summary": "Dividido entre o trabalho de programador e o Teatro, recebe de Sylas sua primeira missão no envelope verde.",
+          "id": "beat-1796778240980-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "kind": "developed",
+          "summary": "Três meses depois, atua no Festival das Estações ao lado de Aria, vendo o 'Tecido Restaurado'.",
+          "id": "beat-1796778240980-3",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "16-cap-08-orquestra-invisivel",
+          "kind": "twist",
+          "summary": "Seis meses depois, propõe otimizar o app da empresa para 'significado' e 'pausas significativas', inspirando a iniciativa 'Sementes no Concreto'.",
+          "id": "beat-1796778240980-4",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "kind": "developed",
+          "summary": "Um ano após sua chegada, facilita sessões para novos membros e convida Maya ao Teatro.",
+          "id": "beat-1796778240980-5",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "resolved",
+          "summary": "Supera a dicotomia de viver em 'dois mundos' e compreende que a perfeição não é o fim, mas o processo contínuo de tecer.",
+          "id": "beat-1796778240980-6",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:00.982Z"
+    },
+    {
+      "id": "projeto-tecido-maya",
+      "title": "Projeto 'Tecido' / Sementes no Concreto e arco de Maya",
+      "kind": "plot",
+      "status": "resolved",
+      "description": "Desenvolvimento do aplicativo 'Tecido' por Nilo e Maya como parte da iniciativa 'Sementes no Concreto', culminando na resistência corporativa e na colheita silenciosa que traz Elis até a Guilda.",
+      "beats": [
+        {
+          "chapterId": "16-cap-08-orquestra-invisivel",
+          "kind": "planted",
+          "summary": "Nilo propõe otimizar o app de comunicação para significado e desaceleração; Maya se interessa e nasce a iniciativa 'Sementes no Concreto'.",
+          "id": "beat-1796806016698-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "kind": "developed",
+          "summary": "Maya visita o Teatro, vivencia 'O Encontro das Águas' com Theon e colabora em um protótipo de aplicação para desacelerar a comunicação.",
+          "id": "beat-1796806016698-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "developed",
+          "summary": "Maya revela que a nova interface se chama 'Tecido' e será lançada na semana seguinte.",
+          "id": "beat-1796806016698-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "19-cap-11-o-convite",
+          "kind": "resolved",
+          "summary": "Na primavera, Aria registra que o lançamento do 'Tecido' enfrentou resistência executiva pela queda nas métricas de tela, mas Nilo e Maya preservaram o espaço de desaceleração; é através de uma conversa no próprio 'Tecido' que Elis chega ao Café das Folhas.",
+          "id": "beat-1796806016698-3",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T08:46:56.699Z"
+    },
+    {
+      "id": "antagonistas-e-tecido-restaurado",
+      "title": "Os Antagonistas e o Tecido Restaurado",
+      "kind": "theme",
+      "status": "resolved",
+      "description": "Evolução da compreensão e manifestação dos Antagonistas (Abismos Entre Seres, Véus Coletivos, Distorções do Interior) em contraste com o Tecido Restaurado.",
+      "beats": [
+        {
+          "chapterId": "10-cap-02-paradoxo-de-nexalia",
+          "kind": "planted",
+          "summary": "Primeiro Antagonista da noite ('Abismo Entre Seres') se manifesta entre dançarinos; Cadenza alerta que 'Está ficando pior'.",
+          "id": "beat-1796778241254-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "developed",
+          "summary": "Sylas ensina que os Antagonistas refletem divisões internas e Cadenza demonstra padrões de respiração para dissipá-los.",
+          "id": "beat-1796778241254-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "developed",
+          "summary": "Eco define os Antagonistas não como inimigos, mas como sinais de onde a conexão está falhando.",
+          "id": "beat-1796778241254-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "kind": "developed",
+          "summary": "No Festival das Estações, os Antagonistas proliferam, mas surgem nós de luz ('Tecido Restaurado') que se espalham como contágio positivo.",
+          "id": "beat-1796778241254-3",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "resolved",
+          "summary": "Nilo abandona a expectativa de erradicar os Antagonistas, entendendo a dança eterna entre conexão e desconexão; no Cap. 11, ambos coexistem.",
+          "id": "beat-1796778241254-4",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:01.255Z"
+    },
+    {
+      "id": "caderno-de-aria",
+      "title": "O Caderno de Aria e a crônica da Guilda",
+      "kind": "object",
+      "status": "resolved",
+      "description": "Objeto recorrente que acompanha Aria desde o Cap. 1 e se revela no Cap. 11 como o registro vivo da história da Guilda.",
+      "beats": [
+        {
+          "chapterId": "09-cap-01-festival-das-luzes",
+          "kind": "planted",
+          "summary": "Aria traça linhas em seu caderno com caneta de tinta preta no Café das Folhas, mapeando os fios invisíveis.",
+          "id": "beat-1796778241357-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "developed",
+          "summary": "No Teatro, o caderno se enche de palavras e desenhos dos padrões energéticos e da integração dos Antagonistas.",
+          "id": "beat-1796778241357-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "developed",
+          "summary": "Aria organiza anotações com texto, desenho e um sistema próprio de símbolos incompreensível para estranhos.",
+          "id": "beat-1796778241357-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "kind": "developed",
+          "summary": "Na Ponte das Convergências, usa o caderno para traçar os nós de luz do Tecido Restaurado para Nilo.",
+          "id": "beat-1796778241357-3",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "19-cap-11-o-convite",
+          "kind": "resolved",
+          "summary": "Aria revela a Eco que está escrevendo no caderno a própria história da Guilda, como 'um convite a entrar na dança'.",
+          "id": "beat-1796778241357-4",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:01.358Z"
+    },
+    {
+      "id": "misterio-de-eco",
+      "title": "Mistério sobre a origem e presença de Eco",
+      "kind": "mystery",
+      "status": "open",
+      "description": "A natureza, origem, 'tristeza ancestral' e aparições/desaparições silenciosas de Eco permanecem sem explicação até o fim da Parte I.",
+      "beats": [
+        {
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "planted",
+          "summary": "Eco aparece nas sombras com olhos que contêm 'profunda calma e uma tristeza ancestral'.",
+          "id": "beat-1796778241456-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "12-cap-04-observador-observado",
+          "kind": "developed",
+          "summary": "Tem idade indeterminada, surge silenciosamente ao lado de Nilo e desaparece sem ser visto saindo.",
+          "id": "beat-1796778241456-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "developed",
+          "summary": "Chega à mesa do café sem ser notado e afirma que Nilo ainda não vê 'a história completa'.",
+          "id": "beat-1796778241456-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "developed",
+          "summary": "Chamado de 'guardião da Guilda', conduz o ritual do fio dourado dos Tecelões, sem revelar sua origem ou passado.",
+          "id": "beat-1796778241456-3",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:01.457Z"
+    },
+    {
+      "id": "36-habilidades-guilda",
+      "title": "As 36 habilidades fundamentais da Guilda",
+      "kind": "plot",
+      "status": "open",
+      "description": "Promessa estrutural das 36 habilidades fundamentais plantada em 'A Guilda' que não é enumerada nem desenvolvida ao longo dos 11 capítulos da Parte I.",
+      "beats": [
+        {
+          "chapterId": "06-a-guilda",
+          "kind": "planted",
+          "summary": "Promessa explícita na abertura: a Guilda resgata '36 habilidades fundamentais' de escuta em três camadas (eu comigo, eu e o outro, eu no mundo).",
+          "id": "beat-1796778248692-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "kind": "developed",
+          "summary": "Nilo pratica apenas exercícios iniciais genéricos (respiração, observação sem julgamento, contato visual), sem menção às 36 habilidades.",
+          "id": "beat-1796778248692-1",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:08.696Z"
+    },
+    {
+      "id": "melodia-estranha-teatro",
+      "title": "A melodia estranha que atraiu Nilo ao Teatro",
+      "kind": "mystery",
+      "status": "open",
+      "description": "Origem da melodia estranha que atraiu Nilo ao Teatro dos Sussurros na primeira noite, nunca explicada posteriormente.",
+      "beats": [
+        {
+          "chapterId": "12-cap-04-observador-observado",
+          "kind": "planted",
+          "summary": "Nilo entra no Teatro dos Sussurros porque 'uma melodia estranha o atraiu para o prédio aparentemente abandonado'; Eco confirma que 'algo te chamou'.",
+          "id": "beat-1796778248847-0",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:08.848Z"
+    },
+    {
+      "id": "aria-sabia-nome-nilo",
+      "title": "Como Aria sabia o nome de Nilo",
+      "kind": "mystery",
+      "status": "open",
+      "description": "Pequeno mistério sobre como Aria sabia o nome de Nilo antes de ele se apresentar formalmente.",
+      "beats": [
+        {
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "planted",
+          "summary": "Aria chama Nilo pelo nome no Café das Folhas antes de ele se apresentar; ele nega ter dito seu nome na véspera, e ela atribui 'semi-brincando' à acústica do Teatro.",
+          "id": "beat-1796778248961-0",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:08.961Z"
+    },
+    {
+      "id": "chegada-de-elis",
+      "title": "Chegada de Elis e novo ciclo na Guilda",
+      "kind": "character_arc",
+      "status": "open",
+      "description": "Entrada de uma nova buscadora (Elis) no capítulo final, estabelecendo o gancho cíclico de continuidade da Guilda.",
+      "beats": [
+        {
+          "chapterId": "19-cap-11-o-convite",
+          "kind": "planted",
+          "summary": "Elis entra no Café das Folhas envolvida por uma 'Distorção do Interior' buscando aprender 'como realmente escutar', sendo acolhida por Aria como 'um novo começo'.",
+          "id": "beat-1796778249065-0",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:09.065Z"
+    },
+    {
+      "id": "objetos-de-foco-membros",
+      "title": "Objetos de foco dos membros da Guilda",
+      "kind": "object",
+      "status": "open",
+      "description": "Objetos caracterizadores de membros da Guilda (batuta de Cadenza, relógio de Auris, rosa de Sylas, diário verde de Nilo) que surgem na introdução e desaparecem sem retorno simbólico.",
+      "beats": [
+        {
+          "chapterId": "09-cap-01-festival-das-luzes",
+          "kind": "planted",
+          "summary": "Cadenza segura 'o que parecia ser uma batuta musical entre os dedos', usada novamente para apontar névoas em 10-cap-02-paradoxo-de-nexalia.",
+          "id": "beat-1796778249174-0",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "10-cap-02-paradoxo-de-nexalia",
+          "kind": "developed",
+          "summary": "Auris carrega 'um relógio de bolso antigo que sempre carregava' (reaparece em 11-cap-03-teatro-dos-sussurros).",
+          "id": "beat-1796778249174-1",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "developed",
+          "summary": "Sylas gira uma rosa entre os dedos ('seu peculiar objeto de foco'); não reaparece nos capítulos seguintes.",
+          "id": "beat-1796778249174-2",
+          "bookId": "a-arte-da-escuta"
+        },
+        {
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "kind": "developed",
+          "summary": "Nilo recebe um envelope selado com cera verde e um diário de capa verde para sua missão de três dias; a conclusão da missão é resumida em 15-cap-07-tecido-sendo-retecido sem mostrar o diário novamente.",
+          "id": "beat-1796778249174-3",
+          "bookId": "a-arte-da-escuta"
+        }
+      ],
+      "updatedAt": "2026-12-09T01:04:09.174Z"
+    }
+  ],
+  "canon": [],
+  "issues": [
+    {
+      "id": "issue-1796778263541",
+      "title": "Objetos de foco dos veteranos (rosa de Sylas, batuta, relógio) abandonados após o Cap. 3",
+      "description": "Objetos apresentados como marcas ou focos dos veteranos da Guilda — a rosa de Sylas (Cap. 3), a batuta de Cadenza (Caps. 1-2) e o relógio de bolso de Auris (Caps. 2-3) — desaparecem da narrativa após os capítulos iniciais sem retorno simbólico ou funcional.",
+      "severity": "suggestion",
+      "category": "loose_thread",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "quote": "Entre seus dedos, uma rosa girava lentamente – seu peculiar objeto de foco."
+        }
+      ],
+      "createdAt": "2026-12-09T01:04:23.541Z",
+      "updatedAt": "2026-12-09T01:04:23.541Z"
+    },
+    {
+      "id": "issue-1796778263439",
+      "title": "Conhecimento prévio do nome de Nilo por Aria fica sem explicação",
+      "description": "No Café das Folhas, Aria chama Nilo pelo nome antes de ele se apresentar. Ele contesta ('Não, eu não...'), e Aria desconversa atribuindo 'semi-brincando' à acústica do Teatro. O pequeno mistério sobre como ela sabia seu nome permanece sem esclarecimento.",
+      "severity": "suggestion",
+      "category": "loose_thread",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "quote": "\"Como você sabe meu nome?\" perguntou ele, surpreso."
+        }
+      ],
+      "createdAt": "2026-12-09T01:04:23.439Z",
+      "updatedAt": "2026-12-09T01:04:23.439Z"
+    },
+    {
+      "id": "issue-1796778263291",
+      "title": "Melodia estranha que atraiu Nilo ao Teatro nunca é explicada",
+      "description": "Nilo encontra o Teatro dos Sussurros atraído por uma 'melodia estranha', e Eco reforça o mistério ao dizer 'E algo te chamou'. Nos capítulos seguintes, nunca é explicado quem produzia essa melodia (se Cadenza, a acústica do teatro ou algum fenômeno da Guilda).",
+      "severity": "warning",
+      "category": "loose_thread",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "12-cap-04-observador-observado",
+          "quote": "quando uma melodia estranha o atraiu para o prédio aparentemente abandonado."
+        }
+      ],
+      "createdAt": "2026-12-09T01:04:23.291Z",
+      "updatedAt": "2026-12-09T01:04:23.291Z"
+    },
+    {
+      "id": "issue-1796778263170",
+      "title": "Lançamento do aplicativo 'Tecido' anunciado no Cap. 10 sem desfecho no Cap. 11",
+      "description": "Resolvido em 19-cap-11-o-convite: o lançamento do aplicativo 'Tecido' enfrentou resistência executiva pela queda nas métricas de tela, mas Nilo e Maya preservaram o espaço de desaceleração; é por meio de uma conversa no 'Tecido' que Elis chega ao Café das Folhas.",
+      "severity": "warning",
+      "category": "loose_thread",
+      "status": "resolved",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "18-cap-10-os-teceloes",
+          "quote": "\"Estamos lançando nossa nova interface na próxima semana – aquela que incorpora os princípios de escuta que desenvolvemos aqui. E o nome do projeto? 'Tecido'.\""
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "19-cap-11-o-convite",
+          "quote": "\"Começou numa conversa estranhamente calma, num aplicativo novo chamado *Tecido*,\" acrescentou Elis, quase como se justificasse a própria presença."
+        }
+      ],
+      "createdAt": "2026-12-09T01:04:23.170Z",
+      "updatedAt": "2026-12-09T08:47:00.228Z"
+    },
+    {
+      "id": "issue-1796778263020",
+      "title": "Promessa das 36 habilidades fundamentais sem desenvolvimento na Parte I",
+      "description": "A seção 'A Guilda' promete explicitamente o resgate de 36 habilidades fundamentais em três camadas (eu comigo, eu e o outro, eu no mundo), mas ao longo dos 11 capítulos da Parte I apenas exercícios iniciais genéricos (respiração, observação sem julgamento, contato visual) são mostrados, sem enumeração, estrutura ou progressão das 36 habilidades.",
+      "severity": "warning",
+      "category": "loose_thread",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "06-a-guilda",
+          "quote": "Através de 36 habilidades fundamentais, os membros desta guilda aprendem a escutar em suas camadas mais profundas – eu comigo, eu e o outro, eu no mundo"
+        }
+      ],
+      "createdAt": "2026-12-09T01:04:23.020Z",
+      "updatedAt": "2026-12-09T01:04:23.020Z"
+    }
+  ]
+}

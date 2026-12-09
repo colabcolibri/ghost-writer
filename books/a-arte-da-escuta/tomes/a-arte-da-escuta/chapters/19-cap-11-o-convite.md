@@ -12,7 +12,11 @@ Os Antagonistas ainda existiam, é claro. Mas agora Aria podia ver algo mais: as
 
 "Sempre a mesma história," sorriu Aria. "Só que agora com mais capítulos."
 
-No caderno à sua frente, palavras e desenhos se entrelaçavam, contando a história da Guilda dos Artistas da Escuta – suas origens, desafios, descobertas, e a jornada contínua de seus membros.
+No caderno à sua frente, palavras e desenhos se entrelaçavam, contando a história da Guilda dos Artistas da Escuta – suas origens, desafios, descobertas, e a jornada contínua de seus membros. As páginas mais recentes traziam o relato do inverno: o lançamento do aplicativo *Tecido*, a resistência imediata dos executivos diante da queda nas métricas de tempo de tela, e o esforço silencioso de Nilo e Maya para atravessar um Véu Coletivo denso e preservar o espaço de desaceleração dentro da plataforma.
+
+"Não foi a vitória ampla que eles talvez desejassem," comentou Aria, passando os dedos pela borda da página. "Conseguiram manter apenas um canto discreto do sistema funcionando assim."
+
+Eco tomou um gole de chá, sereno. "Uma semente no concreto não derruba o prédio, Aria. Ela apenas encontra a fresta."
 
 "Acha que alguém vai ler um dia?" perguntou Eco.
 
@@ -42,7 +46,9 @@ A jovem hesitou, então respondeu:
 
 "Sobre como realmente escutar," completou a jovem. "Não apenas ouvir, mas... você sabe."
 
-Aria sorriu, estendendo a mão:
+"Começou numa conversa estranhamente calma, num aplicativo novo chamado *Tecido*," acrescentou Elis, quase como se justificasse a própria presença. "Pela primeira vez em meses, ninguém estava com pressa de responder. E a pessoa do outro lado me disse para procurar este café."
+
+Aria lançou um breve olhar de reconhecimento a Eco antes de sorrir e estender a mão:
 
 "Sei exatamente. Meu nome é Aria."
 
