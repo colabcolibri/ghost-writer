@@ -75,12 +75,14 @@ export function HomeOpeningThreshold({
 
         <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-xl text-base leading-relaxed sm:text-lg">
           <span className="block">
-            {isEn ? 'A local-first editorial atelier for' : 'Um ateliê editorial local-first para'}
+            {isEn
+              ? 'A local-first editorial atelier for writing'
+              : 'Um ateliê editorial local-first para escrever'}
           </span>
           <span className="block">
             {isEn
-              ? 'writing fiction or non-fiction books alongside your AI.'
-              : 'escrever livros de ficção ou não-ficção ao lado da sua IA.'}
+              ? 'fiction or non-fiction books alongside your AI'
+              : 'livros de ficção ou não-ficção ao lado da sua IA'}
           </span>
         </p>
       </section>

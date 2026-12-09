@@ -41,9 +41,9 @@ export const en: TranslationDict = {
     viewOnGithub: 'View on GitHub',
     heroBadge: 'GW — Ghost Writer',
     heroTitle: 'Where your work',
-    heroTitleAccent: 'gains living memory.',
+    heroTitleAccent: 'gains living memory',
     heroSubtitle:
-      'A local-first editorial atelier for writing fiction or non-fiction books alongside your AI.',
+      'A local-first editorial atelier for writing fiction or non-fiction books alongside your AI',
     heroArtCaption: 'Included example · "The Art of Listening"',
     studioSectionEyebrow: 'The Atelier',
     studioSectionTitle: 'The writer’s desk, built for creating in partnership with AI.',
