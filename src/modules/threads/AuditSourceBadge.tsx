@@ -43,6 +43,7 @@ export function AuditSourceBadge({ auditRefs, auditPassId, auditRunAt }: AuditSo
     <AppPopover
       title={t('threads.auditPopoverTitle')}
       description={t('threads.auditPopoverDesc')}
+      className="w-80 sm:w-96"
       trigger={
         <button
           type="button"
