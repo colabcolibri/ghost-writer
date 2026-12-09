@@ -621,7 +621,7 @@ export function BookThreadsView({
               <button
                 type="button"
                 onClick={() => {
-                  setThreadFilters({ ...DEFAULT_THREAD_FILTERS, status: 'active' })
+                  setThreadFilters({ ...DEFAULT_THREAD_FILTERS, statuses: ['open', 'developing'] })
                   setActiveTab('threads')
                 }}
                 className="text-left cursor-pointer"
@@ -638,7 +638,7 @@ export function BookThreadsView({
               <button
                 type="button"
                 onClick={() => {
-                  setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, status: 'open' })
+                  setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, statuses: ['open'] })
                   setActiveTab('coherence')
                 }}
                 className="text-left cursor-pointer"
@@ -881,6 +881,7 @@ export function BookThreadsView({
                 <SelectContent>
                   <SelectItem value="open">{t('threads.statusOpen')}</SelectItem>
                   <SelectItem value="developing">{t('threads.statusDeveloping')}</SelectItem>
+                  <SelectItem value="ongoing">{t('threads.statusOngoing')}</SelectItem>
                   <SelectItem value="resolved">{t('threads.statusResolved')}</SelectItem>
                   <SelectItem value="abandoned">{t('threads.statusAbandoned')}</SelectItem>
                 </SelectContent>

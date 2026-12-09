@@ -237,7 +237,7 @@ export interface CharacterMapEntry {
 }
 
 export type NarrativeThreadKind = 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'
-export type NarrativeThreadStatus = 'open' | 'developing' | 'resolved' | 'abandoned'
+export type NarrativeThreadStatus = 'open' | 'developing' | 'ongoing' | 'resolved' | 'abandoned'
 export type ThreadBeatKind = 'planted' | 'developed' | 'twist' | 'resolved'
 
 export interface ThreadBeat {

@@ -63,6 +63,12 @@ export const THREAD_STATUS_VISUALS: Record<NarrativeThreadStatus, StatusVisual> 
     dotClass: 'bg-sky-500',
     accentBorderClass: 'border-l-sky-500',
   },
+  ongoing: {
+    badgeClass:
+      'border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-300',
+    dotClass: 'bg-violet-500',
+    accentBorderClass: 'border-l-violet-500',
+  },
   resolved: {
     badgeClass:
       'border-emerald-500/35 bg-emerald-500/12 text-emerald-800 dark:text-emerald-300',

@@ -77,6 +77,7 @@ export function ThreadCard({
     const map: Record<NarrativeThreadStatus, string> = {
       open: t('threads.statusOpen'),
       developing: t('threads.statusDeveloping'),
+      ongoing: t('threads.statusOngoing'),
       resolved: t('threads.statusResolved'),
       abandoned: t('threads.statusAbandoned'),
     }

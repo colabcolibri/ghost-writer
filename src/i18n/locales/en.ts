@@ -800,6 +800,7 @@ export const en: TranslationDict = {
     kindObject: 'Object / Clue',
     statusOpen: 'Open',
     statusDeveloping: 'Developing',
+    statusOngoing: 'Ongoing (Series)',
     statusResolved: 'Resolved',
     statusAbandoned: 'Abandoned',
     beatPlanted: 'Planted',

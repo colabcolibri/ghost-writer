@@ -1,0 +1,51 @@
+{
+  "threads": [
+    {
+      "id": "misterio-de-eco",
+      "title": "Mistério sobre a origem e presença de Eco",
+      "kind": "mystery",
+      "status": "open",
+      "description": "A natureza, origem, 'tristeza ancestral' e reserva pessoal de Eco permanecem abertas como mistério estrutural da coleção a partir da Parte I.",
+      "beats": [
+        {
+          "id": "beat-1796778241456-0",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "planted",
+          "summary": "Eco aparece nas sombras com olhos que contêm 'profunda calma e uma tristeza ancestral'."
+        },
+        {
+          "id": "beat-1796778241456-1",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "12-cap-04-observador-observado",
+          "kind": "developed",
+          "summary": "Tem idade indeterminada, surge silenciosamente ao lado de Nilo e desaparece sem ser visto saindo."
+        },
+        {
+          "id": "beat-1796778241456-2",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "developed",
+          "summary": "Chega à mesa do café sem ser notado e afirma que Nilo ainda não vê 'a história completa'."
+        },
+        {
+          "id": "beat-1796778241456-3",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "developed",
+          "summary": "Chamado de 'guardião da Guilda', conduz o ritual do fio dourado dos Tecelões, sem revelar sua origem ou passado."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "19-cap-11-o-convite",
+          "kind": "developed",
+          "summary": "No Café das Folhas, Aria reconhece a sombra antiga em Eco e pergunta se sua história entrará no caderno; ele admite ainda não ter coragem de escutá-la até o fim.",
+          "id": "beat-1796814429647-4"
+        }
+      ],
+      "updatedAt": "2026-12-09T11:07:09.648Z"
+    }
+  ],
+  "canon": [],
+  "issues": []
+}

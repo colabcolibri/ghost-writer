@@ -44,7 +44,10 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         id: z.string().min(1).optional(),
         title: z.string().min(1),
         kind: z.enum(['plot', 'character_arc', 'mystery', 'theme', 'object']).default('plot'),
-        status: z.enum(['open', 'developing', 'resolved', 'abandoned']).default('open'),
+        status: z
+          .enum(['open', 'developing', 'ongoing', 'resolved', 'abandoned'])
+          .default('open')
+          .describe('Use ongoing para fios intencionalmente mantidos em aberto para continuar em outros livros da coleção.'),
         description: z.string().optional(),
         scope: SCOPE_SCHEMA,
         beats: z

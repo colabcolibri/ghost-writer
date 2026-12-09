@@ -57,7 +57,7 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
    - \`suggestion\`: oportunidade editorial leve de lapidação (nunca force reescrita da identidade do autor).
 5. **Escopo Livro vs. Coleção:**
    - Use \`scope: "book"\` (padrão) para fios, fatos e alertas restritos a este livro.
-   - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção.
+   - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção (e \`status: "ongoing"\` em \`gw_upsert_thread\` para fios intencionalmente mantidos em aberto para continuar em outros livros).
 
 ## Os 6 Passes Especializados (execute um foco por vez)
 

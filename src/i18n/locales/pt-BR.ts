@@ -799,6 +799,7 @@ export const ptBR = {
     kindObject: 'Objeto / Pista',
     statusOpen: 'Aberto',
     statusDeveloping: 'Em desenvolvimento',
+    statusOngoing: 'Contínuo (Coleção)',
     statusResolved: 'Resolvido',
     statusAbandoned: 'Abandonado',
     beatPlanted: 'Plantado',

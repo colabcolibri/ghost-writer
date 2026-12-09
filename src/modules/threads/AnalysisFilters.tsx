@@ -1,5 +1,6 @@
 import { Search, X } from 'lucide-react'
 import {
+  AppMultiSelect,
   Button,
   Input,
   Select,
@@ -24,7 +25,7 @@ export type ScopeFilter = 'all' | 'book' | 'collection'
 export interface ThreadFilterState {
   query: string
   kind: 'all' | NarrativeThreadKind
-  status: 'all' | 'active' | NarrativeThreadStatus
+  statuses: NarrativeThreadStatus[]
   chapterId: 'all' | string
   scope: ScopeFilter
 }
@@ -32,14 +33,14 @@ export interface ThreadFilterState {
 export const DEFAULT_THREAD_FILTERS: ThreadFilterState = {
   query: '',
   kind: 'all',
-  status: 'all',
+  statuses: [],
   chapterId: 'all',
   scope: 'all',
 }
 
 export interface IssueFilterState {
   query: string
-  status: 'all' | CoherenceIssueStatus
+  statuses: CoherenceIssueStatus[]
   severity: 'all' | CoherenceIssue['severity']
   category: 'all' | CoherenceIssue['category']
   scope: ScopeFilter
@@ -47,7 +48,7 @@ export interface IssueFilterState {
 
 export const DEFAULT_ISSUE_FILTERS: IssueFilterState = {
   query: '',
-  status: 'all',
+  statuses: [],
   severity: 'all',
   category: 'all',
   scope: 'all',
@@ -67,7 +68,7 @@ export function hasActiveThreadFilters(f: ThreadFilterState): boolean {
   return (
     f.query.trim().length > 0 ||
     f.kind !== 'all' ||
-    f.status !== 'all' ||
+    f.statuses.length > 0 ||
     f.chapterId !== 'all' ||
     f.scope !== 'all'
   )
@@ -76,7 +77,7 @@ export function hasActiveThreadFilters(f: ThreadFilterState): boolean {
 export function hasActiveIssueFilters(f: IssueFilterState): boolean {
   return (
     f.query.trim().length > 0 ||
-    f.status !== 'all' ||
+    f.statuses.length > 0 ||
     f.severity !== 'all' ||
     f.category !== 'all' ||
     f.scope !== 'all'
@@ -94,9 +95,7 @@ export function filterThreads(
   const q = f.query.trim().toLowerCase()
   return threads.filter((tr) => {
     if (f.kind !== 'all' && tr.kind !== f.kind) return false
-    if (f.status === 'active') {
-      if (tr.status !== 'open' && tr.status !== 'developing') return false
-    } else if (f.status !== 'all' && tr.status !== f.status) {
+    if (f.statuses.length > 0 && !f.statuses.includes(tr.status)) {
       return false
     }
     if (f.scope !== 'all') {
@@ -127,7 +126,7 @@ export function filterCoherenceIssues(
 ): CoherenceIssue[] {
   const q = f.query.trim().toLowerCase()
   return issues.filter((issue) => {
-    if (f.status !== 'all' && issue.status !== f.status) return false
+    if (f.statuses.length > 0 && !f.statuses.includes(issue.status)) return false
     if (f.severity !== 'all' && issue.severity !== f.severity) return false
     if (f.category !== 'all' && issue.category !== f.category) return false
     if (f.scope !== 'all') {
@@ -204,22 +203,20 @@ export function ThreadsFilterBar({
           </SelectContent>
         </Select>
 
-        <Select
-          value={value.status}
-          onValueChange={(v) => onChange({ ...value, status: v as ThreadFilterState['status'] })}
-        >
-          <SelectTrigger className="h-8 w-auto min-w-40 whitespace-nowrap text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('threads.filterAllStatuses')}</SelectItem>
-            <SelectItem value="active">{t('threads.filterActiveStatuses')}</SelectItem>
-            <SelectItem value="open">{t('threads.statusOpen')}</SelectItem>
-            <SelectItem value="developing">{t('threads.statusDeveloping')}</SelectItem>
-            <SelectItem value="resolved">{t('threads.statusResolved')}</SelectItem>
-            <SelectItem value="abandoned">{t('threads.statusAbandoned')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <AppMultiSelect<NarrativeThreadStatus>
+          value={value.statuses}
+          onChange={(statuses) => onChange({ ...value, statuses })}
+          placeholder={t('threads.filterAllStatuses')}
+          clearLabel={t('threads.filterClear')}
+          className="min-w-44"
+          options={[
+            { value: 'open', label: t('threads.statusOpen'), dotClass: 'bg-amber-500' },
+            { value: 'developing', label: t('threads.statusDeveloping'), dotClass: 'bg-sky-500' },
+            { value: 'ongoing', label: t('threads.statusOngoing'), dotClass: 'bg-violet-500' },
+            { value: 'resolved', label: t('threads.statusResolved'), dotClass: 'bg-emerald-500' },
+            { value: 'abandoned', label: t('threads.statusAbandoned'), dotClass: 'bg-muted-foreground/60' },
+          ]}
+        />
 
         {chapters.length > 0 && (
           <Select
@@ -309,20 +306,18 @@ export function CoherenceFilterBar({
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          value={value.status}
-          onValueChange={(v) => onChange({ ...value, status: v as IssueFilterState['status'] })}
-        >
-          <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('threads.filterAllStatuses')}</SelectItem>
-            <SelectItem value="open">{t('threads.issueOpen')}</SelectItem>
-            <SelectItem value="resolved">{t('threads.issueResolved')}</SelectItem>
-            <SelectItem value="intentional">{t('threads.issueIntentional')}</SelectItem>
-          </SelectContent>
-        </Select>
+        <AppMultiSelect<CoherenceIssueStatus>
+          value={value.statuses}
+          onChange={(statuses) => onChange({ ...value, statuses })}
+          placeholder={t('threads.filterAllStatuses')}
+          clearLabel={t('threads.filterClear')}
+          className="min-w-40"
+          options={[
+            { value: 'open', label: t('threads.issueOpen'), dotClass: 'bg-amber-500' },
+            { value: 'resolved', label: t('threads.issueResolved'), dotClass: 'bg-emerald-500' },
+            { value: 'intentional', label: t('threads.issueIntentional'), dotClass: 'bg-sky-500' },
+          ]}
+        />
 
         <Select
           value={value.severity}

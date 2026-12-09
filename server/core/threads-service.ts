@@ -15,7 +15,7 @@ export interface NarrativeThreadRecord {
   id: string
   title: string
   kind: 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'
-  status: 'open' | 'developing' | 'resolved' | 'abandoned'
+  status: 'open' | 'developing' | 'ongoing' | 'resolved' | 'abandoned'
   description?: string
   scope?: 'book' | 'collection'
   beats: ThreadBeatRecord[]

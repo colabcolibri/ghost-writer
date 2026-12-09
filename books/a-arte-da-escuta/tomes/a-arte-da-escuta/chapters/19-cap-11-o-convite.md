@@ -26,6 +26,12 @@ Aria considerou a pergunta. Seu trabalho como narradora da Guilda era mais do qu
 
 Eco assentiu, compreendendo perfeitamente.
 
+O olhar dele se perdeu por um segundo além da janela, na direção das torres espelhadas, e Aria reconheceu aquela sombra antiga que raramente o deixava: a de quem já vira cidades inteiras desaprenderem a escutar antes mesmo de o ruído ganhar nome.
+
+"E a sua história?" perguntou ela baixinho, apoiando os dedos sobre a capa do caderno. "Um dia vai entrar nessas páginas também?"
+
+Eco voltou os olhos para a xícara, um meio sorriso guardando mais do que revelava. "Talvez quando eu mesmo tiver coragem de escutá-la até o fim."
+
 Do outro lado do café, a porta se abriu e uma jovem entrou hesitantemente. Olhou ao redor, como se procurasse algo que não sabia exatamente como identificar. Aria notou imediatamente a névoa sutil que a envolvia – não particularmente densa, mas presente. Um tipo comum de Distorção do Interior.
 
 "Parece que temos companhia," observou Eco tranquilamente.
