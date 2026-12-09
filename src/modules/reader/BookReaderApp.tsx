@@ -19,6 +19,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filter-engine'
 import {
@@ -939,7 +940,8 @@ export function BookReaderApp({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-4 py-4">
+            <ScrollArea className="min-h-0 flex-1">
+              <div className="px-4 py-4">
               {tocTab === 'chapters' ? (
                 <div className="space-y-5">
                   <button
@@ -1054,17 +1056,19 @@ export function BookReaderApp({
                   ))}
                 </div>
               )}
-            </div>
+              </div>
+            </ScrollArea>
           </aside>
         </>
       )}
 
       {/* Main Scrollable Reading Stage */}
-      <main
-        ref={scrollRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto"
+      <ScrollArea
+        viewportRef={scrollRef}
+        onViewportScroll={handleScroll}
+        className="min-h-0 flex-1"
       >
+        <main className="min-h-full">
         {showCoverLanding ? (
           /* Luxury Cover Landing Stage */
           <div className="mx-auto flex min-h-full max-w-4xl flex-col items-center justify-center px-6 py-12 sm:py-16">
@@ -1548,7 +1552,8 @@ export function BookReaderApp({
             </footer>
           </div>
         )}
-      </main>
+        </main>
+      </ScrollArea>
     </div>
   )
 }
