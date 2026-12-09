@@ -5,6 +5,8 @@ export const ptBR = {
     home: 'Início',
     cancel: 'Cancelar',
     close: 'Fechar',
+    dictateStart: 'Ditar por voz',
+    dictateStop: 'Parar ditado',
     save: 'Salvar',
     saveChanges: 'Salvar alterações',
     edit: 'Editar',

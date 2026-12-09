@@ -7,6 +7,8 @@ export const en: TranslationDict = {
     home: 'Home',
     cancel: 'Cancel',
     close: 'Close',
+    dictateStart: 'Voice dictation',
+    dictateStop: 'Stop dictation',
     save: 'Save',
     saveChanges: 'Save changes',
     edit: 'Edit',

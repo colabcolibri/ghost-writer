@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import {
   AppConfirmDialog,
+  AppDictationButton,
   Button,
   ScrollArea,
   Select,
@@ -198,6 +199,7 @@ export function StudioAgentDrawer({
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
+  const [interimSpeech, setInterimSpeech] = useState('')
   const [streaming, setStreaming] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
@@ -1139,7 +1141,13 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          <div className="flex items-end gap-2">
+          {interimSpeech && (
+            <div className="bg-primary/5 text-muted-foreground rounded-md border border-primary/20 px-2.5 py-1 text-xs italic">
+              {interimSpeech}…
+            </div>
+          )}
+
+          <div className="flex items-end gap-1.5">
             <Textarea
               ref={textareaRef}
               value={draft}
@@ -1148,6 +1156,13 @@ export function StudioAgentDrawer({
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
               className="max-h-[152px] min-h-12 resize-none overflow-y-auto text-sm leading-relaxed"
+            />
+            <AppDictationButton
+              className="size-10"
+              onTranscript={(text) =>
+                setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
+              }
+              onInterimChange={setInterimSpeech}
             />
             {streaming ? (
               <Button
