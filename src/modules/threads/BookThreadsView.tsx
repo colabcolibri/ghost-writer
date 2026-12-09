@@ -72,6 +72,7 @@ import {
   getThreadKindLabel,
   getThreadStatusLabel,
   ISSUE_SEVERITY_VISUALS,
+  ISSUE_STATUS_VISUALS,
   THREAD_KIND_VISUALS,
   THREAD_STATUS_VISUALS,
 } from './thread-visuals'
@@ -829,8 +830,16 @@ export function BookThreadsView({
                         >
                           <div className="min-w-0 flex-1 space-y-1.5">
                             <div className="flex items-start gap-2">
-                              <span className={`mt-2 size-2 shrink-0 rounded-full ${dotColor}`} />
-                              <span className="line-clamp-2 font-serif text-base font-semibold leading-snug">
+                              {issue.status === 'resolved' ? (
+                                <CheckCircle2 className="mt-1 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                              ) : (
+                                <span className={`mt-2 size-2 shrink-0 rounded-full ${dotColor}`} />
+                              )}
+                              <span
+                                className={`line-clamp-2 font-serif text-base font-semibold leading-snug ${
+                                  issue.status === 'resolved' ? 'text-muted-foreground line-through' : ''
+                                }`}
+                              >
                                 {issue.title}
                               </span>
                             </div>
@@ -845,6 +854,16 @@ export function BookThreadsView({
                               </p>
                             )}
                             <div className="flex flex-wrap items-center gap-1.5 pl-4">
+                              {issue.status !== 'open' && (
+                                <Badge
+                                  variant="outline"
+                                  className={`px-2 py-0 text-xs font-medium ${ISSUE_STATUS_VISUALS[issue.status]}`}
+                                >
+                                  {issue.status === 'resolved'
+                                    ? t('threads.issueResolved')
+                                    : t('threads.issueIntentional')}
+                                </Badge>
+                              )}
                               <Badge
                                 variant="outline"
                                 className={`px-2 py-0 text-xs ${sevVisual.badgeClass}`}
