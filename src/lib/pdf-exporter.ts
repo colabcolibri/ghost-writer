@@ -1,4 +1,7 @@
-import { bakeFilteredImageToDataUrl } from '@/lib/image-filter-engine'
+import {
+  bakeFilteredImageToDataUrl,
+  type PdfImageQualityPreset,
+} from '@/lib/image-filter-engine'
 import { DEFAULT_BOOK_IMAGE_STYLE, type BookImageStyleConfig } from '@/types/book'
 
 /**
@@ -8,6 +11,7 @@ import { DEFAULT_BOOK_IMAGE_STYLE, type BookImageStyleConfig } from '@/types/boo
 export interface ExportPdfOptions {
   paperColor?: string
   lang?: string
+  quality?: PdfImageQualityPreset
 }
 
 export async function exportDomPagesToPdf(
@@ -139,7 +143,12 @@ export async function exportDomPagesToPdf(
       const styleCfg: BookImageStyleConfig = rawStyle
         ? (JSON.parse(rawStyle) as BookImageStyleConfig)
         : DEFAULT_BOOK_IMAGE_STYLE
-      const bakedUrl = bakeFilteredImageToDataUrl(img, styleCfg, safePaperColor)
+      const bakedUrl = bakeFilteredImageToDataUrl(
+        img,
+        styleCfg,
+        safePaperColor,
+        options?.quality || 'digital',
+      )
       if (bakedUrl) {
         img.style.filter = 'none'
         img.classList.remove('mix-blend-multiply', 'mix-blend-screen')

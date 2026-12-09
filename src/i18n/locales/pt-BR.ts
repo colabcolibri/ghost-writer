@@ -651,6 +651,8 @@ export const ptBR = {
       'Dica: na janela de impressão, escolha “Salvar como PDF” e mantenha margens em “Nenhuma”.',
     pdfGenerating: 'Preparando...',
     pdfGenerateButton: 'Gerar PDF',
+    pdfQualityDigital: 'Digital leve (150 DPI)',
+    pdfQualityPrint: 'Gráfica (300 DPI)',
   },
   inspector: {
     tabCast: 'Elenco',

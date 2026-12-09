@@ -3,6 +3,7 @@ import { Printer } from 'lucide-react'
 import { AppDialog, Button, ScrollArea } from '@/components'
 import { useI18n } from '@/i18n'
 import { resolveBookPaperColor } from '@/lib/editorial-typography'
+import type { PdfImageQualityPreset } from '@/lib/image-filter-engine'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import { exportDomPagesToPdf } from '@/lib/pdf-exporter'
 import { BookPageRenderer } from '@/modules/editorial/page-templates'
@@ -30,6 +31,7 @@ export function PdfPreviewDialog({
   const { t } = useI18n()
   const pagesContainerRef = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
+  const [quality, setQuality] = useState<PdfImageQualityPreset>('digital')
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
   async function handleExport() {
@@ -39,6 +41,7 @@ export function PdfPreviewDialog({
       await exportDomPagesToPdf(pagesContainerRef.current, title, {
         paperColor: resolveBookPaperColor(layoutConfig),
         lang: bookMeta.language || 'pt-BR',
+        quality,
       })
     } finally {
       setExporting(false)
@@ -54,10 +57,31 @@ export function PdfPreviewDialog({
       maxWidthClass="max-w-4xl"
       scrollable={false}
       footer={
-        <div className="flex w-full items-center justify-between">
-          <span className="text-muted-foreground text-xs">
-            {t('editor.pdfDialogHint')}
-          </span>
+        <div className="flex w-full flex-wrap items-center justify-between gap-3">
+          <div className="bg-muted/60 inline-flex items-center rounded-lg border p-0.5 text-xs">
+            <button
+              type="button"
+              onClick={() => setQuality('digital')}
+              className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
+                quality === 'digital'
+                  ? 'bg-background text-foreground font-medium shadow-2xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('editor.pdfQualityDigital')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setQuality('print')}
+              className={`cursor-pointer rounded-md px-2.5 py-1 transition-colors ${
+                quality === 'print'
+                  ? 'bg-background text-foreground font-medium shadow-2xs'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              {t('editor.pdfQualityPrint')}
+            </button>
+          </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t('common.close')}

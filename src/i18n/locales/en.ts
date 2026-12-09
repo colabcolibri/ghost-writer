@@ -652,6 +652,8 @@ export const en: TranslationDict = {
       'Tip: in the print dialog, choose "Save as PDF" and keep margins set to "None".',
     pdfGenerating: 'Preparing...',
     pdfGenerateButton: 'Generate PDF',
+    pdfQualityDigital: 'Compact digital (150 DPI)',
+    pdfQualityPrint: 'Print quality (300 DPI)',
   },
   inspector: {
     tabCast: 'Cast',

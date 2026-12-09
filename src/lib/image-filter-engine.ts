@@ -274,22 +274,35 @@ export function adaptImageStyleForTheme(
   }
 }
 
+export type PdfImageQualityPreset = 'digital' | 'print'
+
+const PDF_QUALITY_SPECS: Record<
+  PdfImageQualityPreset,
+  { dpi: number; maxEdge: number; jpegQuality: number }
+> = {
+  digital: { dpi: 150, maxEdge: 1100, jpegQuality: 0.78 },
+  print: { dpi: 300, maxEdge: 1800, jpegQuality: 0.85 },
+}
+
 /**
- * Computes optimal print pixel dimensions (300 DPI based on rendered CSS box,
- * never upscaling past natural dimensions, capped at 1800px max edge for A5).
+ * Computes optimal print pixel dimensions based on rendered CSS box and target DPI,
+ * never upscaling past natural dimensions.
  */
-function computePrintDimensions(img: HTMLImageElement): { w: number; h: number } | null {
+function computePrintDimensions(
+  img: HTMLImageElement,
+  preset: PdfImageQualityPreset,
+): { w: number; h: number } | null {
   const nw = img.naturalWidth
   const nh = img.naturalHeight
   if (!nw || !nh) return null
 
+  const spec = PDF_QUALITY_SPECS[preset]
   const rect = img.getBoundingClientRect()
   const cssW = rect.width || nw
   const cssH = rect.height || nh
 
-  // 96 CSS px = 1 inch -> 300 DPI requires 3.125x CSS pixels
-  const targetScale = 300 / 96
-  const maxEdge = 1800
+  // 96 CSS px = 1 inch
+  const targetScale = spec.dpi / 96
   let w = Math.min(nw, Math.round(cssW * targetScale))
   let h = Math.min(nh, Math.round(cssH * targetScale))
 
@@ -301,8 +314,8 @@ function computePrintDimensions(img: HTMLImageElement): { w: number; h: number }
     h = Math.round(w / aspect)
   }
 
-  if (Math.max(w, h) > maxEdge) {
-    const down = maxEdge / Math.max(w, h)
+  if (Math.max(w, h) > spec.maxEdge) {
+    const down = spec.maxEdge / Math.max(w, h)
     w = Math.round(w * down)
     h = Math.round(h * down)
   }
@@ -312,18 +325,20 @@ function computePrintDimensions(img: HTMLImageElement): { w: number; h: number }
 
 /**
  * Bakes the exact Rec. 709 duotone/grayscale + contrast + paper-blend filter onto an
- * offscreen canvas sized precisely for 300 DPI A5 print (sharp, compact PDF file size).
+ * offscreen canvas sized precisely for the chosen PDF DPI preset (digital 150 DPI or print 300 DPI).
  */
 export function bakeFilteredImageToDataUrl(
   img: HTMLImageElement,
   style: BookImageStyleConfig,
   paperColor?: string,
+  preset: PdfImageQualityPreset = 'digital',
 ): string | null {
-  const dims = computePrintDimensions(img)
+  const dims = computePrintDimensions(img, preset)
   if (!dims) return null
 
+  const spec = PDF_QUALITY_SPECS[preset]
   const applyColorFilter = style.mode !== 'none' && style.intensity > 0
-  const needsResize = img.naturalWidth > dims.w * 1.25 || img.naturalHeight > dims.h * 1.25
+  const needsResize = img.naturalWidth > dims.w * 1.15 || img.naturalHeight > dims.h * 1.15
   if (!applyColorFilter && !needsResize) return null
 
   const { w, h } = dims
@@ -401,7 +416,7 @@ export function bakeFilteredImageToDataUrl(
       ctx.putImageData(imageData, 0, 0)
     }
 
-    return canvas.toDataURL('image/jpeg', 0.85)
+    return canvas.toDataURL('image/jpeg', spec.jpegQuality)
   } catch {
     return null
   }
