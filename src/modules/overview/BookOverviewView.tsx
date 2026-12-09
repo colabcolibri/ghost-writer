@@ -28,7 +28,6 @@ import {
 import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
-import { getChapterSectionGroup } from '@/lib/editorial-sections'
 import {
   CHAPTER_STATUS_META,
   countWords,
@@ -131,8 +130,9 @@ export function BookOverviewView({
   const [newLangTitle, setNewLangTitle] = useState('')
   const [agentContext, setAgentContext] = useState<BookAgentContext>(meta.agentContext || {})
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
-  const textChapters = orderedChapters.filter((ch) => getChapterSectionGroup(ch.kind) === 'text')
-  const heatmapChapters = textChapters.length > 0 ? textChapters : orderedChapters
+  const totalChaptersCount = Math.max(1, orderedChapters.length)
+  const heatmapRows = Math.ceil(totalChaptersCount / 12)
+  const heatmapCols = Math.ceil(totalChaptersCount / heatmapRows)
 
   const chapterStats = orderedChapters.map((ch) => {
     const content = chaptersContent[ch.id] || ''
@@ -476,7 +476,7 @@ export function BookOverviewView({
                           key={character.id}
                           className="flex flex-col gap-4 p-4 transition-colors hover:bg-muted/20 lg:flex-row lg:items-center lg:gap-6"
                         >
-                          {/* Identity */}
+                          {/* Identity & Summary */}
                           <div className="flex min-w-0 shrink-0 items-center gap-3 lg:w-64">
                             {avatarFile ? (
                               <img
@@ -493,7 +493,7 @@ export function BookOverviewView({
                                 {character.name.slice(0, 1).toUpperCase()}
                               </span>
                             )}
-                            <div className="min-w-0 flex-1">
+                            <div className="min-w-0 flex-1 space-y-0.5">
                               <div className="flex items-center gap-2">
                                 <span className="truncate font-serif text-base font-semibold">
                                   {character.name}
@@ -502,27 +502,35 @@ export function BookOverviewView({
                                   {t('overview.citationsCount', { count: totalMentions })}
                                 </Badge>
                               </div>
-                              {character.role && (
-                                <p className="text-muted-foreground truncate text-xs">
-                                  {character.role}
-                                </p>
-                              )}
+                              <p className="text-muted-foreground truncate text-xs">
+                                {[character.role, `${chapters.length}/${orderedChapters.length} caps`]
+                                  .filter(Boolean)
+                                  .join(' · ')}
+                              </p>
                             </div>
                           </div>
 
-                          {/* Chapter Presence Heatmap Strip */}
-                          <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              {heatmapChapters.map((ch, idx) => {
+                          {/* Pure Visual Balanced Chapter Grid (max 12 per row, all sections) */}
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className="grid gap-1.5"
+                              style={{
+                                gridTemplateColumns: `repeat(${heatmapCols}, minmax(0, 1fr))`,
+                              }}
+                            >
+                              {orderedChapters.map((ch, idx) => {
                                 const count = countByChapterId.get(ch.id) || 0
                                 const ratio = count > 0 ? Math.max(0.32, count / maxInChar) : 0
+                                const isPeak = peak?.chapterId === ch.id && count > 0
                                 return (
                                   <button
                                     key={ch.id}
                                     type="button"
                                     onClick={() => onOpenChapter(ch.id)}
                                     title={`${ch.title}: ${count}`}
-                                    className="flex w-9 shrink-0 flex-col items-center justify-center rounded-md border py-1 text-[10px] leading-tight tabular-nums transition-transform hover:scale-105 cursor-pointer"
+                                    className={`flex flex-col items-center justify-center rounded-md border py-1 text-[10px] leading-tight tabular-nums transition-transform hover:scale-105 cursor-pointer ${
+                                      isPeak ? 'ring-1 ring-foreground/40 ring-offset-1' : ''
+                                    }`}
                                     style={
                                       count > 0
                                         ? {
@@ -535,25 +543,21 @@ export function BookOverviewView({
                                     }
                                   >
                                     <span className={count > 0 ? 'opacity-80' : 'text-muted-foreground/60'}>
-                                      C{idx + 1}
+                                      {String(idx + 1).padStart(2, '0')}
                                     </span>
-                                    <span className={count > 0 ? 'text-xs font-semibold' : 'text-muted-foreground/40 text-xs'}>
+                                    <span
+                                      className={
+                                        count > 0
+                                          ? 'text-xs font-semibold'
+                                          : 'text-muted-foreground/35 text-xs'
+                                      }
+                                    >
                                       {count > 0 ? count : '·'}
                                     </span>
                                   </button>
                                 )
                               })}
                             </div>
-                            <p className="text-muted-foreground text-xs">
-                              {peak
-                                ? t('overview.presenceSummary', {
-                                    present: chapters.length,
-                                    total: heatmapChapters.length,
-                                    peakTitle: peak.chapterTitle.split('—')[0].trim(),
-                                    peakCount: peak.count,
-                                  })
-                                : t('overview.presenceNone')}
-                            </p>
                           </div>
 
                           {/* Single-line action */}
