@@ -69,6 +69,7 @@ import { CoherenceIssueInspector } from './CoherenceIssueInspector'
 import { ThreadInspector } from './ThreadInspector'
 import {
   formatChapterRangeLabel,
+  getCanonCategoryVisual,
   getThreadKindLabel,
   getThreadStatusLabel,
   ISSUE_SEVERITY_VISUALS,
@@ -120,6 +121,7 @@ export function BookThreadsView({
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
+  const [selectedCanonId, setSelectedCanonId] = useState<string | null>(null)
 
   // Thread editor dialog
   const [threadDialogOpen, setThreadDialogOpen] = useState(false)
@@ -997,18 +999,112 @@ export function BookThreadsView({
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 md:grid-cols-2">
-                {filteredCanon.map((fact) => {
-                  const sourceChapter = fact.sourceChapterId
-                    ? chapterById.get(fact.sourceChapterId)
+              <AppSplitDetail
+                listWidthClass="lg:grid-cols-[400px_1fr]"
+                list={
+                  <>
+                    {filteredCanon.map((fact) => {
+                      const active = selectedCanonId
+                        ? filteredCanon.some((c) => c.id === selectedCanonId)
+                          ? selectedCanonId === fact.id
+                          : filteredCanon[0]?.id === fact.id
+                        : filteredCanon[0]?.id === fact.id
+                      const catLabel = fact.category
+                        ? CANON_CATEGORY_LABELS[fact.category] || fact.category
+                        : null
+                      const visual = getCanonCategoryVisual(fact.category)
+                      const isSuperseded = fact.status === 'superseded'
+                      const isDraft = fact.status === 'draft'
+                      const dotClass = isSuperseded
+                        ? 'bg-muted-foreground/50'
+                        : isDraft
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500'
+                      const chNum = fact.sourceChapterId
+                        ? chapterOrderById.get(fact.sourceChapterId)
+                        : undefined
+                      const ch = fact.sourceChapterId
+                        ? chapterById.get(fact.sourceChapterId)
+                        : undefined
+
+                      return (
+                        <button
+                          key={fact.id}
+                          type="button"
+                          onClick={() => setSelectedCanonId(fact.id)}
+                          className={`flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3.5 text-left transition-colors ${
+                            active ? 'bg-primary/10' : 'hover:bg-muted/40'
+                          } ${isSuperseded ? 'opacity-65' : ''}`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex items-start gap-2">
+                              <span className={`mt-2 size-2 shrink-0 rounded-full ${dotClass}`} />
+                              <span
+                                className={`line-clamp-2 font-serif text-base font-semibold leading-snug ${
+                                  isSuperseded ? 'text-muted-foreground line-through' : ''
+                                }`}
+                              >
+                                {fact.statement}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 pl-4 text-xs">
+                              {catLabel && (
+                                <Badge
+                                  variant="outline"
+                                  className={`px-2 py-0 text-xs font-medium ${visual.badgeClass}`}
+                                >
+                                  {catLabel}
+                                </Badge>
+                              )}
+                              {isDraft && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-amber-500/40 bg-amber-500/12 px-2 py-0 text-xs text-amber-800 dark:text-amber-300"
+                                >
+                                  {t('threads.canonStatusDraft')}
+                                </Badge>
+                              )}
+                              {isSuperseded && (
+                                <Badge
+                                  variant="outline"
+                                  className="border-muted-foreground/30 bg-muted px-2 py-0 text-xs text-muted-foreground"
+                                >
+                                  {t('threads.canonStatusSuperseded')}
+                                </Badge>
+                              )}
+                              {fact.scope === 'collection' && (
+                                <Badge variant="outline" className="gap-1 px-2 py-0 text-xs">
+                                  <Layers className="size-3" />
+                                  {t('inspector.collectionBadge')}
+                                </Badge>
+                              )}
+                              {(chNum || ch) && (
+                                <span className="text-muted-foreground font-medium tabular-nums">
+                                  {chNum ? (isEn ? `Ch. ${chNum}` : `Cap. ${chNum}`) : ch?.title}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      )
+                    })}
+                  </>
+                }
+                detail={(() => {
+                  const selectedFact =
+                    (selectedCanonId
+                      ? filteredCanon.find((c) => c.id === selectedCanonId)
+                      : undefined) || filteredCanon[0]
+                  if (!selectedFact) return null
+                  const sourceChapter = selectedFact.sourceChapterId
+                    ? chapterById.get(selectedFact.sourceChapterId)
                     : undefined
-                  const catLabel = fact.category
-                    ? CANON_CATEGORY_LABELS[fact.category] || fact.category
+                  const catLabel = selectedFact.category
+                    ? CANON_CATEGORY_LABELS[selectedFact.category] || selectedFact.category
                     : null
                   return (
                     <CanonFactCard
-                      key={fact.id}
-                      fact={fact}
+                      fact={selectedFact}
                       categoryLabel={catLabel}
                       sourceChapter={sourceChapter}
                       characterById={characterById}
@@ -1018,8 +1114,8 @@ export function BookThreadsView({
                       onDelete={(id) => setConfirmDeleteCanonId(id)}
                     />
                   )
-                })}
-              </div>
+                })()}
+              />
             )}
           </div>
         )}
