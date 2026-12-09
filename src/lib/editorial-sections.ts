@@ -194,9 +194,42 @@ export interface EditorialTocGroup<TChapter extends { id: string; kind?: Chapter
 }
 
 /**
+ * Detects title-page / half-title frontmatter sections ("Folha de Rosto", "Title Page", etc.),
+ * which by editorial convention should never be listed in the Table of Contents.
+ */
+export function isTitlePageChapter(chapter: {
+  id: string
+  kind?: ChapterKind
+  title?: string
+  file?: string
+}): boolean {
+  if (chapter.kind && chapter.kind !== 'frontmatter') return false
+  const normalize = (raw?: string) =>
+    (raw || '')
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim()
+  const id = normalize(chapter.id)
+  const title = normalize(chapter.title)
+  const fileBase = normalize(chapter.file)
+    .replace(/^.*\//, '')
+    .replace(/\.md$/, '')
+  const patterns = [
+    /^folha[-_\s]?(de[-_\s]?)?rosto$/,
+    /^falsa[-_\s]?folha[-_\s]?(de[-_\s]?)?rosto$/,
+    /^title[-_\s]?page$/,
+    /^half[-_\s]?title$/,
+    /^portada$/,
+    /^page[-_\s]?de[-_\s]?titre$/,
+  ]
+  return patterns.some((re) => re.test(id) || re.test(title) || re.test(fileBase))
+}
+
+/**
  * Single source of truth for building a classic literary Table of Contents
  * (used by both the A5/PDF Sumário page and the Digital Book Reader sidebar):
- * - Excludes Cover and TOC itself.
+ * - Excludes Cover, Title Page (Folha de Rosto), and TOC itself.
  * - Frontmatter appears cleanly at the top without a technical "Pré-textuais" header.
  * - Textual chapters are grouped by their literary Parts (e.g. "Parte I — ...").
  * - Backmatter (Posfácio, Notas, Glossário, etc.) ALWAYS appears cleanly at the end,
@@ -204,10 +237,17 @@ export interface EditorialTocGroup<TChapter extends { id: string; kind?: Chapter
  */
 export function buildEditorialTocGroups<
   TPart extends { id: string; title: string; order: number },
-  TChapter extends { id: string; kind?: ChapterKind; partId: string; order: number },
+  TChapter extends {
+    id: string
+    kind?: ChapterKind
+    partId: string
+    order: number
+    title?: string
+    file?: string
+  },
 >(parts: TPart[], chapters: TChapter[]): EditorialTocGroup<TChapter>[] {
   const ordered = [...chapters]
-    .filter((c) => c.kind !== 'cover' && c.kind !== 'toc')
+    .filter((c) => c.kind !== 'cover' && c.kind !== 'toc' && !isTitlePageChapter(c))
     .sort((a, b) => a.order - b.order)
 
   const groups: EditorialTocGroup<TChapter>[] = []

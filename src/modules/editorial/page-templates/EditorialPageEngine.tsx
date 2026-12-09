@@ -374,10 +374,28 @@ export function EditorialPageEngine({
 
   const renderPageHeader = (ctx: Parameters<PageTemplateSpec['renderHeader']>[0]) => {
     const headerNode = spec.renderHeader(ctx)
-    if (editorialRules.hideOpeningHeader && ctx.pageIndex === 0 && !ctx.isToc) {
-      return <div className="invisible">{headerNode}</div>
+    const hidden =
+      omitChrome || (editorialRules.hideOpeningHeader && ctx.pageIndex === 0 && !ctx.isToc)
+    if (hidden) {
+      return (
+        <div aria-hidden="true" className="invisible pointer-events-none select-none">
+          {headerNode}
+        </div>
+      )
     }
     return headerNode
+  }
+
+  const renderPageFooter = (ctx: Parameters<PageTemplateSpec['renderFooter']>[0]) => {
+    const footerNode = spec.renderFooter(ctx)
+    if (omitChrome) {
+      return (
+        <div aria-hidden="true" className="invisible pointer-events-none select-none">
+          {footerNode}
+        </div>
+      )
+    }
+    return footerNode
   }
 
   useLayoutEffect(() => {
@@ -495,9 +513,9 @@ export function EditorialPageEngine({
               geometry.pagePaddingClass,
             )}
           >
-            {!omitChrome ? spec.renderHeader(measureChromeCtx) : <div />}
+            {renderPageHeader(measureChromeCtx)}
             <div ref={tocSlotMeasureRef} className="min-h-0 flex-1" />
-            {!omitChrome ? spec.renderFooter(measureChromeCtx) : <div />}
+            {renderPageFooter(measureChromeCtx)}
           </article>
           <div ref={tocListMeasureRef} className={cn('font-serif', geometry.measureWidthClass)}>
             {flatTocEntries.map((entry) =>
@@ -542,7 +560,7 @@ export function EditorialPageEngine({
                   geometry.pagePaddingClass,
                 )}
               >
-                {!omitChrome ? spec.renderHeader(chromeCtx) : <div />}
+                {renderPageHeader(chromeCtx)}
 
                 <div className="min-h-0 flex-1 overflow-hidden font-serif">
                   {pageIdx === 0 ? (
@@ -585,7 +603,7 @@ export function EditorialPageEngine({
                   </div>
                 </div>
 
-                {!omitChrome ? spec.renderFooter(chromeCtx) : <div />}
+                {renderPageFooter(chromeCtx)}
               </article>
             )
           })}
@@ -612,7 +630,7 @@ export function EditorialPageEngine({
           geometry.pagePaddingClass,
         )}
       >
-        {!omitChrome ? renderPageHeader(continuousChromeCtx) : <div />}
+        {renderPageHeader(continuousChromeCtx)}
 
         <div className="flex-1">
           {isToc ? (
@@ -661,7 +679,7 @@ export function EditorialPageEngine({
           )}
         </div>
 
-        {!omitChrome ? spec.renderFooter(continuousChromeCtx) : <div />}
+        {renderPageFooter(continuousChromeCtx)}
       </article>
     )
   }
@@ -688,9 +706,9 @@ export function EditorialPageEngine({
             geometry.pagePaddingClass,
           )}
         >
-          {!omitChrome ? spec.renderHeader(measureChromeCtx) : <div />}
+          {renderPageHeader(measureChromeCtx)}
           <div ref={slotMeasureRef} className="min-h-0 flex-1" />
-          {!omitChrome ? spec.renderFooter(measureChromeCtx) : <div />}
+          {renderPageFooter(measureChromeCtx)}
         </article>
         <div className={geometry.measureWidthClass} lang={effectiveLang}>
           <div
@@ -742,7 +760,7 @@ export function EditorialPageEngine({
                 geometry.pagePaddingClass,
               )}
             >
-              {!omitChrome ? renderPageHeader(chromeCtx) : <div />}
+              {renderPageHeader(chromeCtx)}
 
               <div className="min-h-0 flex-1 overflow-hidden">
                 {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang, {
@@ -754,7 +772,7 @@ export function EditorialPageEngine({
                 })}
               </div>
 
-              {!omitChrome ? spec.renderFooter(chromeCtx) : <div />}
+              {renderPageFooter(chromeCtx)}
             </article>
           )
         })}
