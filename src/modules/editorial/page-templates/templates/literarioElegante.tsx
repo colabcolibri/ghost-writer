@@ -45,7 +45,7 @@ export const literarioEleganteSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 pt-2 pb-2 text-center',
     tocGroupHeaderClass:
       'text-muted-foreground mb-2 pb-1 text-center font-serif text-[12px] italic tracking-[0.14em] uppercase',
-    tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug',
+    tocItemClass: 'text-[15px] leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
     const hideOnOpening = pageIndex === 0 && !isToc

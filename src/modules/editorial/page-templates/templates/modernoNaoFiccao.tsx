@@ -42,7 +42,7 @@ export const modernoNaoFiccaoSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 border-b border-foreground/20 pt-2 pb-2 text-left',
     tocGroupHeaderClass:
       'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-sans text-[11px] font-bold tracking-[0.14em] uppercase',
-    tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[14.5px] leading-snug',
+    tocItemClass: 'text-[14.5px] leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, isEvenPage }) => (
     <header

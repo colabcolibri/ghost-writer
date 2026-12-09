@@ -526,12 +526,8 @@ export function EditorialPageEngine({
               ) : entry.type === 'divider' ? (
                 <div key={entry.id} className="my-2.5 border-t" />
               ) : (
-                <div key={entry.id} className={styles.tocItemClass}>
+                <div key={entry.id} className={cn('relative block w-full py-0.5 pr-8', styles.tocItemClass)}>
                   <span>{entry.chapter.title}</span>
-                  <span className="min-w-4 flex-1 border-b border-dotted" />
-                  <span className="shrink-0 text-xs tabular-nums">
-                    {chapterStartPages[entry.chapter.id] || entry.chapter.order}
-                  </span>
                 </div>
               ),
             )}
@@ -590,11 +586,25 @@ export function EditorialPageEngine({
                           key={entry.id}
                           type="button"
                           onClick={() => onSelectChapter(entry.chapter.id)}
-                          className={cn('hover:text-primary text-left cursor-pointer', styles.tocItemClass)}
+                          className={cn(
+                            'hover:text-primary relative block w-full py-0.5 pr-8 text-left cursor-pointer',
+                            styles.tocItemClass,
+                          )}
                         >
-                          <span>{entry.chapter.title}</span>
-                          <span className="border-border/70 min-w-4 flex-1 border-b border-dotted" />
-                          <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                          <span
+                            className="relative z-10 pr-1.5"
+                            style={{ backgroundColor: pageTypography.paperColor }}
+                          >
+                            {entry.chapter.title}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="border-border/70 pointer-events-none absolute inset-x-0 bottom-[6px] border-b border-dotted"
+                          />
+                          <span
+                            className="text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
+                            style={{ backgroundColor: pageTypography.paperColor }}
+                          >
                             {chapterStartPages[entry.chapter.id] || entry.chapter.order}
                           </span>
                         </button>
@@ -657,11 +667,25 @@ export function EditorialPageEngine({
                           key={ch.id}
                           type="button"
                           onClick={() => onSelectChapter(ch.id)}
-                          className={cn('hover:text-primary text-left cursor-pointer', styles.tocItemClass)}
+                          className={cn(
+                            'hover:text-primary relative block w-full py-0.5 pr-8 text-left cursor-pointer',
+                            styles.tocItemClass,
+                          )}
                         >
-                          <span>{ch.title}</span>
-                          <span className="border-border/70 flex-1 border-b border-dotted" />
-                          <span className="text-muted-foreground text-xs tabular-nums">
+                          <span
+                            className="relative z-10 pr-1.5"
+                            style={{ backgroundColor: pageTypography.paperColor }}
+                          >
+                            {ch.title}
+                          </span>
+                          <span
+                            aria-hidden="true"
+                            className="border-border/70 pointer-events-none absolute inset-x-0 bottom-[6px] border-b border-dotted"
+                          />
+                          <span
+                            className="text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
+                            style={{ backgroundColor: pageTypography.paperColor }}
+                          >
                             {chapterStartPages[ch.id] || ch.order}
                           </span>
                         </button>

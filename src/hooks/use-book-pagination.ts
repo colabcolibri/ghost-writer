@@ -56,14 +56,10 @@ function measureChapterPagesInDom(
       } else if (entry.type === 'divider') {
         div.className = 'my-2.5 border-t'
       } else {
-        div.className = spec.styles.tocItemClass
+        div.className = `relative block w-full py-0.5 pr-8 ${spec.styles.tocItemClass}`
         const span = document.createElement('span')
         span.textContent = entry.chapter.title
-        const num = document.createElement('span')
-        num.className = 'shrink-0 text-xs'
-        num.textContent = '999'
         div.appendChild(span)
-        div.appendChild(num)
       }
       measurerEl.appendChild(div)
     }

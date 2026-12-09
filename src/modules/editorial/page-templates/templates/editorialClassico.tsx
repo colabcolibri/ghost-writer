@@ -36,7 +36,7 @@ export const editorialClassicoSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 border-b pt-2 pb-2.5 text-center',
     tocGroupHeaderClass:
       'text-muted-foreground mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase',
-    tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug',
+    tocItemClass: 'text-[15px] leading-snug',
   },
   renderHeader: ({ chapterTitle }) => (
     <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">

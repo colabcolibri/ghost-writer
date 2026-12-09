@@ -41,7 +41,7 @@ export const cadernoPraticoSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 border-b border-foreground/20 pt-2 pb-2 text-left',
     tocGroupHeaderClass:
       'text-foreground/85 mb-1.5 border-l-[3px] border-foreground/50 pl-2 font-sans text-[11px] font-bold tracking-[0.12em] uppercase',
-    tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[14.5px] leading-snug',
+    tocItemClass: 'text-[14.5px] leading-snug',
   },
   renderHeader: ({ chapterTitle }) => (
     <header className="text-muted-foreground border-border mb-5 flex shrink-0 items-center justify-between border-b pb-1.5 font-sans text-[10px] font-medium tracking-[0.1em] uppercase">

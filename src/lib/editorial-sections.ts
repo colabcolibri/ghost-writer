@@ -246,8 +246,17 @@ export function buildEditorialTocGroups<
     file?: string
   },
 >(parts: TPart[], chapters: TChapter[]): EditorialTocGroup<TChapter>[] {
+  const tocChapter = chapters.find((c) => c.kind === 'toc')
+  const tocOrder = tocChapter ? tocChapter.order : -Infinity
+
   const ordered = [...chapters]
-    .filter((c) => c.kind !== 'cover' && c.kind !== 'toc' && !isTitlePageChapter(c))
+    .filter(
+      (c) =>
+        c.kind !== 'cover' &&
+        c.kind !== 'toc' &&
+        !isTitlePageChapter(c) &&
+        c.order > tocOrder,
+    )
     .sort((a, b) => a.order - b.order)
 
   const groups: EditorialTocGroup<TChapter>[] = []

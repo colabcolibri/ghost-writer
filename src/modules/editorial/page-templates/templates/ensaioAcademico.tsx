@@ -38,7 +38,7 @@ export const ensaioAcademicoSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 border-b border-foreground/20 pt-2 pb-2 text-left',
     tocGroupHeaderClass:
       'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-serif text-[12px] font-semibold tracking-[0.12em] uppercase',
-    tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug',
+    tocItemClass: 'text-[15px] leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
     const hideOnOpening = pageIndex === 0 && !isToc
