@@ -539,17 +539,56 @@ export function BookThreadsView({
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
           <TabsList className="h-auto min-h-9 flex-wrap p-0.5">
-            <TabsTrigger value="threads" className="h-8 gap-1.5 px-3 text-xs">
+            <TabsTrigger
+              value="threads"
+              title={
+                isEn
+                  ? `${activeThreadsCount} active of ${data.threads.length} total`
+                  : `${activeThreadsCount} ativos de ${data.threads.length} no total`
+              }
+              className="h-8 gap-1.5 px-3 text-xs"
+            >
               <GitBranch className="size-3.5" />
-              {kindLabels.threadsTab} ({data.threads.length})
+              <span>{kindLabels.threadsTab}</span>
+              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                {activeThreadsCount !== data.threads.length
+                  ? `${activeThreadsCount}/${data.threads.length}`
+                  : data.threads.length}
+              </span>
             </TabsTrigger>
-            <TabsTrigger value="coherence" className="h-8 gap-1.5 px-3 text-xs">
+            <TabsTrigger
+              value="coherence"
+              title={
+                isEn
+                  ? `${openIssuesCount} open of ${data.issues.length} total`
+                  : `${openIssuesCount} em aberto de ${data.issues.length} no total`
+              }
+              className="h-8 gap-1.5 px-3 text-xs"
+            >
               <ShieldAlert className="size-3.5" />
-              {t('threads.issuesTitle')} ({openIssuesCount})
+              <span>{t('threads.issuesTitle')}</span>
+              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                {openIssuesCount !== data.issues.length
+                  ? `${openIssuesCount}/${data.issues.length}`
+                  : data.issues.length}
+              </span>
             </TabsTrigger>
-            <TabsTrigger value="canon" className="h-8 gap-1.5 px-3 text-xs">
+            <TabsTrigger
+              value="canon"
+              title={
+                isEn
+                  ? `${establishedCanonCount} active of ${data.canon.length} total`
+                  : `${establishedCanonCount} ativos de ${data.canon.length} no total`
+              }
+              className="h-8 gap-1.5 px-3 text-xs"
+            >
               <BookMarked className="size-3.5" />
-              {kindLabels.canonTitle} ({data.canon.length})
+              <span>{kindLabels.canonTitle}</span>
+              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
+                {establishedCanonCount !== data.canon.length
+                  ? `${establishedCanonCount}/${data.canon.length}`
+                  : data.canon.length}
+              </span>
             </TabsTrigger>
           </TabsList>
         </Tabs>
