@@ -1,5 +1,5 @@
 import { bakeFilteredImageToDataUrl } from '@/lib/image-filter-engine'
-import type { BookImageStyleConfig } from '@/types/book'
+import { DEFAULT_BOOK_IMAGE_STYLE, type BookImageStyleConfig } from '@/types/book'
 
 /**
  * Exports exact rendered `.book-page` DOM nodes into an isolated print iframe
@@ -129,17 +129,16 @@ export async function exportDomPagesToPdf(
 
   await Promise.all([waitFonts, waitImages])
 
-  // Bake SVG duotone/grayscale filters at full native image resolution onto canvas
-  // so Chromium/Safari print-to-PDF embeds crisp 300+ DPI images instead of 72 DPI filter rasters.
-  const filteredImgs = Array.from(
-    doc.querySelectorAll<HTMLImageElement>('img[data-gw-image-style]'),
-  )
+  // Optimize all PDF images to exact 300 DPI (and bake duotone/grayscale/blend filters)
+  // so Chromium/Safari embeds sharp 300 DPI JPEGs at compact file sizes instead of huge raw rasters.
+  const allImgs = Array.from(doc.querySelectorAll<HTMLImageElement>('img'))
   const bakedLoads: Array<Promise<void>> = []
-  for (const img of filteredImgs) {
+  for (const img of allImgs) {
     const rawStyle = img.getAttribute('data-gw-image-style')
-    if (!rawStyle) continue
     try {
-      const styleCfg = JSON.parse(rawStyle) as BookImageStyleConfig
+      const styleCfg: BookImageStyleConfig = rawStyle
+        ? (JSON.parse(rawStyle) as BookImageStyleConfig)
+        : DEFAULT_BOOK_IMAGE_STYLE
       const bakedUrl = bakeFilteredImageToDataUrl(img, styleCfg, safePaperColor)
       if (bakedUrl) {
         img.style.filter = 'none'
@@ -154,7 +153,7 @@ export async function exportDomPagesToPdf(
         )
       }
     } catch {
-      // Fall back to existing filter if canvas baking fails
+      // Keep original image if canvas baking fails
     }
   }
   if (bakedLoads.length > 0) {
