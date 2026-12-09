@@ -10,6 +10,7 @@ import {
   type EditorialBlock,
 } from '@/lib/markdown-utils'
 import { buildEditorialTocGroups } from '@/lib/editorial-sections'
+import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
@@ -19,14 +20,13 @@ import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
-function getOuterHeight(el: HTMLElement): number {
-  const style = window.getComputedStyle(el)
-  const mt = Number.parseFloat(style.marginTop) || 0
-  const mb = Number.parseFloat(style.marginBottom) || 0
-  return el.getBoundingClientRect().height + mt + mb
-}
-
-function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
+function renderSingleBlock(
+  block: EditorialBlock,
+  idx: number,
+  bookId: string,
+  layoutConfig: BookLayoutConfig,
+  bookLanguage?: string,
+) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
   const typography = resolveParagraphTypography(layoutConfig)
   const showCaptions = imageStyle.showCaptions !== false
@@ -182,6 +182,9 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
         headers={block.headers}
         alignments={block.alignments}
         rows={block.rows}
+        continued={block.continued}
+        continuesNext={block.continuesNext}
+        bookLanguage={bookLanguage}
       />
     )
   }
@@ -226,6 +229,7 @@ function renderProseBlocks(
   blocks: EditorialBlock[],
   bookId: string,
   layoutConfig: BookLayoutConfig,
+  bookLanguage?: string,
 ) {
   const typography = resolveParagraphTypography(layoutConfig)
   return (
@@ -238,7 +242,9 @@ function renderProseBlocks(
         gap: `${layoutConfig.paragraphGap}px`,
       }}
     >
-      {blocks.map((block, idx) => renderSingleBlock(block, idx, bookId, layoutConfig))}
+      {blocks.map((block, idx) =>
+        renderSingleBlock(block, idx, bookId, layoutConfig, bookLanguage),
+      )}
     </div>
   )
 }
@@ -273,7 +279,7 @@ export function EditorialClassicTemplate({
 
   const slotMeasureRef = useRef<HTMLDivElement>(null)
   const blocksMeasureRef = useRef<HTMLDivElement>(null)
-  const [pageRanges, setPageRanges] = useState<Array<[number, number]>>([[0, editorialBlocks.length]])
+  const [paginatedPages, setPaginatedPages] = useState<EditorialBlock[][]>([editorialBlocks])
 
   useLayoutEffect(() => {
     if (!needsPagination) return
@@ -284,44 +290,13 @@ export function EditorialClassicTemplate({
     const paginate = () => {
       const maxBodyHeight = Math.floor(slotEl.clientHeight) - 4
       const children = Array.from(blocksEl.children) as HTMLElement[]
-      if (children.length === 0 || maxBodyHeight <= 0) {
-        setPageRanges([[0, editorialBlocks.length]])
-        return
-      }
-
-      const gap = layoutConfig.paragraphGap
-      const ranges: Array<[number, number]> = []
-      let startIdx = 0
-      let usedHeight = 0
-
-      for (let i = 0; i < children.length; i++) {
-        if (children[i].dataset.fullPage === '1') {
-          if (i > startIdx) {
-            ranges.push([startIdx, i])
-          }
-          ranges.push([i, i + 1])
-          startIdx = i + 1
-          usedHeight = 0
-          continue
-        }
-
-        const elHeight = getOuterHeight(children[i])
-        const added = i === startIdx ? elHeight : elHeight + gap
-
-        if (i > startIdx && usedHeight + added > maxBodyHeight) {
-          ranges.push([startIdx, i])
-          startIdx = i
-          usedHeight = elHeight
-        } else {
-          usedHeight += added
-        }
-      }
-
-      if (startIdx < children.length) {
-        ranges.push([startIdx, children.length])
-      }
-
-      setPageRanges(ranges.length > 0 ? ranges : [[0, editorialBlocks.length]])
+      const nextPages = paginateMeasuredBlocks({
+        blocks: editorialBlocks,
+        elements: children,
+        maxBodyHeight,
+        paragraphGap: layoutConfig.paragraphGap,
+      })
+      setPaginatedPages(nextPages)
     }
 
     paginate()
@@ -454,7 +429,7 @@ export function EditorialClassicTemplate({
               </div>
             </div>
           ) : (
-            renderProseBlocks(editorialBlocks, bookId, layoutConfig)
+            renderProseBlocks(editorialBlocks, bookId, layoutConfig, effectiveLang)
           )}
         </div>
 
@@ -499,14 +474,16 @@ export function EditorialClassicTemplate({
               gap: `${layoutConfig.paragraphGap}px`,
             }}
           >
-            {editorialBlocks.map((b, idx) => renderSingleBlock(b, idx, bookId, layoutConfig))}
+            {editorialBlocks.map((b, idx) =>
+              renderSingleBlock(b, idx, bookId, layoutConfig, effectiveLang),
+            )}
           </div>
         </div>
       </div>
 
       {/* Rendered A5 pages */}
       <div className="space-y-8">
-        {pageRanges.map(([start, end], pageIdx) => (
+        {paginatedPages.map((pageBlocks, pageIdx) => (
           <article
             key={pageIdx}
             lang={effectiveLang}
@@ -524,7 +501,7 @@ export function EditorialClassicTemplate({
             )}
 
             <div className="min-h-0 flex-1 overflow-hidden">
-              {renderProseBlocks(editorialBlocks.slice(start, end), bookId, layoutConfig)}
+              {renderProseBlocks(pageBlocks, bookId, layoutConfig, effectiveLang)}
             </div>
 
             {!omitChrome ? (

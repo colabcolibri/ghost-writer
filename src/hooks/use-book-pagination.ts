@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
+import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import {
   EDITORIAL_BESIDE_WIDTH_CLASS,
@@ -13,13 +14,6 @@ export interface BookPaginationSummary {
   startPages: Record<string, number>
   pageCounts: Record<string, number>
   totalPages: number
-}
-
-function getOuterHeight(el: HTMLElement): number {
-  const style = window.getComputedStyle(el)
-  const mt = Number.parseFloat(style.marginTop) || 0
-  const mb = Number.parseFloat(style.marginBottom) || 0
-  return el.getBoundingClientRect().height + mt + mb
 }
 
 function measureChapterPagesInDom(
@@ -160,35 +154,13 @@ function measureChapterPagesInDom(
   }
 
   const children = Array.from(measurerEl.children) as HTMLElement[]
-  let pages = 1
-  let usedHeight = 0
-  let startIdx = 0
-
-  for (let i = 0; i < children.length; i++) {
-    if (children[i].dataset.fullPage === '1') {
-      if (i > startIdx) {
-        pages += 1
-      }
-      if (i < children.length - 1) {
-        pages += 1
-        startIdx = i + 1
-        usedHeight = 0
-      }
-      continue
-    }
-
-    const h = getOuterHeight(children[i])
-    const added = i === startIdx ? h : h + layout.paragraphGap
-    if (i > startIdx && usedHeight + added > slotHeight) {
-      pages += 1
-      startIdx = i
-      usedHeight = h
-    } else {
-      usedHeight += added
-    }
-  }
-
-  return pages
+  const pages = paginateMeasuredBlocks({
+    blocks,
+    elements: children,
+    maxBodyHeight: slotHeight,
+    paragraphGap: layout.paragraphGap,
+  })
+  return Math.max(1, pages.length)
 }
 
 /**

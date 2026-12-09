@@ -16,7 +16,14 @@ export type EditorialBlock =
   | { type: 'heading'; level: 1 | 2 | 3; text: string; align?: TextAlign }
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
   | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
-  | { type: 'table'; headers: string[]; alignments: TextAlign[]; rows: string[][] }
+  | {
+      type: 'table'
+      headers: string[]
+      alignments: TextAlign[]
+      rows: string[][]
+      continued?: boolean
+      continuesNext?: boolean
+    }
   | { type: 'image'; image: ParsedImageBlock }
   | { type: 'image-beside'; image: ParsedImageBlock; paragraphs: string[] }
   | { type: 'paragraph'; text: string; align?: TextAlign }

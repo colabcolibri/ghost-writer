@@ -6,21 +6,34 @@ interface EditorialTableProps {
   alignments: TextAlign[]
   rows: string[][]
   variant: 'print' | 'reader'
+  continued?: boolean
+  continuesNext?: boolean
+  bookLanguage?: string
 }
 
 /**
  * Shared editorial table renderer for both A5 print/PDF preview and the Web Reader.
- * Supports column alignments, inline Markdown inside cells, and clean page-break behavior.
+ * Supports column alignments, inline Markdown inside cells, and multi-page continuation labels.
  */
 export function EditorialTable({
   headers,
   alignments,
   rows,
   variant,
+  continued = false,
+  continuesNext = false,
+  bookLanguage,
 }: EditorialTableProps) {
+  const isEn = Boolean(bookLanguage?.toLowerCase().startsWith('en'))
+
   if (variant === 'print') {
     return (
       <div className="my-4 w-full" style={{ textIndent: 0 }}>
+        {continued && (
+          <p className="text-muted-foreground mb-1 font-sans text-[0.72em] italic tracking-wide">
+            {isEn ? 'Table continued' : 'Continuação da tabela'}
+          </p>
+        )}
         <table className="w-full border-collapse text-left text-[0.86em] leading-snug">
           <thead style={{ display: 'table-header-group' }}>
             <tr className="border-y border-current/35 bg-black/[0.035]">
@@ -59,6 +72,11 @@ export function EditorialTable({
             ))}
           </tbody>
         </table>
+        {continuesNext && (
+          <p className="text-muted-foreground mt-1 text-right font-sans text-[0.72em] italic tracking-wide">
+            {isEn ? 'Continues on next page →' : 'Continua na próxima página →'}
+          </p>
+        )}
       </div>
     )
   }
