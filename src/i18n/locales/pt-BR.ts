@@ -41,7 +41,7 @@ export const ptBR = {
     heroTitle: 'Onde sua obra',
     heroTitleAccent: 'ganha memória viva',
     heroSubtitle:
-      'Um ateliê editorial local-first para escrever livros de ficção ou não-ficção ao lado da sua IA',
+      'Um ateliê editorial local-first para escrever livros de ficção ou não-ficção ao lado da sua IA favorita',
     heroArtCaption: 'Exemplo incluso · Livro "A Arte da Escuta"',
     studioSectionEyebrow: 'O Ateliê',
     studioSectionTitle: 'A mesa do escritor, preparada para criar em parceria com a IA.',

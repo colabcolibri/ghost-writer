@@ -81,8 +81,8 @@ export function HomeOpeningThreshold({
           </span>
           <span className="block">
             {isEn
-              ? 'fiction or non-fiction books alongside your AI'
-              : 'livros de ficção ou não-ficção ao lado da sua IA'}
+              ? 'fiction or non-fiction books alongside your favorite AI'
+              : 'livros de ficção ou não-ficção ao lado da sua IA favorita'}
           </span>
         </p>
       </section>
