@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
+import { paginateEditorialTocGroups } from '@/lib/editorial-sections'
 import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import {
@@ -24,7 +25,9 @@ function measureChapterPagesInDom(
   measurerEl: HTMLElement,
 ): number {
   if (chapter.kind === 'cover') return 0
-  if (chapter.kind === 'toc') return 1
+  if (chapter.kind === 'toc') {
+    return paginateEditorialTocGroups(meta.parts || [], meta.chapters || []).length
+  }
 
   const paragraphs = splitMarkdownParagraphs(content)
   if (paragraphs.length === 0) return 1

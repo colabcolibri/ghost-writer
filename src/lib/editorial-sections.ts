@@ -256,3 +256,102 @@ export function buildEditorialTocGroups<
 
   return groups
 }
+
+export interface EditorialTocPageGroup<
+  TChapter extends { id: string; title: string; kind?: ChapterKind; partId: string; order: number },
+> extends EditorialTocGroup<TChapter> {
+  continued?: boolean
+}
+
+const TOC_FIRST_PAGE_UNITS = 15.5
+const TOC_NEXT_PAGE_UNITS = 19.5
+const TOC_GROUP_HEADER_UNITS = 1.9
+const TOC_GROUP_GAP_UNITS = 0.85
+
+function estimateTocItemUnits(title: string): number {
+  const len = (title || '').trim().length
+  const wrappedLines = Math.max(1, Math.ceil(len / 34))
+  return wrappedLines + 0.25
+}
+
+/**
+ * Splits TOC groups cleanly across multiple A5 pages so long books never clip entries.
+ * Shared by both EditorialClassicTemplate (rendering) and useBookPagination (page counts).
+ */
+export function paginateEditorialTocGroups<
+  TPart extends { id: string; title: string; order: number },
+  TChapter extends { id: string; title: string; kind?: ChapterKind; partId: string; order: number },
+>(parts: TPart[], chapters: TChapter[]): EditorialTocPageGroup<TChapter>[][] {
+  const groups = buildEditorialTocGroups(parts, chapters)
+  if (groups.length === 0) return [[]]
+
+  const pages: EditorialTocPageGroup<TChapter>[][] = []
+  let currentPage: EditorialTocPageGroup<TChapter>[] = []
+  let usedUnits = 0
+
+  const pageCapacity = () => (pages.length === 0 ? TOC_FIRST_PAGE_UNITS : TOC_NEXT_PAGE_UNITS)
+  const flushPage = () => {
+    if (currentPage.length > 0) {
+      pages.push(currentPage)
+      currentPage = []
+      usedUnits = 0
+    }
+  }
+
+  for (const group of groups) {
+    if (group.chapters.length === 0) continue
+
+    const firstItemUnits = estimateTocItemUnits(group.chapters[0].title)
+    const headerUnits = group.label ? TOC_GROUP_HEADER_UNITS : 0
+    const gapUnits = currentPage.length > 0 ? TOC_GROUP_GAP_UNITS : 0
+
+    // Never leave an orphan Part header at the bottom of a page
+    if (currentPage.length > 0 && usedUnits + gapUnits + headerUnits + firstItemUnits > pageCapacity()) {
+      flushPage()
+    }
+
+    let cursor = 0
+    let chunkIndex = 0
+
+    while (cursor < group.chapters.length) {
+      const isContinued = chunkIndex > 0
+      const chunkGap = currentPage.length > 0 ? TOC_GROUP_GAP_UNITS : 0
+      const chunkHeader = group.label ? TOC_GROUP_HEADER_UNITS : 0
+      const cap = pageCapacity()
+
+      let chunkUnits = chunkGap + chunkHeader
+      let end = cursor
+
+      while (end < group.chapters.length) {
+        const itemUnits = estimateTocItemUnits(group.chapters[end].title)
+        if (end > cursor && usedUnits + chunkUnits + itemUnits > cap) {
+          break
+        }
+        chunkUnits += itemUnits
+        end += 1
+      }
+
+      if (end === cursor) {
+        end = cursor + 1
+        chunkUnits += estimateTocItemUnits(group.chapters[cursor].title)
+      }
+
+      currentPage.push({
+        ...group,
+        id: isContinued ? `${group.id}__cont_${chunkIndex}` : group.id,
+        chapters: group.chapters.slice(cursor, end),
+        continued: isContinued,
+      })
+      usedUnits += chunkUnits
+      cursor = end
+      chunkIndex += 1
+
+      if (cursor < group.chapters.length) {
+        flushPage()
+      }
+    }
+  }
+
+  flushPage()
+  return pages.length > 0 ? pages : [[]]
+}

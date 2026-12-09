@@ -9,7 +9,10 @@ import {
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
-import { buildEditorialTocGroups } from '@/lib/editorial-sections'
+import {
+  buildEditorialTocGroups,
+  paginateEditorialTocGroups,
+} from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
 import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
@@ -338,6 +341,94 @@ export function EditorialClassicTemplate({
         imageStyle={resolveBookImageStyle(layoutConfig)}
         paperColor={pageTypography.paperColor}
       />
+    )
+  }
+
+  if (isToc && layoutMode === 'paginated') {
+    const tocPages = paginateEditorialTocGroups(parts, allChapters)
+    const tocTitle = getEditorialStrings(effectiveLang).tocTitle
+    return (
+      <div className="space-y-8">
+        {tocPages.map((pageGroups, pageIdx) => (
+          <article
+            key={pageIdx}
+            lang={effectiveLang}
+            style={{ backgroundColor: pageTypography.paperColor }}
+            className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]"
+          >
+            {!omitChrome ? (
+              <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+                <span className="truncate">{tocTitle}</span>
+              </header>
+            ) : (
+              <div />
+            )}
+
+            <div className="min-h-0 flex-1 overflow-hidden font-serif">
+              <div className="space-y-4">
+                {pageIdx === 0 ? (
+                  <div className="border-b pb-3 text-center">
+                    <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                      {bookTitle}
+                    </p>
+                    <h1 className="mt-2 text-2xl font-semibold text-balance hyphens-none">
+                      {tocTitle}
+                    </h1>
+                  </div>
+                ) : (
+                  <div className="border-b pb-2 text-center">
+                    <p className="text-muted-foreground text-xs tracking-widest uppercase">
+                      {tocTitle}
+                    </p>
+                  </div>
+                )}
+
+                <div className="space-y-4">
+                  {pageGroups.map((group, groupIdx) => (
+                    <div
+                      key={group.id}
+                      className={cn(
+                        'space-y-1.5',
+                        groupIdx > 0 && !group.label && 'border-border/60 border-t pt-3',
+                      )}
+                    >
+                      {group.label && (
+                        <h2 className="text-muted-foreground border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase">
+                          {group.label}
+                        </h2>
+                      )}
+                      <div className="space-y-1.5">
+                        {group.chapters.map((ch) => (
+                          <button
+                            key={ch.id}
+                            type="button"
+                            onClick={() => onSelectChapter(ch.id)}
+                            className="hover:text-primary flex w-full items-baseline justify-between gap-2 text-left text-[15px] leading-snug cursor-pointer"
+                          >
+                            <span>{ch.title}</span>
+                            <span className="border-border/70 min-w-4 flex-1 border-b border-dotted" />
+                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                              {chapterStartPages[ch.id] || ch.order}
+                            </span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {!omitChrome ? (
+              <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
+                — {startPage + pageIdx} —
+              </footer>
+            ) : (
+              <div />
+            )}
+          </article>
+        ))}
+      </div>
     )
   }
 
