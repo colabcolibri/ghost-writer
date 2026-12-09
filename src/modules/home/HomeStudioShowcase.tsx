@@ -16,14 +16,16 @@ import {
 } from 'lucide-react'
 import { Badge } from '@/components'
 import { useI18n } from '@/i18n'
+import type { HomeTrack } from './home-tracks'
 
 type ShowcaseTab = 'mapped' | 'threads' | 'mcp' | 'series' | 'a5'
 
-export function HomeStudioShowcase() {
+export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack }) {
   const { t, locale } = useI18n()
   const [activeTab, setActiveTab] = useState<ShowcaseTab>('mapped')
 
   const isEn = locale === 'en'
+  const isNf = track === 'nonfiction'
 
   const tabs: { id: ShowcaseTab; label: string; icon: typeof BookOpen }[] = [
     { id: 'mapped', label: t('home.showcaseTabMapped'), icon: BookOpen },
@@ -51,7 +53,14 @@ export function HomeStudioShowcase() {
               <span className="size-2.5 rounded-full bg-emerald-400/70" />
             </div>
             <span className="text-muted-foreground hidden font-mono text-xs sm:inline">
-              GW Studio — {isEn ? 'The Art of Listening' : 'A Arte da Escuta'}
+              GW Studio —{' '}
+              {isNf
+                ? isEn
+                  ? 'Active Listening: Method & Practice'
+                  : 'Escuta Ativa: Método & Prática'
+                : isEn
+                  ? 'The Art of Listening'
+                  : 'A Arte da Escuta'}
             </span>
           </div>
 
@@ -105,13 +114,31 @@ export function HomeStudioShowcase() {
                   </p>
                   <div className="space-y-1">
                     <div className="text-muted-foreground truncate px-2 py-1">
-                      {isEn ? 'Ch. 1 — The City of Three Rivers' : 'Cap. 1 — A Cidade dos Três Rios'}
+                      {isNf
+                        ? isEn
+                          ? 'Ch. 1 — Why Teams Stop Listening'
+                          : 'Cap. 1 — Por que Equipes Param de Ouvir'
+                        : isEn
+                          ? 'Ch. 1 — The City of Three Rivers'
+                          : 'Cap. 1 — A Cidade dos Três Rios'}
                     </div>
                     <div className="bg-primary/12 text-primary border-primary/25 truncate rounded-md border px-2 py-1 font-medium">
-                      {isEn ? 'Ch. 2 — The Paradox of Nexália' : 'Cap. 2 — O Paradoxo de Nexália'}
+                      {isNf
+                        ? isEn
+                          ? 'Ch. 2 — The 36 Listening Skills'
+                          : 'Cap. 2 — As 36 Habilidades da Escuta'
+                        : isEn
+                          ? 'Ch. 2 — The Paradox of Nexália'
+                          : 'Cap. 2 — O Paradoxo de Nexália'}
                     </div>
                     <div className="text-muted-foreground truncate px-2 py-1">
-                      {isEn ? 'Ch. 3 — Theater of Whispers' : 'Cap. 3 — Teatro dos Sussurros'}
+                      {isNf
+                        ? isEn
+                          ? 'Ch. 3 — Field Case Studies'
+                          : 'Cap. 3 — Estudos de Caso em Campo'
+                        : isEn
+                          ? 'Ch. 3 — Theater of Whispers'
+                          : 'Cap. 3 — Teatro dos Sussurros'}
                     </div>
                   </div>
                 </div>
@@ -130,17 +157,36 @@ export function HomeStudioShowcase() {
                 <div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5">
                   <div className="flex flex-wrap items-center gap-1.5 text-xs">
                     <span className="text-muted-foreground">
-                      {isEn ? 'In this chapter:' : 'Neste capítulo:'}
+                      {isNf
+                        ? isEn
+                          ? 'References:'
+                          : 'Referências:'
+                        : isEn
+                          ? 'In this chapter:'
+                          : 'Neste capítulo:'}
                     </span>
-                    <span className="rounded-full bg-purple-500/15 px-2 py-0.5 font-medium text-purple-600 dark:text-purple-300">
-                      Cadenza (2)
-                    </span>
-                    <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                      Lumina (2)
-                    </span>
-                    <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                      Auris (3)
-                    </span>
+                    {isNf ? (
+                      <>
+                        <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-medium text-teal-700 dark:text-teal-300">
+                          36-habilidades.csv
+                        </span>
+                        <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
+                          {isEn ? 'Principle #4' : 'Princípio #4'}
+                        </span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="rounded-full bg-purple-500/15 px-2 py-0.5 font-medium text-purple-600 dark:text-purple-300">
+                          Cadenza (2)
+                        </span>
+                        <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
+                          Lumina (2)
+                        </span>
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
+                          Auris (3)
+                        </span>
+                      </>
+                    )}
                   </div>
                   <Badge variant="outline" className="text-xs">
                     {isEn ? 'Sequence Scroll' : 'Sequência Contínua'}
@@ -149,15 +195,31 @@ export function HomeStudioShowcase() {
 
                 <div className="font-serif space-y-3.5 text-base leading-relaxed">
                   <h4 className="text-base font-semibold tracking-wide uppercase">
-                    {isEn ? 'The Paradox of Nexália' : 'O Paradoxo de Nexália'}
+                    {isNf
+                      ? isEn
+                        ? 'The 36 Listening Skills'
+                        : 'As 36 Habilidades da Escuta'
+                      : isEn
+                        ? 'The Paradox of Nexália'
+                        : 'O Paradoxo de Nexália'}
                   </h4>
                   <p className="text-paper-foreground/90">
-                    {isEn
-                      ? 'Nexália was no ordinary city. Built at the confluence of three rivers and founded by peoples of different origins, its name came from an ancient word meaning "interweaving."'
-                      : 'Nexália não era uma cidade comum. Construída na confluência de três rios e fundada por povos de diferentes origens, seu nome derivava de uma palavra antiga que significava "entrelaçamento".'}
+                    {isNf
+                      ? isEn
+                        ? 'Active listening is not a vague soft skill — it is a trainable cadence of attention, silence, and verification across four measurable layers.'
+                        : 'Escuta ativa não é um traço abstrato — é uma cadência treinável de atenção, silêncio e verificação estruturada em quatro camadas mensuráveis.'
+                      : isEn
+                        ? 'Nexália was no ordinary city. Built at the confluence of three rivers and founded by peoples of different origins, its name came from an ancient word meaning "interweaving."'
+                        : 'Nexália não era uma cidade comum. Construída na confluência de três rios e fundada por povos de diferentes origens, seu nome derivava de uma palavra antiga que significava "entrelaçamento".'}
                   </p>
                   <p className="text-paper-foreground/90">
-                    {isEn ? (
+                    {isNf ? (
+                      isEn ? (
+                        'In our field sample (n = 140 interviews), teams that paused three seconds before replying cut rework by 38%.'
+                      ) : (
+                        'Em nosso estudo de campo (n = 140 entrevistas), equipes que sustentaram três segundos de pausa antes de responder reduziram retrabalho em 38%.'
+                      )
+                    ) : isEn ? (
                       <>
                         &ldquo;They call it the Paradox of Nexália,&rdquo; remarked{' '}
                         <span className="rounded bg-emerald-500/20 px-1.5 py-0.5 font-sans text-xs font-semibold text-emerald-700 dark:text-emerald-300">
@@ -194,17 +256,27 @@ export function HomeStudioShowcase() {
               {/* Right cast inspector */}
               <div className="bg-card/80 hidden flex-col gap-2 rounded-xl border p-3 text-xs md:flex">
                 <div className="mb-1 flex items-center justify-between">
-                  <span className="font-medium">{isEn ? 'Cast' : 'Elenco'}</span>
+                  <span className="font-medium">
+                    {isNf ? (isEn ? 'Knowledge & Cases' : 'Base & Casos') : isEn ? 'Cast' : 'Elenco'}
+                  </span>
                   <span className="text-muted-foreground text-xs">
-                    {isEn ? '4 in chapter' : '4 neste capítulo'}
+                    {isNf ? (isEn ? '4 linked' : '4 vinculados') : isEn ? '4 in chapter' : '4 neste capítulo'}
                   </span>
                 </div>
-                {[
-                  { name: 'Nilo', role: isEn ? 'Protagonist' : 'O Protagonista', color: '#0ea5e9', shared: true, count: '72' },
-                  { name: 'Auris', role: isEn ? 'The Weaver' : 'O Tecelão', color: '#10b981', shared: true, count: '3' },
-                  { name: 'Cadenza', role: isEn ? 'The Conductor' : 'A Maestrina', color: '#a855f7', shared: true, count: '2' },
-                  { name: 'Lumina', role: isEn ? 'The Scholar' : 'A Erudita', color: '#f59e0b', shared: false, count: '2' },
-                ].map((c) => (
+                {(isNf
+                  ? [
+                      { name: '36-habilidades.csv', role: isEn ? 'Knowledge CSV' : 'Base CSV', color: '#0ea5e9', shared: false, count: '36' },
+                      { name: '12-principios.md', role: isEn ? 'Core Doctrine' : 'Princípios MD', color: '#10b981', shared: true, count: '12' },
+                      { name: 'Caso Clínica Sul', role: isEn ? 'Field Case' : 'Estudo de Caso', color: '#a855f7', shared: false, count: '4' },
+                      { name: 'Persona Líder', role: isEn ? 'Target Reader' : 'Persona Didática', color: '#f59e0b', shared: true, count: '8' },
+                    ]
+                  : [
+                      { name: 'Nilo', role: isEn ? 'Protagonist' : 'O Protagonista', color: '#0ea5e9', shared: true, count: '72' },
+                      { name: 'Auris', role: isEn ? 'The Weaver' : 'O Tecelão', color: '#10b981', shared: true, count: '3' },
+                      { name: 'Cadenza', role: isEn ? 'The Conductor' : 'A Maestrina', color: '#a855f7', shared: true, count: '2' },
+                      { name: 'Lumina', role: isEn ? 'The Scholar' : 'A Erudita', color: '#f59e0b', shared: false, count: '2' },
+                    ]
+                ).map((c) => (
                   <div
                     key={c.name}
                     className="bg-background/80 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2"
@@ -255,7 +327,7 @@ export function HomeStudioShowcase() {
                   <div className="bg-background/90 space-y-2.5 rounded-lg border border-l-4 border-l-indigo-500 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <Badge variant="outline" className="border-indigo-500/35 bg-indigo-500/12 text-[11px] text-indigo-700 dark:text-indigo-300">
-                        {isEn ? 'World rule' : 'Regra do mundo'}
+                        {isNf ? (isEn ? 'Principle / Method' : 'Princípio / Método') : isEn ? 'World rule' : 'Regra do mundo'}
                       </Badge>
                       <Badge variant="outline" className="text-[11px]">
                         {isEn ? 'Collection' : 'Coleção'}
@@ -266,16 +338,20 @@ export function HomeStudioShowcase() {
                       </Badge>
                     </div>
                     <p className="font-serif text-sm leading-relaxed">
-                      {isEn
-                        ? '“The Guild’s perceptions are natural forgotten human skills — never supernatural.”'
-                        : '“As percepções da Guilda são habilidades humanas naturais esquecidas — nunca sobrenaturais.”'}
+                      {isNf
+                        ? isEn
+                          ? '“Listening without premature synthesis reduces diagnostic error across high-stakes interviews.”'
+                          : '“Sustentar o silêncio antes de sintetizar reduz erros de diagnóstico em entrevistas complexas.”'
+                        : isEn
+                          ? '“The Guild’s perceptions are natural forgotten human skills — never supernatural.”'
+                          : '“As percepções da Guilda são habilidades humanas naturais esquecidas — nunca sobrenaturais.”'}
                     </p>
                     <div className="flex flex-wrap gap-1.5 text-[11px]">
                       <Badge variant="secondary" className="gap-1 font-normal">
-                        <Users className="size-3" /> Eco · Cadenza
+                        <Users className="size-3" /> {isNf ? 'Persona Líder' : 'Eco · Cadenza'}
                       </Badge>
                       <Badge variant="secondary" className="gap-1 font-normal">
-                        <GitBranch className="size-3" /> 36 Habilidades
+                        <GitBranch className="size-3" /> {isNf ? 'Pilar II' : '36 Habilidades'}
                       </Badge>
                     </div>
                   </div>

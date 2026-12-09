@@ -4,10 +4,13 @@ import {
   ArrowUpRight,
   BookOpen,
   Check,
+  Compass,
   Copy,
+  Feather,
   PenTool,
 } from 'lucide-react'
 import {
+  Badge,
   BrandLogo,
   Button,
   ScrollArea,
@@ -20,6 +23,7 @@ import {
 } from '@/lib/published-stories'
 import { formatNumber } from '@/lib/text-metrics'
 import { HomeStudioShowcase } from '@/modules/home/HomeStudioShowcase'
+import { getHomeTrackContent, type HomeTrack } from '@/modules/home/home-tracks'
 
 interface PublicHomeViewProps {
   onOpenStory: (storyId: string) => void
@@ -44,6 +48,7 @@ export function PublicHomeView({
   const { t, locale } = useI18n()
   const [catalog, setCatalog] = useState<PublishedCatalogItem[]>([])
   const [copiedMcp, setCopiedMcp] = useState(false)
+  const [track, setTrack] = useState<HomeTrack>('fiction')
 
   useEffect(() => {
     void fetchPublishedCatalog().then(setCatalog)
@@ -52,6 +57,16 @@ export function PublicHomeView({
   const featuredStory =
     catalog.find((s) => s.id === 'a-arte-da-escuta') || catalog[0] || null
   const isEn = locale === 'en'
+  const trackContent = getHomeTrackContent(track, isEn)
+  const fictionMeta = getHomeTrackContent('fiction', isEn)
+  const nonfictionMeta = getHomeTrackContent('nonfiction', isEn)
+
+  function selectTrack(next: HomeTrack, scrollToAtelier = false) {
+    setTrack(next)
+    if (scrollToAtelier) {
+      document.getElementById('atelie')?.scrollIntoView({ behavior: 'smooth' })
+    }
+  }
 
   async function handleCopyMcpConfig() {
     try {
@@ -62,71 +77,6 @@ export function PublicHomeView({
       // Ignore clipboard failures in restricted contexts
     }
   }
-
-  const editorialChapters = [
-    {
-      roman: 'I',
-      eyebrow: isEn ? 'Flow, Voice & Live Sync' : 'Ritmo, Voz & Tempo Real',
-      title: t('home.bentoWritingTitle'),
-      desc: t('home.bentoWritingDesc'),
-      note: isEn
-        ? 'No lost tabs, no broken focus — talk, type, and watch edits land live.'
-        : 'Sem abas perdidas, sem quebrar o foco — fale, escreva e veja o texto atualizar ao vivo.',
-    },
-    {
-      roman: 'II',
-      eyebrow: isEn ? 'Threads, Canon & 6 Audits' : 'Fios, Cânone & 6 Auditorias',
-      title: isEn
-        ? 'Never lose a promise, rule, or thesis across 20 chapters'
-        : 'Nunca perca uma promessa, regra ou tese no meio de 20 capítulos',
-      desc: isEn
-        ? 'Track story threads or book pillars beat by beat, build a living canon with linked characters, tags, and sources (for fiction or non-fiction), and run 6 specialized AI audits with provenance on every card.'
-        : 'Acompanhe fios narrativos ou pilares de não-ficção capítulo a capítulo, mantenha um cânone vivo com personagens, tags e fontes conectadas, e rode 6 auditorias de IA com rastreabilidade em cada card.',
-      note: isEn
-        ? 'Every alert quotes the real text and remembers which audit found it.'
-        : 'Cada alerta cita o texto real e registra exatamente qual auditoria o encontrou.',
-    },
-    {
-      roman: 'III',
-      eyebrow: isEn ? 'Dossiers, 3×4 Portraits & Knowledge' : 'Dossiês, 3×4 & Base de Conhecimento',
-      title: isEn
-        ? 'Deep character sheets and a research folder your AI actually reads'
-        : 'Fichas completas de elenco e uma pasta de pesquisa que a IA consulta de verdade',
-      desc: isEn
-        ? 'Give each character or persona a full writing voice, arc, quotes, and a 3×4 portrait for visual consistency — and drop Markdown, TXT, or CSV reference files into the book’s knowledge folder.'
-        : 'Dê a cada personagem ou persona identidade de escrita, arco, frases e retrato 3×4 para consistência visual — e guarde arquivos Markdown, TXT ou CSV na base de conhecimento do livro.',
-      note: isEn
-        ? 'One source of truth for prose, voice, research, and illustrations.'
-        : 'Uma fonte única de verdade para prosa, voz, pesquisa e ilustrações.',
-    },
-    {
-      roman: 'IV',
-      eyebrow: isEn ? 'Worlds & Sequels' : 'Universos & Continuações',
-      title: t('home.bentoSeriesTitle'),
-      desc: t('home.bentoSeriesDesc'),
-      note: isEn
-        ? 'Book 1, Book 2, and as many books as your story asks for.'
-        : 'Livro 1, Livro 2 e quantos livros a sua história pedir.',
-    },
-    {
-      roman: 'V',
-      eyebrow: isEn ? 'Freedom to Experiment' : 'Liberdade para testar',
-      title: t('home.bentoHistoryTitle'),
-      desc: t('home.bentoHistoryDesc'),
-      note: isEn
-        ? 'Automatic history and safe restore — without ever touching code.'
-        : 'Histórico automático e restauração segura, sem precisar entender de código.',
-    },
-    {
-      roman: 'VI',
-      eyebrow: isEn ? 'From Draft to Book' : 'Do rascunho ao livro pronto',
-      title: t('home.bentoArtTitle'),
-      desc: t('home.bentoArtDesc'),
-      note: isEn
-        ? 'Page-by-page preview faithful to the printed A5 edition.'
-        : 'Prévia fiel ao livro impresso, página por página.',
-    },
-  ]
 
   return (
     <div className="dark bg-background text-foreground relative flex h-full flex-col overflow-hidden">
@@ -228,6 +178,48 @@ export function PublicHomeView({
                   </span>
                 </button>
               </div>
+
+              {/* Track invitation: Fiction vs Non-Fiction */}
+              <div className="space-y-2.5 pt-4">
+                <p className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
+                  {isEn ? 'Choose your path to explore' : 'Escolha sua trilha para explorar'}
+                </p>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {[
+                    { item: fictionMeta, icon: Feather },
+                    { item: nonfictionMeta, icon: Compass },
+                  ].map(({ item, icon: Icon }) => {
+                    const active = track === item.id
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => selectTrack(item.id, true)}
+                        className={`group flex cursor-pointer flex-col gap-2 rounded-2xl border p-4 text-left transition-all ${
+                          active
+                            ? 'border-primary/60 bg-primary/8 shadow-sm'
+                            : 'border-border/70 bg-card/55 hover:border-border hover:bg-card'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-flex items-center gap-2 font-serif text-base font-medium">
+                            <Icon className={`size-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                            {item.label}
+                          </span>
+                          <ArrowRight
+                            className={`size-3.5 transition-transform group-hover:translate-x-0.5 ${
+                              active ? 'text-primary' : 'text-muted-foreground'
+                            }`}
+                          />
+                        </div>
+                        <p className="text-muted-foreground text-xs leading-relaxed">
+                          {item.tagline}
+                        </p>
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
             </div>
 
             {/* Right — Artistic Diptych Composition (Artwork + Physical Book Edition) */}
@@ -280,23 +272,50 @@ export function PublicHomeView({
 
           {/* ACT III — THE ATELIER (LIVE INTERACTIVE STUDIO STAGE) */}
           <section id="atelie" className="space-y-12 py-24 md:py-32">
-            <div className="mx-auto max-w-2xl space-y-4 text-center">
+            <div className="mx-auto max-w-2xl space-y-5 text-center">
+              <div className="inline-flex items-center gap-1 rounded-full border border-border/70 bg-card/70 p-1">
+                {(['fiction', 'nonfiction'] as const).map((id) => {
+                  const selected = track === id
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setTrack(id)}
+                      className={`cursor-pointer rounded-full px-4 py-1.5 text-xs font-medium transition-all ${
+                        selected
+                          ? 'bg-primary text-primary-foreground shadow-xs'
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                    >
+                      {id === 'fiction'
+                        ? isEn
+                          ? 'Fiction'
+                          : 'Ficção'
+                        : isEn
+                          ? 'Non-Fiction'
+                          : 'Não-Ficção'}
+                    </button>
+                  )
+                })}
+              </div>
+
               <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
-                {t('home.studioSectionEyebrow')}
+                {trackContent.studioEyebrow}
               </p>
               <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl md:text-5xl">
-                {t('home.studioSectionTitle')}
+                {trackContent.studioTitle}
               </h2>
               <p className="text-muted-foreground mx-auto max-w-xl text-base leading-relaxed">
-                {t('home.studioSectionSubtitle')}
+                {trackContent.studioSubtitle}
               </p>
             </div>
 
-            <HomeStudioShowcase />
+            <HomeStudioShowcase track={track} />
           </section>
 
-          {/* ACT IV — ART GALLERY & LIVING WORLD */}
-          <section id="galeria" className="space-y-12 py-20 md:py-28">
+          {/* ACT IV — FICTION GALLERY OR NON-FICTION BLUEPRINT */}
+          {track === 'fiction' ? (
+            <section id="galeria" className="space-y-12 py-20 md:py-28">
             <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
               <div className="max-w-xl space-y-3">
                 <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
@@ -397,20 +416,65 @@ export function PublicHomeView({
               </figure>
             </div>
           </section>
+          ) : (
+            <section id="galeria" className="space-y-12 py-20 md:py-28">
+              <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+                <div className="max-w-xl space-y-3">
+                  <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+                    {trackContent.nonfictionEyebrow}
+                  </p>
+                  <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
+                    {trackContent.nonfictionTitle}
+                  </h2>
+                </div>
+                <p className="text-muted-foreground max-w-md text-base leading-relaxed">
+                  {trackContent.nonfictionDesc}
+                </p>
+              </div>
+
+              <div className="grid gap-6 md:grid-cols-3">
+                {(trackContent.nonfictionCards || []).map((card) => (
+                  <div
+                    key={card.title}
+                    className="editorial-sheet bg-card/85 flex flex-col justify-between gap-5 rounded-2xl border p-6"
+                  >
+                    <div className="space-y-3">
+                      <p className="text-primary text-xs font-medium tracking-[0.16em] uppercase">
+                        {card.eyebrow}
+                      </p>
+                      <h3 className="font-serif text-xl leading-snug font-normal">
+                        {card.title}
+                      </h3>
+                      <p className="text-muted-foreground text-sm leading-relaxed">
+                        {card.desc}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 border-t pt-4">
+                      {card.tags.map((tg) => (
+                        <Badge key={tg} variant="outline" className="text-xs font-normal">
+                          {tg}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* ACT V — EDITORIAL CHAPTERS (MAGAZINE TYPOGRAPHIC LIST, ROMAN NUMERALS) */}
           <section className="py-20 md:py-28">
             <div className="mb-12 max-w-xl space-y-3">
               <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
-                {t('home.bentoEyebrow')}
+                {trackContent.chaptersEyebrow}
               </p>
               <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
-                {t('home.bentoTitle')}
+                {trackContent.chaptersTitle}
               </h2>
             </div>
 
             <div className="border-border/70 divide-border/70 divide-y border-y">
-              {editorialChapters.map((item) => (
+              {trackContent.chapters.map((item) => (
                 <div
                   key={item.roman}
                   className="grid gap-6 py-10 md:grid-cols-12 md:items-baseline"
@@ -513,8 +577,8 @@ export function PublicHomeView({
             </div>
           </section>
 
-          {/* ACT VII — COLLECTOR'S EDITION EXAMPLE STORY */}
-          {featuredStory && (
+          {/* ACT VII — COLLECTOR'S EDITION EXAMPLE STORY (FICTION TRACK) */}
+          {track === 'fiction' && featuredStory && (
             <section id="edicao" className="border-border/60 border-t py-24 md:py-32">
               {(() => {
                 const coverUrl = featuredStory.coverImage
