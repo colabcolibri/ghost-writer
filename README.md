@@ -19,7 +19,7 @@
   <a href="#what-you-can-do">What You Can Do</a> •
   <a href="#quick-start">Quick Start</a> •
   <a href="#run-with-barão-launcher-recommended">Barão Launcher</a> •
-  <a href="#connect-any-ai-via-mcp">MCP</a> •
+  <a href="#connect-your-ai">Connect Your AI</a> •
   <a href="#publish--export">Publish &amp; Export</a> •
   <a href="#technical-reference">Technical Reference</a>
 </p>
@@ -122,18 +122,30 @@ ghost-writer folder, with command "pnpm run dev", port 6010, and URL
 
 ---
 
-## Connect Any AI via MCP
+## Connect Your AI
 
-Ghost Writer runs an embedded local **Model Context Protocol (MCP)** server (`127.0.0.1` only, zero auth needed locally) so external AI assistants can read, edit, audit, typeset, and illustrate your books safely.
+You have **two ways** to work with AI in Ghost Writer — use either one or both together:
 
-### Option A — Ask your AI to connect automatically
+### 1. Built-In Studio AI (Fastest — No Setup Needed)
+
+Open the floating **Studio AI Co-Author** drawer inside Ghost Writer (`/?studio=1`), click the **plug icon**, and connect your existing CLI account directly inside the app:
+
+- **Claude** · **OpenAI Codex** · **Gemini** · **Antigravity**
+
+Ghost Writer manages the MCP bridge, live book context, voice dictation, and parallel background subagents automatically — zero config files to edit.
+
+### 2. Connect Any External AI Client via MCP
+
+Prefer working from another client or IDE? Ghost Writer also runs a local **Model Context Protocol (MCP)** server (`127.0.0.1` only, zero auth needed locally) so any MCP-compatible assistant can read, edit, audit, typeset, and illustrate your books safely.
+
+**Option A — Ask your AI to connect automatically:**
 
 ```text
 Configure the "ghost-writer" MCP server in my AI client using Streamable HTTP
 at http://127.0.0.1:6010/mcp.
 ```
 
-### Option B — Add to your MCP config manually
+**Option B — Add to your MCP config manually:**
 
 ```json
 {
