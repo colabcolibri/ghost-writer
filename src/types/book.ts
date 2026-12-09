@@ -2,7 +2,13 @@ import type { ChapterKind } from '@/lib/editorial-sections'
 
 export type { ChapterKind }
 export type ChapterStatus = 'ideia' | 'rascunho' | 'revisao' | 'pronto'
-export type PageTemplateId = 'editorial-classico' | 'moderno-nao-ficcao' | 'literario-elegante'
+export type PageTemplateId =
+  | 'editorial-classico'
+  | 'literario-elegante'
+  | 'pocket-romance'
+  | 'moderno-nao-ficcao'
+  | 'caderno-pratico'
+  | 'ensaio-academico'
 export type CoverLayoutId = 'imagem-cheia' | 'imagem-topo' | 'imagem-central' | 'tipografico'
 
 export interface BookCoverConfig {

@@ -8,6 +8,7 @@ import type { PageTemplateSpec } from '../types'
  */
 export const literarioEleganteSpec: PageTemplateSpec = {
   id: 'literario-elegante',
+  category: 'fiction',
   name: 'Literário · Edição Clássica',
   tagline: 'Romances, contos e memórias',
   description:

@@ -6,6 +6,7 @@ import type { PageTemplateSpec } from '../types'
  */
 export const editorialClassicoSpec: PageTemplateSpec = {
   id: 'editorial-classico',
+  category: 'fiction',
   name: 'Editorial Clássico (Padrão)',
   tagline: 'Equilibrado e atemporal',
   description:

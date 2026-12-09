@@ -7,6 +7,7 @@ import type { PageTemplateSpec } from '../types'
  */
 export const modernoNaoFiccaoSpec: PageTemplateSpec = {
   id: 'moderno-nao-ficcao',
+  category: 'nonfiction',
   name: 'Moderno · Não-Ficção',
   tagline: 'Guias, ensaios e obras práticas',
   description:

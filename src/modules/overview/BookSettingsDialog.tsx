@@ -342,11 +342,26 @@ export function BookSettingsDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {Object.values(PAGE_TEMPLATES).map((tpl) => (
-                          <SelectItem key={tpl.id} value={tpl.id}>
-                            {tpl.name}
-                          </SelectItem>
-                        ))}
+                        <div className="text-muted-foreground px-2 py-1 text-[10px] font-semibold tracking-wider uppercase">
+                          {t('overview.bookKindFiction')}
+                        </div>
+                        {Object.values(PAGE_TEMPLATES)
+                          .filter((tpl) => tpl.category === 'fiction')
+                          .map((tpl) => (
+                            <SelectItem key={tpl.id} value={tpl.id}>
+                              {tpl.name}
+                            </SelectItem>
+                          ))}
+                        <div className="text-muted-foreground mt-1 border-t px-2 pt-2 pb-1 text-[10px] font-semibold tracking-wider uppercase">
+                          {t('overview.bookKindNonfiction')}
+                        </div>
+                        {Object.values(PAGE_TEMPLATES)
+                          .filter((tpl) => tpl.category === 'nonfiction')
+                          .map((tpl) => (
+                            <SelectItem key={tpl.id} value={tpl.id}>
+                              {tpl.name}
+                            </SelectItem>
+                          ))}
                       </SelectContent>
                     </Select>
                     {PAGE_TEMPLATES[pageTemplate]?.description && (

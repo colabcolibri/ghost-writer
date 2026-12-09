@@ -197,9 +197,18 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
         pageTemplate: z
-          .enum(['editorial-classico', 'moderno-nao-ficcao', 'literario-elegante'])
+          .enum([
+            'editorial-classico',
+            'literario-elegante',
+            'pocket-romance',
+            'moderno-nao-ficcao',
+            'caderno-pratico',
+            'ensaio-academico',
+          ])
           .optional()
-          .describe('Template editorial das páginas (editorial-classico, moderno-nao-ficcao ou literario-elegante)'),
+          .describe(
+            'Template editorial das páginas. Ficção: editorial-classico, literario-elegante, pocket-romance. Não-ficção: moderno-nao-ficcao, caderno-pratico, ensaio-academico.',
+          ),
         fontFamily: z
           .enum(['newsreader', 'eb-garamond', 'lora', 'merriweather', 'inter'])
           .optional()

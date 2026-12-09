@@ -85,8 +85,11 @@ export interface PageTemplateStyles {
  * Pagination, TOC splitting, table continuation, image filters, and print geometry
  * are all handled automatically by `EditorialPageEngine` and `useBookPagination`.
  */
+export type PageTemplateCategory = 'fiction' | 'nonfiction'
+
 export interface PageTemplateSpec {
   id: PageTemplateId
+  category: PageTemplateCategory
   name: string
   tagline: string
   description: string
