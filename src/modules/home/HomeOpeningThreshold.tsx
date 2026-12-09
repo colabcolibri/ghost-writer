@@ -26,7 +26,7 @@ export function HomeOpeningThreshold({
   const [hovered, setHovered] = useState<HomeTrack | null>(null)
 
   return (
-    <main className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-center overflow-hidden px-5 py-10 sm:px-8 lg:py-14">
+    <main className="relative mx-auto flex h-full max-w-6xl flex-col justify-center overflow-hidden px-5 py-6 sm:px-8 lg:py-8">
       {/* Reactive atmospheric light orbs behind the threshold */}
       <div
         aria-hidden
@@ -50,7 +50,7 @@ export function HomeOpeningThreshold({
       />
 
       {/* PURE NEUTRAL EDITORIAL HERO — CHOREOGRAPHED ENTRANCE */}
-      <section className="mx-auto max-w-3xl space-y-6 text-center">
+      <section className="mx-auto max-w-3xl space-y-4 text-center">
         <div className="animate-gw-fade-up inline-flex items-center gap-3">
           <span className="bg-primary/60 h-px w-8" aria-hidden />
           <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.22em] uppercase">
@@ -60,18 +60,18 @@ export function HomeOpeningThreshold({
           <span className="bg-primary/60 h-px w-8" aria-hidden />
         </div>
 
-        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.65rem,5.4vw,4.9rem)] leading-[1.01] font-normal tracking-[-0.025em]">
+        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.25rem,4.5vw,4.1rem)] leading-[1.02] font-normal tracking-[-0.025em]">
           <span className="block">{t('home.heroTitle')}</span>
           <span className="from-primary via-amber-300 to-primary block bg-gradient-to-r bg-clip-text italic text-transparent">
             {t('home.heroTitleAccent')}
           </span>
         </h1>
 
-        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-2xl text-base leading-[1.7] text-pretty sm:text-lg">
+        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-2xl text-sm leading-[1.65] text-pretty sm:text-base">
           {t('home.heroSubtitle')}
         </p>
 
-        <div className="animate-gw-fade-up gw-delay-2 flex flex-wrap items-center justify-center gap-6 pt-1">
+        <div className="animate-gw-fade-up gw-delay-2 flex flex-wrap items-center justify-center gap-6 pt-0.5">
           <button
             type="button"
             onClick={onOpenStudio}
@@ -96,8 +96,8 @@ export function HomeOpeningThreshold({
       </section>
 
       {/* THE TWO GRAND PORTALS — INTERACTIVE ARCHITECTURAL THRESHOLDS */}
-      <section className="mt-12 lg:mt-14">
-        <div className="mb-4 flex items-center justify-center gap-3 text-center">
+      <section className="mt-7 lg:mt-9">
+        <div className="mb-3.5 flex items-center justify-center gap-3 text-center">
           <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
           <span className="text-muted-foreground text-[11px] font-medium tracking-[0.22em] uppercase">
             {isEn ? 'Choose a portal to step inside' : 'Escolha um portal para entrar'}
@@ -114,7 +114,7 @@ export function HomeOpeningThreshold({
             onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered('fiction')}
             onBlur={() => setHovered(null)}
-            className={`animate-gw-fade-up gw-delay-3 editorial-sheet group border-border/70 bg-card/70 hover:border-primary/65 relative flex min-h-[272px] cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl sm:p-7 ${
+            className={`animate-gw-fade-up gw-delay-3 editorial-sheet group border-border/70 bg-card/70 hover:border-primary/65 relative flex cursor-pointer flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl sm:p-6 ${
               hovered === 'nonfiction' ? 'opacity-70 scale-[0.985]' : 'opacity-100'
             }`}
           >
@@ -191,7 +191,7 @@ export function HomeOpeningThreshold({
             onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered('nonfiction')}
             onBlur={() => setHovered(null)}
-            className={`animate-gw-fade-up gw-delay-4 editorial-sheet group border-border/70 bg-card/70 relative flex min-h-[272px] cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-sky-400/60 hover:shadow-2xl sm:p-7 ${
+            className={`animate-gw-fade-up gw-delay-4 editorial-sheet group border-border/70 bg-card/70 relative flex cursor-pointer flex-col justify-between gap-4 overflow-hidden rounded-2xl border p-5 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-sky-400/60 hover:shadow-2xl sm:p-6 ${
               hovered === 'fiction' ? 'opacity-70 scale-[0.985]' : 'opacity-100'
             }`}
           >

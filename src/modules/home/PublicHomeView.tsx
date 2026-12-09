@@ -64,7 +64,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
       />
 
       {!activePortal ? (
-        <ScrollArea className="min-h-0 flex-1">
+        <div className="min-h-0 flex-1 overflow-y-auto md:overflow-hidden">
           <HomeOpeningThreshold
             isEn={isEn}
             fictionMeta={fictionMeta}
@@ -74,7 +74,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
             onOpenStudio={onOpenStudio}
             onOpenFeaturedStory={() => featuredStory && onOpenStory(featuredStory.id)}
           />
-        </ScrollArea>
+        </div>
       ) : (
         <ScrollArea className="min-h-0 flex-1">
           <div ref={portalTopRef} />
