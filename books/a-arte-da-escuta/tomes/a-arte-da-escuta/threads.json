@@ -357,7 +357,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T11:37:39.681Z",
-      "updatedAt": "2026-12-09T11:42:35.252Z"
+      "updatedAt": "2026-12-09T11:42:35.252Z",
+      "auditPassId": "continuity",
+      "auditRunAt": "2026-12-09T11:37:39.681Z"
     },
     {
       "id": "issue-1796812071276",
@@ -368,7 +370,9 @@
       "status": "intentional",
       "locations": [],
       "createdAt": "2026-12-09T10:27:51.276Z",
-      "updatedAt": "2026-12-09T11:25:37.350Z"
+      "updatedAt": "2026-12-09T11:25:37.350Z",
+      "auditPassId": "timeline",
+      "auditRunAt": "2026-12-09T10:27:51.276Z"
     },
     {
       "id": "issue-1796812071147",
@@ -379,7 +383,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T10:27:51.147Z",
-      "updatedAt": "2026-12-09T11:25:37.204Z"
+      "updatedAt": "2026-12-09T11:25:37.204Z",
+      "auditPassId": "timeline",
+      "auditRunAt": "2026-12-09T10:27:51.147Z"
     },
     {
       "id": "issue-1796812070988",
@@ -390,7 +396,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T10:27:50.988Z",
-      "updatedAt": "2026-12-09T10:44:31.651Z"
+      "updatedAt": "2026-12-09T10:44:31.651Z",
+      "auditPassId": "timeline",
+      "auditRunAt": "2026-12-09T10:27:50.988Z"
     },
     {
       "id": "issue-1796778263541",
@@ -401,7 +409,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T01:04:23.541Z",
-      "updatedAt": "2026-12-09T11:23:45.600Z"
+      "updatedAt": "2026-12-09T11:23:45.600Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:23.541Z"
     },
     {
       "id": "issue-1796778263439",
@@ -412,7 +422,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T01:04:23.439Z",
-      "updatedAt": "2026-12-09T11:23:45.282Z"
+      "updatedAt": "2026-12-09T11:23:45.282Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:23.439Z"
     },
     {
       "id": "issue-1796778263291",
@@ -423,7 +435,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T01:04:23.291Z",
-      "updatedAt": "2026-12-09T10:44:31.912Z"
+      "updatedAt": "2026-12-09T10:44:31.912Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:23.291Z"
     },
     {
       "id": "issue-1796778263170",
@@ -445,7 +459,9 @@
         }
       ],
       "createdAt": "2026-12-09T01:04:23.170Z",
-      "updatedAt": "2026-12-09T08:47:00.228Z"
+      "updatedAt": "2026-12-09T08:47:00.228Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:23.170Z"
     },
     {
       "id": "issue-1796778263020",
@@ -456,7 +472,9 @@
       "status": "resolved",
       "locations": [],
       "createdAt": "2026-12-09T01:04:23.020Z",
-      "updatedAt": "2026-12-09T10:44:31.791Z"
+      "updatedAt": "2026-12-09T10:44:31.791Z",
+      "auditPassId": "loose_threads",
+      "auditRunAt": "2026-12-09T01:04:23.020Z"
     }
   ],
   "audits": [
