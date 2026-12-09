@@ -75,10 +75,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
             isEn={isEn}
             fictionMeta={fictionMeta}
             nonfictionMeta={nonfictionMeta}
-            hasFeaturedStory={Boolean(featuredStory)}
             onOpenPortal={openPortal}
-            onOpenStudio={onOpenStudio}
-            onOpenFeaturedStory={() => featuredStory && onOpenStory(featuredStory.id)}
           />
         </div>
       ) : (

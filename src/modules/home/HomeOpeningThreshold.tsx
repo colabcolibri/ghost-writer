@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight, BookOpen, Compass, Feather, FileSpreadsheet, PenTool, Sparkles } from 'lucide-react'
+import { ArrowRight, Compass, Feather, FileSpreadsheet } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import type { HomeTrack, HomeTrackContent } from './home-tracks'
 
@@ -7,20 +7,14 @@ interface HomeOpeningThresholdProps {
   isEn: boolean
   fictionMeta: HomeTrackContent
   nonfictionMeta: HomeTrackContent
-  hasFeaturedStory: boolean
   onOpenPortal: (track: HomeTrack) => void
-  onOpenStudio: () => void
-  onOpenFeaturedStory: () => void
 }
 
 export function HomeOpeningThreshold({
   isEn,
   fictionMeta,
   nonfictionMeta,
-  hasFeaturedStory,
   onOpenPortal,
-  onOpenStudio,
-  onOpenFeaturedStory,
 }: HomeOpeningThresholdProps) {
   const { t } = useI18n()
   const [hovered, setHovered] = useState<HomeTrack | null>(null)
@@ -56,62 +50,22 @@ export function HomeOpeningThreshold({
         />
       </div>
 
-      {/* PURE NEUTRAL EDITORIAL HERO — CHOREOGRAPHED ENTRANCE */}
-      <section className="mx-auto max-w-3xl space-y-4 text-center">
-        <div className="animate-gw-fade-up inline-flex items-center gap-3">
-          <span className="bg-primary/60 h-px w-8" aria-hidden />
-          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.22em] uppercase">
-            <Sparkles className="text-primary size-3" />
-            {t('home.heroBadge')}
-          </span>
-          <span className="bg-primary/60 h-px w-8" aria-hidden />
-        </div>
-
-        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.25rem,4.5vw,4.1rem)] leading-[1.02] font-normal tracking-[-0.025em]">
+      {/* PURE NEUTRAL EDITORIAL HERO — ESSENTIAL & BREATHABLE */}
+      <section className="mx-auto max-w-3xl space-y-5 text-center">
+        <h1 className="animate-gw-fade-up font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.02] font-normal tracking-[-0.025em]">
           <span className="block">{t('home.heroTitle')}</span>
           <span className="from-primary via-amber-300 to-primary block bg-gradient-to-r bg-clip-text italic text-transparent">
             {t('home.heroTitleAccent')}
           </span>
         </h1>
 
-        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-2xl text-sm leading-[1.65] text-pretty sm:text-base">
+        <p className="animate-gw-fade-up gw-delay-1 text-muted-foreground mx-auto max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
           {t('home.heroSubtitle')}
         </p>
-
-        <div className="animate-gw-fade-up gw-delay-2 flex flex-wrap items-center justify-center gap-6 pt-0.5">
-          <button
-            type="button"
-            onClick={onOpenStudio}
-            className="text-foreground/90 hover:text-primary group inline-flex cursor-pointer items-center gap-2 text-sm font-medium transition-colors"
-          >
-            <PenTool className="size-4" />
-            <span className="underline-offset-6 group-hover:underline">
-              {t('home.openStudioLocal')}
-            </span>
-          </button>
-          {hasFeaturedStory && (
-            <button
-              type="button"
-              onClick={onOpenFeaturedStory}
-              className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-sm transition-colors"
-            >
-              <BookOpen className="size-4" />
-              <span>{t('home.heroCtaPrimary')}</span>
-            </button>
-          )}
-        </div>
       </section>
 
       {/* THE TWO GRAND PORTALS — INTERACTIVE ARCHITECTURAL THRESHOLDS */}
-      <section className="mt-7 lg:mt-9">
-        <div className="mb-3.5 flex items-center justify-center gap-3 text-center">
-          <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
-          <span className="text-muted-foreground text-[11px] font-medium tracking-[0.22em] uppercase">
-            {isEn ? 'Choose a portal to step inside' : 'Escolha um portal para entrar'}
-          </span>
-          <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
-        </div>
-
+      <section className="mt-10 lg:mt-12">
         <div className="grid gap-6 pb-2 md:grid-cols-2">
           {/* PORTAL I — FICTION */}
           <button

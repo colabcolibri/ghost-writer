@@ -43,7 +43,7 @@ export const en: TranslationDict = {
     heroTitle: 'Where your work',
     heroTitleAccent: 'gains living memory.',
     heroSubtitle:
-      'A local-first editorial atelier for writing fiction or non-fiction alongside your AI — featuring built-in AI chat with voice dictation, living canon, story threads, 6 coherence audits, cast dossiers, knowledge base, and A5 typesetting.',
+      'A local-first editorial atelier for writing fiction or non-fiction books alongside your AI.',
     heroArtCaption: 'Included example · "The Art of Listening"',
     studioSectionEyebrow: 'The Atelier',
     studioSectionTitle: 'The writer’s desk, built for creating in partnership with AI.',
