@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Globe, Settings2, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppSectionHeader,
   AppStatCard,
@@ -27,6 +27,7 @@ import {
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
+import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { BookKnowledgeSection } from './BookKnowledgeSection'
 import {
@@ -58,6 +59,7 @@ export function BookOverviewView({
   const { meta, characters, tags, chaptersContent } = bundle
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [coverConfigOpen, setCoverConfigOpen] = useState(false)
   const [exportReaderOpen, setExportReaderOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [settingsTab, setSettingsTab] = useState<BookSettingsTab>('general')
@@ -141,6 +143,10 @@ export function BookOverviewView({
               >
                 <FileDown className="size-4" />
                 {t('overview.exportPdf')}
+              </Button>
+              <Button variant="outline" size="sm" onClick={() => setCoverConfigOpen(true)}>
+                <ImageIcon className="size-4" />
+                {t('editor.configureCover')}
               </Button>
               <Button variant="outline" size="sm" onClick={() => openSettings('general')}>
                 <Settings2 className="size-4" />
@@ -489,6 +495,13 @@ export function BookOverviewView({
           </TabsContent>
         </Tabs>
       </div>
+
+      <CoverConfigDialog
+        open={coverConfigOpen}
+        onOpenChange={setCoverConfigOpen}
+        bookMeta={meta}
+        onSave={(coverConfig) => onUpdateMeta({ ...meta, coverConfig })}
+      />
 
       <BookSettingsDialog
         open={settingsOpen}
