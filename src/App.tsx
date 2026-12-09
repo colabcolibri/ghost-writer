@@ -42,6 +42,7 @@ import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookI
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
+import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
 import { BookHistoryDialog } from '@/modules/history/BookHistoryDialog'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
@@ -510,6 +511,7 @@ export function App() {
                 <span className="hidden sm:inline">{t('app.openReader')}</span>
               </Button>
               <div className="bg-border/70 mx-0.5 h-4 w-px shrink-0" />
+              <UpdateCheckerControl variant="badge" />
               <StudioHeaderMenu
                 theme={theme}
                 onToggleTheme={toggleTheme}

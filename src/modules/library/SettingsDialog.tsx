@@ -4,6 +4,7 @@ import { AppDialog, Button, Input, Label } from '@/components'
 import { useI18n } from '@/i18n'
 import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
 import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
+import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
 
 interface SettingsDialogProps {
   open: boolean
@@ -217,6 +218,8 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
             </div>
           </div>
         </div>
+
+        <UpdateCheckerControl variant="panel" />
 
         {error && <p className="text-destructive text-xs">{error}</p>}
       </form>

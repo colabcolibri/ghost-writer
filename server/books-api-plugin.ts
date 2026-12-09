@@ -96,6 +96,10 @@ import {
   ensureBooksWatcher,
   handleLiveEventsRequest,
 } from './core/live-events.ts'
+import {
+  applyGitPullUpdate,
+  checkForUpdates,
+} from './core/update-checker.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const execFileAsync = promisify(execFile)
@@ -219,6 +223,30 @@ export function booksApiPlugin(): Plugin {
     name: 'atelie-books-api',
     configureServer(server) {
       const projectRoot = server.config.root
+
+      server.middlewares.use('/api/system', async (req, res) => {
+        try {
+          const url = new URL(req.url || '/', 'http://localhost')
+          const parts = url.pathname.split('/').filter(Boolean)
+          const method = req.method || 'GET'
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'update-check') {
+            const force = url.searchParams.get('force') === '1'
+            const result = await checkForUpdates(projectRoot, force)
+            return sendJson(res, 200, result)
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'update-apply') {
+            const result = await applyGitPullUpdate(projectRoot)
+            return sendJson(res, result.ok ? 200 : 409, result)
+          }
+
+          return sendJson(res, 404, { error: 'Rota não encontrada.' })
+        } catch (err) {
+          const msg = err instanceof Error ? err.message : 'Erro interno'
+          return sendJson(res, 500, { error: msg })
+        }
+      })
 
       server.middlewares.use('/api/events', async (req, res) => {
         try {
