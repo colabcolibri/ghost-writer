@@ -525,6 +525,19 @@ export function StoryViewerView({
                   }
 
                   if (block.type === 'list') {
+                    if (block.ordered) {
+                      return (
+                        <ol
+                          key={idx}
+                          start={block.start || 1}
+                          className="my-5 list-decimal space-y-2 pl-7"
+                        >
+                          {block.items.map((item, itemIdx) => (
+                            <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
+                          ))}
+                        </ol>
+                      )
+                    }
                     return (
                       <ul key={idx} className="my-5 list-disc space-y-2 pl-6">
                         {block.items.map((item, itemIdx) => (

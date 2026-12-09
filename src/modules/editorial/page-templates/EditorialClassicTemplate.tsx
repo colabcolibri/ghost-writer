@@ -150,6 +150,19 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
   }
 
   if (block.type === 'list') {
+    if (block.ordered) {
+      return (
+        <ol
+          key={idx}
+          start={block.start || 1}
+          className="my-2.5 list-decimal space-y-1 pl-6 text-justify"
+        >
+          {block.items.map((item, itemIdx) => (
+            <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
+          ))}
+        </ol>
+      )
+    }
     return (
       <ul key={idx} className="my-2.5 list-disc space-y-1 pl-5 text-justify">
         {block.items.map((item, itemIdx) => (

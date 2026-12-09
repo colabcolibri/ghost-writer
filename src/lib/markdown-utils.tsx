@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
 export type IllustrationSize = 'sm' | 'md' | 'lg'
@@ -15,7 +15,7 @@ export type EditorialBlock =
   | { type: 'divider' }
   | { type: 'heading'; level: 1 | 2 | 3; text: string; align?: TextAlign }
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
-  | { type: 'list'; items: string[] }
+  | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
   | { type: 'image'; image: ParsedImageBlock }
   | { type: 'image-beside'; image: ParsedImageBlock; text: string }
   | { type: 'paragraph'; text: string; align?: TextAlign }
@@ -222,6 +222,17 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
       continue
     }
 
+    const orderedMatch = trimmed.match(/^(\d+)\.\s+/)
+    if (orderedMatch) {
+      const start = Number(orderedMatch[1]) || 1
+      const items = trimmed
+        .split('\n')
+        .map((line) => line.replace(/^\d+\.\s+/, '').trim())
+        .filter(Boolean)
+      blocks.push({ type: 'list', items, ordered: true, start })
+      continue
+    }
+
     blocks.push({ type: 'paragraph', text: trimmed, align })
   }
 
@@ -236,23 +247,37 @@ export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {
   return `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(cleanName)}`
 }
 
-export function renderInlineMarkdown(text: string): ReactNode {
-  const cleaned = text.replace(/\\-/g, '-')
-  const tokens = cleaned.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g)
+function renderInlineTokens(text: string, keyPrefix: string): ReactNode {
+  const tokens = text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g)
   return tokens.map((token, idx) => {
+    const key = `${keyPrefix}-${idx}`
     if (token.startsWith('***') && token.endsWith('***')) {
       return (
-        <strong key={idx} className="italic">
+        <strong key={key} className="italic">
           {token.slice(3, -3)}
         </strong>
       )
     }
     if (token.startsWith('**') && token.endsWith('**')) {
-      return <strong key={idx}>{token.slice(2, -2)}</strong>
+      return <strong key={key}>{token.slice(2, -2)}</strong>
     }
     if (token.startsWith('*') && token.endsWith('*')) {
-      return <em key={idx}>{token.slice(1, -1)}</em>
+      return <em key={key}>{token.slice(1, -1)}</em>
     }
     return token
   })
+}
+
+export function renderInlineMarkdown(text: string): ReactNode {
+  const cleaned = text.replace(/\\-/g, '-')
+  if (!cleaned.includes('\n')) {
+    return renderInlineTokens(cleaned, 'line-0')
+  }
+  const lines = cleaned.split('\n')
+  return lines.map((line, lineIdx) => (
+    <Fragment key={lineIdx}>
+      {lineIdx > 0 && <br />}
+      {renderInlineTokens(line, `line-${lineIdx}`)}
+    </Fragment>
+  ))
 }
