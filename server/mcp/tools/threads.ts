@@ -133,13 +133,35 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         category: z
           .string()
           .optional()
-          .describe('Ex: world, rule, timeline, character, object, terminology'),
+          .describe(
+            'Ficção: world, geography, location, organization, rule, world_rule, timeline, calendar, character, object, terminology, plot_fact. Não-ficção: thesis, principle, evidence, case_study, terminology, rule, timeline, organization',
+          ),
+        status: z
+          .enum(['established', 'draft', 'superseded'])
+          .optional()
+          .describe('Status do fato/princípio: established (padrão), draft (em aberto/hipótese) ou superseded (superado)'),
         notes: z
           .string()
           .optional()
-          .describe('Observação, exceção ou quem sabe deste fato (ex: Só Eco sabe até o Cap. 7)'),
+          .describe('Observação, exceção, contexto ou quem sabe deste fato (ex: Só Eco sabe até o Cap. 7)'),
         sourceBookId: z.string().optional(),
         sourceChapterId: z.string().optional(),
+        sourceRef: z
+          .string()
+          .optional()
+          .describe('Fonte externa, arquivo de conhecimento ou referência bibliográfica (ex: referencias/36-habilidades.csv, Estudo X 2024)'),
+        relatedCharacterIds: z
+          .array(z.string())
+          .optional()
+          .describe('IDs de personagens/personas/casos ligados a este fato ou princípio'),
+        relatedThreadIds: z
+          .array(z.string())
+          .optional()
+          .describe('IDs de fios narrativos ou pilares ligados a este fato ou princípio'),
+        tags: z
+          .array(z.string())
+          .optional()
+          .describe('Palavras-chave transversais para cruzar contexto (ex: nexalia, escuta-ativa, regra-ouro)'),
         ...AUDIT_PROVENANCE_SCHEMA,
         scope: SCOPE_SCHEMA,
       },

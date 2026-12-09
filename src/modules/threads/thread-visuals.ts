@@ -199,6 +199,22 @@ export const CANON_CATEGORY_VISUALS: Record<string, CanonCategoryVisual> = {
     badgeClass: 'border-violet-500/35 bg-violet-500/12 text-violet-800 dark:text-violet-300',
     accentBorderClass: 'border-l-violet-500',
   },
+  thesis: {
+    badgeClass: 'border-indigo-500/35 bg-indigo-500/12 text-indigo-800 dark:text-indigo-300',
+    accentBorderClass: 'border-l-indigo-500',
+  },
+  principle: {
+    badgeClass: 'border-teal-500/35 bg-teal-500/12 text-teal-800 dark:text-teal-300',
+    accentBorderClass: 'border-l-teal-500',
+  },
+  evidence: {
+    badgeClass: 'border-sky-500/35 bg-sky-500/12 text-sky-800 dark:text-sky-300',
+    accentBorderClass: 'border-l-sky-500',
+  },
+  case_study: {
+    badgeClass: 'border-amber-500/35 bg-amber-500/12 text-amber-800 dark:text-amber-300',
+    accentBorderClass: 'border-l-amber-500',
+  },
 }
 
 export function getCanonCategoryVisual(category?: string): CanonCategoryVisual {

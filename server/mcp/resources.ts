@@ -74,7 +74,7 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 
 ### 2. Continuidade & Cânone (\`continuity\`)
 - Leia \`gw_get_book_overview\`, \`gw_get_threads\` e os capítulos em ordem.
-- Extraia fatos objetivos estabelecidos no texto (geografia, leis do mundo, objetos, traços físicos, relações) via \`gw_upsert_canon_fact\` (informando \`sourceChapterId\`).
+- Extraia fatos objetivos estabelecidos no texto (geografia, leis do mundo, objetos, traços físicos, relações — ou em não-ficção: \`thesis\`, \`principle\`, \`evidence\`, \`case_study\`, \`terminology\`) via \`gw_upsert_canon_fact\` (informando \`sourceChapterId\`, e sempre que aplicável \`relatedCharacterIds\`, \`relatedThreadIds\`, \`tags\` e \`sourceRef\`).
 - Confronte cada capítulo novo contra o cânone e capítulos anteriores; reporte contradições com \`category: "continuity"\` ou \`"world_rule"\` listando os dois \`locations\` em conflito.
 
 ### 3. Elenco & Comportamento (\`characters\`)

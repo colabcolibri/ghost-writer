@@ -16,6 +16,7 @@ import {
 import {
   AppConfirmDialog,
   AppDialog,
+  AppMultiSelect,
   AppSectionHeader,
   Badge,
   Button,
@@ -72,6 +73,7 @@ import type {
   BookBundle,
   BookThreadsData,
   CanonFact,
+  CanonFactStatus,
   CoherenceIssue,
   CoherenceIssueStatus,
   NarrativeThread,
@@ -125,7 +127,12 @@ export function BookThreadsView({
   const [editingCanon, setEditingCanon] = useState<CanonFact | null>(null)
   const [newCanonText, setNewCanonText] = useState('')
   const [newCanonCategory, setNewCanonCategory] = useState('')
+  const [newCanonStatus, setNewCanonStatus] = useState<CanonFactStatus>('established')
   const [newCanonSourceChapterId, setNewCanonSourceChapterId] = useState('')
+  const [newCanonSourceRef, setNewCanonSourceRef] = useState('')
+  const [newCanonRelatedChars, setNewCanonRelatedChars] = useState<string[]>([])
+  const [newCanonRelatedThreads, setNewCanonRelatedThreads] = useState<string[]>([])
+  const [newCanonTags, setNewCanonTags] = useState('')
   const [newCanonNotes, setNewCanonNotes] = useState('')
   const [newCanonScope, setNewCanonScope] = useState<'book' | 'collection'>('book')
   const [confirmDeleteThreadId, setConfirmDeleteThreadId] = useState<string | null>(null)
@@ -166,6 +173,14 @@ export function BookThreadsView({
   const chapterById = useMemo(
     () => new Map(orderedChapters.map((c) => [c.id, c])),
     [orderedChapters],
+  )
+  const characterById = useMemo(
+    () => new Map(characters.map((c) => [c.id, c])),
+    [characters],
+  )
+  const threadById = useMemo(
+    () => new Map(data.threads.map((tr) => [tr.id, tr])),
+    [data.threads],
   )
 
   // X-Ray metrics (100% deterministic local computation)
@@ -269,7 +284,12 @@ export function BookThreadsView({
     setEditingCanon(null)
     setNewCanonText('')
     setNewCanonCategory('')
+    setNewCanonStatus('established')
     setNewCanonSourceChapterId('')
+    setNewCanonSourceRef('')
+    setNewCanonRelatedChars([])
+    setNewCanonRelatedThreads([])
+    setNewCanonTags('')
     setNewCanonNotes('')
     setNewCanonScope('book')
     setCanonDialogOpen(true)
@@ -279,7 +299,12 @@ export function BookThreadsView({
     setEditingCanon(fact)
     setNewCanonText(fact.statement)
     setNewCanonCategory(fact.category || '')
+    setNewCanonStatus(fact.status || 'established')
     setNewCanonSourceChapterId(fact.sourceChapterId || '')
+    setNewCanonSourceRef(fact.sourceRef || '')
+    setNewCanonRelatedChars(fact.relatedCharacterIds || [])
+    setNewCanonRelatedThreads(fact.relatedThreadIds || [])
+    setNewCanonTags((fact.tags || []).join(', '))
     setNewCanonNotes(fact.notes || '')
     setNewCanonScope(fact.scope === 'collection' ? 'collection' : 'book')
     setCanonDialogOpen(true)
@@ -288,14 +313,26 @@ export function BookThreadsView({
   async function handleAddCanon(event: React.FormEvent) {
     event.preventDefault()
     if (!newCanonText.trim()) return
+    const parsedTags = newCanonTags
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
     const fact: CanonFact = {
       id: editingCanon?.id || createId('canon'),
       statement: newCanonText.trim(),
       category: newCanonCategory || undefined,
+      status: newCanonStatus !== 'established' ? newCanonStatus : undefined,
       sourceChapterId: newCanonSourceChapterId || undefined,
+      sourceRef: newCanonSourceRef.trim() || undefined,
+      relatedCharacterIds: newCanonRelatedChars.length ? newCanonRelatedChars : undefined,
+      relatedThreadIds: newCanonRelatedThreads.length ? newCanonRelatedThreads : undefined,
+      tags: parsedTags.length ? parsedTags : undefined,
       notes: newCanonNotes.trim() || undefined,
       scope: data.hasCollection ? newCanonScope : 'book',
       sourceBookId: editingCanon?.sourceBookId || meta.id,
+      ...(editingCanon?.auditPassId ? { auditPassId: editingCanon.auditPassId } : {}),
+      ...(editingCanon?.auditRunAt ? { auditRunAt: editingCanon.auditRunAt } : {}),
+      ...(editingCanon?.auditRefs ? { auditRefs: editingCanon.auditRefs } : {}),
       updatedAt: new Date().toISOString(),
     }
     setEditingCanon(null)
@@ -320,6 +357,10 @@ export function BookThreadsView({
     object: t('threads.canonCatObject'),
     terminology: t('threads.canonCatTerminology'),
     plot_fact: t('threads.canonCatPlotFact'),
+    thesis: t('threads.canonCatThesis'),
+    principle: t('threads.canonCatPrinciple'),
+    evidence: t('threads.canonCatEvidence'),
+    case_study: t('threads.canonCatCaseStudy'),
   }
 
   const latestAuditByPass = useMemo(() => {
@@ -679,6 +720,8 @@ export function BookThreadsView({
                       fact={fact}
                       categoryLabel={catLabel}
                       sourceChapter={sourceChapter}
+                      characterById={characterById}
+                      threadById={threadById}
                       onOpenChapter={onOpenChapter}
                       onEdit={openEditCanonDialog}
                       onDelete={(id) => setConfirmDeleteCanonId(id)}
@@ -1137,6 +1180,24 @@ export function BookThreadsView({
               </Select>
             </div>
             <div className="space-y-1.5">
+              <Label>{t('threads.canonStatusLabel')}</Label>
+              <Select
+                value={newCanonStatus}
+                onValueChange={(v) => setNewCanonStatus(v as CanonFactStatus)}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="established">{t('threads.canonStatusEstablished')}</SelectItem>
+                  <SelectItem value="draft">{t('threads.canonStatusDraft')}</SelectItem>
+                  <SelectItem value="superseded">{t('threads.canonStatusSuperseded')}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
               <Label>{t('threads.canonSourceChapterLabel')}</Label>
               <Select
                 value={newCanonSourceChapterId || '__none__'}
@@ -1155,6 +1216,50 @@ export function BookThreadsView({
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="canon-source-ref">{t('threads.canonSourceRefLabel')}</Label>
+              <Input
+                id="canon-source-ref"
+                value={newCanonSourceRef}
+                onChange={(e) => setNewCanonSourceRef(e.target.value)}
+                placeholder={t('threads.canonSourceRefPh')}
+              />
+            </div>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {characters.length > 0 && (
+              <div className="space-y-1.5">
+                <Label>{t('threads.canonRelatedCharactersLabel')}</Label>
+                <AppMultiSelect
+                  options={characters.map((ch) => ({ value: ch.id, label: ch.name }))}
+                  value={newCanonRelatedChars}
+                  onChange={setNewCanonRelatedChars}
+                  placeholder={t('threads.canonRelatedCharactersPh')}
+                  clearLabel={t('threads.filterClear')}
+                />
+              </div>
+            )}
+            {data.threads.length > 0 && (
+              <div className="space-y-1.5">
+                <Label>{t('threads.canonRelatedThreadsLabel')}</Label>
+                <AppMultiSelect
+                  options={data.threads.map((tr) => ({ value: tr.id, label: tr.title }))}
+                  value={newCanonRelatedThreads}
+                  onChange={setNewCanonRelatedThreads}
+                  placeholder={t('threads.canonRelatedThreadsPh')}
+                  clearLabel={t('threads.filterClear')}
+                />
+              </div>
+            )}
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="canon-tags">{t('threads.canonTagsLabel')}</Label>
+            <Input
+              id="canon-tags"
+              value={newCanonTags}
+              onChange={(e) => setNewCanonTags(e.target.value)}
+              placeholder={t('threads.canonTagsPh')}
+            />
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="canon-notes">{t('threads.canonNotesLabel')}</Label>

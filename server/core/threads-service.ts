@@ -34,9 +34,14 @@ export interface CanonFactRecord {
   id: string
   statement: string
   category?: string
+  status?: 'established' | 'draft' | 'superseded'
   notes?: string
   sourceBookId?: string
   sourceChapterId?: string
+  sourceRef?: string
+  relatedCharacterIds?: string[]
+  relatedThreadIds?: string[]
+  tags?: string[]
   auditPassId?: string
   auditRunAt?: string
   auditRefs?: AuditRefRecord[]
@@ -282,13 +287,36 @@ export async function upsertCanonFact(
   const now = new Date().toISOString()
   const idx = data.canon.findIndex((c) => c.id === id)
   const existing = idx >= 0 ? data.canon[idx] : null
+  const cleanList = (arr?: string[]) =>
+    arr
+      ?.map((s) => s.trim())
+      .filter(Boolean)
+  const relatedCharacterIds =
+    input.relatedCharacterIds !== undefined
+      ? cleanList(input.relatedCharacterIds)
+      : existing?.relatedCharacterIds
+  const relatedThreadIds =
+    input.relatedThreadIds !== undefined
+      ? cleanList(input.relatedThreadIds)
+      : existing?.relatedThreadIds
+  const tags = input.tags !== undefined ? cleanList(input.tags) : existing?.tags
+  const sourceRef =
+    input.sourceRef !== undefined ? input.sourceRef.trim() || undefined : existing?.sourceRef
+  const status = input.status || existing?.status
+
   const record: CanonFactRecord = {
     id,
     statement: input.statement.trim(),
-    category: input.category?.trim() || '',
-    notes: input.notes?.trim() || '',
-    sourceBookId: input.sourceBookId || bookId,
-    sourceChapterId: input.sourceChapterId,
+    category: input.category?.trim() || existing?.category || '',
+    ...(status ? { status } : {}),
+    notes: input.notes !== undefined ? input.notes.trim() : existing?.notes || '',
+    sourceBookId: input.sourceBookId || existing?.sourceBookId || bookId,
+    sourceChapterId:
+      input.sourceChapterId !== undefined ? input.sourceChapterId : existing?.sourceChapterId,
+    ...(sourceRef ? { sourceRef } : {}),
+    ...(relatedCharacterIds?.length ? { relatedCharacterIds } : {}),
+    ...(relatedThreadIds?.length ? { relatedThreadIds } : {}),
+    ...(tags?.length ? { tags } : {}),
     ...resolveAuditMetadata(input, existing, now),
     updatedAt: now,
   }

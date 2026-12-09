@@ -148,7 +148,18 @@ export function filterCanonFacts(facts: CanonFact[], f: CanonFilterState): Canon
       const effectiveScope = fact.scope === 'collection' ? 'collection' : 'book'
       if (effectiveScope !== f.scope) return false
     }
-    if (q && !fact.statement.toLowerCase().includes(q)) return false
+    if (q) {
+      const haystack = [
+        fact.statement,
+        fact.notes || '',
+        fact.sourceRef || '',
+        fact.category || '',
+        ...(fact.tags || []),
+      ]
+        .join(' ')
+        .toLowerCase()
+      if (!haystack.includes(q)) return false
+    }
     return true
   })
 }

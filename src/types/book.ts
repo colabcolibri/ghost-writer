@@ -271,13 +271,20 @@ export interface NarrativeThread {
   updatedAt: string
 }
 
+export type CanonFactStatus = 'established' | 'draft' | 'superseded'
+
 export interface CanonFact {
   id: string
   statement: string
   category?: string
+  status?: CanonFactStatus
   notes?: string
   sourceBookId?: string
   sourceChapterId?: string
+  sourceRef?: string
+  relatedCharacterIds?: string[]
+  relatedThreadIds?: string[]
+  tags?: string[]
   auditPassId?: string
   auditRunAt?: string
   auditRefs?: AuditRef[]
