@@ -35,6 +35,11 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import {
+  AUDIT_PASSES,
+  buildSpecificAuditPrompt,
+  type AuditPassId,
+} from '@/lib/audit-prompts'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { countWords, formatNumber } from '@/lib/text-metrics'
@@ -58,25 +63,6 @@ interface BookThreadsViewProps {
   onOpenChapter: (chapterId: string) => void
 }
 
-function buildAuditPrompt(bookId: string, title: string, hasCollection: boolean, isEn: boolean): string {
-  if (isEn) {
-    return `Please run a deep structural & coherence audit on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools:
-1. Call gw_get_book_overview, gw_get_characters, gw_get_tags, and gw_get_threads${hasCollection ? ' (plus gw_get_collection_overview for cross-book arcs)' : ''}.
-2. Read the chapters with gw_get_chapter in order and analyze:
-   - Invisible narrative threads (promises planted, twists, loose ends / Chekhov's guns) -> save via gw_upsert_thread${hasCollection ? ' (use scope="collection" for cross-book threads)' : ''}.
-   - Established world/character facts (canon) -> save via gw_upsert_canon_fact.
-   - Continuity contradictions, timeline issues, character voice drift, or unresolved threads -> report each finding via gw_report_coherence_issue with exact chapterId and quote.
-3. Give me a clear editorial summary at the end.`
-  }
-  return `Faça uma auditoria estrutural e de coerência em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer:
-1. Consulte gw_get_book_overview, gw_get_characters, gw_get_tags e gw_get_threads${hasCollection ? ' (e gw_get_collection_overview para fios entre livros da coleção)' : ''}.
-2. Leia os capítulos em ordem com gw_get_chapter e analise:
-   - Fios invisíveis da narrativa (promessas plantadas, viradas, pontas soltas) -> registre com gw_upsert_thread${hasCollection ? ' (use scope="collection" para fios que atravessam mais de um livro)' : ''}.
-   - Fatos objetivos do universo e personagens (cânone) -> registre com gw_upsert_canon_fact.
-   - Contradições de continuidade, linha do tempo, voz dos personagens ou fios abandonados -> registre cada achado com gw_report_coherence_issue apontando chapterId e trecho.
-3. Ao final, me entregue um resumo editorial claro do que encontrou.`
-}
-
 export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
@@ -85,7 +71,9 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
   const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'xray'>('threads')
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
   const [loading, setLoading] = useState(true)
-  const [copiedPrompt, setCopiedPrompt] = useState(false)
+  const [auditDialogOpen, setAuditDialogOpen] = useState(false)
+  const [copiedPassId, setCopiedPassId] = useState<AuditPassId | null>(null)
+  const [issueCategoryFilter, setIssueCategoryFilter] = useState<string>('all')
 
   // Thread editor dialog
   const [threadDialogOpen, setThreadDialogOpen] = useState(false)
@@ -251,11 +239,40 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
     await persist({ ...data, issues: nextIssues })
   }
 
-  async function handleCopyAuditPrompt() {
-    const prompt = buildAuditPrompt(meta.id, meta.title, Boolean(data.hasCollection), isEn)
+  async function handleCopySpecificPass(passId: AuditPassId) {
+    const prompt = buildSpecificAuditPrompt(
+      passId,
+      { bookId: meta.id, title: meta.title, collectionId: data.collectionId },
+      locale,
+    )
     await navigator.clipboard.writeText(prompt)
-    setCopiedPrompt(true)
-    window.setTimeout(() => setCopiedPrompt(false), 2000)
+    setCopiedPassId(passId)
+    window.setTimeout(() => setCopiedPassId((prev) => (prev === passId ? null : prev)), 2000)
+  }
+
+  const availableAuditPasses = useMemo(
+    () => AUDIT_PASSES.filter((p) => !p.collectionOnly || data.hasCollection),
+    [data.hasCollection],
+  )
+
+  const filteredIssues = useMemo(
+    () =>
+      issueCategoryFilter === 'all'
+        ? data.issues
+        : data.issues.filter((i) => i.category === issueCategoryFilter),
+    [data.issues, issueCategoryFilter],
+  )
+
+  const categoryLabel = (cat: CoherenceIssue['category']) => {
+    const map: Record<CoherenceIssue['category'], string> = {
+      continuity: t('threads.catContinuity'),
+      character: t('threads.catCharacter'),
+      timeline: t('threads.catTimeline'),
+      loose_thread: t('threads.catLooseThread'),
+      voice: t('threads.catVoice'),
+      world_rule: t('threads.catWorldRule'),
+    }
+    return map[cat]
   }
 
   const kindLabel = (kind: NarrativeThreadKind) => {
@@ -303,13 +320,9 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
           subtitle={t('threads.subtitle')}
           action={
             <div className="flex flex-wrap items-center gap-2">
-              <Button variant="outline" size="sm" onClick={() => void handleCopyAuditPrompt()}>
-                {copiedPrompt ? (
-                  <Check className="size-3.5 text-emerald-600" />
-                ) : (
-                  <Copy className="size-3.5" />
-                )}
-                {copiedPrompt ? t('threads.copiedAuditPrompt') : t('threads.copyAuditPrompt')}
+              <Button variant="outline" size="sm" onClick={() => setAuditDialogOpen(true)}>
+                <Sparkles className="size-3.5" />
+                {t('threads.copyAuditPrompt')}
               </Button>
               <Button size="sm" onClick={openNewThreadDialog}>
                 <Plus className="size-4" />
@@ -433,19 +446,39 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
           <div className="grid gap-6 lg:grid-cols-12">
             {/* Left: Coherence Alerts */}
             <div className="space-y-4 lg:col-span-7">
-              <h3 className="font-serif text-xl font-semibold">{t('threads.issuesTitle')}</h3>
-              {data.issues.length === 0 ? (
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="font-serif text-xl font-semibold">{t('threads.issuesTitle')}</h3>
+                <Select value={issueCategoryFilter} onValueChange={setIssueCategoryFilter}>
+                  <SelectTrigger className="h-8 w-44 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">{t('threads.filterAllCategories')}</SelectItem>
+                    <SelectItem value="loose_thread">{t('threads.catLooseThread')}</SelectItem>
+                    <SelectItem value="continuity">{t('threads.catContinuity')}</SelectItem>
+                    <SelectItem value="character">{t('threads.catCharacter')}</SelectItem>
+                    <SelectItem value="timeline">{t('threads.catTimeline')}</SelectItem>
+                    <SelectItem value="voice">{t('threads.catVoice')}</SelectItem>
+                    <SelectItem value="world_rule">{t('threads.catWorldRule')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {filteredIssues.length === 0 ? (
                 <Card className="editorial-sheet">
                   <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                     <Sparkles className="text-muted-foreground size-6" />
                     <p className="text-muted-foreground max-w-sm text-sm">
                       {t('threads.emptyIssues')}
                     </p>
+                    <Button variant="outline" size="sm" onClick={() => setAuditDialogOpen(true)}>
+                      <Sparkles className="size-3.5" />
+                      {t('threads.copyAuditPrompt')}
+                    </Button>
                   </CardContent>
                 </Card>
               ) : (
                 <div className="space-y-3">
-                  {data.issues.map((issue) => (
+                  {filteredIssues.map((issue) => (
                     <Card
                       key={issue.id}
                       className={`editorial-sheet ${issue.status !== 'open' ? 'opacity-65' : ''}`}
@@ -465,6 +498,9 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
                                 className="text-xs"
                               >
                                 {severityLabel(issue.severity)}
+                              </Badge>
+                              <Badge variant="outline" className="text-xs">
+                                {categoryLabel(issue.category)}
                               </Badge>
                               {issue.scope === 'collection' && (
                                 <Badge variant="outline" className="text-xs">
@@ -925,6 +961,58 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
             ))}
           </div>
         </form>
+      </AppDialog>
+
+      {/* Specialized AI Audit Passes Dialog */}
+      <AppDialog
+        open={auditDialogOpen}
+        onOpenChange={setAuditDialogOpen}
+        title={t('threads.auditDialogTitle')}
+        description={t('threads.auditDialogDesc')}
+        maxWidthClass="sm:max-w-2xl"
+        footer={
+          <Button variant="outline" onClick={() => setAuditDialogOpen(false)}>
+            {t('common.close')}
+          </Button>
+        }
+      >
+        <div className="space-y-2.5">
+          {availableAuditPasses.map((pass) => {
+            const copied = copiedPassId === pass.id
+            return (
+              <div
+                key={pass.id}
+                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5"
+              >
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex items-center gap-2">
+                    <p className="text-sm font-semibold">
+                      {isEn ? pass.titleEn : pass.titlePt}
+                    </p>
+                    {pass.collectionOnly && (
+                      <Badge variant="outline" className="text-xs">
+                        {t('inspector.collectionBadge')}
+                      </Badge>
+                    )}
+                  </div>
+                  <p className="text-muted-foreground text-xs leading-relaxed">
+                    {isEn ? pass.descEn : pass.descPt}
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  variant={copied ? 'default' : 'outline'}
+                  size="sm"
+                  className="shrink-0 gap-1.5 text-xs"
+                  onClick={() => void handleCopySpecificPass(pass.id)}
+                >
+                  {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
+                  {copied ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
+                </Button>
+              </div>
+            )
+          })}
+        </div>
       </AppDialog>
     </ScrollArea>
   )
