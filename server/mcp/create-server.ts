@@ -22,6 +22,7 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
         'Prefira gw_replace_in_chapter para edições pontuais e tools granulares (gw_upsert_character, gw_upsert_illustration, gw_add_mark) em vez de reescrever arquivos inteiros.',
         'Consulte a Base de Conhecimento (conhecimento/) com gw_list_knowledge_files, gw_read_knowledge_file e gw_search_knowledge antes de escrever ou auditar lore e regras.',
         'Use gw_save_image para salvar ilustrações (assets) ou fotos 3x4 e referências (references), e vincule o avatar 3x4 do personagem via avatarImage em gw_upsert_character.',
+        'Consistência Visual Obrigatória: antes de gerar ou salvar qualquer imagem, consulte gw_get_characters (physicalTraits, visualStyle, avatarImage, referenceImages), gw_get_illustrations e gw_list_images para reutilizar as referências visuais existentes dos personagens e cenários.',
         'Toda alteração gera um snapshot automático no Git interno do livro; use gw_history_log, gw_history_diff e gw_history_restore para auditar ou reverter mudanças.',
         'Consulte o resource gw://guide/formatting antes de inserir imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
         'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',

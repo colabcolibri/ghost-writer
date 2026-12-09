@@ -34,6 +34,11 @@ Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados
   - \`![Legenda|abertura](assets/arquivo.webp)\`
   - \`![Legenda|pagina-inteira](assets/arquivo.webp)\`
 - Tamanhos finitos aceitos: \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`).
+
+## Consistência Visual (Obrigatório antes de gerar imagens)
+1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.
+2. **Use as imagens de referência no gerador:** passe \`avatarImage\` / \`referenceImages\` dos personagens e cenários presentes na cena para o seu gerador de imagens, mantendo traços físicos, paleta, vestimentas e objetos característicos consistentes ao longo de todo o livro e da coleção.
+3. **Atualize o plano e as fichas:** ao salvar uma nova imagem com \`gw_save_image\`, vincule-a em \`gw_upsert_illustration\` (\`assetFile\` / \`referenceImages\`) ou \`gw_upsert_character\` (\`avatarImage\` / \`referenceImages\`).
 `
 
 const AUDITING_GUIDE = `# Ghost Writer — Protocolo Editorial de Auditoria & Fios Invisíveis

@@ -428,7 +428,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     {
       title: 'Salvar imagem no livro (assets ou referências)',
       description:
-        'Salva uma imagem (a partir de sourcePath local ou base64Data) em assets/ (ilustrações finais) ou referencias/imagens/ (fichas visuais e fotos 3x4 de personagens).',
+        'Salva uma imagem (a partir de sourcePath local ou base64Data) em assets/ (ilustrações finais) ou referencias/imagens/ (fichas visuais e fotos 3x4 de personagens). IMPORTANTE: antes de gerar qualquer imagem, consulte gw_get_characters (physicalTraits, visualStyle, avatarImage, referenceImages) e gw_list_images para usar as referências existentes e manter consistência visual.',
       inputSchema: {
         bookId: z.string().min(1),
         kind: z.enum(['assets', 'references']).describe('assets/ ou referencias/imagens/'),
