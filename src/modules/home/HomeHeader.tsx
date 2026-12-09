@@ -1,0 +1,85 @@
+import { ArrowLeft, ArrowUpRight } from 'lucide-react'
+import { BrandLogo, Button } from '@/components'
+import { AppLanguageToggle, useI18n } from '@/i18n'
+import type { HomeTrack } from './home-tracks'
+
+interface HomeHeaderProps {
+  activePortal: HomeTrack | null
+  githubUrl: string
+  isEn: boolean
+  onBackToOpening: () => void
+  onOpenStudio: () => void
+}
+
+export function HomeHeader({
+  activePortal,
+  githubUrl,
+  isEn,
+  onBackToOpening,
+  onOpenStudio,
+}: HomeHeaderProps) {
+  const { t } = useI18n()
+
+  return (
+    <header className="border-border/50 bg-background/75 sticky top-0 z-30 shrink-0 border-b backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="flex items-center gap-4">
+          {activePortal ? (
+            <button
+              type="button"
+              onClick={onBackToOpening}
+              className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wider uppercase transition-colors"
+            >
+              <ArrowLeft className="size-3.5" />
+              {isEn ? 'Opening' : 'Abertura'}
+            </button>
+          ) : (
+            <BrandLogo />
+          )}
+        </div>
+
+        {activePortal && (
+          <nav className="text-muted-foreground hidden items-center gap-8 text-xs tracking-wider uppercase md:flex">
+            <a href="#atelie" className="hover:text-foreground transition-colors">
+              {t('home.studioSectionEyebrow')}
+            </a>
+            <a href="#galeria" className="hover:text-foreground transition-colors">
+              {t('home.navResources')}
+            </a>
+            <a href="#mcp" className="hover:text-foreground transition-colors">
+              MCP
+            </a>
+            {activePortal === 'fiction' && (
+              <a href="#edicao" className="hover:text-foreground transition-colors">
+                {t('home.navExample')}
+              </a>
+            )}
+          </nav>
+        )}
+
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-foreground hidden text-xs sm:inline-flex"
+            asChild
+          >
+            <a href={githubUrl} target="_blank" rel="noopener noreferrer">
+              {t('home.githubLabel')}
+              <ArrowUpRight className="size-3.5" />
+            </a>
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            className="hidden rounded-full px-4 text-xs sm:inline-flex"
+            onClick={onOpenStudio}
+          >
+            {t('home.openStudio')}
+          </Button>
+          <AppLanguageToggle showLabel={false} />
+        </div>
+      </div>
+    </header>
+  )
+}
