@@ -488,11 +488,12 @@ export function BookReaderApp({
   })
   const showCaptions = effectiveImageStyle.showCaptions !== false
 
-  const populatedBodyPartCount = useMemo(() => {
-    const body = readableChapters.filter((c) => !c.kind || c.kind === 'chapter')
-    const partIds = new Set(body.map((c) => c.partId))
-    return meta.parts.filter((p) => partIds.has(p.id)).length
-  }, [readableChapters, meta.parts])
+  const bodyPartIds = new Set(
+    readableChapters
+      .filter((c) => !c.kind || c.kind === 'chapter')
+      .map((c) => c.partId),
+  )
+  const populatedBodyPartCount = meta.parts.filter((p) => bodyPartIds.has(p.id)).length
 
   const activeChapter = readableChapters.find((c) => c.id === activeChapterId) || readableChapters[0]
   const activePart =
@@ -555,10 +556,7 @@ export function BookReaderApp({
         savedResumeChapter.id !== readableChapters[0]?.id),
   )
 
-  const groupedToc = useMemo(
-    () => buildEditorialTocGroups(meta.parts, readableChapters),
-    [meta.parts, readableChapters],
-  )
+  const groupedToc = buildEditorialTocGroups(meta.parts, readableChapters)
 
   return (
     <div
