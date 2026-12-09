@@ -194,8 +194,19 @@
     "role": "A Buscadora",
     "summary": "Jovem que chega ao Café das Folhas na primavera, atraída por uma conversa calma no aplicativo Tecido, buscando aprender como realmente escutar.",
     "traits": "Hesitante, curiosa, sensível à qualidade da escuta",
-    "visualStyle": "Jovem de ~25 anos, expressão atenta e ligeiramente hesitante, cabelos castanhos escuros presos de forma simples, casaco leve de tom azul-ardósia sobre blusa clara.",
+    "visualStyle": "Jovem de ~25 anos, expressão atenta e ligeiramente hesitante, cabelos castanhos escuros presos de forma simples, casaco leve azul-ardósia sobre blusa creme, calça escura e bolsa transversal.",
     "avatarImage": "avatar-elis.jpg",
-    "aliases": []
+    "aliases": [],
+    "color": "#6b7280",
+    "arc": "Personalidade\nElis é atenta, sensível ao ritmo das conversas e marcada por um cansaço silencioso diante da pressa cotidiana de Nexália. Ainda que chegue ao Café das Folhas hesitante e envolvida por uma sutil Distorção do Interior, sua honestidade ao admitir o que busca (\"como realmente escutar\") revela abertura genuína para o novo ciclo da Guilda.",
+    "backstory": "Origens e Chegada\nMoradora de Nexália acostumada ao ritmo acelerado das comunicações digitais, Elis sente há meses o peso de interações apressadas e superficiais. Em uma manhã de primavera, após vivenciar uma conversa estranhamente calma no recém-lançado aplicativo Tecido — onde, pela primeira vez em meses, ninguém parecia com pressa de responder —, recebe a indicação para procurar o Café das Folhas.",
+    "motivations": "Papel na Guilda\nEntra em cena no encerramento da Parte I (Cap. 11 — O Convite) como a nova buscadora acolhida por Aria sob o olhar de Eco, simbolizando a continuidade cíclica da Guilda e o primeiro fruto visível da iniciativa Sementes no Concreto.",
+    "physicalTraits": "Jovem de ~25 anos, expressão atenta e ligeiramente hesitante, cabelos castanhos escuros presos de forma simples, casaco leve azul-ardósia sobre blusa clara de tom creme, calça escura, botas confortáveis e bolsa transversal de lona/couro.",
+    "quotes": "\"Não tenho certeza. Alguém me falou sobre este lugar... disse que aqui eu poderia aprender sobre... como realmente escutar.\"\n\"Começou numa conversa estranhamente calma, num aplicativo novo chamado Tecido. Pela primeira vez em meses, ninguém estava com pressa de responder.\"",
+    "referenceImages": [
+      "ficha-elis.jpg"
+    ],
+    "relationships": "Acolhida por Aria no Café das Folhas sob o olhar de Eco (Cap. 11); conectada indiretamente a Nilo e Maya por meio do aplicativo Tecido.",
+    "voiceNotes": "Fala contida, hesitante no início, com frases entrecortadas quando teme parecer estranha, mas direta e sincera ao nomear a própria busca. Anti coach-like: voz cotidiana e humana, sem jargões."
   }
 ]
