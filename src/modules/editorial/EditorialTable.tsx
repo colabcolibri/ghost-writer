@@ -1,0 +1,110 @@
+import { renderInlineMarkdown, TEXT_ALIGN_CLASS, type TextAlign } from '@/lib/markdown-utils'
+import { cn } from '@/lib/utils'
+
+interface EditorialTableProps {
+  headers: string[]
+  alignments: TextAlign[]
+  rows: string[][]
+  variant: 'print' | 'reader'
+}
+
+/**
+ * Shared editorial table renderer for both A5 print/PDF preview and the Web Reader.
+ * Supports column alignments, inline Markdown inside cells, and clean page-break behavior.
+ */
+export function EditorialTable({
+  headers,
+  alignments,
+  rows,
+  variant,
+}: EditorialTableProps) {
+  if (variant === 'print') {
+    return (
+      <div className="my-4 w-full" style={{ textIndent: 0 }}>
+        <table className="w-full border-collapse text-left text-[0.86em] leading-snug">
+          <thead style={{ display: 'table-header-group' }}>
+            <tr className="border-y border-current/35 bg-black/[0.035]">
+              {headers.map((header, colIdx) => (
+                <th
+                  key={colIdx}
+                  className={cn(
+                    'px-2.5 py-2 font-sans text-[0.85em] font-semibold tracking-wide',
+                    TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
+                  )}
+                >
+                  {renderInlineMarkdown(header)}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, rowIdx) => (
+              <tr
+                key={rowIdx}
+                className="border-b border-current/15 align-top"
+                style={{ breakInside: 'avoid', pageBreakInside: 'avoid' }}
+              >
+                {headers.map((_, colIdx) => (
+                  <td
+                    key={colIdx}
+                    className={cn(
+                      'px-2.5 py-1.5',
+                      TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
+                    )}
+                  >
+                    {renderInlineMarkdown(row[colIdx] || '')}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    )
+  }
+
+  return (
+    <div
+      className="my-6 w-full overflow-x-auto rounded-xl border border-current/15"
+      style={{ textIndent: 0 }}
+    >
+      <table className="w-full border-collapse text-left text-[0.9em] leading-relaxed">
+        <thead>
+          <tr className="border-b border-current/20 bg-current/[0.04]">
+            {headers.map((header, colIdx) => (
+              <th
+                key={colIdx}
+                className={cn(
+                  'px-3.5 py-2.5 font-sans text-[0.82em] font-semibold tracking-wide',
+                  TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
+                )}
+              >
+                {renderInlineMarkdown(header)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, rowIdx) => (
+            <tr
+              key={rowIdx}
+              className="border-b border-current/10 align-top last:border-b-0"
+            >
+              {headers.map((_, colIdx) => (
+                <td
+                  key={colIdx}
+                  className={cn(
+                    'px-3.5 py-2.5',
+                    TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
+                  )}
+                >
+                  {renderInlineMarkdown(row[colIdx] || '')}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

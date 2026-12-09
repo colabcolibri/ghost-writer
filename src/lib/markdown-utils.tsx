@@ -16,6 +16,7 @@ export type EditorialBlock =
   | { type: 'heading'; level: 1 | 2 | 3; text: string; align?: TextAlign }
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
   | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
+  | { type: 'table'; headers: string[]; alignments: TextAlign[]; rows: string[][] }
   | { type: 'image'; image: ParsedImageBlock }
   | { type: 'image-beside'; image: ParsedImageBlock; paragraphs: string[] }
   | { type: 'paragraph'; text: string; align?: TextAlign }
@@ -148,6 +149,73 @@ function extractTextAlign(raw: string): { align?: TextAlign; content: string } {
   return { align, content: raw.slice(match[0].length).trim() }
 }
 
+function splitTableRowCells(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, '').replace(/\|$/, '')
+  const cells: string[] = []
+  let current = ''
+  for (let i = 0; i < trimmed.length; i += 1) {
+    if (trimmed[i] === '\\' && trimmed[i + 1] === '|') {
+      current += '|'
+      i += 1
+    } else if (trimmed[i] === '|') {
+      cells.push(current.trim())
+      current = ''
+    } else {
+      current += trimmed[i]
+    }
+  }
+  cells.push(current.trim())
+  return cells
+}
+
+function parseTableSeparatorAlignments(line: string): TextAlign[] | null {
+  const cells = splitTableRowCells(line)
+  if (cells.length === 0) return null
+  const alignments: TextAlign[] = []
+  for (const cell of cells) {
+    const clean = cell.replace(/\s+/g, '')
+    if (!/^:?-{3,}:?$/.test(clean)) return null
+    if (clean.startsWith(':') && clean.endsWith(':')) alignments.push('center')
+    else if (clean.endsWith(':')) alignments.push('right')
+    else alignments.push('left')
+  }
+  return alignments
+}
+
+export function parseMarkdownTable(
+  raw: string,
+): { headers: string[]; alignments: TextAlign[]; rows: string[][] } | null {
+  const lines = raw
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean)
+  if (lines.length < 2) return null
+  if (!lines[0].includes('|') || !lines[1].includes('|')) return null
+
+  const alignments = parseTableSeparatorAlignments(lines[1])
+  if (!alignments) return null
+
+  const headers = splitTableRowCells(lines[0])
+  if (headers.length === 0) return null
+
+  const colCount = Math.max(headers.length, alignments.length)
+  const normalizedHeaders = Array.from({ length: colCount }, (_, i) => headers[i] || '')
+  const normalizedAligns = Array.from({ length: colCount }, (_, i) => alignments[i] || 'left')
+
+  const rows: string[][] = []
+  for (let r = 2; r < lines.length; r += 1) {
+    if (!lines[r].includes('|')) return null
+    const rawCells = splitTableRowCells(lines[r])
+    rows.push(Array.from({ length: colCount }, (_, i) => rawCells[i] || ''))
+  }
+
+  return {
+    headers: normalizedHeaders,
+    alignments: normalizedAligns,
+    rows,
+  }
+}
+
 function isSimpleProseParagraph(raw: string): boolean {
   const { content: t } = extractTextAlign(raw.trim())
   if (!t) return false
@@ -155,6 +223,7 @@ function isSimpleProseParagraph(raw: string): boolean {
   if (t.startsWith('# ') || t.startsWith('## ') || t.startsWith('### ')) return false
   if (t.startsWith('> ') || t.startsWith('- ') || t.startsWith('* ')) return false
   if (parseImageBlock(t)) return false
+  if (parseMarkdownTable(t)) return false
   return true
 }
 
@@ -218,6 +287,12 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
       continue
     }
 
+    const table = parseMarkdownTable(trimmed)
+    if (table) {
+      blocks.push({ type: 'table', ...table })
+      continue
+    }
+
     if (trimmed.startsWith('> ')) {
       const lines = trimmed
         .split('\n')
@@ -262,7 +337,7 @@ export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {
 }
 
 function renderInlineTokens(text: string, keyPrefix: string): ReactNode {
-  const tokens = text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*)/g)
+  const tokens = text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g)
   return tokens.map((token, idx) => {
     const key = `${keyPrefix}-${idx}`
     if (token.startsWith('***') && token.endsWith('***')) {
@@ -278,12 +353,22 @@ function renderInlineTokens(text: string, keyPrefix: string): ReactNode {
     if (token.startsWith('*') && token.endsWith('*')) {
       return <em key={key}>{token.slice(1, -1)}</em>
     }
+    if (token.startsWith('`') && token.endsWith('`')) {
+      return (
+        <code
+          key={key}
+          className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[0.88em] dark:bg-white/10"
+        >
+          {token.slice(1, -1)}
+        </code>
+      )
+    }
     return token
   })
 }
 
 export function renderInlineMarkdown(text: string): ReactNode {
-  const cleaned = text.replace(/\\-/g, '-')
+  const cleaned = text.replace(/\\-/g, '-').replace(/<br\s*\/?>/gi, '\n')
   if (!cleaned.includes('\n')) {
     return renderInlineTokens(cleaned, 'line-0')
   }

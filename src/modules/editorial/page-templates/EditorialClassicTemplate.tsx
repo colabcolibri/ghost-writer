@@ -15,6 +15,7 @@ import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
+import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
@@ -170,6 +171,18 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
           </p>
         ))}
       </blockquote>
+    )
+  }
+
+  if (block.type === 'table') {
+    return (
+      <EditorialTable
+        key={idx}
+        variant="print"
+        headers={block.headers}
+        alignments={block.alignments}
+        rows={block.rows}
+      />
     )
   }
 

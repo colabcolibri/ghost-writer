@@ -88,6 +88,37 @@ function measureChapterPagesInDom(
       measurerEl.appendChild(bq)
       continue
     }
+    if (block.type === 'table') {
+      const wrap = document.createElement('div')
+      wrap.className = 'my-4 w-full'
+      const table = document.createElement('table')
+      table.className = 'w-full border-collapse text-left text-[0.86em] leading-snug'
+      const thead = document.createElement('thead')
+      const headTr = document.createElement('tr')
+      for (const h of block.headers) {
+        const th = document.createElement('th')
+        th.className = 'px-2.5 py-2 font-sans text-[0.85em] font-semibold'
+        th.textContent = stripMarkdownFormatting(h)
+        headTr.appendChild(th)
+      }
+      thead.appendChild(headTr)
+      table.appendChild(thead)
+      const tbody = document.createElement('tbody')
+      for (const row of block.rows) {
+        const tr = document.createElement('tr')
+        for (let c = 0; c < block.headers.length; c += 1) {
+          const td = document.createElement('td')
+          td.className = 'px-2.5 py-1.5 align-top'
+          td.textContent = stripMarkdownFormatting(row[c] || '')
+          tr.appendChild(td)
+        }
+        tbody.appendChild(tr)
+      }
+      table.appendChild(tbody)
+      wrap.appendChild(table)
+      measurerEl.appendChild(wrap)
+      continue
+    }
     if (block.type === 'list') {
       const ul = document.createElement('ul')
       ul.className = 'my-2.5 list-disc space-y-1 pl-5 text-justify'

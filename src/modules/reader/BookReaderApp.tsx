@@ -40,6 +40,7 @@ import {
 import { estimateReadingMinutes } from '@/lib/text-metrics'
 import { cn } from '@/lib/utils'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
+import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import { loadReaderProgress, saveReaderProgress } from './reader-storage'
 import type {
   ReaderBookManifest,
@@ -1466,6 +1467,18 @@ export function BookReaderApp({
                           <p key={lIdx}>{renderInlineMarkdown(line)}</p>
                         ))}
                       </blockquote>
+                    )
+                  }
+
+                  if (block.type === 'table') {
+                    return (
+                      <EditorialTable
+                        key={idx}
+                        variant="reader"
+                        headers={block.headers}
+                        alignments={block.alignments}
+                        rows={block.rows}
+                      />
                     )
                   }
 
