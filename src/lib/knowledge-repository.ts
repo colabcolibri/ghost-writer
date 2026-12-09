@@ -53,9 +53,33 @@ export const knowledgeRepository = {
       `/api/books/${encodeURIComponent(bookId)}/knowledge/file`,
       {
         method: 'PUT',
-        body: JSON.stringify({ path: filePath, content, scope }),
+        body: JSON.stringify({ path: filePath, content, encoding: 'utf-8', scope }),
       },
     )
+  },
+
+  async saveBase64(
+    bookId: string,
+    filePath: string,
+    base64Content: string,
+    scope: 'book' | 'collection' = 'book',
+  ): Promise<KnowledgeFileSummary> {
+    return requestJson<KnowledgeFileSummary>(
+      `/api/books/${encodeURIComponent(bookId)}/knowledge/file`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ path: filePath, content: base64Content, encoding: 'base64', scope }),
+      },
+    )
+  },
+
+  getRawUrl(
+    bookId: string,
+    filePath: string,
+    scope: 'book' | 'collection' = 'book',
+  ): string {
+    const qs = new URLSearchParams({ path: filePath, scope })
+    return `/api/books/${encodeURIComponent(bookId)}/knowledge/raw?${qs.toString()}`
   },
 
   async remove(

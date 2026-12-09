@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  ExternalLink,
   FileSpreadsheet,
   FileText,
   FolderOpen,
@@ -74,6 +75,16 @@ function parseDelimitedRows(content: string, ext: string): string[][] {
     })
 }
 
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer)
+  let binary = ''
+  const chunkSize = 0x8000
+  for (let i = 0; i < bytes.length; i += chunkSize) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunkSize))
+  }
+  return btoa(binary)
+}
+
 export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   const { t, locale } = useI18n()
   const [files, setFiles] = useState<KnowledgeFileSummary[]>([])
@@ -91,6 +102,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   const [saving, setSaving] = useState(false)
 
   const [pendingDelete, setPendingDelete] = useState<KnowledgeFileSummary | null>(null)
+  const [pdfPreviewFile, setPdfPreviewFile] = useState<KnowledgeFileSummary | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const refresh = useCallback(
@@ -139,6 +151,10 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
   async function openExistingFile(file: KnowledgeFileSummary) {
     setErrorMsg(null)
+    if (file.ext === '.pdf') {
+      setPdfPreviewFile(file)
+      return
+    }
     try {
       const detail = await knowledgeRepository.read(bookId, file.path, file.scope)
       setIsNewFile(false)
@@ -177,8 +193,14 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     try {
       markLocalMutation()
       for (const file of Array.from(list)) {
-        const text = await file.text()
-        await knowledgeRepository.save(bookId, file.name, text, 'book')
+        if (file.name.toLowerCase().endsWith('.pdf')) {
+          const buf = await file.arrayBuffer()
+          const base64 = arrayBufferToBase64(buf)
+          await knowledgeRepository.saveBase64(bookId, file.name, base64, 'book')
+        } else {
+          const text = await file.text()
+          await knowledgeRepository.save(bookId, file.name, text, 'book')
+        }
       }
       markLocalMutation()
       await refresh(true)
@@ -233,7 +255,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log"
+                accept=".pdf,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log"
                 className="hidden"
                 onChange={(e) => void handleUploadFiles(e)}
               />
@@ -287,6 +309,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
             <div className="divide-y rounded-xl border">
               {filteredFiles.map((file) => {
                 const isTable = file.ext === '.csv' || file.ext === '.tsv'
+                const isPdf = file.ext === '.pdf'
                 return (
                   <div
                     key={`${file.scope}:${file.path}`}
@@ -299,6 +322,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                     >
                       {isTable ? (
                         <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      ) : isPdf ? (
+                        <FileText className="mt-0.5 size-4 shrink-0 text-rose-600 dark:text-rose-400" />
                       ) : (
                         <FileText className="text-primary mt-0.5 size-4 shrink-0" />
                       )}
@@ -307,7 +332,14 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                           <span className="truncate font-mono text-xs font-semibold">
                             {file.path}
                           </span>
-                          <Badge variant="outline" className="text-xs uppercase">
+                          <Badge
+                            variant="outline"
+                            className={`text-xs uppercase ${
+                              isPdf
+                                ? 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300'
+                                : ''
+                            }`}
+                          >
                             {file.ext.replace('.', '')}
                           </Badge>
                           {file.scope === 'collection' && (
@@ -451,6 +483,54 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
             </div>
           )}
         </form>
+      </AppDialog>
+
+      {/* Inline PDF Viewer Dialog */}
+      <AppDialog
+        open={Boolean(pdfPreviewFile)}
+        onOpenChange={(next) => !next && setPdfPreviewFile(null)}
+        title={pdfPreviewFile?.name || 'PDF'}
+        description={
+          pdfPreviewFile
+            ? `${pdfPreviewFile.path} · ${formatBytes(pdfPreviewFile.sizeBytes)}`
+            : undefined
+        }
+        maxWidthClass="max-w-4xl"
+        scrollable={false}
+        footer={
+          <div className="flex w-full items-center justify-between gap-2">
+            {pdfPreviewFile && (
+              <a
+                href={knowledgeRepository.getRawUrl(
+                  bookId,
+                  pdfPreviewFile.path,
+                  pdfPreviewFile.scope,
+                )}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-primary inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
+              >
+                <ExternalLink className="size-3.5" />
+                {locale === 'en' ? 'Open in new tab' : 'Abrir em nova aba'}
+              </a>
+            )}
+            <Button variant="outline" onClick={() => setPdfPreviewFile(null)}>
+              {t('common.close')}
+            </Button>
+          </div>
+        }
+      >
+        {pdfPreviewFile && (
+          <iframe
+            src={knowledgeRepository.getRawUrl(
+              bookId,
+              pdfPreviewFile.path,
+              pdfPreviewFile.scope,
+            )}
+            title={pdfPreviewFile.name}
+            className="h-[70vh] w-full rounded-lg border bg-white"
+          />
+        )}
       </AppDialog>
 
       <AppConfirmDialog

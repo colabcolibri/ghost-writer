@@ -1,10 +1,28 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { resolveBookLocation } from './book-service.ts'
+import { extractTextFromPdfBuffer } from './pdf-text-extractor.ts'
 
 export const KNOWLEDGE_DIR_NAME = 'conhecimento'
-const ALLOWED_EXTS = new Set(['.txt', '.md', '.csv', '.tsv', '.json', '.yaml', '.yml', '.xml', '.log'])
-const MAX_KNOWLEDGE_FILE_BYTES = 2 * 1024 * 1024 // 2 MB
+const ALLOWED_EXTS = new Set([
+  '.pdf',
+  '.txt',
+  '.md',
+  '.csv',
+  '.tsv',
+  '.json',
+  '.yaml',
+  '.yml',
+  '.xml',
+  '.log',
+])
+const BINARY_EXTS = new Set(['.pdf'])
+const MAX_KNOWLEDGE_FILE_BYTES = 2 * 1024 * 1024 // 2 MB for text/data
+const MAX_PDF_FILE_BYTES = 25 * 1024 * 1024 // 25 MB for PDF references
+
+function maxBytesForExt(ext: string): number {
+  return BINARY_EXTS.has(ext) ? MAX_PDF_FILE_BYTES : MAX_KNOWLEDGE_FILE_BYTES
+}
 
 export interface KnowledgeFileSummary {
   path: string
@@ -117,10 +135,15 @@ async function collectFromDir(
       const ext = path.extname(entry.name).toLowerCase()
       if (!ALLOWED_EXTS.has(ext)) continue
       const stat = await fs.stat(full)
-      if (stat.size > MAX_KNOWLEDGE_FILE_BYTES) continue
+      if (stat.size > maxBytesForExt(ext)) continue
       const rel = path.relative(rootDir, full).replace(/\\/g, '/')
-      const raw = await fs.readFile(full, 'utf-8').catch(() => '')
-      const preview = raw.replace(/\s+/g, ' ').trim().slice(0, 140)
+      let preview = ''
+      if (ext === '.pdf') {
+        preview = `Documento PDF · ${(stat.size / 1024).toFixed(0)} KB`
+      } else {
+        const raw = await fs.readFile(full, 'utf-8').catch(() => '')
+        preview = raw.replace(/\s+/g, ' ').trim().slice(0, 140)
+      }
       results.push({
         path: rel,
         name: entry.name,
@@ -168,19 +191,80 @@ export async function readKnowledgeFile(
   const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
   const target = resolveInsideDir(baseDir, relPath)
   const stat = await fs.stat(target)
-  if (stat.size > MAX_KNOWLEDGE_FILE_BYTES) {
-    throw new Error('Arquivo excede o limite de 2 MB.')
+  const ext = path.extname(target).toLowerCase()
+  const maxBytes = maxBytesForExt(ext)
+  if (stat.size > maxBytes) {
+    throw new Error(`Arquivo excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`)
   }
-  const content = await fs.readFile(target, 'utf-8')
+  let content = ''
+  if (ext === '.pdf') {
+    const buf = await fs.readFile(target)
+    const extracted = extractTextFromPdfBuffer(buf)
+    content = extracted
+      ? `[PDF: ${path.basename(target)} | Caminho local: ${target}]\n\n${extracted}`
+      : `[PDF: ${path.basename(target)} | Caminho local: ${target}]\n\n(PDF baseado em imagem ou sem camada de texto simples extraível. Leia o arquivo diretamente no caminho local acima.)`
+  } else {
+    content = await fs.readFile(target, 'utf-8')
+  }
   const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
   return {
     path: safeRel,
     name: path.basename(target),
-    ext: path.extname(target).toLowerCase(),
+    ext,
     scope,
     sizeBytes: stat.size,
     updatedAt: stat.mtime.toISOString(),
     content,
+  }
+}
+
+export async function readKnowledgeBinaryFile(
+  booksRoot: string,
+  bookId: string,
+  relPath: string,
+  requestedScope?: 'book' | 'collection',
+): Promise<{ buffer: Buffer; name: string; ext: string }> {
+  const { baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
+  const target = resolveInsideDir(baseDir, relPath)
+  const stat = await fs.stat(target)
+  const ext = path.extname(target).toLowerCase()
+  const maxBytes = maxBytesForExt(ext)
+  if (stat.size > maxBytes) {
+    throw new Error(`Arquivo excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`)
+  }
+  const buffer = await fs.readFile(target)
+  return { buffer, name: path.basename(target), ext }
+}
+
+export async function saveKnowledgeBinaryFile(
+  booksRoot: string,
+  bookId: string,
+  relPath: string,
+  buffer: Buffer,
+  requestedScope?: 'book' | 'collection',
+): Promise<KnowledgeFileSummary> {
+  const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
+  const target = resolveInsideDir(baseDir, relPath)
+  const ext = path.extname(target).toLowerCase()
+  const maxBytes = maxBytesForExt(ext)
+  if (buffer.length > maxBytes) {
+    throw new Error(`Arquivo excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`)
+  }
+  await fs.mkdir(path.dirname(target), { recursive: true })
+  await fs.writeFile(target, buffer)
+  const stat = await fs.stat(target)
+  const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
+  return {
+    path: safeRel,
+    name: path.basename(target),
+    ext,
+    scope,
+    sizeBytes: stat.size,
+    updatedAt: stat.mtime.toISOString(),
+    preview:
+      ext === '.pdf'
+        ? `Documento PDF · ${(stat.size / 1024).toFixed(0)} KB`
+        : buffer.toString('utf-8').replace(/\s+/g, ' ').trim().slice(0, 140),
   }
 }
 

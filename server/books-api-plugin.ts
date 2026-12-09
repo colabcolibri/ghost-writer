@@ -31,7 +31,9 @@ import {
 import {
   deleteKnowledgeFile,
   listKnowledgeFiles,
+  readKnowledgeBinaryFile,
   readKnowledgeFile,
+  saveKnowledgeBinaryFile,
   saveKnowledgeFile,
 } from './core/knowledge-service.ts'
 import {
@@ -594,19 +596,48 @@ export function booksApiPlugin(): Plugin {
               const file = await readKnowledgeFile(booksRoot, bookId, filePath, scope)
               return sendJson(res, 200, file)
             }
+            if (method === 'GET' && parts.length === 3 && parts[2] === 'raw') {
+              const filePath = url.searchParams.get('path') || ''
+              const scope =
+                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
+              const { buffer, name, ext } = await readKnowledgeBinaryFile(
+                booksRoot,
+                bookId,
+                filePath,
+                scope,
+              )
+              const mime =
+                ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
+              res.statusCode = 200
+              res.setHeader('Content-Type', mime)
+              res.setHeader('Content-Disposition', `inline; filename="${name}"`)
+              res.setHeader('Content-Length', String(buffer.length))
+              res.end(buffer)
+              return
+            }
             if (method === 'PUT' && parts.length === 3 && parts[2] === 'file') {
               const body = await readBody<{
                 path: string
                 content: string
+                encoding?: 'utf-8' | 'base64'
                 scope?: 'book' | 'collection'
               }>(req)
-              const saved = await saveKnowledgeFile(
-                booksRoot,
-                bookId,
-                body.path,
-                body.content ?? '',
-                body.scope,
-              )
+              const saved =
+                body.encoding === 'base64'
+                  ? await saveKnowledgeBinaryFile(
+                      booksRoot,
+                      bookId,
+                      body.path,
+                      Buffer.from(body.content || '', 'base64'),
+                      body.scope,
+                    )
+                  : await saveKnowledgeFile(
+                      booksRoot,
+                      bookId,
+                      body.path,
+                      body.content ?? '',
+                      body.scope,
+                    )
               emitLiveTopics(['knowledge', 'history'])
               return sendJson(res, 200, saved)
             }
