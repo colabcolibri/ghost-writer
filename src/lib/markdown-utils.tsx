@@ -17,7 +17,7 @@ export type EditorialBlock =
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
   | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
   | { type: 'image'; image: ParsedImageBlock }
-  | { type: 'image-beside'; image: ParsedImageBlock; text: string }
+  | { type: 'image-beside'; image: ParsedImageBlock; paragraphs: string[] }
   | { type: 'paragraph'; text: string; align?: TextAlign }
 
 export const TEXT_ALIGN_CLASS: Record<TextAlign, string> = {
@@ -180,10 +180,24 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
     const img = parseImageBlock(trimmed)
     if (img) {
       if ((img.mode === 'left' || img.mode === 'right') && i + 1 < paragraphs.length) {
-        const nextRaw = paragraphs[i + 1].trim()
-        if (isSimpleProseParagraph(nextRaw)) {
-          blocks.push({ type: 'image-beside', image: img, text: nextRaw })
-          i += 1
+        const wrapped: string[] = []
+        let totalChars = 0
+        let j = i + 1
+        while (j < paragraphs.length && wrapped.length < 3) {
+          const nextRaw = paragraphs[j].trim()
+          if (!nextRaw) {
+            j += 1
+            continue
+          }
+          if (!isSimpleProseParagraph(nextRaw)) break
+          wrapped.push(nextRaw)
+          totalChars += nextRaw.length
+          j += 1
+          if (totalChars >= 480) break
+        }
+        if (wrapped.length > 0) {
+          blocks.push({ type: 'image-beside', image: img, paragraphs: wrapped })
+          i = j - 1
           continue
         }
       }

@@ -30,13 +30,14 @@ Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados
 
 ## Sintaxe de imagens (e quando usar cada modo)
 - **Centralizada / linha inteira (padrão):** \`![Legenda](assets/arquivo.webp)\` (ou \`|media\`, \`|grande\`) — ideal para cenas panorâmicas, mapas ou momentos-chave que merecem destaque sozinhos.
-- **Lateral ao lado do texto (agrupada automaticamente com o parágrafo seguinte):**
+- **Lateral com texto fluindo ao lado e continuando embaixo (wrap editorial):**
   - \`![Legenda|esquerda,pequena](assets/arquivo.webp)\`
   - \`![Legenda|direita,media](assets/arquivo.webp)\`
-  - *Regra:* coloque a linha da imagem separada por \`\\n\\n\` **imediatamente antes** de um parágrafo de prosa. Use para retratos, detalhes, objetos ou diagramas que dialogam com o parágrafo ao lado.
+  - *Regra:* coloque a linha da imagem separada por \`\\n\\n\` **imediatamente antes** de um parágrafo de prosa. O texto flui ao lado da ilustração e continua automaticamente em largura total abaixo dela assim que ultrapassa sua altura. Use para retratos, detalhes, objetos ou diagramas que dialogam com a narrativa.
 - **Abertura de capítulo:** \`![Legenda|abertura](assets/arquivo.webp)\` — cabeçalho visual no início do capítulo.
 - **Página inteira dedicada:** \`![Legenda|pagina-inteira](assets/arquivo.webp)\` — ocupa uma folha A5 inteira sem texto ao lado.
 - **Tamanhos aceitos:** \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`).
+- **Estilo visual global das imagens (\`gw_update_book_layout\`):** você pode configurar filtros não-destrutivos para todas as ilustrações do livro (prévia + PDF): \`mode\` (\`none\` | \`duotone\` | \`grayscale\`), \`preset\` (\`ink-paper\`, \`classic-sepia\`, \`burgundy-ivory\`, \`night-indigo\`, \`moss-parchment\`, \`antique-gold\`), \`shadowColor\`, \`highlightColor\`, \`matchPaperHighlight\`, \`intensity\`, \`contrast\`, \`blendWithPaper\`, \`border\` (\`none\` | \`thin\` | \`double\`), \`corners\` (\`sharp\` | \`subtle\`), \`showCaptions\` (mostrar/ocultar legendas) e \`applyToCover\`.
 
 ## Consistência Visual (Obrigatório antes de gerar imagens)
 1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.

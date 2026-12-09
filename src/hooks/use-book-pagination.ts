@@ -45,16 +45,20 @@ function measureChapterPagesInDom(
     if (block.type === 'image-beside') {
       const row = document.createElement('div')
       row.dataset.fullPage = '0'
-      row.className = 'my-3 flex items-start gap-4'
+      row.className = 'my-3 flow-root'
       const imgBox = document.createElement('div')
-      imgBox.className = `shrink-0 ${EDITORIAL_BESIDE_WIDTH_CLASS[block.image.size]}`
+      const isRight = block.image.mode === 'right'
+      imgBox.className = `${isRight ? 'float-right ml-4' : 'float-left mr-4'} mb-2 ${EDITORIAL_BESIDE_WIDTH_CLASS[block.image.size]}`
       imgBox.style.height = block.image.size === 'sm' ? '130px' : block.image.size === 'lg' ? '210px' : '170px'
-      const p = document.createElement('p')
-      p.className = 'min-w-0 flex-1 text-justify'
-      p.style.textIndent = `${layout.firstLineIndent}px`
-      p.textContent = stripMarkdownFormatting(block.text)
       row.appendChild(imgBox)
-      row.appendChild(p)
+      block.paragraphs.forEach((pText, pIdx) => {
+        const p = document.createElement('p')
+        p.className = 'text-justify'
+        p.style.textIndent = `${layout.firstLineIndent}px`
+        if (pIdx > 0) p.style.marginTop = `${layout.paragraphGap}px`
+        p.textContent = stripMarkdownFormatting(pText)
+        row.appendChild(p)
+      })
       measurerEl.appendChild(row)
       continue
     }

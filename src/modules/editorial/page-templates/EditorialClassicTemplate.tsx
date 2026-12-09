@@ -26,20 +26,25 @@ function getOuterHeight(el: HTMLElement): number {
 function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
 
+  const showCaptions = imageStyle.showCaptions !== false
+
   if (block.type === 'image-beside') {
-    const { image, text } = block
+    const { image, paragraphs } = block
     const src = resolveBookAssetUrl(bookId, image.rawSrc)
     const isRight = image.mode === 'right'
     return (
       <div
         key={idx}
         data-full-page="0"
-        className={cn(
-          'my-3 flex items-start gap-4',
-          isRight ? 'flex-row-reverse' : 'flex-row',
-        )}
+        className="my-3 flow-root"
       >
-        <figure className={cn('shrink-0 text-center', EDITORIAL_BESIDE_WIDTH_CLASS[image.size])}>
+        <figure
+          className={cn(
+            'mb-2 text-center',
+            isRight ? 'float-right ml-4' : 'float-left mr-4',
+            EDITORIAL_BESIDE_WIDTH_CLASS[image.size],
+          )}
+        >
           <EditorialImage
             src={src}
             alt={image.caption}
@@ -47,15 +52,24 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
             frameClassName="w-full"
             className="mx-auto w-full object-contain"
           />
-          {image.caption && (
+          {showCaptions && image.caption && (
             <figcaption className="text-muted-foreground mt-1.5 text-[11px] italic">
               {image.caption}
             </figcaption>
           )}
         </figure>
-        <p className="min-w-0 flex-1 text-justify" style={{ textIndent: `${layoutConfig.firstLineIndent}px` }}>
-          {renderInlineMarkdown(text)}
-        </p>
+        {paragraphs.map((pText, pIdx) => (
+          <p
+            key={pIdx}
+            className="text-justify"
+            style={{
+              textIndent: `${layoutConfig.firstLineIndent}px`,
+              marginTop: pIdx === 0 ? 0 : `${layoutConfig.paragraphGap}px`,
+            }}
+          >
+            {renderInlineMarkdown(pText)}
+          </p>
+        ))}
       </div>
     )
   }
@@ -84,7 +98,7 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
             isFull ? 'max-h-[15.5cm] w-full' : EDITORIAL_IMAGE_HEIGHT_CLASS[image.size],
           )}
         />
-        {image.caption && (
+        {showCaptions && image.caption && (
           <figcaption className="text-muted-foreground mt-2 text-xs italic">
             {image.caption}
           </figcaption>

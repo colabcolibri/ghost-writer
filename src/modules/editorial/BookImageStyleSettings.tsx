@@ -80,8 +80,8 @@ export function BookImageStyleSettings({
             {t('overview.imageResetDefault')}
           </button>
         </div>
-        <div className="flex items-center gap-4">
-          <div className="w-36 shrink-0">
+        <div className="flow-root">
+          <figure className="float-left mr-3.5 mb-1.5 w-32 text-center">
             <EditorialImage
               src={previewImageUrl || FALLBACK_PREVIEW_SVG}
               alt={t('overview.imagePreviewTitle')}
@@ -89,12 +89,15 @@ export function BookImageStyleSettings({
               frameClassName="w-full"
               className="aspect-[4/3] w-full object-cover"
             />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5 font-serif text-xs leading-relaxed opacity-85">
-            <p className="indent-4">
-              {t('overview.imagePreviewSample')}
-            </p>
-          </div>
+            {value.showCaptions !== false && (
+              <figcaption className="mt-1 text-[10px] italic opacity-65">
+                {t('overview.imagePreviewCaption')}
+              </figcaption>
+            )}
+          </figure>
+          <p className="font-serif text-xs leading-relaxed indent-4 opacity-85">
+            {t('overview.imagePreviewSample')}
+          </p>
         </div>
       </div>
 
@@ -318,8 +321,18 @@ export function BookImageStyleSettings({
         </div>
       </div>
 
-      {/* Paper blend & Cover toggle */}
+      {/* Captions, Paper blend & Cover toggle */}
       <div className="flex flex-wrap gap-x-6 gap-y-2 border-t pt-3 text-xs">
+        <label className="flex cursor-pointer items-center gap-2">
+          <input
+            type="checkbox"
+            checked={value.showCaptions !== false}
+            onChange={(e) => patch({ showCaptions: e.target.checked })}
+            className="accent-primary size-3.5 rounded"
+          />
+          <span>{t('overview.imageShowCaptions')}</span>
+        </label>
+
         <label className="flex cursor-pointer items-center gap-2">
           <input
             type="checkbox"

@@ -23,6 +23,8 @@ import {
   Separator,
 } from '@/components'
 import { AppLanguageToggle, useI18n } from '@/i18n'
+import { resolveBookImageStyle } from '@/lib/image-filter-engine'
+import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import {
   groupEditorialBlocks,
   renderInlineMarkdown,
@@ -412,35 +414,41 @@ export function StoryViewerView({
                   }
 
                   if (block.type === 'image-beside') {
-                    const { image, text } = block
+                    const { image, paragraphs } = block
                     const src = resolvePublishedAssetUrl(bundle.meta.id, image.rawSrc)
                     const isRight = image.mode === 'right'
+                    const imageStyle = resolveBookImageStyle(bundle.meta.layoutConfig)
+                    const showCaptions = imageStyle.showCaptions !== false
                     return (
-                      <div
-                        key={idx}
-                        className={cn(
-                          'my-6 flex flex-col gap-5 sm:my-8 sm:items-start',
-                          isRight ? 'sm:flex-row-reverse' : 'sm:flex-row',
-                        )}
-                      >
+                      <div key={idx} className="my-6 flow-root sm:my-8">
                         <figure
                           className={cn(
-                            'shrink-0 space-y-2 text-center',
+                            'mb-4 space-y-2 text-center sm:mb-3',
+                            isRight ? 'sm:float-right sm:ml-6' : 'sm:float-left sm:mr-6',
                             WEB_BESIDE_WIDTH_CLASS[image.size],
                           )}
                         >
-                          <img
+                          <EditorialImage
                             src={src}
                             alt={image.caption || activeChapter.title}
-                            className="mx-auto w-full rounded-lg border object-contain shadow-sm"
+                            imageStyle={imageStyle}
+                            frameClassName="w-full"
+                            className="mx-auto w-full object-contain"
                           />
-                          {image.caption && (
+                          {showCaptions && image.caption && (
                             <figcaption className={cn('text-xs italic', themeStyle.muted)}>
                               {image.caption}
                             </figcaption>
                           )}
                         </figure>
-                        <p className="min-w-0 flex-1 text-pretty">{renderInlineMarkdown(text)}</p>
+                        {paragraphs.map((pText, pIdx) => (
+                          <p
+                            key={pIdx}
+                            className={cn('text-pretty', pIdx > 0 && 'mt-4')}
+                          >
+                            {renderInlineMarkdown(pText)}
+                          </p>
+                        ))}
                       </div>
                     )
                   }
@@ -448,17 +456,20 @@ export function StoryViewerView({
                   if (block.type === 'image') {
                     const { image } = block
                     const src = resolvePublishedAssetUrl(bundle.meta.id, image.rawSrc)
+                    const imageStyle = resolveBookImageStyle(bundle.meta.layoutConfig)
+                    const showCaptions = imageStyle.showCaptions !== false
                     return (
                       <figure key={idx} className="my-6 space-y-2 text-center sm:my-8">
-                        <img
+                        <EditorialImage
                           src={src}
                           alt={image.caption || activeChapter.title}
+                          imageStyle={imageStyle}
                           className={cn(
-                            'mx-auto w-auto max-w-full rounded-lg border object-contain shadow-sm',
+                            'mx-auto w-auto max-w-full object-contain',
                             WEB_IMAGE_HEIGHT_CLASS[image.size],
                           )}
                         />
-                        {image.caption && (
+                        {showCaptions && image.caption && (
                           <figcaption className={cn('text-xs italic', themeStyle.muted)}>
                             {image.caption}
                           </figcaption>

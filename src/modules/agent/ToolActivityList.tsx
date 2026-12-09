@@ -38,6 +38,7 @@ function friendlyToolName(raw: string, detail: string | undefined, isEn: boolean
   const map: Record<string, [string, string]> = {
     list_books: ['Listou livros', 'Listed books'],
     get_book_overview: ['Leu visão geral do livro', 'Read book overview'],
+    update_book_layout: ['Atualizou estilo/layout do livro', 'Updated book layout & image style'],
     get_chapter: ['Leu capítulo', 'Read chapter'],
     replace_in_chapter: ['Editou trecho', 'Edited passage'],
     save_chapter: ['Salvou capítulo', 'Saved chapter'],

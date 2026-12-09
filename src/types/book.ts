@@ -29,6 +29,7 @@ export interface BookImageStyleConfig {
   blendWithPaper?: boolean
   border: BookImageBorderStyle
   corners: BookImageCornerStyle
+  showCaptions?: boolean
   applyToCover?: boolean
 }
 
@@ -42,6 +43,7 @@ export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
   blendWithPaper: false,
   border: 'none',
   corners: 'sharp',
+  showCaptions: true,
   applyToCover: false,
 }
 

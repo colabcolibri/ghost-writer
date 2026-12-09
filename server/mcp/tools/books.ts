@@ -5,6 +5,7 @@ import {
   deletePart,
   getBookOverview,
   listBooks,
+  loadBookBundle,
   searchBook,
   updateBookMeta,
   updateTranslationMeta,
@@ -119,6 +120,178 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_meta', async () => {
           const result = await updateBookMeta(booksRoot, bookId, meta as BookMetaFile)
           return { ok: true, updatedAt: result.updatedAt }
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  const DUOTONE_PRESETS_BY_ID: Record<
+    string,
+    {
+      shadowColor: string
+      highlightColor: string
+      matchPaperHighlight: boolean
+      intensity: number
+      contrast: number
+      blendWithPaper: boolean
+    }
+  > = {
+    'ink-paper': {
+      shadowColor: '#1f1c18',
+      highlightColor: '#f7f3eb',
+      matchPaperHighlight: true,
+      intensity: 100,
+      contrast: 110,
+      blendWithPaper: true,
+    },
+    'classic-sepia': {
+      shadowColor: '#3b2616',
+      highlightColor: '#f5ebd8',
+      matchPaperHighlight: false,
+      intensity: 92,
+      contrast: 106,
+      blendWithPaper: false,
+    },
+    'burgundy-ivory': {
+      shadowColor: '#4c1421',
+      highlightColor: '#f7f1e6',
+      matchPaperHighlight: false,
+      intensity: 90,
+      contrast: 108,
+      blendWithPaper: false,
+    },
+    'night-indigo': {
+      shadowColor: '#162447',
+      highlightColor: '#f2f4f8',
+      matchPaperHighlight: false,
+      intensity: 92,
+      contrast: 110,
+      blendWithPaper: false,
+    },
+    'moss-parchment': {
+      shadowColor: '#1e3326',
+      highlightColor: '#f4f0e4',
+      matchPaperHighlight: false,
+      intensity: 88,
+      contrast: 106,
+      blendWithPaper: false,
+    },
+    'antique-gold': {
+      shadowColor: '#3d2a10',
+      highlightColor: '#f7edd4',
+      matchPaperHighlight: false,
+      intensity: 85,
+      contrast: 108,
+      blendWithPaper: false,
+    },
+  }
+
+  server.registerTool(
+    'gw_update_book_layout',
+    {
+      title: 'Atualizar layout e estilo visual das imagens do livro',
+      description:
+        'Atualiza parcialmente layoutConfig em book.json: tipografia (fontSize, lineHeight, paragraphGap, firstLineIndent) e estilo editorial global das imagens (duotone, P&B, paletas prontas, cores, intensidade, contraste, fusão com o papel, bordas, cantos, exibir/ocultar legendas e aplicar na capa).',
+      inputSchema: {
+        bookId: z.string().min(1).describe('ID do livro'),
+        fontSize: z.number().min(12).max(20).optional(),
+        lineHeight: z.number().min(1.2).max(2.2).optional(),
+        paragraphGap: z.number().min(0).max(24).optional(),
+        firstLineIndent: z.number().min(0).max(48).optional(),
+        imageStyle: z
+          .object({
+            mode: z.enum(['none', 'duotone', 'grayscale']).optional(),
+            preset: z
+              .enum([
+                'ink-paper',
+                'classic-sepia',
+                'burgundy-ivory',
+                'night-indigo',
+                'moss-parchment',
+                'antique-gold',
+              ])
+              .optional()
+              .describe('Aplica uma paleta duotone editorial pronta'),
+            shadowColor: z.string().optional().describe('Hex da cor das sombras (ex: #261e1a)'),
+            highlightColor: z.string().optional().describe('Hex da cor das luzes (ex: #f7f3eb)'),
+            matchPaperHighlight: z
+              .boolean()
+              .optional()
+              .describe('Usa o tom exato do papel nas luzes para fundir com o fundo'),
+            intensity: z.number().min(0).max(100).optional(),
+            contrast: z.number().min(75).max(150).optional(),
+            blendWithPaper: z
+              .boolean()
+              .optional()
+              .describe('Ativa mix-blend-mode multiply para integrar fundos claros ao papel'),
+            border: z.enum(['none', 'thin', 'double']).optional(),
+            corners: z.enum(['sharp', 'subtle']).optional(),
+            showCaptions: z
+              .boolean()
+              .optional()
+              .describe('Mostra (true) ou oculta (false) legendas abaixo das imagens'),
+            applyToCover: z.boolean().optional(),
+          })
+          .optional(),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, fontSize, lineHeight, paragraphGap, firstLineIndent, imageStyle }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_layout', async () => {
+          const bundle = await loadBookBundle(booksRoot, bookId)
+          if (!bundle) throw new Error(`Livro não encontrado: ${bookId}`)
+          const currentMeta = bundle.meta as BookMetaFile & {
+            layoutConfig?: Record<string, unknown>
+          }
+          const currentLayout = (currentMeta.layoutConfig || {
+            fontSize: 15,
+            lineHeight: 1.38,
+            paragraphGap: 8,
+            firstLineIndent: 24,
+          }) as Record<string, unknown>
+
+          let nextImageStyle = currentLayout.imageStyle as Record<string, unknown> | undefined
+          if (imageStyle) {
+            const presetValues = imageStyle.preset ? DUOTONE_PRESETS_BY_ID[imageStyle.preset] : undefined
+            const { preset: _preset, ...explicitFields } = imageStyle
+            nextImageStyle = {
+              mode: 'none',
+              shadowColor: '#261e1a',
+              highlightColor: '#f7f3eb',
+              matchPaperHighlight: true,
+              intensity: 95,
+              contrast: 108,
+              blendWithPaper: false,
+              border: 'none',
+              corners: 'sharp',
+              showCaptions: true,
+              applyToCover: false,
+              ...(nextImageStyle || {}),
+              ...(presetValues ? { mode: 'duotone', ...presetValues } : {}),
+              ...Object.fromEntries(
+                Object.entries(explicitFields).filter(([, v]) => v !== undefined),
+              ),
+            }
+          }
+
+          const nextLayout: Record<string, unknown> = {
+            ...currentLayout,
+            ...(fontSize !== undefined ? { fontSize } : {}),
+            ...(lineHeight !== undefined ? { lineHeight } : {}),
+            ...(paragraphGap !== undefined ? { paragraphGap } : {}),
+            ...(firstLineIndent !== undefined ? { firstLineIndent } : {}),
+            ...(nextImageStyle ? { imageStyle: nextImageStyle } : {}),
+          }
+
+          const updatedMeta = {
+            ...currentMeta,
+            layoutConfig: nextLayout,
+          }
+          const result = await updateBookMeta(booksRoot, bookId, updatedMeta as BookMetaFile)
+          return { ok: true, updatedAt: result.updatedAt, layoutConfig: nextLayout }
         })
       } catch (err) {
         return errorResult(err)

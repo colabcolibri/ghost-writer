@@ -102,6 +102,7 @@ export function resolveBookImageStyle(
     blendWithPaper: Boolean(raw.blendWithPaper),
     border: raw.border === 'thin' || raw.border === 'double' ? raw.border : 'none',
     corners: raw.corners === 'subtle' ? 'subtle' : 'sharp',
+    showCaptions: raw.showCaptions !== false,
     applyToCover: Boolean(raw.applyToCover),
   }
 }
