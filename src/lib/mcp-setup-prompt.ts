@@ -9,9 +9,10 @@ export function buildMcpSetupPrompt(
 
 Streamable HTTP Endpoint: ${mcpUrl}${folderHint}
 
-Please guide me through these steps:
-1. Before editing any file, ask me whether I prefer to install this MCP **globally** (for all projects) or **only in this specific folder/workspace** (when supported by my AI client, such as .cursor/mcp.json or .vscode/mcp.json).
-2. Detect which AI client/IDE I am using and configure the "ghost-writer" server using Streamable HTTP:
+Please follow these steps:
+1. First, verify that you are running **locally on my computer** (not in a remote cloud VM). If you are in a remote environment, let me know right away so I can switch to a local session.
+2. Check which AI client/IDE I am using (e.g. Antigravity at ~/.gemini/config/mcp_config.json, Cursor, Claude, or VS Code). If my client supports both global and workspace-level MCP configs, ask me which scope I prefer before editing.
+3. Configure the "ghost-writer" server using Streamable HTTP:
    {
      "mcpServers": {
        "ghost-writer": {
@@ -20,11 +21,12 @@ Please guide me through these steps:
      }
    }
    (If my client does not support Streamable HTTP via "url", let me know and configure the "stdio" fallback pointing to "node <ghost-writer-path>/server/mcp-server.ts --stdio".)
-3. Validate the connection by calling "gw_list_books" and reading "gw://guide/formatting".
-4. Finally, explain clearly:
-   - Where the configuration was saved (global or local).
-   - Whether validation succeeded and which books/folder were found.
-   - What you can now do (read/edit chapters, translate with lang, create frontmatter/backmatter sections, manage characters and illustrations) and remind me that the Studio must be running on port 6010 (or via Barão Launcher).`
+4. Validation:
+   - If the MCP tools are already loaded in this session, test "gw_list_books" and read "gw://guide/formatting".
+   - If my client only loads newly added MCP servers on a new conversation / reload (such as Antigravity or Claude Desktop), verify the JSON config was saved cleanly and tell me to open a new local conversation to test "gw_list_books".
+5. Finally, explain clearly in plain words:
+   - Where the configuration was saved.
+   - What you can now do (collections & books, surgical chapter edits, translations with lang, resilient notes, cast, illustrations, and internal Git history/rollback) and remind me that Ghost Writer must be running on port 6010 (or via Barão Launcher).`
   }
 
   const folderHint = booksDir ? `\nPasta atual dos livros: ${booksDir}` : ''
@@ -34,8 +36,9 @@ Please guide me through these steps:
 Endpoint Streamable HTTP: ${mcpUrl}${folderHint}
 
 Por favor, siga estes passos comigo:
-1. Antes de alterar qualquer arquivo, me pergunte se eu prefiro configurar este MCP **globalmente** (para todos os meus projetos) ou **apenas nesta pasta/projeto específico** (quando o meu cliente de IA suportar configuração por workspace, como .cursor/mcp.json ou .vscode/mcp.json).
-2. Verifique qual cliente/IDE estou usando e configure o servidor "ghost-writer" usando o formato padrão Streamable HTTP:
+1. Primeiro, confirme se você está rodando **localmente no meu computador** (e não em uma VM remota na nuvem). Se estiver em ambiente remoto, me avise logo para eu abrir uma sessão local.
+2. Identifique qual cliente/IDE estou usando (ex.: Antigravity em ~/.gemini/config/mcp_config.json, Cursor, Claude ou VS Code). Se o cliente suportar configuração global e por pasta/workspace, me pergunte qual prefiro antes de editar.
+3. Configure o servidor "ghost-writer" no formato Streamable HTTP:
    {
      "mcpServers": {
        "ghost-writer": {
@@ -44,9 +47,10 @@ Por favor, siga estes passos comigo:
      }
    }
    (Se o meu cliente não suportar Streamable HTTP via "url", me avise e configure o fallback "stdio" apontando para "node <pasta-do-ghost-writer>/server/mcp-server.ts --stdio".)
-3. Valide a conexão testando a tool "gw_list_books" e lendo o resource "gw://guide/formatting".
-4. Ao final, me explique em linguagem simples:
-   - Onde a configuração foi salva (global ou local).
-   - Se a validação funcionou e qual livro/pasta foi encontrado.
-   - O que você consegue fazer a partir de agora (ler/editar capítulos, traduzir com lang, criar seções pré/pós-textuais, gerenciar personagens e ilustrações) e que o Studio precisa estar rodando na porta 6010 (ou via Barão Launcher).`
+4. Validação:
+   - Se as tools MCP já estiverem carregadas nesta sessão, teste "gw_list_books" e leia "gw://guide/formatting".
+   - Se o meu cliente só carregar novos servidores MCP ao abrir uma nova conversa ou recarregar (como no Antigravity ou Claude Desktop), confirme que o JSON foi salvo corretamente e me oriente a abrir uma nova conversa local para testar "gw_list_books".
+5. Ao final, me explique em linguagem simples:
+   - Onde a configuração foi salva.
+   - O que você consegue fazer a partir de agora (coleções e livros, edições cirúrgicas em capítulos, traduções com lang, notas, elenco, ilustrações e histórico Git com rollback) e lembre que o Ghost Writer precisa estar rodando na porta 6010 (ou via Barão Launcher).`
 }
