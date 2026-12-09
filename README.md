@@ -1,102 +1,79 @@
 <p align="center">
-  <img src="public/gw-logo.jpg" alt="GW — Ghost Writer" width="92" style="border-radius: 18px;" />
+  <img src="public/gw-logo.jpg" alt="GW — Ghost Writer" width="88" style="border-radius: 18px;" />
 </p>
 
 <h1 align="center">GW — Ghost Writer</h1>
 
 <p align="center">
-  <strong>A local-first editorial studio &amp; living memory workspace for writing Fiction and Non-Fiction books alongside your AI agents.</strong>
+  <strong>A local-first editorial studio with living memory — write, illustrate, typeset, and publish Fiction &amp; Non-Fiction books alongside your favorite AI.</strong>
 </p>
 
 <p align="center">
-  <a href="#features">Features</a> •
-  <a href="#getting-started">Getting Started</a> •
-  <a href="#connect-your-ai-via-mcp">MCP</a> •
-  <a href="#example-story">Example Story</a> •
-  <a href="#tech-stack">Tech Stack</a> •
-  <a href="https://sergioluciano.com">Author</a>
+  <img src="https://img.shields.io/badge/Local--First-Markdown%20%2B%20JSON-261e1a?style=flat-square" alt="Local-First" />
+  <img src="https://img.shields.io/badge/Fiction%20%26%20Non--Fiction-Dual%20Mode-7c2d12?style=flat-square" alt="Fiction and Non-Fiction" />
+  <img src="https://img.shields.io/badge/AI%20Native-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini%20%C2%B7%20Antigravity-1f2937?style=flat-square" alt="AI Native" />
+  <img src="https://img.shields.io/badge/Export-A5%20PDF%20%2B%20Web%20Reader-0f766e?style=flat-square" alt="Export" />
+</p>
+
+<p align="center">
+  <a href="#what-you-can-do">What You Can Do</a> •
+  <a href="#quick-start">Quick Start</a> •
+  <a href="#run-with-barão-launcher-recommended">Barão Launcher</a> •
+  <a href="#connect-any-ai-via-mcp">MCP</a> •
+  <a href="#publish--export">Publish &amp; Export</a> •
+  <a href="#technical-reference">Technical Reference</a>
 </p>
 
 ---
 
-## Why GW?
+## Why Ghost Writer?
 
-Writing a full book with AI usually breaks down as the manuscript grows: tone drifts, characters change details, world rules get forgotten, and visual style becomes inconsistent.
+Writing a full book with AI usually breaks down after chapter three: tone drifts, characters change eye color, subplots vanish, and illustrations lose visual consistency.
 
-**GW (Ghost Writer)** solves this by acting as a clean, file-based studio that holds the **living memory of your book** right beside your Markdown chapters — so both **you** and **your favorite AI assistant** can write, edit, organize, and illustrate the same story without losing the thread.
-
-- **Fiction & Non-Fiction:** switch `bookKind` between `fiction` and `nonfiction` to adapt UI labels, canon categories, and AI creation playbooks automatically.
-- **You stay in control:** write and edit directly in the studio, dictate by voice, use the built-in AI CLI chat, or connect external MCP agents — watching every edit land live in the manuscript.
-- **No lock-in:** everything is stored locally as human-readable JSON and Markdown files under `books/`.
+**Ghost Writer** keeps your **entire book's living memory** right beside your chapters — locally on your machine, in plain Markdown and JSON. Write manually, dictate by voice, chat with built-in AI providers, or connect any MCP-compatible agent — every change lands live in your studio with automatic version snapshots.
 
 ---
 
-## Features
+## What You Can Do
 
-### 1. Editorial Writing Studio & Live Sync
-- **Frontmatter, Body Parts & Backmatter:** fixed editorial zones (`Frontmatter` with cover, acknowledgments, TOC; `Body` with collapsible Parts/folders; `Backmatter` with epilogue, afterword, about the author) and persistent sidebar state.
-- **Write, Mapped & Editorial Modes:** distraction-free Markdown editor with autosave, Undo/Redo, continuous **Mapped Sequence** scrolling with automatic sidebar scroll-spy, inline passage marks, and global search.
-- **Real-Time Live Sync & Voice Dictation:** watch changes made by AI agents appear immediately in the editor without refreshing, and dictate ideas directly into the studio chat using browser speech recognition.
-- **Automatic Character Detection:** tracks character mentions across every chapter with aliases, case-sensitivity, and exclusion rules.
-
-### 2. Built-In AI Studio Chat (BYO CLI)
-- **Floating Studio Drawer:** chat directly inside the studio using your local CLI providers (**Claude**, **Codex**, **Gemini**, **Antigravity**) with isolated account management, model selection, persistent chat threads, and clickable links to chapters/issues.
-- **Guided Book Creation Playbook:** step-by-step interview for starting new **Fiction** or **Non-Fiction** books from scratch (`gw://guide/book-creation`).
-
-### 3. Invisible Threads, Living Canon & 6 AI Coherence Audits
-- **Story Threads / Book Pillars (`threads.json`):** track narrative threads or non-fiction pillars beat-by-beat (`planted` → `developed` → `twist` → `resolved`) across chapters or entire collections.
-- **Living Canon / Principles:** record world rules, geography, timelines, theses, principles, evidence, and case studies with `sourceChapterId`, external `sourceRef`, `status`, `tags`, and linked `relatedCharacterIds` / `relatedThreadIds`.
-- **6 Specialized AI Audit Lenses + Auto X-Ray:** run focused audits (*Threads & Loose Ends*, *Continuity & Canon*, *Cast & Arcs*, *Timeline & Pacing*, *Narrative Voice*, *Cross-Book Series*) with full provenance (`auditRefs` popover) on every card and deterministic pacing/cast X-Ray charts.
-
-### 4. Deep Cast Dossiers, 3×4 Portraits & Knowledge Base
-- **Rich Character / Persona Dossiers:** structured sheets covering appearance, personality, writing identity & voice, story arc, notable quotes, and a dedicated **3×4 portrait** for visual consistency across illustrations.
-- **Book Knowledge Base (`referencias/`):** store Markdown, TXT, and CSV research files inside the book or collection folder — inspectable in the UI and searchable by AI agents via MCP.
-
-### 5. Collections & Tomes (Multi-Book Series)
-- **Sequential Tomes:** group multiple books into a Collection (`collection.json` + `tomes/<bookId>/`), browse them together in the Library, and add new Tomes in sequence.
-- **Shared Memory Across Volumes:** share recurring characters (`characters.json`), ongoing threads, canon facts (`threads.json`), and knowledge files across every Tome.
-- **Safe Book Promotion:** convert any standalone book into **Tome I** of a new Collection without losing chapters, assets, or Git history.
-
-### 6. Internal Git Version History & Visual Rollback
-- **Automatic Safety Snapshots:** every MCP mutation records an automatic snapshot inside an isolated `.git` repository (`books/<id>/.git` for standalone books, or `books/<collectionId>/.git` unified across all Tomes in a collection).
-- **Friendly Studio History UI:** inspect save points, view diffs, create manual save points, and restore previous versions with an automatic safety snapshot created before every rollback.
-
-### 7. Shared Context & Illustration Plan
-- **General Declarations (`agentContext`):** store genre & audience, narrative voice, world rules, visual style guide, and editorial constraints in `book.json` so any AI agent has full context before writing a single word.
-- **Illustration Plan (`illustrations.json`):** track every planned scene (`Planned`, `In Review`, `Generated`, `Approved`), link characters and 3×4 reference images, and copy a complete Markdown briefing for an image or writing agent with one click.
-
-### 8. A5 Typesetting & PDF Export
-- **Live Editorial Preview:** DOM-measured continuous pagination in **A5 format (14.8 × 21 cm)** with adjustable typography, line height, and indentation.
-- **Visual Cover Editor:** 4 cover layouts with customizable typography and light/dark text tones.
-- **1:1 PDF Export:** print-ready PDF generation matching the live paginated preview.
-
-### 9. Preview Story Reader
-- **Full-Viewport (`100vh`) Reading Experience:** fixed header and chapter navigation footer with smooth internal scrolling.
-- **Reader Comfort:** Paper, Sepia, and Night themes, adjustable font size (`14px–24px`), interactive table of contents, and automatic progress saving.
-- **Bilingual UI & Independent Book Languages:** switch the interface (`PT | EN`) independently from the story's own language editions.
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>✍️ Editorial Writing Studio</h3>
+      <p>Distraction-free writing with Frontmatter, collapsible Body Parts, and Backmatter. Switch between <strong>Fiction</strong> and <strong>Non-Fiction</strong> modes, dictate by voice, search globally, and watch AI edits sync live without refreshing.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🧠 Living Memory &amp; 6 AI Audits</h3>
+      <p>Track story threads (or non-fiction pillars), world canon (or method principles), cast dossiers with <strong>3×4 portraits</strong>, and a book Knowledge Base. Run 6 specialized AI coherence audits with full provenance on every card.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🤖 Built-In AI Co-Author &amp; Parallel Subagents</h3>
+      <p>Chat natively inside the studio using <strong>Claude</strong>, <strong>OpenAI Codex</strong>, <strong>Gemini</strong>, or <strong>Antigravity</strong> — or connect other clients via MCP. Spawn parallel background subagents with live status tracking and persistent history.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>🎨 A5 Typesetting, Duotone &amp; PDF</h3>
+      <p>Live paginated A5 preview with 5 editorial font families, custom paper colors, justified or left-aligned prose, language-aware hyphenation, floated text-wrap images, non-destructive SVG <strong>Duotone / B&amp;W filters</strong>, borders, and 1:1 PDF export.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🌐 Standalone Digital Web Reader</h3>
+      <p>Export any book as a self-hosted <code>.zip</code> or folder with a zero-dependency Node micro-server. Chapters stay private on the server (streamed one at a time), with optional access code protection, themes, bookmarks, and browser-saved reading progress.</p>
+    </td>
+    <td width="50%" valign="top">
+      <h3>📚 Collections, Translations &amp; Time Machine</h3>
+      <p>Group multi-book series into shared-memory Collections (Tomes), manage translated editions side by side, and roll back any edit safely with automatic internal Git snapshots.</p>
+    </td>
+  </tr>
+</table>
 
 ---
 
-## Example Story Included
+## Quick Start
 
-GW ships with a complete sample book — ***A Arte da Escuta / The Art of Listening (The Invisible Web)*** — available in both **Portuguese (`pt-BR`)** and **English (`en`)**, including:
-- 19 structured sections & chapters
-- Full character sheets and reference galleries
-- 13 planned illustration scenes and approved cover art
-
-You can explore it both in the **Preview Reader** (`?story=a-arte-da-escuta`) and inside the **Studio** (`?studio=1`).
-
----
-
-## Getting Started
-
-GW is intended for people who already have some familiarity with AI assistants (or want to start using them) to build stories locally. You can hand this repository directly to your AI agent to set up, or run it yourself:
-
-### Prerequisites
-- [Node.js](https://nodejs.org/) (v18+)
-- [pnpm](https://pnpm.io/)
-
-### Run Locally
+> **Requirements:** [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/)
 
 ```bash
 git clone https://github.com/colabcolibri/ghost-writer.git
@@ -105,37 +82,58 @@ pnpm install
 pnpm run dev
 ```
 
-The Studio runs at `http://127.0.0.1:6010`:
-- **Public Home:** `http://127.0.0.1:6010/`
-- **Preview Reader:** `http://127.0.0.1:6010/?story=a-arte-da-escuta`
-- **Writing Studio:** `http://127.0.0.1:6010/?studio=1`
-- **Embedded MCP Endpoint:** `http://127.0.0.1:6010/mcp`
+Open **`http://127.0.0.1:6010`** in your browser:
 
-### Recommended: Manage Locally with Barão Launcher
-
-If you don't want to keep terminal tabs open to start/stop GW and watch logs, we recommend using **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** — a lightweight desktop service manager (macOS, Windows, Linux):
-
-1. Download or install **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** from GitHub.
-2. Add a new app pointing to your `ghost-writer` folder with command `pnpm run dev` and port `6010`.
-3. Start/stop the Studio with one click — your Writing Studio (`http://127.0.0.1:6010`) and MCP server (`http://127.0.0.1:6010/mcp`) stay online together.
-
-### Custom Books Folder (`GW_BOOKS_DIR`)
-
-By default, GW reads and saves books inside `./books` in the repository. To store your manuscripts in another directory (e.g. `~/Documents/MyBooks` or a synced folder), set `GW_BOOKS_DIR`:
-
-```bash
-GW_BOOKS_DIR=/path/to/your/books pnpm run dev
-```
+| Surface | URL |
+| :--- | :--- |
+| **Portal Home** | `http://127.0.0.1:6010/` |
+| **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
+| **Sample Book Reader** | `http://127.0.0.1:6010/?story=a-arte-da-escuta` |
+| **Local MCP Endpoint** | `http://127.0.0.1:6010/mcp` |
 
 ---
 
-## Connect Your AI via MCP
+## Run with Barão Launcher (Recommended)
 
-GW includes a local **Model Context Protocol (MCP)** server with zero authentication (bound strictly to `127.0.0.1` with local-origin checks) so AI agents can inspect structure, read/edit chapters surgically, and update character sheets or illustration plans safely.
+Don't want to keep terminal tabs open to start, stop, or inspect logs? Use **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** — a lightweight desktop service manager for macOS, Windows, and Linux.
 
-### Streamable HTTP (Default — No Hardcoded Paths)
+### Fastest way (let your AI configure it via Barão MCP)
 
-When the Studio is running (`pnpm run dev` or via Barão Launcher), point your MCP client (Antigravity, Cursor, Claude, VS Code) to:
+1. Download and install **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** and enable **Barão MCP** in your AI agent.
+2. Clone this repo (or point to your local `ghost-writer` folder).
+3. Paste this prompt into your AI agent:
+
+```text
+Using Barão MCP, register Ghost Writer in Barão Launcher pointing to my local
+ghost-writer folder, with command "pnpm run dev", port 6010, and URL
+"http://127.0.0.1:6010/?studio=1", then start the service.
+```
+
+### Manual setup in Barão Launcher
+
+1. Open **Barão Launcher** → **Add App**.
+2. Fill in:
+   - **Name:** `Ghost Writer`
+   - **Directory:** `/path/to/ghost-writer`
+   - **Command:** `pnpm run dev`
+   - **Port:** `6010`
+   - **URL:** `http://127.0.0.1:6010/?studio=1`
+3. Click **Start** — both the Writing Studio and the local MCP endpoint (`http://127.0.0.1:6010/mcp`) stay online together.
+
+---
+
+## Connect Any AI via MCP
+
+Ghost Writer runs an embedded local **Model Context Protocol (MCP)** server (`127.0.0.1` only, zero auth needed locally) so external AI assistants can read, edit, audit, typeset, and illustrate your books safely.
+
+### Option A — Ask your AI to connect automatically
+
+```text
+Configure the "ghost-writer" MCP server in my AI client using Streamable HTTP
+at http://127.0.0.1:6010/mcp.
+```
+
+### Option B — Add to your MCP config manually
 
 ```json
 {
@@ -147,66 +145,100 @@ When the Studio is running (`pnpm run dev` or via Barão Launcher), point your M
 }
 ```
 
-Or run the standalone MCP server without opening the Studio (`pnpm run mcp` on `http://127.0.0.1:6011/mcp`).  
-For `stdio` fallback (`node server/mcp-server.ts --stdio`) and the full tool catalog, see [server/mcp/README.md](server/mcp/README.md).
-
-### Build Static Preview
-
-```bash
-pnpm run build
-```
-
-This compiles all books in `books/` (including chapters, translations, characters, illustrations, and assets) into `public/published/` and builds the production bundle into `dist/`.
+> Want to run MCP without opening the Studio UI? Run `pnpm run mcp` (serves on `http://127.0.0.1:6011/mcp`) or `node server/mcp-server.ts --stdio`. Full tool reference: [server/mcp/README.md](server/mcp/README.md).
 
 ---
 
-## Project Structure
+## Publish & Export
+
+From any book's **Overview**, you can publish in two formats with one click:
+
+| Format | Best For | How It Works |
+| :--- | :--- | :--- |
+| **Export Book (PDF)** | Print, KDP, beta PDFs | 1:1 print-ready **A5 (14.8 × 21 cm)** PDF preserving exact pagination, fonts, paper color, hyphenation, duotone filters, and cover layout. |
+| **Export Web Reader** | Online reading, launch pages, private beta readers | Downloads a self-contained **`.zip`** (or saves to `exports/gw-reader-<slug>/`) with a zero-dependency Node `server.mjs`, `Dockerfile`, and private `data/` folder. Run `node server.mjs` or deploy to Coolify, Fly.io, Render, Railway, or any VPS. |
+
+---
+
+## Sample Book Included
+
+Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / The Art of Listening*** (`pt-BR` & `en`) — with 19 structured sections, full cast dossiers, 3×4 character portraits, living threads, canon facts, and an illustration plan. Open it in the **Reader** (`/?story=a-arte-da-escuta`) or inspect it inside the **Studio** (`/?studio=1`).
+
+---
+
+## Technical Reference
+
+<details>
+<summary><strong>📁 Project &amp; Book Folder Structure</strong></summary>
 
 ```text
-├── books/                     # Your books & collections (JSON + Markdown + assets)
-│   ├── a-arte-da-escuta/      # Standalone book (with its own .git history)
-│   │   ├── book.json          # Metadata, cover config, bookKind, agentContext, translations
-│   │   ├── characters.json    # Character/persona dossiers & 3×4 visual references
-│   │   ├── illustrations.json # Scene-by-scene illustration plan
-│   │   ├── threads.json       # Story threads/pillars, canon facts, coherence issues & audit runs
-│   │   ├── referencias/       # Knowledge base files (Markdown, TXT, CSV)
-│   │   ├── chapters/          # Original Markdown chapters
-│   │   ├── translations/      # Translated editions (e.g. en/chapters/*.md)
-│   │   └── assets/            # Final book illustrations & cover art
-│   └── <collection-id>/       # Optional Collection (unified .git across all Tomes)
-│       ├── collection.json    # Collection metadata & ordered Tome list
-│       ├── characters.json    # Shared cast across every Tome
-│       ├── threads.json       # Shared threads, canon & cross-book issues
-│       ├── referencias/       # Shared collection knowledge base
-│       └── tomes/             # Individual Tome book folders
-├── scripts/
-│   └── publish-stories.mjs    # Compiles books/ into static reader bundles
+├── books/                          # Local books & collections (Markdown + JSON + assets)
+│   ├── <book-id>/                  # Standalone book (isolated .git history)
+│   │   ├── book.json               # Metadata, bookKind, layoutConfig, coverConfig, agentContext
+│   │   ├── characters.json         # Character/persona dossiers & 3×4 visual references
+│   │   ├── illustrations.json      # Scene-by-scene illustration plan
+│   │   ├── threads.json            # Threads/pillars, canon facts, coherence issues & audits
+│   │   ├── referencias/            # Knowledge base files (Markdown, TXT, CSV)
+│   │   ├── chapters/               # Original Markdown chapters
+│   │   ├── translations/           # Translated editions (e.g. en/chapters/*.md)
+│   │   └── assets/                 # Final illustrations & cover art
+│   └── <collection-id>/            # Multi-book Collection (unified .git across all Tomes)
+│       ├── collection.json         # Collection metadata & ordered Tome list
+│       ├── characters.json         # Shared cast across Tomes
+│       ├── threads.json            # Shared threads, canon & cross-book issues
+│       ├── referencias/            # Shared knowledge base
+│       └── tomes/                  # Individual Tome book folders
 ├── server/
 │   ├── core/
-│   │   ├── book-service.ts    # Shared persistence & path-sandboxed book service
-│   │   ├── book-history.ts    # Internal Git snapshot, diff & safe restore
-│   │   ├── collection-service.ts # Collections, Tomes & standalone-to-Tome migration
-│   │   ├── threads-service.ts # Threads, Canon, Coherence issues & Audit runs
-│   │   └── knowledge-service.ts # Book/collection knowledge base (referencias/)
-│   ├── cli-agent/             # Embedded AI CLI runner (Claude, Codex, Gemini, Antigravity)
-│   ├── mcp/                   # 40+ MCP tools & guides (books, chapters, threads, knowledge, history)
-│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books, /api/collections, /api/agent & /mcp)
-│   └── mcp-server.ts          # Standalone MCP server (HTTP 6011 or --stdio)
-└── src/
-    ├── i18n/                  # Typed internationalization (pt-BR & en)
-    └── modules/               # Home, Reader, Library, Overview, Editor, Threads, Agent, History, Illustrations
+│   │   ├── agent/                  # Embedded CLI runner, adapters, parallel subtask manager
+│   │   ├── book-service.ts         # Path-sandboxed book persistence
+│   │   ├── book-history.ts         # Internal Git snapshots, diffs & safe rollback
+│   │   ├── collection-service.ts   # Collections & Tomes
+│   │   ├── threads-service.ts      # Threads, canon, coherence & audit runs
+│   │   ├── knowledge-service.ts    # Book/collection knowledge base
+│   │   ├── reader-exporter.ts      # Standalone Web Reader packager + micro-server generator
+│   │   └── zip-builder.ts          # Zero-dependency Node DEFLATE ZIP builder
+│   ├── mcp/                        # 40+ MCP tools & editorial guides (gw://guide/*)
+│   ├── books-api-plugin.ts         # Local Vite middleware API + /mcp endpoint
+│   └── mcp-server.ts               # Standalone MCP server (HTTP 6011 or --stdio)
+├── src/
+│   ├── i18n/                       # Typed internationalization (pt-BR & en)
+│   ├── lib/                        # Editorial typography, duotone filter engine, markdown utils
+│   └── modules/                    # Home, Reader, Library, Overview, Editor, Threads, Agent, History
+├── reader.html                     # Standalone Web Reader entry point
+├── vite.reader.config.ts           # Lightweight reader-only build (~100 kB gzip)
+└── scripts/publish-stories.mjs     # Compiles books/ into static public/published/ preview
 ```
 
----
+</details>
 
-## Tech Stack
+<details>
+<summary><strong>⚙️ Scripts &amp; Environment Variables</strong></summary>
+
+| Command | Purpose |
+| :--- | :--- |
+| `pnpm run dev` | Starts Studio UI (`127.0.0.1:6010`) + local API + embedded MCP (`/mcp`) |
+| `pnpm run build` | Publishes sample stories, runs `tsc -b`, and builds production bundle (`dist/`) |
+| `pnpm run build:reader` | Builds the lightweight standalone Web Reader bundle (`dist-reader/`) |
+| `pnpm run mcp` | Runs standalone MCP server on `http://127.0.0.1:6011/mcp` |
+
+**Optional environment variables:**
+- `GW_BOOKS_DIR=/path/to/your/books` — store manuscripts outside the repository (e.g. a synced cloud folder).
+- Inside exported Web Reader packages: `PORT`, `HOST`, `READER_ACCESS_CODE`, `READER_PROTECT_COPY`.
+
+</details>
+
+<details>
+<summary><strong>🛠️ Tech Stack</strong></summary>
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui (Radix Primitives)
-- **PDF Generation:** jsPDF + DOM-measured A5 pagination
-- **Local Persistence & AI Bridge:** Vite middleware API + MCP (`@modelcontextprotocol/sdk` + `zod`) sharing `server/core/book-service.ts`
+- **Editorial & PDF Engine:** DOM-measured A5 pagination, native print iframe exporter, sRGB SVG `<feColorMatrix>` duotone engine
+- **Backend & AI Bridge:** Vite middleware API, Node 20+ native micro-server exporter, MCP (`@modelcontextprotocol/sdk` + `zod`), isolated per-book Git history
+
+</details>
 
 ---
 
-## Author
-
-Created by **Sérgio Luciano Jr.** — [sergioluciano.com](https://sergioluciano.com)
+<p align="center">
+  Created by <strong>Sérgio Luciano Jr.</strong> · <a href="https://sergioluciano.com">sergioluciano.com</a>
+</p>
