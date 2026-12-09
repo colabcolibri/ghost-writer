@@ -65,8 +65,8 @@ import {
 import { AuditPassCard } from './AuditPassCard'
 import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueInspector } from './CoherenceIssueInspector'
-import { ThreadCard } from './ThreadCard'
-import { ISSUE_SEVERITY_VISUALS } from './thread-visuals'
+import { ThreadInspector } from './ThreadInspector'
+import { ISSUE_SEVERITY_VISUALS, THREAD_STATUS_VISUALS } from './thread-visuals'
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@/lib/utils'
 import type {
@@ -107,6 +107,7 @@ export function BookThreadsView({
   const [copiedPassId, setCopiedPassId] = useState<AuditPassId | 'full' | null>(null)
   const [copiedWorkId, setCopiedWorkId] = useState<string | null>(null)
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
+  const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
   const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
@@ -544,56 +545,17 @@ export function BookThreadsView({
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
           <TabsList className="h-auto min-h-9 flex-wrap p-0.5">
-            <TabsTrigger
-              value="threads"
-              title={
-                isEn
-                  ? `${activeThreadsCount} active of ${data.threads.length} total`
-                  : `${activeThreadsCount} ativos de ${data.threads.length} no total`
-              }
-              className="h-8 gap-1.5 px-3 text-xs"
-            >
+            <TabsTrigger value="threads" className="h-8 gap-1.5 px-3 text-xs">
               <GitBranch className="size-3.5" />
               <span>{kindLabels.threadsTab}</span>
-              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                {activeThreadsCount !== data.threads.length
-                  ? `${activeThreadsCount}/${data.threads.length}`
-                  : data.threads.length}
-              </span>
             </TabsTrigger>
-            <TabsTrigger
-              value="coherence"
-              title={
-                isEn
-                  ? `${openIssuesCount} open of ${data.issues.length} total`
-                  : `${openIssuesCount} em aberto de ${data.issues.length} no total`
-              }
-              className="h-8 gap-1.5 px-3 text-xs"
-            >
+            <TabsTrigger value="coherence" className="h-8 gap-1.5 px-3 text-xs">
               <ShieldAlert className="size-3.5" />
               <span>{t('threads.issuesTitle')}</span>
-              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                {openIssuesCount !== data.issues.length
-                  ? `${openIssuesCount}/${data.issues.length}`
-                  : data.issues.length}
-              </span>
             </TabsTrigger>
-            <TabsTrigger
-              value="canon"
-              title={
-                isEn
-                  ? `${establishedCanonCount} active of ${data.canon.length} total`
-                  : `${establishedCanonCount} ativos de ${data.canon.length} no total`
-              }
-              className="h-8 gap-1.5 px-3 text-xs"
-            >
+            <TabsTrigger value="canon" className="h-8 gap-1.5 px-3 text-xs">
               <BookMarked className="size-3.5" />
               <span>{kindLabels.canonTitle}</span>
-              <span className="text-muted-foreground font-mono text-[11px] tabular-nums">
-                {establishedCanonCount !== data.canon.length
-                  ? `${establishedCanonCount}/${data.canon.length}`
-                  : data.canon.length}
-              </span>
             </TabsTrigger>
           </TabsList>
         </Tabs>
@@ -633,20 +595,74 @@ export function BookThreadsView({
                   </CardContent>
                 </Card>
               ) : (
-                filteredThreads.map((thread) => (
-                  <ThreadCard
-                    key={thread.id}
-                    thread={thread}
-                    bookKind={bookKind}
-                    chapterById={chapterById}
-                    chapterOrderById={chapterOrderById}
-                    copied={copiedWorkId === thread.id}
-                    onOpenChapter={onOpenChapter}
-                    onWorkWithAi={(item) => void handleCopyThreadWorkPrompt(item)}
-                    onEdit={openEditThreadDialog}
-                    onDelete={(id) => setConfirmDeleteThreadId(id)}
-                  />
-                ))
+                <AppSplitDetail
+                  listWidthClass="lg:grid-cols-[360px_1fr]"
+                  list={
+                    <>
+                      {filteredThreads.map((thread) => {
+                        const active = selectedThreadId
+                          ? filteredThreads.some((tr) => tr.id === selectedThreadId)
+                            ? selectedThreadId === thread.id
+                            : filteredThreads[0]?.id === thread.id
+                          : filteredThreads[0]?.id === thread.id
+                        const statusVisual = THREAD_STATUS_VISUALS[thread.status]
+                        return (
+                          <button
+                            key={thread.id}
+                            type="button"
+                            onClick={() => setSelectedThreadId(thread.id)}
+                            className={`flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3 text-left transition-colors ${
+                              active ? 'bg-primary/10' : 'hover:bg-muted/40'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1 space-y-1">
+                              <div className="flex items-center gap-2">
+                                <span
+                                  className={`size-2 shrink-0 rounded-full ${statusVisual.dotClass}`}
+                                />
+                                <span className="line-clamp-2 font-serif text-sm font-medium leading-snug">
+                                  {thread.title}
+                                </span>
+                              </div>
+                              <div className="text-muted-foreground flex flex-wrap items-center gap-2 pl-4 text-[11px]">
+                                <span>
+                                  {thread.beats.length}{' '}
+                                  {bookKind === 'nonfiction'
+                                    ? isEn
+                                      ? 'steps'
+                                      : 'etapas'
+                                    : isEn
+                                      ? 'beats'
+                                      : 'marcos'}
+                                </span>
+                              </div>
+                            </div>
+                          </button>
+                        )
+                      })}
+                    </>
+                  }
+                  detail={(() => {
+                    const selectedThread =
+                      (selectedThreadId
+                        ? filteredThreads.find((tr) => tr.id === selectedThreadId)
+                        : undefined) || filteredThreads[0]
+                    if (!selectedThread) return null
+                    return (
+                      <ThreadInspector
+                        thread={selectedThread}
+                        bookKind={bookKind}
+                        chapterById={chapterById}
+                        chapterOrderById={chapterOrderById}
+                        copied={copiedWorkId === selectedThread.id}
+                        onOpenChapter={onOpenChapter}
+                        onWorkWithAi={(item) => void handleCopyThreadWorkPrompt(item)}
+                        onEdit={openEditThreadDialog}
+                        onDelete={(id) => setConfirmDeleteThreadId(id)}
+                      />
+                    )
+                  })()}
+                />
               )}
             </div>
           )
