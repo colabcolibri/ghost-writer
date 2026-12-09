@@ -1,6 +1,12 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
-import { paginateEditorialTocGroups } from '@/lib/editorial-sections'
-import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
+import {
+  flattenEditorialTocEntries,
+  paginateMeasuredTocEntries,
+} from '@/lib/editorial-sections'
+import {
+  getElementOuterHeight,
+  paginateMeasuredBlocks,
+} from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import {
   EDITORIAL_BESIDE_WIDTH_CLASS,
@@ -26,7 +32,42 @@ function measureChapterPagesInDom(
 ): number {
   if (chapter.kind === 'cover') return 0
   if (chapter.kind === 'toc') {
-    return paginateEditorialTocGroups(meta.parts || [], meta.chapters || []).length
+    const entries = flattenEditorialTocEntries(meta.parts || [], meta.chapters || [])
+    if (entries.length === 0) return 1
+    measurerEl.innerHTML = ''
+    measurerEl.style.fontFamily = "'Newsreader', Georgia, serif"
+    measurerEl.style.fontSize = '15px'
+    measurerEl.style.lineHeight = '1.375'
+    measurerEl.style.gap = '0px'
+    for (const entry of entries) {
+      const div = document.createElement('div')
+      if (entry.type === 'group-header') {
+        div.className = 'mt-4 mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase'
+        div.textContent = entry.label
+      } else if (entry.type === 'divider') {
+        div.className = 'my-2.5 border-t'
+      } else {
+        div.className = 'flex items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug'
+        const span = document.createElement('span')
+        span.textContent = entry.chapter.title
+        const num = document.createElement('span')
+        num.className = 'shrink-0 text-xs'
+        num.textContent = '999'
+        div.appendChild(span)
+        div.appendChild(num)
+      }
+      measurerEl.appendChild(div)
+    }
+    const heights = Array.from(measurerEl.children).map((el) =>
+      getElementOuterHeight(el as HTMLElement),
+    )
+    const pages = paginateMeasuredTocEntries({
+      entries,
+      heights,
+      firstPageAvailableHeight: Math.max(120, slotHeight - 92),
+      nextPageAvailableHeight: Math.max(120, slotHeight - 40),
+    })
+    return Math.max(1, pages.length)
   }
 
   const paragraphs = splitMarkdownParagraphs(content)

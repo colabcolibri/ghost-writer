@@ -11,10 +11,15 @@ import {
 } from '@/lib/markdown-utils'
 import {
   buildEditorialTocGroups,
-  paginateEditorialTocGroups,
+  flattenEditorialTocEntries,
+  paginateMeasuredTocEntries,
+  type FlatTocEntry,
 } from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
-import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
+import {
+  getElementOuterHeight,
+  paginateMeasuredBlocks,
+} from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
@@ -279,11 +284,52 @@ export function EditorialClassicTemplate({
   const isToc = chapter.kind === 'toc'
   const omitChrome = shouldOmitPageChrome(chapter)
   const needsPagination = !isCover && !isToc && layoutMode === 'paginated'
+  const needsTocPagination = isToc && layoutMode === 'paginated'
   const editorialBlocks = useMemo(() => groupEditorialBlocks(paragraphs), [paragraphs])
+  const flatTocEntries = useMemo(
+    () => (needsTocPagination ? flattenEditorialTocEntries(parts, allChapters) : []),
+    [needsTocPagination, parts, allChapters],
+  )
 
   const slotMeasureRef = useRef<HTMLDivElement>(null)
   const blocksMeasureRef = useRef<HTMLDivElement>(null)
+  const tocSlotMeasureRef = useRef<HTMLDivElement>(null)
+  const tocListMeasureRef = useRef<HTMLDivElement>(null)
   const [paginatedPages, setPaginatedPages] = useState<EditorialBlock[][]>([editorialBlocks])
+  const [tocPages, setTocPages] = useState<FlatTocEntry<(typeof allChapters)[number]>[][]>([
+    flatTocEntries,
+  ])
+
+  useLayoutEffect(() => {
+    if (!needsTocPagination) return
+    const slotEl = tocSlotMeasureRef.current
+    const listEl = tocListMeasureRef.current
+    if (!slotEl || !listEl) return
+
+    const paginateToc = () => {
+      const maxSlotH = Math.floor(slotEl.clientHeight) - 6
+      const children = Array.from(listEl.children) as HTMLElement[]
+      if (children.length === 0 || maxSlotH <= 0) {
+        setTocPages([flatTocEntries])
+        return
+      }
+      const heights = children.map((el) => getElementOuterHeight(el))
+      setTocPages(
+        paginateMeasuredTocEntries({
+          entries: flatTocEntries,
+          heights,
+          firstPageAvailableHeight: Math.max(120, maxSlotH - 92),
+          nextPageAvailableHeight: Math.max(120, maxSlotH - 40),
+        }),
+      )
+    }
+
+    paginateToc()
+    const observer = new ResizeObserver(paginateToc)
+    observer.observe(slotEl)
+    observer.observe(listEl)
+    return () => observer.disconnect()
+  }, [needsTocPagination, flatTocEntries])
 
   useLayoutEffect(() => {
     if (!needsPagination) return
@@ -344,30 +390,79 @@ export function EditorialClassicTemplate({
     )
   }
 
-  if (isToc && layoutMode === 'paginated') {
-    const tocPages = paginateEditorialTocGroups(parts, allChapters)
+  if (needsTocPagination) {
     const tocTitle = getEditorialStrings(effectiveLang).tocTitle
     return (
-      <div className="space-y-8">
-        {tocPages.map((pageGroups, pageIdx) => (
-          <article
-            key={pageIdx}
-            lang={effectiveLang}
-            style={{ backgroundColor: pageTypography.paperColor }}
-            className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]"
-          >
+      <>
+        {/* Hidden DOM measurer matching exact A5 TOC geometry */}
+        <div
+          aria-hidden="true"
+          className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
+        >
+          <article className="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
             {!omitChrome ? (
-              <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+              <header className="mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
                 <span className="truncate">{tocTitle}</span>
               </header>
             ) : (
               <div />
             )}
+            <div ref={tocSlotMeasureRef} className="min-h-0 flex-1" />
+            {!omitChrome ? (
+              <footer className="mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
+                — 1 —
+              </footer>
+            ) : (
+              <div />
+            )}
+          </article>
+          <div ref={tocListMeasureRef} className="w-[12.1cm] font-serif">
+            {flatTocEntries.map((entry) =>
+              entry.type === 'group-header' ? (
+                <div
+                  key={entry.id}
+                  className="mt-4 mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase"
+                >
+                  {entry.label}
+                </div>
+              ) : entry.type === 'divider' ? (
+                <div key={entry.id} className="my-2.5 border-t" />
+              ) : (
+                <div
+                  key={entry.id}
+                  className="flex w-full items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug"
+                >
+                  <span>{entry.chapter.title}</span>
+                  <span className="min-w-4 flex-1 border-b border-dotted" />
+                  <span className="shrink-0 text-xs tabular-nums">
+                    {chapterStartPages[entry.chapter.id] || entry.chapter.order}
+                  </span>
+                </div>
+              ),
+            )}
+          </div>
+        </div>
 
-            <div className="min-h-0 flex-1 overflow-hidden font-serif">
-              <div className="space-y-4">
+        {/* Rendered A5 TOC pages */}
+        <div className="space-y-8">
+          {tocPages.map((pageEntries, pageIdx) => (
+            <article
+              key={pageIdx}
+              lang={effectiveLang}
+              style={{ backgroundColor: pageTypography.paperColor }}
+              className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]"
+            >
+              {!omitChrome ? (
+                <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+                  <span className="truncate">{tocTitle}</span>
+                </header>
+              ) : (
+                <div />
+              )}
+
+              <div className="min-h-0 flex-1 overflow-hidden font-serif">
                 {pageIdx === 0 ? (
-                  <div className="border-b pb-3 text-center">
+                  <div className="mb-3 border-b pb-3 text-center">
                     <p className="text-muted-foreground text-xs tracking-widest uppercase">
                       {bookTitle}
                     </p>
@@ -376,59 +471,56 @@ export function EditorialClassicTemplate({
                     </h1>
                   </div>
                 ) : (
-                  <div className="border-b pb-2 text-center">
+                  <div className="mb-2 border-b pb-1.5 text-center">
                     <p className="text-muted-foreground text-xs tracking-widest uppercase">
                       {tocTitle}
                     </p>
                   </div>
                 )}
 
-                <div className="space-y-4">
-                  {pageGroups.map((group, groupIdx) => (
-                    <div
-                      key={group.id}
-                      className={cn(
-                        'space-y-1.5',
-                        groupIdx > 0 && !group.label && 'border-border/60 border-t pt-3',
-                      )}
-                    >
-                      {group.label && (
-                        <h2 className="text-muted-foreground border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase">
-                          {group.label}
-                        </h2>
-                      )}
-                      <div className="space-y-1.5">
-                        {group.chapters.map((ch) => (
-                          <button
-                            key={ch.id}
-                            type="button"
-                            onClick={() => onSelectChapter(ch.id)}
-                            className="hover:text-primary flex w-full items-baseline justify-between gap-2 text-left text-[15px] leading-snug cursor-pointer"
-                          >
-                            <span>{ch.title}</span>
-                            <span className="border-border/70 min-w-4 flex-1 border-b border-dotted" />
-                            <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
-                              {chapterStartPages[ch.id] || ch.order}
-                            </span>
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
+                <div>
+                  {pageEntries.map((entry, idx) =>
+                    entry.type === 'group-header' ? (
+                      <h2
+                        key={entry.id}
+                        className={cn(
+                          'text-muted-foreground mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase',
+                          idx > 0 && 'mt-4',
+                        )}
+                      >
+                        {entry.label}
+                      </h2>
+                    ) : entry.type === 'divider' ? (
+                      <div key={entry.id} className="border-border/60 my-2.5 border-t" />
+                    ) : (
+                      <button
+                        key={entry.id}
+                        type="button"
+                        onClick={() => onSelectChapter(entry.chapter.id)}
+                        className="hover:text-primary flex w-full items-baseline justify-between gap-2 py-0.5 text-left text-[15px] leading-snug cursor-pointer"
+                      >
+                        <span>{entry.chapter.title}</span>
+                        <span className="border-border/70 min-w-4 flex-1 border-b border-dotted" />
+                        <span className="text-muted-foreground shrink-0 text-xs tabular-nums">
+                          {chapterStartPages[entry.chapter.id] || entry.chapter.order}
+                        </span>
+                      </button>
+                    ),
+                  )}
                 </div>
               </div>
-            </div>
 
-            {!omitChrome ? (
-              <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
-                — {startPage + pageIdx} —
-              </footer>
-            ) : (
-              <div />
-            )}
-          </article>
-        ))}
-      </div>
+              {!omitChrome ? (
+                <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
+                  — {startPage + pageIdx} —
+                </footer>
+              ) : (
+                <div />
+              )}
+            </article>
+          ))}
+        </div>
+      </>
     )
   }
 
