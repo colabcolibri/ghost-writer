@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react'
 import {
-  ArrowRight,
   Check,
   ChevronDown,
   ChevronUp,
@@ -33,11 +32,6 @@ interface ThreadCardProps {
   onWorkWithAi: (thread: NarrativeThread) => void
   onEdit: (thread: NarrativeThread) => void
   onDelete: (threadId: string) => void
-}
-
-function shortChapterLabel(chapter: BookChapter | undefined, fallbackId: string): string {
-  if (!chapter) return fallbackId
-  return chapter.title.split('—')[0].trim()
 }
 
 export function ThreadCard({
@@ -173,35 +167,10 @@ export function ThreadCard({
           )}
         </div>
 
-        {/* Progression rail + timeline toggle */}
+        {/* Timeline toggle */}
         {orderedBeats.length > 0 && (
-          <div className="space-y-4 border-t pt-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-1.5">
-                {orderedBeats.map((beat, idx) => {
-                  const ch = chapterById.get(beat.chapterId)
-                  const beatVisual = BEAT_KIND_VISUALS[beat.kind]
-                  return (
-                    <div key={beat.id} className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => ch && onOpenChapter(ch.id)}
-                        title={`${beatLabel(beat.kind)} — ${ch ? ch.title : beat.chapterId}`}
-                        className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors cursor-pointer ${beatVisual.railClass}`}
-                      >
-                        <span
-                          className={`size-1.5 rounded-full border ${beatVisual.nodeClass}`}
-                        />
-                        <span>{shortChapterLabel(ch, beat.chapterId)}</span>
-                      </button>
-                      {idx < orderedBeats.length - 1 && (
-                        <ArrowRight className="text-muted-foreground/50 size-3 shrink-0" />
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-
+          <div className="space-y-4 border-t pt-3">
+            <div className="flex items-center justify-end">
               <Button
                 type="button"
                 variant="ghost"
