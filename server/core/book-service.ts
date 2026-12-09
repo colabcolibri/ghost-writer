@@ -580,9 +580,25 @@ export async function deleteChapter(
   }
 }
 
+function normalizeCharacterRecord(raw: unknown): Record<string, unknown> {
+  const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
+  return {
+    ...c,
+    id: typeof c.id === 'string' && c.id ? c.id : `char_${Date.now()}`,
+    name: typeof c.name === 'string' && c.name ? c.name : String(c.id || 'Sem nome'),
+    aliases: Array.isArray(c.aliases) ? c.aliases.filter((a): a is string => typeof a === 'string') : [],
+    role: typeof c.role === 'string' ? c.role : '',
+    color: typeof c.color === 'string' && c.color ? c.color : '#6b7280',
+    summary: typeof c.summary === 'string' ? c.summary : '',
+    traits: typeof c.traits === 'string' ? c.traits : '',
+    notes: typeof c.notes === 'string' ? c.notes : '',
+  }
+}
+
 export async function readCharacters(booksRoot: string, bookId: string) {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-  return readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
+  const rawList = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
+  return Array.isArray(rawList) ? rawList.map(normalizeCharacterRecord) : []
 }
 
 export async function saveCharacters(booksRoot: string, bookId: string, characters: unknown[]) {
@@ -807,17 +823,10 @@ export async function upsertCharacter(
 ) {
   const list = (await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>
   const existing = list.find((c) => String(c.id || '') === String(character.id || ''))
-  const normalized: Record<string, unknown> = {
-    aliases: [],
-    role: '',
-    color: '#6b7280',
-    summary: '',
-    traits: '',
-    notes: '',
+  const normalized = normalizeCharacterRecord({
     ...existing,
     ...character,
-  }
-  if (!Array.isArray(normalized.aliases)) normalized.aliases = []
+  })
   const { next, action } = upsertRecordById(list, normalized)
   await saveCharacters(booksRoot, bookId, next)
   return { action, count: next.length }
