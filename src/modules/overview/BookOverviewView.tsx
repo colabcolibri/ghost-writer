@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BookOpen, Bookmark, FileDown, FileText, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
+import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppDialog,
   AppSectionHeader,
@@ -34,12 +34,14 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
+import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { BookKnowledgeSection } from './BookKnowledgeSection'
 import type {
   BookAgentContext,
   BookBundle,
   BookMeta,
   BookTranslationMeta,
+  CharacterProfile,
   PageTemplateId,
 } from '@/types/book'
 
@@ -107,6 +109,7 @@ export function BookOverviewView({
   const { t } = useI18n()
   const { meta, characters, tags, chaptersContent } = bundle
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [settingsTab, setSettingsTab] = useState<'general' | 'agents'>('general')
   const [title, setTitle] = useState(meta.title)
   const [subtitle, setSubtitle] = useState(meta.subtitle)
@@ -420,9 +423,20 @@ export function BookOverviewView({
                               {character.name}
                             </span>
                           </div>
-                          <Badge variant="outline">
-                            {t('overview.citationsCount', { count: totalMentions })}
-                          </Badge>
+                          <div className="flex items-center gap-1.5">
+                            <Badge variant="outline">
+                              {t('overview.citationsCount', { count: totalMentions })}
+                            </Badge>
+                            <button
+                              type="button"
+                              onClick={() => setDossierCharacter(character)}
+                              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors cursor-pointer"
+                              title={t('inspector.viewFullDossier')}
+                            >
+                              <Eye className="size-3" />
+                              {t('inspector.viewFullDossier')}
+                            </button>
+                          </div>
                         </div>
                         <p className="text-muted-foreground text-xs">{character.role}</p>
                         {chapters.length > 0 && (
@@ -631,6 +645,13 @@ export function BookOverviewView({
           </Tabs>
         </form>
       </AppDialog>
+
+      <CharacterDossierDialog
+        open={Boolean(dossierCharacter)}
+        onOpenChange={(next) => !next && setDossierCharacter(null)}
+        bookId={meta.id}
+        character={dossierCharacter}
+      />
     </ScrollArea>
   )
 }

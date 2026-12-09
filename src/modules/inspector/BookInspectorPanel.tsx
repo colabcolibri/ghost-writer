@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Bookmark, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, Bookmark, Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
 import {
   AppDialog,
   AppImageLightbox,
@@ -33,6 +33,7 @@ import type {
   PassageMark,
   TagCategory,
 } from '@/types/book'
+import { CharacterDossierDialog } from './CharacterDossierDialog'
 import { CharacterEditorDialog } from './CharacterEditorDialog'
 
 export type InspectorTab = 'characters' | 'marks' | 'search'
@@ -78,6 +79,7 @@ export function BookInspectorPanel({
 
   // Character form state
   const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null)
+  const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [availableRefs, setAvailableRefs] = useState<BookAsset[]>([])
   const [refLightbox, setRefLightbox] = useState<BookAsset | null>(null)
 
@@ -289,15 +291,26 @@ export function BookInspectorPanel({
                   <ArrowLeft className="size-3.5" />
                   {t('inspector.allCharacters')}
                 </button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
-                  onClick={() => openEditCharacterDialog(focusedEntry.character)}
-                >
-                  <Pencil className="size-3" />
-                  {t('common.edit')}
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 gap-1 px-2 text-xs"
+                    onClick={() => setDossierCharacter(focusedEntry.character)}
+                  >
+                    <Eye className="size-3" />
+                    {t('inspector.viewFullDossier')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => openEditCharacterDialog(focusedEntry.character)}
+                  >
+                    <Pencil className="size-3" />
+                    {t('common.edit')}
+                  </Button>
+                </div>
               </div>
 
               <ScrollArea className="min-h-0 flex-1 p-3.5">
@@ -737,6 +750,14 @@ export function BookInspectorPanel({
         availableRefs={availableRefs}
         defaultColorIndex={characters.length}
         onSave={handleSaveCharacter}
+      />
+
+      <CharacterDossierDialog
+        open={Boolean(dossierCharacter)}
+        onOpenChange={(next) => !next && setDossierCharacter(null)}
+        bookId={bookId}
+        character={dossierCharacter}
+        onEdit={(char) => openEditCharacterDialog(char)}
       />
 
       {/* Character Reference Lightbox */}
