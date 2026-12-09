@@ -26,7 +26,7 @@ function renderInline(
   if (depth > 4) return [<Fragment key="max">{text}</Fragment>]
   const nodes: ReactNode[] = []
   const tokenRe =
-    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*[^*\n]+\*\*\*)|(\*\*[^*\n]+\*\*|__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)/g
+    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*(?:[^*\n]|\*(?!\*\*))+\*\*\*)|(\*\*(?:[^*\n]|\*(?!\*(?!\*)))+\*\*|__(?:[^_\n]|_(?!_(?!_)))+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)/g
 
   let lastIndex = 0
   let match: RegExpExecArray | null
@@ -55,7 +55,7 @@ function renderInline(
             key={key++}
             type="button"
             onClick={() => onNavigateGwLink?.(href.trim())}
-            className="bg-primary/10 text-primary hover:bg-primary/20 inline rounded px-1.5 py-0.5 text-left font-medium underline decoration-primary/40 underline-offset-2 transition-colors cursor-pointer"
+            className={`bg-primary/10 text-primary hover:bg-primary/20 inline rounded px-1.5 py-0.5 text-left underline decoration-primary/40 underline-offset-2 transition-colors cursor-pointer ${depth === 0 ? 'font-medium' : ''}`}
             title={href.trim()}
           >
             {renderInline(label, onNavigateGwLink, depth + 1)}
@@ -74,7 +74,7 @@ function renderInline(
           </a>,
         )
       } else {
-        nodes.push(<Fragment key={key++}>{label}</Fragment>)
+        nodes.push(<Fragment key={key++}>{renderInline(label, onNavigateGwLink, depth + 1)}</Fragment>)
       }
     } else if (match[5]) {
       nodes.push(

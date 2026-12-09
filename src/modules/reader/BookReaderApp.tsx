@@ -1417,7 +1417,7 @@ export function BookReaderApp({
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
-                        {stripMarkdownFormatting(block.text)}
+                        {renderInlineMarkdown(block.text)}
                       </h2>
                     )
                   }
@@ -1431,7 +1431,7 @@ export function BookReaderApp({
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
-                        {stripMarkdownFormatting(block.text)}
+                        {renderInlineMarkdown(block.text)}
                       </h2>
                     )
                   }
@@ -1445,7 +1445,7 @@ export function BookReaderApp({
                           block.align && TEXT_ALIGN_CLASS[block.align],
                         )}
                       >
-                        {stripMarkdownFormatting(block.text)}
+                        {renderInlineMarkdown(block.text)}
                       </h3>
                     )
                   }

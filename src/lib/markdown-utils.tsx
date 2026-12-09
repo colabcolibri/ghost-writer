@@ -66,8 +66,8 @@ export function stripMarkdownFormatting(text: string): string {
   return text
     .replace(/\\-/g, '-')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
-    .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
-    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/\*\*\*((?:[^*]|\*(?!\*\*))+)\*\*\*/g, '$1')
+    .replace(/\*\*((?:[^*]|\*(?!\*(?!\*)))+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
     .replace(/`([^`]+)`/g, '$1')
     .trim()
@@ -352,7 +352,7 @@ function isSafeExternalHref(href: string): boolean {
 function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNode {
   if (depth > 4) return text
   const tokenRe =
-    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*[^*\n]+\*\*\*)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)/g
+    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*(?:[^*\n]|\*(?!\*\*))+\*\*\*)|(\*\*(?:[^*\n]|\*(?!\*(?!\*)))+\*\*)|(\*[^*\n]+\*)/g
 
   const nodes: ReactNode[] = []
   let lastIndex = 0
