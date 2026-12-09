@@ -5,6 +5,7 @@ import {
   ChevronDown,
   ChevronRight,
   FolderPlus,
+  GitBranch,
   Image as ImageIcon,
   LayoutDashboard,
   Pencil,
@@ -39,10 +40,11 @@ interface BookStructureSidebarProps {
   meta: BookMeta
   chaptersContent: Record<string, string>
   illustrationsCount: number
-  activeView: 'overview' | 'illustrations' | 'chapter'
+  activeView: 'overview' | 'illustrations' | 'threads' | 'chapter'
   activeChapterId: string | null
   onSelectOverview: () => void
   onSelectIllustrations: () => void
+  onSelectThreads: () => void
   onSelectChapter: (chapterId: string) => void
   onUpdateMeta: (nextMeta: BookMeta) => Promise<void>
   onCreateChapterContent: (chapterId: string, initialContent: string) => void
@@ -68,6 +70,7 @@ export function BookStructureSidebar({
   activeChapterId,
   onSelectOverview,
   onSelectIllustrations,
+  onSelectThreads,
   onSelectChapter,
   onUpdateMeta,
   onCreateChapterContent,
@@ -427,6 +430,21 @@ export function BookStructureSidebar({
             {t('sidebar.illustrations')}
           </span>
           <span className="text-xs tabular-nums opacity-80">{illustrationsCount}</span>
+        </button>
+        <button
+          type="button"
+          onClick={onSelectThreads}
+          className={cn(
+            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
+            activeView === 'threads'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <GitBranch className="size-3.5" />
+            {t('sidebar.threads')}
+          </span>
         </button>
       </div>
 

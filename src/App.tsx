@@ -44,6 +44,7 @@ import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StudioHeaderMenu } from '@/modules/studio/StudioHeaderMenu'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
+import { BookThreadsView } from '@/modules/threads/BookThreadsView'
 import { StoryViewerView } from '@/modules/viewer/StoryViewerView'
 import type { BookChapter } from '@/types/book'
 
@@ -53,8 +54,10 @@ function readInitialUrlState() {
   const book = params.get('book')
   const studio = params.get('studio') === '1' || Boolean(book)
   const rawView = params.get('view')
-  const view: 'overview' | 'illustrations' | 'chapter' =
-    rawView === 'overview' || rawView === 'illustrations' ? rawView : 'chapter'
+  const view: 'overview' | 'illustrations' | 'threads' | 'chapter' =
+    rawView === 'overview' || rawView === 'illustrations' || rawView === 'threads'
+      ? rawView
+      : 'chapter'
   const chapter = params.get('chapter')
   const rawMode = params.get('mode')
   const mode: EditorMode =
@@ -113,7 +116,7 @@ export function App() {
 
   const [publicStoryId, setPublicStoryId] = useState<string | null>(initialUrl.story)
   const [studioMode, setStudioMode] = useState<boolean>(initialUrl.studio)
-  const [activeView, setActiveView] = useState<'overview' | 'illustrations' | 'chapter'>(initialUrl.view)
+  const [activeView, setActiveView] = useState<'overview' | 'illustrations' | 'threads' | 'chapter'>(initialUrl.view)
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialUrl.chapter)
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
@@ -511,6 +514,7 @@ export function App() {
             }
             onSelectOverview={() => setActiveView('overview')}
             onSelectIllustrations={() => setActiveView('illustrations')}
+            onSelectThreads={() => setActiveView('threads')}
             onSelectChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
             onCreateChapterContent={updateChapterContent}
@@ -551,6 +555,8 @@ export function App() {
             onOpenChapter={handleSelectChapter}
             onJumpToLocation={handleJumpToLocation}
           />
+        ) : activeView === 'threads' ? (
+          <BookThreadsView bundle={bundle} onOpenChapter={handleSelectChapter} />
         ) : !activeChapter ? (
           <BookOverviewView
             bundle={bundle}

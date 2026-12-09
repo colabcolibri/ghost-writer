@@ -29,6 +29,11 @@ import {
   type BookMetaFile,
 } from './core/book-service.ts'
 import {
+  readBookThreads,
+  saveBookThreads,
+  type ThreadsFile,
+} from './core/threads-service.ts'
+import {
   addTomeToCollection,
   attachBookToCollection,
   createCollection,
@@ -393,6 +398,19 @@ export function booksApiPlugin(): Plugin {
             const tags = await readBody<unknown>(req)
             await saveTags(booksRoot, bookId, tags)
             return sendJson(res, 200, { ok: true })
+          }
+
+          // GET/PUT /api/books/:bookId/threads
+          if (parts[1] === 'threads' && parts.length === 2) {
+            if (method === 'GET') {
+              const data = await readBookThreads(booksRoot, bookId)
+              return sendJson(res, 200, data)
+            }
+            if (method === 'PUT') {
+              const payload = await readBody<ThreadsFile>(req)
+              await saveBookThreads(booksRoot, bookId, payload)
+              return sendJson(res, 200, { ok: true })
+            }
           }
 
           // PUT /api/books/:bookId/illustrations

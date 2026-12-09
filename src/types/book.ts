@@ -217,3 +217,74 @@ export interface CharacterMapEntry {
   totalMentions: number
   chapters: CharacterChapterPresence[]
 }
+
+export type NarrativeThreadKind = 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'
+export type NarrativeThreadStatus = 'open' | 'developing' | 'resolved' | 'abandoned'
+export type ThreadBeatKind = 'planted' | 'developed' | 'twist' | 'resolved'
+
+export interface ThreadBeat {
+  id: string
+  bookId?: string
+  chapterId: string
+  kind: ThreadBeatKind
+  summary: string
+  quote?: string
+}
+
+export interface NarrativeThread {
+  id: string
+  title: string
+  kind: NarrativeThreadKind
+  status: NarrativeThreadStatus
+  description?: string
+  scope?: 'book' | 'collection'
+  beats: ThreadBeat[]
+  updatedAt: string
+}
+
+export interface CanonFact {
+  id: string
+  statement: string
+  category?: string
+  sourceBookId?: string
+  sourceChapterId?: string
+  scope?: 'book' | 'collection'
+  updatedAt: string
+}
+
+export type CoherenceSeverity = 'inconsistency' | 'warning' | 'suggestion'
+export type CoherenceCategory =
+  | 'continuity'
+  | 'character'
+  | 'timeline'
+  | 'loose_thread'
+  | 'voice'
+  | 'world_rule'
+export type CoherenceIssueStatus = 'open' | 'resolved' | 'intentional'
+
+export interface CoherenceIssueLocation {
+  bookId?: string
+  chapterId: string
+  quote?: string
+}
+
+export interface CoherenceIssue {
+  id: string
+  title: string
+  description: string
+  severity: CoherenceSeverity
+  category: CoherenceCategory
+  status: CoherenceIssueStatus
+  locations: CoherenceIssueLocation[]
+  scope?: 'book' | 'collection'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface BookThreadsData {
+  threads: NarrativeThread[]
+  canon: CanonFact[]
+  issues: CoherenceIssue[]
+  hasCollection?: boolean
+  collectionId?: string
+}

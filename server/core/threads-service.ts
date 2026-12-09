@@ -1,0 +1,294 @@
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import { resolveBookLocation } from './book-service.ts'
+
+export interface ThreadBeatRecord {
+  id: string
+  bookId?: string
+  chapterId: string
+  kind: 'planted' | 'developed' | 'twist' | 'resolved'
+  summary: string
+  quote?: string
+}
+
+export interface NarrativeThreadRecord {
+  id: string
+  title: string
+  kind: 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'
+  status: 'open' | 'developing' | 'resolved' | 'abandoned'
+  description?: string
+  scope?: 'book' | 'collection'
+  beats: ThreadBeatRecord[]
+  updatedAt: string
+}
+
+export interface CanonFactRecord {
+  id: string
+  statement: string
+  category?: string
+  sourceBookId?: string
+  sourceChapterId?: string
+  scope?: 'book' | 'collection'
+  updatedAt: string
+}
+
+export interface CoherenceIssueRecord {
+  id: string
+  title: string
+  description: string
+  severity: 'inconsistency' | 'warning' | 'suggestion'
+  category: 'continuity' | 'character' | 'timeline' | 'loose_thread' | 'voice' | 'world_rule'
+  status: 'open' | 'resolved' | 'intentional'
+  locations: Array<{ bookId?: string; chapterId: string; quote?: string }>
+  scope?: 'book' | 'collection'
+  createdAt: string
+  updatedAt: string
+}
+
+export interface ThreadsFile {
+  threads: NarrativeThreadRecord[]
+  canon: CanonFactRecord[]
+  issues: CoherenceIssueRecord[]
+}
+
+const EMPTY_THREADS: ThreadsFile = { threads: [], canon: [], issues: [] }
+
+async function readThreadsFile(dir: string): Promise<ThreadsFile> {
+  try {
+    const raw = await fs.readFile(path.join(dir, 'threads.json'), 'utf-8')
+    const parsed = JSON.parse(raw) as Partial<ThreadsFile>
+    return {
+      threads: Array.isArray(parsed.threads) ? parsed.threads : [],
+      canon: Array.isArray(parsed.canon) ? parsed.canon : [],
+      issues: Array.isArray(parsed.issues) ? parsed.issues : [],
+    }
+  } catch {
+    return { threads: [], canon: [], issues: [] }
+  }
+}
+
+async function writeThreadsFile(dir: string, data: ThreadsFile): Promise<void> {
+  await fs.mkdir(dir, { recursive: true })
+  const target = path.join(dir, 'threads.json')
+  const tmp = `${target}.${Date.now()}.tmp`
+  await fs.writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf-8')
+  await fs.rename(tmp, target)
+}
+
+function mergeById<T extends { id: string }>(
+  collectionItems: T[],
+  bookItems: T[],
+): Array<T & { scope: 'book' | 'collection' }> {
+  const colTagged = collectionItems.map((item) => ({ ...item, scope: 'collection' as const }))
+  const colIds = new Set(colTagged.map((item) => item.id))
+  const bookTagged = bookItems
+    .filter((item) => !colIds.has(item.id))
+    .map((item) => ({ ...item, scope: 'book' as const }))
+  return [...colTagged, ...bookTagged]
+}
+
+/**
+ * Reads merged threads, canon facts, and coherence issues for a book.
+ * If the book belongs to a collection, collection-level items are merged with scope: 'collection'.
+ */
+export async function readBookThreads(
+  booksRoot: string,
+  bookId: string,
+): Promise<ThreadsFile & { hasCollection: boolean; collectionId?: string }> {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  const bookData = await readThreadsFile(loc.bookDir)
+  if (!loc.collectionDir) {
+    return {
+      threads: bookData.threads.map((t) => ({ ...t, scope: 'book' })),
+      canon: bookData.canon.map((c) => ({ ...c, scope: 'book' })),
+      issues: bookData.issues.map((i) => ({ ...i, scope: 'book' })),
+      hasCollection: false,
+    }
+  }
+
+  const colData = await readThreadsFile(loc.collectionDir)
+  return {
+    threads: mergeById(colData.threads, bookData.threads),
+    canon: mergeById(colData.canon, bookData.canon),
+    issues: mergeById(colData.issues, bookData.issues),
+    hasCollection: true,
+    collectionId: loc.collectionId,
+  }
+}
+
+async function resolveTargetDir(
+  booksRoot: string,
+  bookId: string,
+  scope?: 'book' | 'collection',
+): Promise<{ targetDir: string; resolvedScope: 'book' | 'collection'; gitRoot: string }> {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  if (scope === 'collection' && loc.collectionDir) {
+    return { targetDir: loc.collectionDir, resolvedScope: 'collection', gitRoot: loc.gitRoot }
+  }
+  return { targetDir: loc.bookDir, resolvedScope: 'book', gitRoot: loc.gitRoot }
+}
+
+export async function saveBookThreads(
+  booksRoot: string,
+  bookId: string,
+  data: ThreadsFile,
+): Promise<void> {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  if (!loc.collectionDir) {
+    await writeThreadsFile(loc.bookDir, {
+      threads: data.threads.map(({ scope: _s, ...rest }) => rest),
+      canon: data.canon.map(({ scope: _s, ...rest }) => rest),
+      issues: data.issues.map(({ scope: _s, ...rest }) => rest),
+    })
+    return
+  }
+
+  const colPayload: ThreadsFile = {
+    threads: data.threads.filter((t) => t.scope === 'collection').map(({ scope: _s, ...r }) => r),
+    canon: data.canon.filter((c) => c.scope === 'collection').map(({ scope: _s, ...r }) => r),
+    issues: data.issues.filter((i) => i.scope === 'collection').map(({ scope: _s, ...r }) => r),
+  }
+  const bookPayload: ThreadsFile = {
+    threads: data.threads.filter((t) => t.scope !== 'collection').map(({ scope: _s, ...r }) => r),
+    canon: data.canon.filter((c) => c.scope !== 'collection').map(({ scope: _s, ...r }) => r),
+    issues: data.issues.filter((i) => i.scope !== 'collection').map(({ scope: _s, ...r }) => r),
+  }
+  await Promise.all([
+    writeThreadsFile(loc.collectionDir, colPayload),
+    writeThreadsFile(loc.bookDir, bookPayload),
+  ])
+}
+
+export async function upsertThread(
+  booksRoot: string,
+  bookId: string,
+  input: Omit<NarrativeThreadRecord, 'id' | 'updatedAt'> & { id?: string },
+) {
+  const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
+  const data = await readThreadsFile(targetDir)
+  const id = input.id?.trim() || `thread-${Date.now()}`
+  const now = new Date().toISOString()
+  const record: NarrativeThreadRecord = {
+    id,
+    title: input.title.trim(),
+    kind: input.kind || 'plot',
+    status: input.status || 'open',
+    description: input.description?.trim() || '',
+    beats: (input.beats || []).map((b, idx) => ({
+      ...b,
+      id: b.id || `beat-${Date.now()}-${idx}`,
+      bookId: b.bookId || bookId,
+    })),
+    updatedAt: now,
+  }
+  const idx = data.threads.findIndex((t) => t.id === id)
+  const action = idx === -1 ? 'inserted' : 'updated'
+  if (idx === -1) data.threads.push(record)
+  else data.threads[idx] = record
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, action, scope: resolvedScope, thread: { ...record, scope: resolvedScope } }
+}
+
+export async function deleteThread(
+  booksRoot: string,
+  bookId: string,
+  threadId: string,
+  scope?: 'book' | 'collection',
+) {
+  const { targetDir } = await resolveTargetDir(booksRoot, bookId, scope)
+  const data = await readThreadsFile(targetDir)
+  data.threads = data.threads.filter((t) => t.id !== threadId)
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, deleted: threadId }
+}
+
+export async function upsertCanonFact(
+  booksRoot: string,
+  bookId: string,
+  input: Omit<CanonFactRecord, 'id' | 'updatedAt'> & { id?: string },
+) {
+  const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
+  const data = await readThreadsFile(targetDir)
+  const id = input.id?.trim() || `canon-${Date.now()}`
+  const record: CanonFactRecord = {
+    id,
+    statement: input.statement.trim(),
+    category: input.category?.trim() || '',
+    sourceBookId: input.sourceBookId || bookId,
+    sourceChapterId: input.sourceChapterId,
+    updatedAt: new Date().toISOString(),
+  }
+  const idx = data.canon.findIndex((c) => c.id === id)
+  const action = idx === -1 ? 'inserted' : 'updated'
+  if (idx === -1) data.canon.push(record)
+  else data.canon[idx] = record
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, action, scope: resolvedScope, fact: { ...record, scope: resolvedScope } }
+}
+
+export async function deleteCanonFact(
+  booksRoot: string,
+  bookId: string,
+  factId: string,
+  scope?: 'book' | 'collection',
+) {
+  const { targetDir } = await resolveTargetDir(booksRoot, bookId, scope)
+  const data = await readThreadsFile(targetDir)
+  data.canon = data.canon.filter((c) => c.id !== factId)
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, deleted: factId }
+}
+
+export async function upsertCoherenceIssue(
+  booksRoot: string,
+  bookId: string,
+  input: Omit<CoherenceIssueRecord, 'id' | 'createdAt' | 'updatedAt' | 'status'> & {
+    id?: string
+    status?: 'open' | 'resolved' | 'intentional'
+  },
+) {
+  const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
+  const data = await readThreadsFile(targetDir)
+  const id = input.id?.trim() || `issue-${Date.now()}`
+  const now = new Date().toISOString()
+  const idx = data.issues.findIndex((i) => i.id === id)
+  const existing = idx >= 0 ? data.issues[idx] : null
+  const record: CoherenceIssueRecord = {
+    id,
+    title: input.title.trim(),
+    description: input.description.trim(),
+    severity: input.severity || 'warning',
+    category: input.category || 'continuity',
+    status: input.status || existing?.status || 'open',
+    locations: (input.locations || []).map((loc) => ({
+      bookId: loc.bookId || bookId,
+      chapterId: loc.chapterId,
+      quote: loc.quote,
+    })),
+    createdAt: existing?.createdAt || now,
+    updatedAt: now,
+  }
+  const action = idx === -1 ? 'inserted' : 'updated'
+  if (idx === -1) data.issues.unshift(record)
+  else data.issues[idx] = record
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, action, scope: resolvedScope, issue: { ...record, scope: resolvedScope } }
+}
+
+export async function updateCoherenceIssueStatus(
+  booksRoot: string,
+  bookId: string,
+  issueId: string,
+  status: 'open' | 'resolved' | 'intentional',
+  scope?: 'book' | 'collection',
+) {
+  const { targetDir } = await resolveTargetDir(booksRoot, bookId, scope)
+  const data = await readThreadsFile(targetDir)
+  const idx = data.issues.findIndex((i) => i.id === issueId)
+  if (idx === -1) throw new Error(`Alerta de coerência "${issueId}" não encontrado.`)
+  data.issues[idx] = { ...data.issues[idx], status, updatedAt: new Date().toISOString() }
+  await writeThreadsFile(targetDir, data)
+  return { ok: true, issue: data.issues[idx] }
+}
+
+export { EMPTY_THREADS }

@@ -4,6 +4,7 @@ import { registerBookTools } from './tools/books.ts'
 import { registerChapterTools } from './tools/chapters.ts'
 import { registerCollectionTools } from './tools/collections.ts'
 import { registerHistoryTools } from './tools/history.ts'
+import { registerThreadTools } from './tools/threads.ts'
 import { registerWorldTools } from './tools/world.ts'
 
 export function createGhostWriterMcpServer(booksRoot: string): McpServer {
@@ -29,6 +30,7 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
   registerChapterTools(server, booksRoot)
   registerCollectionTools(server, booksRoot)
   registerWorldTools(server, booksRoot)
+  registerThreadTools(server, booksRoot)
   registerHistoryTools(server, booksRoot)
 
   return server

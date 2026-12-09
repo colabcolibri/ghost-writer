@@ -1,0 +1,225 @@
+import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { z } from 'zod'
+import {
+  deleteCanonFact,
+  deleteThread,
+  readBookThreads,
+  updateCoherenceIssueStatus,
+  upsertCanonFact,
+  upsertCoherenceIssue,
+  upsertThread,
+} from '../../core/threads-service.ts'
+import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
+
+const SCOPE_SCHEMA = z.enum(['book', 'collection']).optional()
+
+export function registerThreadTools(server: McpServer, booksRoot: string): void {
+  server.registerTool(
+    'gw_get_threads',
+    {
+      title: 'Ler fios narrativos, cânone e alertas de coerência',
+      description:
+        'Retorna todos os fios narrativos (threads), fatos do cânone (canon) e alertas de coerência (issues) de um livro — mesclando automaticamente os itens da Coleção quando o livro pertence a uma.',
+      inputSchema: { bookId: z.string().min(1) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ bookId }) => {
+      try {
+        const data = await readBookThreads(booksRoot, bookId)
+        return jsonResult(data)
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_upsert_thread',
+    {
+      title: 'Criar ou atualizar fio narrativo',
+      description:
+        'Cria ou atualiza um fio narrativo (trama, arco de personagem, mistério, tema ou objeto) e seus pontos/beats ao longo dos capítulos ou livros. Use scope="collection" para fios que atravessam múltiplos livros.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        id: z.string().min(1).optional(),
+        title: z.string().min(1),
+        kind: z.enum(['plot', 'character_arc', 'mystery', 'theme', 'object']).default('plot'),
+        status: z.enum(['open', 'developing', 'resolved', 'abandoned']).default('open'),
+        description: z.string().optional(),
+        scope: SCOPE_SCHEMA,
+        beats: z
+          .array(
+            z.object({
+              id: z.string().optional(),
+              bookId: z.string().optional(),
+              chapterId: z.string().min(1),
+              kind: z.enum(['planted', 'developed', 'twist', 'resolved']),
+              summary: z.string().min(1),
+              quote: z.string().optional(),
+            }),
+          )
+          .default([]),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, ...input }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] upsert_thread: ${input.title}`, async () =>
+          upsertThread(booksRoot, bookId, {
+            ...input,
+            beats: input.beats.map((b, i) => ({
+              ...b,
+              id: b.id || `beat-${Date.now()}-${i}`,
+            })),
+          }),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_thread',
+    {
+      title: 'Remover fio narrativo',
+      description: 'Remove um fio narrativo pelo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        threadId: z.string().min(1),
+        scope: SCOPE_SCHEMA,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, threadId, scope }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_thread: ${threadId}`, async () =>
+          deleteThread(booksRoot, bookId, threadId, scope),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_upsert_canon_fact',
+    {
+      title: 'Registrar fato do cânone / regra estabelecida',
+      description:
+        'Salva um fato objetivo do universo ou da narrativa para evitar contradições em capítulos ou livros futuros.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        id: z.string().min(1).optional(),
+        statement: z.string().min(1),
+        category: z.string().optional(),
+        sourceBookId: z.string().optional(),
+        sourceChapterId: z.string().optional(),
+        scope: SCOPE_SCHEMA,
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, ...input }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] upsert_canon_fact`, async () =>
+          upsertCanonFact(booksRoot, bookId, input),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_canon_fact',
+    {
+      title: 'Remover fato do cânone',
+      description: 'Remove um fato do cânone pelo id.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        factId: z.string().min(1),
+        scope: SCOPE_SCHEMA,
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, factId, scope }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_canon_fact: ${factId}`, async () =>
+          deleteCanonFact(booksRoot, bookId, factId, scope),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_report_coherence_issue',
+    {
+      title: 'Registrar alerta ou incoerência estrutural',
+      description:
+        'Registra um achado de auditoria de coerência (contradição, fio solto, erro de linha do tempo, personagem ou tom) com os trechos/capítulos envolvidos.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        id: z.string().min(1).optional(),
+        title: z.string().min(1),
+        description: z.string().min(1),
+        severity: z.enum(['inconsistency', 'warning', 'suggestion']).default('warning'),
+        category: z
+          .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
+          .default('continuity'),
+        status: z.enum(['open', 'resolved', 'intentional']).optional(),
+        scope: SCOPE_SCHEMA,
+        locations: z
+          .array(
+            z.object({
+              bookId: z.string().optional(),
+              chapterId: z.string().min(1),
+              quote: z.string().optional(),
+            }),
+          )
+          .default([]),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, ...input }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] report_coherence_issue: ${input.title}`,
+          async () => upsertCoherenceIssue(booksRoot, bookId, input),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_update_coherence_issue',
+    {
+      title: 'Atualizar status de alerta de coerência',
+      description: 'Marca um alerta de coerência como open, resolved ou intentional.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        issueId: z.string().min(1),
+        status: z.enum(['open', 'resolved', 'intentional']),
+        scope: SCOPE_SCHEMA,
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, issueId, status, scope }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] update_coherence_issue: ${issueId} -> ${status}`,
+          async () => updateCoherenceIssueStatus(booksRoot, bookId, issueId, status, scope),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+}

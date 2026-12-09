@@ -97,3 +97,7 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
 - **Coleções & Tomos (`server/mcp/tools/collections.ts`):**
   - `gw_list_collections`, `gw_create_collection`, `gw_promote_book_to_collection`, `gw_add_tome`
   - `gw_get_collection_overview`, `gw_search_collection`, `gw_get_collection_characters`, `gw_upsert_collection_character`
+- **Fios Invisíveis, Cânone & Coerência (`server/mcp/tools/threads.ts`):**
+  - `gw_get_threads`, `gw_upsert_thread`, `gw_delete_thread`
+  - `gw_upsert_canon_fact`, `gw_delete_canon_fact`
+  - `gw_report_coherence_issue`, `gw_update_coherence_issue`
