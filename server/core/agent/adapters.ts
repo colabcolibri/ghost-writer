@@ -278,6 +278,16 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
           ? String((su.mcp_tool as Record<string, unknown>).tool_name)
           : undefined)
 
+      const suExtraPayload = (() => {
+        for (const key of ['subagent', 'invoke_subagent', 'payload', 'metadata', 'details']) {
+          const val = su[key]
+          if (val && typeof val === 'object' && !Array.isArray(val)) {
+            return val as Record<string, unknown>
+          }
+        }
+        return undefined
+      })()
+
       let rawParams: unknown =
         toolInfo?.parameters ??
         (su.tool_call && typeof su.tool_call === 'object'
@@ -288,7 +298,14 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
           ? (su.mcp_tool as Record<string, unknown>).arguments
           : undefined) ??
         su.arguments ??
-        su.input
+        su.input ??
+        suExtraPayload
+
+      const rawOutput: unknown =
+        toolInfo?.output ??
+        su.output ??
+        su.result ??
+        (su.tool_result && typeof su.tool_result === 'object' ? su.tool_result : undefined)
 
       // Unwrap call_mcp_tool so we show the actual MCP tool name (e.g. gw_get_chapter) + its arguments
       if (rawToolName === 'call_mcp_tool' && rawParams && typeof rawParams === 'object') {
@@ -309,18 +326,27 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
           detail: extractToolDetail(rawParams),
           status: state === 'DONE' ? 'done' : 'running',
           input: formatCompactJson(rawParams, 1000),
-          output: formatCompactJson(toolInfo?.output, 1200),
+          output: formatCompactJson(rawOutput, 1200),
           durationMs,
         })
       } else if (
-        state === 'ACTIVE' &&
+        (state === 'ACTIVE' || state === 'DONE') &&
         stepType &&
         stepType !== 'user_input' &&
         stepType !== 'agent_response' &&
         stepType !== 'thinking' &&
         !su.text_delta
       ) {
-        events.push({ type: 'tool', stepId, name: stepType, status: 'running' })
+        events.push({
+          type: 'tool',
+          stepId,
+          name: stepType,
+          detail: extractToolDetail(rawParams),
+          status: state === 'DONE' ? 'done' : 'running',
+          input: formatCompactJson(rawParams, 1000),
+          output: formatCompactJson(rawOutput, 1200),
+          durationMs,
+        })
       }
       return events
     }

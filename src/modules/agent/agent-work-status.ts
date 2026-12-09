@@ -113,6 +113,8 @@ const SUBAGENT_TOOL_NAMES = new Set([
   'subagent',
 ])
 
+const ASYNC_LAUNCH_SUBAGENT_NAMES = new Set(['invoke_subagent', 'spawn_agent'])
+
 export function isSubagentToolName(rawName: string): boolean {
   const clean = rawName
     .trim()
@@ -120,6 +122,14 @@ export function isSubagentToolName(rawName: string): boolean {
     .replace(/^gw_/, '')
     .toLowerCase()
   return SUBAGENT_TOOL_NAMES.has(clean)
+}
+
+export function isAsyncLaunchSubagentToolName(rawName: string): boolean {
+  const clean = rawName
+    .trim()
+    .replace(/^mcp__[^_]+__/, '')
+    .toLowerCase()
+  return ASYNC_LAUNCH_SUBAGENT_NAMES.has(clean)
 }
 
 function tryParseJson(raw?: string): Record<string, unknown> | null {
@@ -174,6 +184,15 @@ export function findLinkedSubtask(
   if (outputId) {
     const exact = subtasks.find((st) => st.id === outputId || st.externalId === outputId)
     if (exact) return exact
+  }
+
+  // Match native subagent records deterministically by stepId (e.g. native-<run>-step-269)
+  if (tool.stepId) {
+    const safeStep = tool.stepId.replace(/[^a-zA-Z0-9_-]/g, '_')
+    const byStep = subtasks.find(
+      (st) => st.source === 'native' && st.id.endsWith(`-${safeStep}`),
+    )
+    if (byStep) return byStep
   }
 
   // Fallback: regex search for subtask-... id in raw text output

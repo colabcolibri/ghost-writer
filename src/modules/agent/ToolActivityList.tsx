@@ -16,6 +16,7 @@ import {
   computeSubtaskDisplayStatus,
   extractSubagentInputMeta,
   findLinkedSubtask,
+  isAsyncLaunchSubagentToolName,
   isSubagentToolName,
   type SubtaskDisplayStatus,
 } from './agent-work-status'
@@ -138,6 +139,7 @@ export function ToolActivityList({
       {tools.map((tool) => {
         const expanded = Boolean(expandedIds[tool.id])
         const isSubagent = isSubagentToolName(tool.name)
+        const isAsyncLauncher = isAsyncLaunchSubagentToolName(tool.name)
         const linkedSubtask = isSubagent ? findLinkedSubtask(tool, subtasks) : undefined
         const subagentMeta = isSubagent ? extractSubagentInputMeta(tool) : undefined
         const linkedStatus: SubtaskDisplayStatus | null = linkedSubtask
@@ -145,7 +147,9 @@ export function ToolActivityList({
           : isSubagent
             ? tool.status === 'running'
               ? 'running'
-              : 'done'
+              : isAsyncLauncher && !tool.output
+                ? 'pending'
+                : 'done'
             : null
 
         const hasDetails = Boolean(tool.input || tool.output || tool.name || linkedSubtask)
