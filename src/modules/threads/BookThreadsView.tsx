@@ -2,9 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Activity,
   BookMarked,
-  Check,
   Clock,
-  Copy,
   GitBranch,
   Plus,
   ShieldAlert,
@@ -16,7 +14,6 @@ import {
   AppDialog,
   AppMultiSelect,
   AppSectionHeader,
-  Badge,
   Button,
   Card,
   CardContent,
@@ -60,6 +57,7 @@ import {
   type IssueFilterState,
   type ThreadFilterState,
 } from './AnalysisFilters'
+import { AuditPassCard } from './AuditPassCard'
 import { BookXRaySection } from './BookXRaySection'
 import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
@@ -1126,36 +1124,45 @@ export function BookThreadsView({
           </Button>
         }
       >
-        <div className="space-y-2.5">
-          {/* Full Audit + Cleanup card */}
-          <div className="border-primary/35 bg-primary/5 flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5">
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-sm font-semibold">
-                {bookKind === 'nonfiction'
-                  ? isEn
-                    ? 'Full Non-Fiction Audit & Cleanup'
-                    : 'Auditoria Completa de Não-Ficção (com Limpeza)'
-                  : isEn
-                    ? 'Full Fiction Audit'
-                    : 'Auditoria Completa de Ficção'}
-              </p>
-              <p className="text-muted-foreground text-xs leading-relaxed">
-                {bookKind === 'nonfiction'
-                  ? isEn
-                    ? 'Reorganizes Concepts/Practices/Cases, cleans up legacy fiction alerts, and runs all 5 Non-Fiction lenses with mandatory suggestions.'
-                    : 'Reorganiza Conceitos/Práticas/Casos, limpa alertas antigos de ficção e roda todas as lentes de Não-Ficção com sugestões obrigatórias.'
-                  : isEn
-                    ? 'Runs all fiction lenses in one pass and builds a prioritized action plan.'
-                    : 'Executa todas as lentes de ficção em uma passada e gera plano de ação priorizado.'}
-              </p>
-            </div>
-            <div className="flex shrink-0 items-center gap-1.5">
-              {onOpenInAgentChat && (
-                <Button
-                  type="button"
-                  size="sm"
-                  className="gap-1.5 text-xs"
-                  onClick={() => {
+        <div className="space-y-3">
+          <AuditPassCard
+            highlighted
+            title={
+              bookKind === 'nonfiction'
+                ? isEn
+                  ? 'Full Non-Fiction Audit & Cleanup'
+                  : 'Auditoria Completa de Não-Ficção (com Limpeza)'
+                : isEn
+                  ? 'Full Fiction Audit'
+                  : 'Auditoria Completa de Ficção'
+            }
+            description={
+              bookKind === 'nonfiction'
+                ? isEn
+                  ? 'Reorganizes Concepts/Practices/Cases, cleans up legacy fiction alerts, and runs all 5 Non-Fiction lenses with mandatory suggestions.'
+                  : 'Reorganiza Conceitos/Práticas/Casos, limpa alertas antigos de ficção e roda todas as lentes de Não-Ficção com sugestões obrigatórias.'
+                : isEn
+                  ? 'Runs all fiction lenses in one pass and builds a prioritized action plan.'
+                  : 'Executa todas as lentes de ficção em uma passada e gera plano de ação priorizado.'
+            }
+            badgeLabel={isEn ? 'Recommended' : 'Completa'}
+            lastRunLabel={
+              latestAuditByPass.get('full')
+                ? t('threads.auditLastRunAt', {
+                    date: formatAuditDate(latestAuditByPass.get('full')!.ranAt),
+                  })
+                : undefined
+            }
+            summary={latestAuditByPass.get('full')?.summary}
+            isEn={isEn}
+            copied={copiedPassId === 'full'}
+            runInChatLabel={t('agent.runInChat')}
+            copyLabel={t('threads.copyPassPrompt')}
+            copiedLabel={t('threads.copiedAuditPrompt')}
+            onCopy={() => void handleCopyFullAudit()}
+            onRunInChat={
+              onOpenInAgentChat
+                ? () => {
                     const prompt = buildFullAuditPrompt(
                       {
                         bookId: meta.id,
@@ -1172,70 +1179,35 @@ export function BookThreadsView({
                         ? 'Auditoria Completa + Limpeza (Não-Ficção)'
                         : 'Auditoria Completa (Ficção)',
                     )
-                  }}
-                >
-                  <Sparkles className="size-3.5" />
-                  {t('agent.runInChat')}
-                </Button>
-              )}
-              <Button
-                type="button"
-                variant={copiedPassId === 'full' ? 'default' : 'outline'}
-                size="sm"
-                className="gap-1.5 text-xs"
-                onClick={() => void handleCopyFullAudit()}
-              >
-                {copiedPassId === 'full' ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                {copiedPassId === 'full' ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
-              </Button>
-            </div>
-          </div>
+                  }
+                : undefined
+            }
+          />
 
           {availableAuditPasses.map((pass) => {
-            const copied = copiedPassId === pass.id
+            const passAudit = latestAuditByPass.get(pass.id)
             return (
-              <div
+              <AuditPassCard
                 key={pass.id}
-                className="bg-card flex flex-wrap items-center justify-between gap-3 rounded-xl border p-3.5"
-              >
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <div className="flex items-center gap-2">
-                    <p className="text-sm font-semibold">
-                      {isEn ? pass.titleEn : pass.titlePt}
-                    </p>
-                    {pass.collectionOnly && (
-                      <Badge variant="outline" className="text-xs">
-                        {t('inspector.collectionBadge')}
-                      </Badge>
-                    )}
-                  </div>
-                  <p className="text-muted-foreground text-xs leading-relaxed">
-                    {isEn ? pass.descEn : pass.descPt}
-                  </p>
-                  <p className="text-muted-foreground/80 flex items-center gap-1 pt-0.5 text-[11px]">
-                    <Clock className="size-3 shrink-0" />
-                    {latestAuditByPass.get(pass.id)
-                      ? t('threads.auditLastRunAt', {
-                          date: formatAuditDate(latestAuditByPass.get(pass.id)!.ranAt),
-                        })
-                      : t('threads.auditNeverRun')}
-                  </p>
-                  {latestAuditByPass.get(pass.id)?.summary && (
-                    <p className="bg-surface/70 text-foreground/90 mt-1.5 rounded-md border px-2.5 py-1.5 text-xs leading-relaxed whitespace-pre-wrap">
-                      <span className="text-primary mr-1 font-medium">
-                        {isEn ? 'AI summary:' : 'Síntese da IA:'}
-                      </span>
-                      {latestAuditByPass.get(pass.id)!.summary}
-                    </p>
-                  )}
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {onOpenInAgentChat && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      className="gap-1.5 text-xs"
-                      onClick={() => {
+                title={isEn ? pass.titleEn : pass.titlePt}
+                description={isEn ? pass.descEn : pass.descPt}
+                badgeLabel={pass.collectionOnly ? t('inspector.collectionBadge') : undefined}
+                lastRunLabel={
+                  passAudit
+                    ? t('threads.auditLastRunAt', { date: formatAuditDate(passAudit.ranAt) })
+                    : undefined
+                }
+                neverRunLabel={!passAudit ? t('threads.auditNeverRun') : undefined}
+                summary={passAudit?.summary}
+                isEn={isEn}
+                copied={copiedPassId === pass.id}
+                runInChatLabel={t('agent.runInChat')}
+                copyLabel={t('threads.copyPassPrompt')}
+                copiedLabel={t('threads.copiedAuditPrompt')}
+                onCopy={() => void handleCopySpecificPass(pass.id)}
+                onRunInChat={
+                  onOpenInAgentChat
+                    ? () => {
                         const prompt = buildSpecificAuditPrompt(
                           pass.id,
                           {
@@ -1251,24 +1223,10 @@ export function BookThreadsView({
                           prompt,
                           `${t('threads.copyAuditPrompt')}: ${isEn ? pass.titleEn : pass.titlePt}`,
                         )
-                      }}
-                    >
-                      <Sparkles className="size-3.5" />
-                      {t('agent.runInChat')}
-                    </Button>
-                  )}
-                  <Button
-                    type="button"
-                    variant={copied ? 'default' : 'outline'}
-                    size="sm"
-                    className="gap-1.5 text-xs"
-                    onClick={() => void handleCopySpecificPass(pass.id)}
-                  >
-                    {copied ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
-                    {copied ? t('threads.copiedAuditPrompt') : t('threads.copyPassPrompt')}
-                  </Button>
-                </div>
-              </div>
+                      }
+                    : undefined
+                }
+              />
             )
           })}
         </div>
