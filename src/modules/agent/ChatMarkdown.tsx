@@ -18,7 +18,12 @@ function isGwLink(raw: string): boolean {
  * Parses inline markdown tokens into safe React nodes:
  * inline code, links, bold+italic, bold, italic, strikethrough.
  */
-function renderInline(text: string, onNavigateGwLink?: (href: string) => void): ReactNode[] {
+function renderInline(
+  text: string,
+  onNavigateGwLink?: (href: string) => void,
+  depth = 0,
+): ReactNode[] {
+  if (depth > 4) return [<Fragment key="max">{text}</Fragment>]
   const nodes: ReactNode[] = []
   const tokenRe =
     /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*[^*\n]+\*\*\*)|(\*\*[^*\n]+\*\*|__[^_\n]+__)|(~~[^~\n]+~~)|(\*[^*\n]+\*|_[^_\n]+_)/g
@@ -53,7 +58,7 @@ function renderInline(text: string, onNavigateGwLink?: (href: string) => void): 
             className="bg-primary/10 text-primary hover:bg-primary/20 inline rounded px-1.5 py-0.5 text-left font-medium underline decoration-primary/40 underline-offset-2 transition-colors cursor-pointer"
             title={href.trim()}
           >
-            {renderInline(label, onNavigateGwLink)}
+            {renderInline(label, onNavigateGwLink, depth + 1)}
           </button>,
         )
       } else if (isSafeUrl(href)) {
@@ -65,7 +70,7 @@ function renderInline(text: string, onNavigateGwLink?: (href: string) => void): 
             rel="noopener noreferrer"
             className="text-primary underline underline-offset-4 hover:opacity-80"
           >
-            {renderInline(label, onNavigateGwLink)}
+            {renderInline(label, onNavigateGwLink, depth + 1)}
           </a>,
         )
       } else {
@@ -74,25 +79,25 @@ function renderInline(text: string, onNavigateGwLink?: (href: string) => void): 
     } else if (match[5]) {
       nodes.push(
         <strong key={key++} className="font-semibold italic">
-          {match[5].slice(3, -3)}
+          {renderInline(match[5].slice(3, -3), onNavigateGwLink, depth + 1)}
         </strong>,
       )
     } else if (match[6]) {
       nodes.push(
         <strong key={key++} className="font-semibold">
-          {match[6].slice(2, -2)}
+          {renderInline(match[6].slice(2, -2), onNavigateGwLink, depth + 1)}
         </strong>,
       )
     } else if (match[7]) {
       nodes.push(
         <del key={key++} className="text-muted-foreground line-through">
-          {match[7].slice(2, -2)}
+          {renderInline(match[7].slice(2, -2), onNavigateGwLink, depth + 1)}
         </del>,
       )
     } else if (match[8]) {
       nodes.push(
         <em key={key++} className="italic">
-          {match[8].slice(1, -1)}
+          {renderInline(match[8].slice(1, -1), onNavigateGwLink, depth + 1)}
         </em>,
       )
     }

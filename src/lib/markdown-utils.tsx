@@ -65,9 +65,11 @@ export function splitMarkdownParagraphs(content: string): string[] {
 export function stripMarkdownFormatting(text: string): string {
   return text
     .replace(/\\-/g, '-')
+    .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
     .replace(/\*\*\*([^*]+)\*\*\*/g, '$1')
     .replace(/\*\*([^*]+)\*\*/g, '$1')
     .replace(/\*([^*]+)\*/g, '$1')
+    .replace(/`([^`]+)`/g, '$1')
     .trim()
 }
 
@@ -343,35 +345,84 @@ export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {
   return `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(cleanName)}`
 }
 
-function renderInlineTokens(text: string, keyPrefix: string): ReactNode {
-  const tokens = text.split(/(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*]+\*|`[^`]+`)/g)
-  return tokens.map((token, idx) => {
-    const key = `${keyPrefix}-${idx}`
-    if (token.startsWith('***') && token.endsWith('***')) {
-      return (
-        <strong key={key} className="italic">
-          {token.slice(3, -3)}
-        </strong>
-      )
+function isSafeExternalHref(href: string): boolean {
+  return /^(https?:\/\/|mailto:)/i.test(href.trim())
+}
+
+function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNode {
+  if (depth > 4) return text
+  const tokenRe =
+    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*[^*\n]+\*\*\*)|(\*\*[^*\n]+\*\*)|(\*[^*\n]+\*)/g
+
+  const nodes: ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
+  let idx = 0
+
+  while ((match = tokenRe.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index))
     }
-    if (token.startsWith('**') && token.endsWith('**')) {
-      return <strong key={key}>{token.slice(2, -2)}</strong>
-    }
-    if (token.startsWith('*') && token.endsWith('*')) {
-      return <em key={key}>{token.slice(1, -1)}</em>
-    }
-    if (token.startsWith('`') && token.endsWith('`')) {
-      return (
+
+    const key = `${keyPrefix}-${idx++}`
+    if (match[1]) {
+      nodes.push(
         <code
           key={key}
           className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[0.88em] dark:bg-white/10"
         >
-          {token.slice(1, -1)}
-        </code>
+          {match[1].slice(1, -1)}
+        </code>,
+      )
+    } else if (match[2]) {
+      const label = match[3]
+      const href = match[4]
+      if (isSafeExternalHref(href)) {
+        nodes.push(
+          <a
+            key={key}
+            href={href.trim()}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="underline decoration-current/40 underline-offset-2 hover:opacity-80"
+          >
+            {renderInlineTokens(label, `${key}-a`, depth + 1)}
+          </a>,
+        )
+      } else {
+        // Internal links (e.g. gw://chapter/...) render cleanly as their label without leaking raw URIs
+        nodes.push(
+          <Fragment key={key}>{renderInlineTokens(label, `${key}-l`, depth + 1)}</Fragment>,
+        )
+      }
+    } else if (match[5]) {
+      nodes.push(
+        <strong key={key} className="italic">
+          {renderInlineTokens(match[5].slice(3, -3), `${key}-bi`, depth + 1)}
+        </strong>,
+      )
+    } else if (match[6]) {
+      nodes.push(
+        <strong key={key}>
+          {renderInlineTokens(match[6].slice(2, -2), `${key}-b`, depth + 1)}
+        </strong>,
+      )
+    } else if (match[7]) {
+      nodes.push(
+        <em key={key}>
+          {renderInlineTokens(match[7].slice(1, -1), `${key}-i`, depth + 1)}
+        </em>,
       )
     }
-    return token
-  })
+
+    lastIndex = tokenRe.lastIndex
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex))
+  }
+
+  return nodes.length === 1 ? nodes[0] : nodes
 }
 
 export function renderInlineMarkdown(text: string): ReactNode {
