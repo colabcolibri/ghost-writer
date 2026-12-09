@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { BookOpen, Bookmark, Eye, FileDown, FileText, FolderOpen, Settings2, Sparkles, Users } from 'lucide-react'
 import {
-  AppDialog,
   AppSectionHeader,
   AppStatCard,
   Badge,
@@ -10,26 +9,17 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  Input,
-  Label,
   Progress,
   ScrollArea,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   Tabs,
   TabsContent,
   TabsList,
   TabsTrigger,
-  Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { getChapterSectionGroup } from '@/lib/editorial-sections'
-import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { parseImageBlock, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
@@ -37,69 +27,18 @@ import {
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
-import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
-import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { BookKnowledgeSection } from './BookKnowledgeSection'
 import {
-  DEFAULT_BOOK_LAYOUT,
-  type BookAgentContext,
-  type BookBundle,
-  type BookImageStyleConfig,
-  type BookKind,
-  type BookMeta,
-  type BookTranslationMeta,
-  type CharacterProfile,
-  type PageTemplateId,
+  AGENT_CONTEXT_FIELDS,
+  BookSettingsDialog,
+  type BookSettingsTab,
+} from './BookSettingsDialog'
+import type {
+  BookBundle,
+  BookMeta,
+  CharacterProfile,
 } from '@/types/book'
-
-const AGENT_CONTEXT_FIELDS: Array<{
-  key: keyof BookAgentContext
-  labelKey:
-    | 'overview.fieldImageStyle'
-    | 'overview.fieldGenre'
-    | 'overview.fieldVoice'
-    | 'overview.fieldWorld'
-    | 'overview.fieldEditorial'
-  placeholderKey:
-    | 'overview.fieldImageStylePh'
-    | 'overview.fieldGenrePh'
-    | 'overview.fieldVoicePh'
-    | 'overview.fieldWorldPh'
-    | 'overview.fieldEditorialPh'
-  rows: number
-}> = [
-  {
-    key: 'imageStyleGuide',
-    labelKey: 'overview.fieldImageStyle',
-    placeholderKey: 'overview.fieldImageStylePh',
-    rows: 3,
-  },
-  {
-    key: 'genreAndAudience',
-    labelKey: 'overview.fieldGenre',
-    placeholderKey: 'overview.fieldGenrePh',
-    rows: 2,
-  },
-  {
-    key: 'writingVoice',
-    labelKey: 'overview.fieldVoice',
-    placeholderKey: 'overview.fieldVoicePh',
-    rows: 3,
-  },
-  {
-    key: 'worldRules',
-    labelKey: 'overview.fieldWorld',
-    placeholderKey: 'overview.fieldWorldPh',
-    rows: 3,
-  },
-  {
-    key: 'editorialGuidelines',
-    labelKey: 'overview.fieldEditorial',
-    placeholderKey: 'overview.fieldEditorialPh',
-    rows: 2,
-  },
-]
 
 interface BookOverviewViewProps {
   bundle: BookBundle
@@ -119,25 +58,7 @@ export function BookOverviewView({
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
-  const [settingsTab, setSettingsTab] = useState<'general' | 'images' | 'agents'>('general')
-  const [imageStyle, setImageStyle] = useState<BookImageStyleConfig>(() =>
-    resolveBookImageStyle(meta.layoutConfig),
-  )
-  const [title, setTitle] = useState(meta.title)
-  const [subtitle, setSubtitle] = useState(meta.subtitle)
-  const [author, setAuthor] = useState(meta.author)
-  const [bookKind, setBookKind] = useState<BookKind>(resolveBookKind(meta))
-  const [targetWords, setTargetWords] = useState(String(meta.targetWords || 0))
-  const [pageTemplate, setPageTemplate] = useState<PageTemplateId>(
-    meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID,
-  )
-  const [description, setDescription] = useState(meta.description)
-  const [language, setLanguage] = useState(meta.language || 'pt-BR')
-  const [translations, setTranslations] = useState<BookTranslationMeta[]>(meta.translations || [])
-  const [newLangCode, setNewLangCode] = useState('')
-  const [newLangLabel, setNewLangLabel] = useState('')
-  const [newLangTitle, setNewLangTitle] = useState('')
-  const [agentContext, setAgentContext] = useState<BookAgentContext>(meta.agentContext || {})
+  const [settingsTab, setSettingsTab] = useState<BookSettingsTab>('general')
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
   const totalChaptersCount = Math.max(1, orderedChapters.length)
   const heatmapRows = Math.ceil(totalChaptersCount / 12)
@@ -174,21 +95,7 @@ export function BookOverviewView({
     tags.ignoredMentions || [],
   )
 
-  function openSettings(tab: 'general' | 'images' | 'agents' = 'general') {
-    setTitle(meta.title)
-    setSubtitle(meta.subtitle)
-    setAuthor(meta.author)
-    setBookKind(resolveBookKind(meta))
-    setTargetWords(String(meta.targetWords || 0))
-    setPageTemplate(meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID)
-    setDescription(meta.description)
-    setLanguage(meta.language || 'pt-BR')
-    setTranslations(meta.translations || [])
-    setNewLangCode('')
-    setNewLangLabel('')
-    setNewLangTitle('')
-    setAgentContext(meta.agentContext || {})
-    setImageStyle(resolveBookImageStyle(meta.layoutConfig))
+  function openSettings(tab: BookSettingsTab = 'general') {
     setSettingsTab(tab)
     setSettingsOpen(true)
   }
@@ -206,60 +113,6 @@ export function BookOverviewView({
     }
     return null
   })()
-
-  function updateAgentField(key: keyof BookAgentContext, value: string) {
-    setAgentContext((prev) => ({ ...prev, [key]: value }))
-  }
-
-  function handleAddTranslation() {
-    const code = newLangCode.trim()
-    const label = newLangLabel.trim()
-    if (!code || !label) return
-    if (translations.some((tr) => tr.code === code)) return
-    setTranslations((prev) => [
-      ...prev,
-      {
-        code,
-        label,
-        title: newLangTitle.trim() || undefined,
-      },
-    ])
-    setNewLangCode('')
-    setNewLangLabel('')
-    setNewLangTitle('')
-  }
-
-  function handleRemoveTranslation(code: string) {
-    setTranslations((prev) => prev.filter((tr) => tr.code !== code))
-  }
-
-  async function handleSaveSettings(event: React.FormEvent) {
-    event.preventDefault()
-    if (!title.trim()) return
-    const cleanedAgentContext: BookAgentContext = {}
-    for (const field of AGENT_CONTEXT_FIELDS) {
-      const val = agentContext[field.key]?.trim()
-      if (val) cleanedAgentContext[field.key] = val
-    }
-    await onUpdateMeta({
-      ...meta,
-      title: title.trim(),
-      subtitle: subtitle.trim(),
-      author: author.trim(),
-      bookKind,
-      language: language.trim() || 'pt-BR',
-      translations: translations.length > 0 ? translations : undefined,
-      targetWords: Math.max(0, Number(targetWords) || 0),
-      pageTemplate,
-      layoutConfig: {
-        ...(meta.layoutConfig || DEFAULT_BOOK_LAYOUT),
-        imageStyle,
-      },
-      description: description.trim(),
-      agentContext: Object.keys(cleanedAgentContext).length > 0 ? cleanedAgentContext : undefined,
-    })
-    setSettingsOpen(false)
-  }
 
   return (
     <ScrollArea className="h-full">
@@ -627,208 +480,14 @@ export function BookOverviewView({
         </Tabs>
       </div>
 
-      <AppDialog
+      <BookSettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
-        title={t('overview.settingsTitle')}
-        description={t('overview.settingsDesc')}
-        maxWidthClass="max-w-2xl"
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setSettingsOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button type="submit" form="book-settings-form" disabled={!title.trim()}>
-              {t('common.saveChanges')}
-            </Button>
-          </>
-        }
-      >
-        <form id="book-settings-form" onSubmit={handleSaveSettings} className="space-y-4">
-          <Tabs
-            value={settingsTab}
-            onValueChange={(v) => setSettingsTab(v as 'general' | 'images' | 'agents')}
-          >
-            <TabsList className="grid w-full grid-cols-3">
-              <TabsTrigger value="general">{t('overview.settingsTabGeneral')}</TabsTrigger>
-              <TabsTrigger value="images">{t('overview.settingsTabImages')}</TabsTrigger>
-              <TabsTrigger value="agents">{t('overview.settingsTabAgents')}</TabsTrigger>
-            </TabsList>
-
-            <TabsContent value="general" className="mt-4 space-y-3.5">
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-book-title">{t('overview.fieldTitle')}</Label>
-                <Input
-                  id="edit-book-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  required
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-book-subtitle">{t('overview.fieldSubtitle')}</Label>
-                <Input
-                  id="edit-book-subtitle"
-                  value={subtitle}
-                  onChange={(e) => setSubtitle(e.target.value)}
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-book-author">{t('overview.fieldAuthor')}</Label>
-                  <Input
-                    id="edit-book-author"
-                    value={author}
-                    onChange={(e) => setAuthor(e.target.value)}
-                  />
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="edit-book-target">{t('overview.fieldTargetWords')}</Label>
-                  <Input
-                    id="edit-book-target"
-                    type="number"
-                    min={0}
-                    step={1000}
-                    value={targetWords}
-                    onChange={(e) => setTargetWords(e.target.value)}
-                  />
-                </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('overview.fieldBookKind')}</Label>
-                <Select
-                  value={bookKind}
-                  onValueChange={(v) => setBookKind(v as BookKind)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="fiction">{t('overview.bookKindFiction')}</SelectItem>
-                    <SelectItem value="nonfiction">{t('overview.bookKindNonfiction')}</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label>{t('overview.fieldPageTemplate')}</Label>
-                <Select
-                  value={pageTemplate}
-                  onValueChange={(v) => setPageTemplate(v as PageTemplateId)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {Object.values(PAGE_TEMPLATES).map((tpl) => (
-                      <SelectItem key={tpl.id} value={tpl.id}>
-                        {tpl.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="edit-book-desc">{t('overview.fieldSynopsis')}</Label>
-                <Textarea
-                  id="edit-book-desc"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                />
-              </div>
-
-              <div className="space-y-2 border-t pt-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div className="space-y-1.5">
-                    <Label htmlFor="edit-book-lang">{t('overview.fieldLanguage')}</Label>
-                    <Input
-                      id="edit-book-lang"
-                      value={language}
-                      onChange={(e) => setLanguage(e.target.value)}
-                      placeholder="pt-BR"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>{t('overview.fieldTranslations')}</Label>
-                  <p className="text-muted-foreground text-xs">
-                    {t('overview.fieldTranslationsHint')}
-                  </p>
-                  {translations.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5 pt-1">
-                      {translations.map((tr) => (
-                        <Badge key={tr.code} variant="secondary" className="gap-1.5 pr-1">
-                          <span>
-                            {tr.label} ({tr.code})
-                            {tr.title ? ` — ${tr.title}` : ''}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveTranslation(tr.code)}
-                            className="hover:text-destructive px-1 text-xs cursor-pointer"
-                            title={t('common.delete')}
-                          >
-                            ×
-                          </button>
-                        </Badge>
-                      ))}
-                    </div>
-                  )}
-                  <div className="grid gap-2 pt-1 sm:grid-cols-[1fr_1fr_1.4fr_auto]">
-                    <Input
-                      value={newLangCode}
-                      onChange={(e) => setNewLangCode(e.target.value)}
-                      placeholder={t('overview.translationCodePh')}
-                    />
-                    <Input
-                      value={newLangLabel}
-                      onChange={(e) => setNewLangLabel(e.target.value)}
-                      placeholder={t('overview.translationLabelPh')}
-                    />
-                    <Input
-                      value={newLangTitle}
-                      onChange={(e) => setNewLangTitle(e.target.value)}
-                      placeholder={t('overview.translationTitlePh')}
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={handleAddTranslation}
-                      disabled={!newLangCode.trim() || !newLangLabel.trim()}
-                    >
-                      {t('overview.addTranslation')}
-                    </Button>
-                  </div>
-                </div>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="images" className="mt-4">
-              <BookImageStyleSettings
-                value={imageStyle}
-                onChange={setImageStyle}
-                previewImageUrl={sampleBookImageUrl}
-              />
-            </TabsContent>
-
-            <TabsContent value="agents" className="mt-4 space-y-3.5">
-              {AGENT_CONTEXT_FIELDS.map((field) => (
-                <div key={field.key} className="space-y-1.5">
-                  <Label htmlFor={`agent-ctx-${field.key}`}>{t(field.labelKey)}</Label>
-                  <Textarea
-                    id={`agent-ctx-${field.key}`}
-                    rows={field.rows}
-                    value={agentContext[field.key] || ''}
-                    onChange={(e) => updateAgentField(field.key, e.target.value)}
-                    placeholder={t(field.placeholderKey)}
-                  />
-                </div>
-              ))}
-            </TabsContent>
-          </Tabs>
-        </form>
-      </AppDialog>
+        initialTab={settingsTab}
+        meta={meta}
+        sampleBookImageUrl={sampleBookImageUrl}
+        onSave={onUpdateMeta}
+      />
 
       <CharacterDossierDialog
         open={Boolean(dossierCharacter)}
