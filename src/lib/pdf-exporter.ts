@@ -1,3 +1,6 @@
+import { bakeFilteredImageToDataUrl } from '@/lib/image-filter-engine'
+import type { BookImageStyleConfig } from '@/types/book'
+
 /**
  * Exports exact rendered `.book-page` DOM nodes into an isolated print iframe
  * with zero SPA layout/scroll interference, preserving exact fonts, margins, and pagination.
@@ -125,6 +128,43 @@ export async function exportDomPagesToPdf(
   )
 
   await Promise.all([waitFonts, waitImages])
+
+  // Bake SVG duotone/grayscale filters at full native image resolution onto canvas
+  // so Chromium/Safari print-to-PDF embeds crisp 300+ DPI images instead of 72 DPI filter rasters.
+  const filteredImgs = Array.from(
+    doc.querySelectorAll<HTMLImageElement>('img[data-gw-image-style]'),
+  )
+  const bakedLoads: Array<Promise<void>> = []
+  for (const img of filteredImgs) {
+    const rawStyle = img.getAttribute('data-gw-image-style')
+    if (!rawStyle) continue
+    try {
+      const styleCfg = JSON.parse(rawStyle) as BookImageStyleConfig
+      const bakedUrl = bakeFilteredImageToDataUrl(img, styleCfg, safePaperColor)
+      if (bakedUrl) {
+        img.style.filter = 'none'
+        img.classList.remove('mix-blend-multiply', 'mix-blend-screen')
+        img.removeAttribute('data-gw-image-style')
+        bakedLoads.push(
+          new Promise<void>((resolve) => {
+            img.addEventListener('load', () => resolve(), { once: true })
+            img.addEventListener('error', () => resolve(), { once: true })
+            img.src = bakedUrl
+          }),
+        )
+      }
+    } catch {
+      // Fall back to existing filter if canvas baking fails
+    }
+  }
+  if (bakedLoads.length > 0) {
+    // Remove unused inline SVG filter defs so print engine never triggers low-DPI filter rasterization
+    doc.querySelectorAll('svg filter[id^="gw-img-filter-"]').forEach((f) => {
+      f.closest('svg')?.remove()
+    })
+    await Promise.all(bakedLoads)
+  }
+
   await new Promise<void>((resolve) => {
     window.setTimeout(resolve, 120)
   })

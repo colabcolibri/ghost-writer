@@ -63,6 +63,8 @@ export function EditorialImage({
     </svg>
   ) : null
 
+  const filterDataAttr = matrix ? JSON.stringify(imageStyle) : undefined
+
   if (disableFrame) {
     return (
       <>
@@ -72,6 +74,7 @@ export function EditorialImage({
           alt={alt}
           loading={loading}
           style={filterStyle}
+          data-gw-image-style={filterDataAttr}
           className={cn(
             imageStyle.blendWithPaper && (isDark ? 'mix-blend-screen' : 'mix-blend-multiply'),
             className,
@@ -89,6 +92,7 @@ export function EditorialImage({
         alt={alt}
         loading={loading}
         style={filterStyle}
+        data-gw-image-style={filterDataAttr}
         className={cn('block', imgClass, className)}
       />
     </span>

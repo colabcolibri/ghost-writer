@@ -273,3 +273,92 @@ export function adaptImageStyleForTheme(
     blendWithPaper: false,
   }
 }
+
+/**
+ * Bakes the exact Rec. 709 duotone/grayscale + contrast filter onto an offscreen canvas
+ * at the image's FULL native resolution (naturalWidth × naturalHeight).
+ * Used during PDF export so browser print engines embed razor-sharp full-DPI bitmaps
+ * instead of rasterizing CSS/SVG filters at 72–96 DPI.
+ */
+export function bakeFilteredImageToDataUrl(
+  img: HTMLImageElement,
+  style: BookImageStyleConfig,
+  paperColor?: string,
+): string | null {
+  if (style.mode === 'none' || style.intensity <= 0) return null
+  const w = img.naturalWidth
+  const h = img.naturalHeight
+  if (!w || !h) return null
+
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return null
+
+  try {
+    ctx.drawImage(img, 0, 0, w, h)
+    const imageData = ctx.getImageData(0, 0, w, h)
+    const data = imageData.data
+
+    const t = clampNumber(style.intensity, 0, 100, 100) / 100
+    const inv = 1 - t
+    const contrastFactor = clampNumber(style.contrast, 75, 150, 100) / 100
+    const [pr, pg, pb] = hexToUnitRgb(paperColor || PAPER_HIGHLIGHT_HEX, [0.98, 0.97, 0.94])
+
+    const [sr, sg, sb] =
+      style.mode === 'grayscale'
+        ? ([0.08, 0.08, 0.08] as [number, number, number])
+        : hexToUnitRgb(style.shadowColor, [0.15, 0.12, 0.1])
+
+    const effectiveHighlight = style.highlightColor || PAPER_HIGHLIGHT_HEX
+    const [hr, hg, hb] =
+      style.mode === 'grayscale'
+        ? style.matchPaperHighlight
+          ? hexToUnitRgb(effectiveHighlight, [0.97, 0.95, 0.92])
+          : ([0.99, 0.99, 0.99] as [number, number, number])
+        : hexToUnitRgb(effectiveHighlight, [0.97, 0.95, 0.92])
+
+    const dr = hr - sr
+    const dg = hg - sg
+    const db = hb - sb
+
+    let hasAlpha = false
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] < 255) hasAlpha = true
+      const r = data[i] / 255
+      const g = data[i + 1] / 255
+      const b = data[i + 2] / 255
+
+      const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b
+      let nr = inv * r + t * (sr + dr * lum)
+      let ng = inv * g + t * (sg + dg * lum)
+      let nb = inv * b + t * (sb + db * lum)
+
+      if (contrastFactor !== 1) {
+        nr = (nr - 0.5) * contrastFactor + 0.5
+        ng = (ng - 0.5) * contrastFactor + 0.5
+        nb = (nb - 0.5) * contrastFactor + 0.5
+      }
+
+      nr = Math.max(0, Math.min(1, nr))
+      ng = Math.max(0, Math.min(1, ng))
+      nb = Math.max(0, Math.min(1, nb))
+
+      if (style.blendWithPaper) {
+        nr *= pr
+        ng *= pg
+        nb *= pb
+      }
+
+      data[i] = Math.round(nr * 255)
+      data[i + 1] = Math.round(ng * 255)
+      data[i + 2] = Math.round(nb * 255)
+    }
+
+    ctx.putImageData(imageData, 0, 0)
+    return hasAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.95)
+  } catch {
+    return null
+  }
+}
