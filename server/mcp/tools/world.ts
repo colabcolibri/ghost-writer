@@ -117,6 +117,94 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   )
 
   server.registerTool(
+    'gw_get_concepts',
+    {
+      title: 'Ler conceitos, práticas e casos (Não-Ficção)',
+      description: 'Retorna as fichas de conceitos, práticas e cenários pedagógicos (concepts.json) de um livro de não-ficção.',
+      inputSchema: { bookId: z.string().min(1) },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ bookId }) => {
+      try {
+        const list = await readCharacters(booksRoot, bookId)
+        return jsonResult(list)
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_upsert_concept',
+    {
+      title: 'Criar ou atualizar conceito/prática/caso (Não-Ficção)',
+      description:
+        'Insere ou atualiza uma ficha estruturada em concepts.json com validação tipada para Não-Ficção (concept, practice ou case_study).',
+      inputSchema: {
+        bookId: z.string().min(1),
+        concept: z.object({
+          id: z.string().min(1),
+          name: z.string().min(1),
+          entityKind: z.enum(['concept', 'practice', 'case_study']),
+          aliases: z.array(z.string().min(1)).optional(),
+          caseSensitive: z.boolean().optional(),
+          color: z.string().optional(),
+          role: z.string().optional(),
+          summary: z.string().optional(),
+          definition: z.string().optional(),
+          applicationSteps: z.string().optional(),
+          commonPitfalls: z.string().optional(),
+          introducedInChapterId: z.string().optional(),
+          excludeContexts: z.array(z.string()).optional(),
+          notes: z.string().optional(),
+        }),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, concept }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] upsert_concept: ${concept.id}`,
+          async () =>
+            upsertCharacter(booksRoot, bookId, {
+              ...concept,
+              caseSensitive: concept.caseSensitive ?? false,
+            }),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_delete_concept',
+    {
+      title: 'Remover conceito/prática/caso (Não-Ficção)',
+      description: 'Remove uma ficha de conceito, prática ou cenário de concepts.json.',
+      inputSchema: {
+        bookId: z.string().min(1),
+        conceptId: z.string().min(1),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+    },
+    async ({ bookId, conceptId }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] delete_concept: ${conceptId}`,
+          async () => deleteCharacter(booksRoot, bookId, conceptId),
+        )
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
     'gw_get_tags',
     {
       title: 'Ler anotações e tags',

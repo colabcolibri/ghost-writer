@@ -751,7 +751,7 @@ function normalizeProfileTextField(value: unknown): string {
   return ''
 }
 
-function normalizeCharacterRecord(raw: unknown): Record<string, unknown> {
+export function normalizeCharacterRecord(raw: unknown): Record<string, unknown> {
   const c = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>
   const normalized: Record<string, unknown> = {
     ...c,

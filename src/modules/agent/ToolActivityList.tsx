@@ -58,6 +58,9 @@ function friendlyToolName(
     upsert_character: isNonFiction
       ? ['Atualizou conceito/prática', 'Updated concept/practice']
       : ['Atualizou personagem', 'Updated character'],
+    get_concepts: ['Consultou conceitos e práticas', 'Checked concepts & practices'],
+    upsert_concept: ['Atualizou conceito/prática', 'Updated concept/practice'],
+    delete_concept: ['Removeu conceito/prática', 'Deleted concept/practice'],
     get_tags: ['Leu notas', 'Read notes'],
     add_mark: ['Criou nota', 'Added note'],
     update_mark: ['Atualizou nota', 'Updated note'],

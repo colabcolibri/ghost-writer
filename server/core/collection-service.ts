@@ -5,6 +5,7 @@ import {
   countWords,
   defaultTagCategoriesForBookKind,
   entityFileNameForBookKind,
+  normalizeCharacterRecord,
   readEntitiesFromDir,
   readJson,
   resolveBookLocation,
@@ -303,7 +304,8 @@ export async function getCollectionOverview(booksRoot: string, collectionId: str
   const col = await readJson<CollectionFile | null>(path.join(colDir, 'collection.json'), null)
   if (!col) return null
 
-  const sharedCharacters = await readJson<unknown[]>(path.join(colDir, 'characters.json'), [])
+  const bookKind = await resolveCollectionBookKind(colDir, col)
+  const sharedCharacters = await readEntitiesFromDir(colDir, bookKind)
   const tomes = await Promise.all(
     [...col.tomes]
       .sort((a, b) => a.order - b.order)
@@ -369,7 +371,9 @@ export async function searchCollection(
 
 export async function readCollectionCharacters(booksRoot: string, collectionId: string) {
   const colDir = resolveCollectionDir(booksRoot, collectionId)
-  return readJson<Array<Record<string, unknown>>>(path.join(colDir, 'characters.json'), [])
+  const col = await readJson<CollectionFile | null>(path.join(colDir, 'collection.json'), null)
+  const bookKind = col ? await resolveCollectionBookKind(colDir, col) : 'fiction'
+  return readEntitiesFromDir(colDir, bookKind)
 }
 
 export async function upsertCollectionCharacter(
@@ -381,16 +385,18 @@ export async function upsertCollectionCharacter(
   const charId = String(character.id || '').trim()
   if (!charId) throw new Error('Campo "id" é obrigatório.')
 
-  const list = await readCollectionCharacters(booksRoot, collectionId)
+  const col = await readJson<CollectionFile | null>(path.join(colDir, 'collection.json'), null)
+  const bookKind = col ? await resolveCollectionBookKind(colDir, col) : 'fiction'
+  const list = await readEntitiesFromDir(colDir, bookKind)
   const idx = list.findIndex((c) => String(c.id || '') === charId)
   let action: 'inserted' | 'updated' = 'inserted'
   if (idx === -1) {
-    list.push(character)
+    list.push(normalizeCharacterRecord(character))
   } else {
-    list[idx] = { ...list[idx], ...character }
+    list[idx] = normalizeCharacterRecord({ ...list[idx], ...character })
     action = 'updated'
   }
-  await writeJson(path.join(colDir, 'characters.json'), list)
+  await writeJson(path.join(colDir, entityFileNameForBookKind(bookKind)), list)
   await recordBookSnapshot(colDir, `[mcp] upsert_collection_character: ${charId}`)
   return { action, count: list.length }
 }
