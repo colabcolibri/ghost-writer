@@ -13,10 +13,20 @@ function escapeRegex(value: string): string {
 }
 
 function getCharacterTerms(character: CharacterProfile): string[] {
-  return [character.name, ...(character.aliases || [])]
-    .map((term) => term.trim())
-    .filter((term) => term.length >= 2)
-    .sort((a, b) => b.length - a.length)
+  const rawTerms = [character.name, ...(character.aliases || [])]
+  if (character.entityKind && character.entityKind !== 'character') {
+    const stripped = character.name.replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+/g, ' ').trim()
+    if (stripped.length >= 2) {
+      rawTerms.push(stripped)
+    }
+  }
+  return Array.from(
+    new Set(
+      rawTerms
+        .map((term) => term.trim())
+        .filter((term) => term.length >= 2),
+    ),
+  ).sort((a, b) => b.length - a.length)
 }
 
 function isExcludedByContext(
@@ -78,7 +88,10 @@ export function findCharacterMentions(
   }> = []
 
   for (const character of characters) {
-    const caseSensitive = character.caseSensitive !== false
+    const isNonFictionEntity = Boolean(character.entityKind && character.entityKind !== 'character')
+    const caseSensitive = isNonFictionEntity
+      ? character.caseSensitive === true
+      : character.caseSensitive !== false
     for (const term of getCharacterTerms(character)) {
       termEntries.push({ term, character, caseSensitive })
     }

@@ -69,13 +69,13 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 
 ## Regra por Tipo de Livro (\`bookKind\`)
 - **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens (\`entityKind: "character"\`).
-- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_upsert_character\`) = **Conceitos (\`entityKind: "concept"\`), Práticas/Ferramentas (\`"practice"\`) e Estudos de Caso/Personas (\`"case_study"\`)** (com \`definition\`, \`applicationSteps\`, \`commonPitfalls\` e \`introducedInChapterId\`). Nunca cobre "ausência contínua" de estudos de caso pontuais em não-ficção.
+- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_upsert_character\`) = **Conceitos (\`entityKind: "concept"\`), Práticas/Ferramentas (\`"practice"\`) e Cenários/Estudos de Caso Centrais (\`"case_study"\`)** (com \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\` e \`aliases\` curtos reais do texto). NUNCA cadastre nomes próprios descartáveis de exemplos de um parágrafo (ex.: "Joaquim", "Marina") como \`case_study\` — para exemplos pontuais use marcações em \`gw_add_mark\` (categoria \`Caso / Exemplo\`) e só crie \`case_study\` para cenários pedagógicos recorrentes nomeados pelo tema. Nunca cobre "ausência contínua" de casos pontuais em não-ficção.
 
 ### Limpeza de Livros Migrados para Não-Ficção
 Se um livro de \`nonfiction\` ainda tiver fichas ou alertas antigos criados no modelo de ficção:
 1. Consulte \`gw_get_illustrations\` antes de remover qualquer ID de \`characters.json\`, para não quebrar \`characterIds\` de ilustrações já vinculadas.
-2. Classifique itens válidos com \`entityKind\` (\`"concept"\`, \`"practice"\` ou \`"case_study"\`) e preencha \`definition\`, \`applicationSteps\`, \`commonPitfalls\` e \`introducedInChapterId\` via \`gw_upsert_character\`.
-3. Remova fichas obsoletas/duplicadas que não estejam vinculadas a ilustrações usando \`gw_delete_character\`.
+2. Classifique itens válidos com \`entityKind\` (\`"concept"\`, \`"practice"\` ou \`"case_study"\`) e preencha \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\` e \`aliases\` curtos via \`gw_upsert_character\`.
+3. Remova nomes próprios avulsos de exemplos pontuais e fichas obsoletas/duplicadas que não estejam vinculadas a ilustrações usando \`gw_delete_character\`.
 4. Atualize alertas antigos sem \`suggestion\` passando o mesmo \`id\` em \`gw_report_coherence_issue\` (ou marque alertas de ficção sem sentido — ex.: "personagem ausente" em caso pontual — como \`status: "resolved"\` via \`gw_update_coherence_issue\`).
 
 ## Os 6 Passes Especializados (execute um foco por vez)
