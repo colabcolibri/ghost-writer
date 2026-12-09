@@ -239,7 +239,10 @@ function buildContextEnvelope(
       '  - Plano de Ilustrações: [Texto](gw://illustrations) | Visão Geral: [Texto](gw://overview)',
     )
   } else {
-    lines.push('[Contexto atual da tela do autor]')
+    lines.push(
+      '[Contexto atual da tela do autor]',
+      '- Lembrete de paralelismo: para tarefas longas ou geração de imagens, delegue via `gw_spawn_subtask` (passando o `threadId` abaixo) em vez de `invoke_subagent` no turno principal, e encerre o turno logo em seguida para deixar o chat livre.',
+    )
   }
 
   if (context?.threadId) {
