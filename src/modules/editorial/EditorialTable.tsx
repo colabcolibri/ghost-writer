@@ -1,3 +1,4 @@
+import { getEditorialStrings } from '@/lib/editorial-strings'
 import { renderInlineMarkdown, TEXT_ALIGN_CLASS, type TextAlign } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
 
@@ -24,14 +25,14 @@ export function EditorialTable({
   continuesNext = false,
   bookLanguage,
 }: EditorialTableProps) {
-  const isEn = Boolean(bookLanguage?.toLowerCase().startsWith('en'))
+  const strings = getEditorialStrings(bookLanguage)
 
   if (variant === 'print') {
     return (
       <div className="my-4 w-full" style={{ textIndent: 0 }}>
         {continued && (
           <p className="text-muted-foreground mb-1 font-sans text-[0.72em] italic tracking-wide">
-            {isEn ? 'Table continued' : 'Continuação da tabela'}
+            {strings.tableContinued}
           </p>
         )}
         <table className="w-full border-collapse text-left text-[0.86em] leading-snug">
@@ -74,7 +75,7 @@ export function EditorialTable({
         </table>
         {continuesNext && (
           <p className="text-muted-foreground mt-1 text-right font-sans text-[0.72em] italic tracking-wide">
-            {isEn ? 'Continues on next page →' : 'Continua na próxima página →'}
+            {strings.tableContinuesNext}
           </p>
         )}
       </div>

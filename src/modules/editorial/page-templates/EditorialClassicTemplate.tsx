@@ -10,6 +10,7 @@ import {
   type EditorialBlock,
 } from '@/lib/markdown-utils'
 import { buildEditorialTocGroups } from '@/lib/editorial-sections'
+import { getEditorialStrings } from '@/lib/editorial-strings'
 import { paginateMeasuredBlocks } from '@/lib/editorial-table-pagination'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
@@ -392,7 +393,9 @@ export function EditorialClassicTemplate({
                 <p className="text-muted-foreground text-xs tracking-[0.2em] uppercase">
                   {bookTitle}
                 </p>
-                <h1 className="mt-2 text-2xl font-semibold">Sumário</h1>
+                <h1 className="mt-2 text-2xl font-semibold">
+                  {getEditorialStrings(effectiveLang).tocTitle}
+                </h1>
               </div>
               <div className="space-y-5">
                 {buildEditorialTocGroups(parts, allChapters).map((group, groupIdx) => (
