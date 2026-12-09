@@ -1,5 +1,12 @@
 import type { ReactNode } from 'react'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import {
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverHeader,
+  PopoverTitle,
+  PopoverTrigger,
+} from '@/components/ui/popover'
 import { cn } from '@/lib/utils'
 
 interface AppPopoverProps {
@@ -13,8 +20,7 @@ interface AppPopoverProps {
 }
 
 /**
- * Reusable shadcn Popover template with optional header (title + description)
- * and structured content area.
+ * Reusable shadcn Popover template composed over official shadcn Popover primitives.
  */
 export function AppPopover({
   trigger,
@@ -28,12 +34,14 @@ export function AppPopover({
   return (
     <Popover>
       <PopoverTrigger asChild>{trigger}</PopoverTrigger>
-      <PopoverContent align={align} side={side} className={cn('space-y-2.5', className)}>
+      <PopoverContent align={align} side={side} className={cn('space-y-2.5 p-3.5', className)}>
         {(title || description) && (
-          <div className="space-y-0.5 border-b pb-2">
-            {title && <p className="text-xs font-semibold">{title}</p>}
-            {description && <p className="text-muted-foreground text-[11px]">{description}</p>}
-          </div>
+          <PopoverHeader className="border-b pb-2">
+            {title && <PopoverTitle className="text-xs font-semibold">{title}</PopoverTitle>}
+            {description && (
+              <PopoverDescription className="text-[11px]">{description}</PopoverDescription>
+            )}
+          </PopoverHeader>
         )}
         {children}
       </PopoverContent>

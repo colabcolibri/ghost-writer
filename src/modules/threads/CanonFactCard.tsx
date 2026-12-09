@@ -36,7 +36,7 @@ export function CanonFactCard({
             {categoryLabel && (
               <Badge
                 variant="outline"
-                className={`text-xs font-medium capitalize ${visual.badgeClass}`}
+                className={`text-xs font-medium ${visual.badgeClass}`}
               >
                 {categoryLabel}
               </Badge>

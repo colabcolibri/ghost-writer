@@ -309,11 +309,17 @@ export function BookThreadsView({
 
   const CANON_CATEGORY_LABELS: Record<string, string> = {
     world: t('threads.canonCatWorld'),
+    geography: t('threads.canonCatGeography'),
+    location: t('threads.canonCatLocation'),
+    organization: t('threads.canonCatOrganization'),
     rule: t('threads.canonCatRule'),
+    world_rule: t('threads.canonCatWorldRule'),
     timeline: t('threads.canonCatTimeline'),
+    calendar: t('threads.canonCatCalendar'),
     character: t('threads.canonCatCharacter'),
     object: t('threads.canonCatObject'),
     terminology: t('threads.canonCatTerminology'),
+    plot_fact: t('threads.canonCatPlotFact'),
   }
 
   const latestAuditByPass = useMemo(() => {
