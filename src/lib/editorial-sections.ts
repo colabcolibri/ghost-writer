@@ -184,3 +184,70 @@ export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
   if (kind === 'backmatter') return 'post'
   return 'text'
 }
+
+export interface EditorialTocGroup<TChapter extends { id: string; kind?: ChapterKind; partId: string; order: number }> {
+  id: string
+  /** Null for frontmatter/backmatter so technical labels like "Pré-textuais" never appear as book headers. */
+  label: string | null
+  section: SectionGroup
+  chapters: TChapter[]
+}
+
+/**
+ * Single source of truth for building a classic literary Table of Contents
+ * (used by both the A5/PDF Sumário page and the Digital Book Reader sidebar):
+ * - Excludes Cover and TOC itself.
+ * - Frontmatter appears cleanly at the top without a technical "Pré-textuais" header.
+ * - Textual chapters are grouped by their literary Parts (e.g. "Parte I — ...").
+ * - Backmatter (Posfácio, Notas, Glossário, etc.) ALWAYS appears cleanly at the end,
+ *   regardless of its stored partId.
+ */
+export function buildEditorialTocGroups<
+  TPart extends { id: string; title: string; order: number },
+  TChapter extends { id: string; kind?: ChapterKind; partId: string; order: number },
+>(parts: TPart[], chapters: TChapter[]): EditorialTocGroup<TChapter>[] {
+  const ordered = [...chapters]
+    .filter((c) => c.kind !== 'cover' && c.kind !== 'toc')
+    .sort((a, b) => a.order - b.order)
+
+  const groups: EditorialTocGroup<TChapter>[] = []
+
+  const pre = ordered.filter((c) => c.kind === 'frontmatter')
+  if (pre.length > 0) {
+    groups.push({ id: '__pre', label: null, section: 'pre', chapters: pre })
+  }
+
+  const bodyChapters = ordered.filter((c) => !c.kind || c.kind === 'chapter')
+  const assignedIds = new Set<string>()
+  const sortedParts = [...parts].sort((a, b) => a.order - b.order)
+
+  for (const part of sortedParts) {
+    const partChs = bodyChapters.filter((c) => c.partId === part.id)
+    if (partChs.length > 0) {
+      partChs.forEach((c) => assignedIds.add(c.id))
+      groups.push({
+        id: part.id,
+        label: part.title,
+        section: 'text',
+        chapters: partChs,
+      })
+    }
+  }
+
+  const unassignedBody = bodyChapters.filter((c) => !assignedIds.has(c.id))
+  if (unassignedBody.length > 0) {
+    groups.push({
+      id: '__body_rest',
+      label: null,
+      section: 'text',
+      chapters: unassignedBody,
+    })
+  }
+
+  const post = ordered.filter((c) => c.kind === 'backmatter')
+  if (post.length > 0) {
+    groups.push({ id: '__post', label: null, section: 'post', chapters: post })
+  }
+
+  return groups
+}

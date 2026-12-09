@@ -9,6 +9,7 @@ import {
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
+import { buildEditorialTocGroups } from '@/lib/editorial-sections'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
@@ -405,38 +406,38 @@ export function EditorialClassicTemplate({
                 </p>
                 <h1 className="mt-2 text-2xl font-semibold">Sumário</h1>
               </div>
-              <div className="space-y-6">
-                {[...parts]
-                  .sort((a, b) => a.order - b.order)
-                  .map((part) => {
-                    const partChapters = allChapters
-                      .filter((c) => c.partId === part.id && c.kind !== 'cover' && c.kind !== 'toc')
-                      .sort((a, b) => a.order - b.order)
-                    if (partChapters.length === 0) return null
-                    return (
-                      <div key={part.id} className="space-y-2">
-                        <h2 className="text-muted-foreground border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase">
-                          {part.title}
-                        </h2>
-                        <div className="space-y-1.5">
-                          {partChapters.map((ch) => (
-                            <button
-                              key={ch.id}
-                              type="button"
-                              onClick={() => onSelectChapter(ch.id)}
-                              className="hover:text-primary flex w-full items-baseline justify-between gap-2 text-left text-base cursor-pointer"
-                            >
-                              <span>{ch.title}</span>
-                              <span className="border-border/70 flex-1 border-b border-dotted" />
-                              <span className="text-muted-foreground text-xs tabular-nums">
-                                {chapterStartPages[ch.id] || ch.order}
-                              </span>
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )
-                  })}
+              <div className="space-y-5">
+                {buildEditorialTocGroups(parts, allChapters).map((group, groupIdx) => (
+                  <div
+                    key={group.id}
+                    className={cn(
+                      'space-y-2',
+                      groupIdx > 0 && !group.label && 'border-border/60 border-t pt-4',
+                    )}
+                  >
+                    {group.label && (
+                      <h2 className="text-muted-foreground border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase">
+                        {group.label}
+                      </h2>
+                    )}
+                    <div className="space-y-1.5">
+                      {group.chapters.map((ch) => (
+                        <button
+                          key={ch.id}
+                          type="button"
+                          onClick={() => onSelectChapter(ch.id)}
+                          className="hover:text-primary flex w-full items-baseline justify-between gap-2 text-left text-base cursor-pointer"
+                        >
+                          <span>{ch.title}</span>
+                          <span className="border-border/70 flex-1 border-b border-dotted" />
+                          <span className="text-muted-foreground text-xs tabular-nums">
+                            {chapterStartPages[ch.id] || ch.order}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           ) : (

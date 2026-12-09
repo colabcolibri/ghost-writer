@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { buildEditorialTocGroups } from '@/lib/editorial-sections'
 import {
   BOOK_FONT_OPTIONS,
   resolveBookFontOption,
@@ -290,7 +291,7 @@ export function BookReaderApp({
   )
 
   const readableChapters = useMemo(
-    () => orderedChapters.filter((c) => c.kind !== 'cover'),
+    () => orderedChapters.filter((c) => c.kind !== 'cover' && c.kind !== 'toc'),
     [orderedChapters],
   )
 
@@ -488,9 +489,10 @@ export function BookReaderApp({
   const showCaptions = effectiveImageStyle.showCaptions !== false
 
   const activeChapter = readableChapters.find((c) => c.id === activeChapterId) || readableChapters[0]
-  const activePart = activeChapter
-    ? meta.parts.find((p) => p.id === activeChapter.partId)
-    : undefined
+  const activePart =
+    activeChapter && (!activeChapter.kind || activeChapter.kind === 'chapter')
+      ? meta.parts.find((p) => p.id === activeChapter.partId)
+      : undefined
 
   const completedCount = readableChapters.filter((c) =>
     progress.completedChapters.includes(c.id),
@@ -545,42 +547,10 @@ export function BookReaderApp({
         savedResumeChapter.id !== readableChapters[0]?.id),
   )
 
-  const groupedToc = (() => {
-    const parts = [...meta.parts].sort((a, b) => a.order - b.order)
-    const groups: Array<{ id: string; label: string; chapters: typeof readableChapters }> = []
-    const pre = readableChapters.filter((c) => c.kind === 'frontmatter' || c.kind === 'toc')
-    if (pre.length > 0) {
-      groups.push({
-        id: '__pre',
-        label: isEn ? 'Opening' : 'Abertura',
-        chapters: pre,
-      })
-    }
-    for (const part of parts) {
-      const partChs = readableChapters.filter(
-        (c) => (!c.kind || c.kind === 'chapter') && c.partId === part.id,
-      )
-      if (partChs.length > 0) {
-        groups.push({ id: part.id, label: part.title, chapters: partChs })
-      }
-    }
-    const post = readableChapters.filter((c) => c.kind === 'backmatter')
-    if (post.length > 0) {
-      groups.push({
-        id: '__post',
-        label: isEn ? 'Closing' : 'Posfácio & Notas',
-        chapters: post,
-      })
-    }
-    if (groups.length === 0 && readableChapters.length > 0) {
-      groups.push({
-        id: '__all',
-        label: isEn ? 'Chapters' : 'Capítulos',
-        chapters: readableChapters,
-      })
-    }
-    return groups
-  })()
+  const groupedToc = useMemo(
+    () => buildEditorialTocGroups(meta.parts, readableChapters),
+    [meta.parts, readableChapters],
+  )
 
   return (
     <div
@@ -1020,14 +990,24 @@ export function BookReaderApp({
                     <span>{isEn ? 'Cover & Overview' : 'Capa & Apresentação'}</span>
                   </button>
 
-                  {groupedToc.map((group) => (
-                    <div key={group.id} className="space-y-1">
-                      <p
-                        className="px-3 text-[10px] font-semibold tracking-[0.18em] uppercase"
-                        style={{ color: palette.muted }}
-                      >
-                        {group.label}
-                      </p>
+                  {groupedToc.map((group, groupIdx) => (
+                    <div
+                      key={group.id}
+                      className="space-y-1"
+                      style={
+                        groupIdx > 0 && !group.label
+                          ? { borderTop: `1px solid ${palette.border}`, paddingTop: '0.85rem' }
+                          : undefined
+                      }
+                    >
+                      {group.label && (
+                        <p
+                          className="px-3 pb-1 text-[10px] font-semibold tracking-[0.18em] uppercase"
+                          style={{ color: palette.muted }}
+                        >
+                          {group.label}
+                        </p>
+                      )}
                       {group.chapters.map((ch) => {
                         const isActive = !showCoverLanding && ch.id === activeChapterId
                         const isDone = progress.completedChapters.includes(ch.id)
