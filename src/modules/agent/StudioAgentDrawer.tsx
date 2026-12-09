@@ -903,100 +903,107 @@ export function StudioAgentDrawer({
         }`}
       >
           {/* Top bar */}
-          <div className="bg-surface/85 flex items-center justify-between gap-2.5 border-b px-4 py-3">
+          <div className="bg-surface/85 flex items-center gap-2.5 border-b px-3.5 py-2.5">
             <img
               src="./gw-mascot.jpg"
               alt="GW Mascot"
               className="size-9 shrink-0 rounded-xl border border-border/70 object-cover shadow-xs"
             />
-            <div className="min-w-0 flex-1">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate font-serif text-base font-semibold">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              {/* Row 1: Title + actions */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate font-serif text-[15px] leading-tight font-semibold">
                   {t('agent.drawerTitle')}
                 </span>
-                {renderWorkStatusBadge(activeWorkSummary.status, activeWorkSummary.runningSubtasks)}
-              </div>
-              {activeProvider?.account && (
-                <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
-                  <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                  <span className="truncate">
-                    {t('agent.connectedAs', { account: activeProvider.account.label })}
-                  </span>
-                </p>
-              )}
-            </div>
-
-            <div className="flex shrink-0 items-center gap-0.5">
-              <Button
-                type="button"
-                variant={subtasksPanelOpen ? 'secondary' : 'ghost'}
-                size="icon"
-                className="relative size-8"
-                title={t('agent.subtasksToggleTitle')}
-                onClick={() => {
-                  setHistoryListOpen(false)
-                  setSubtasksPanelOpen((v) => !v)
-                }}
-              >
-                <Layers className="size-4" />
-                {subtasks.length > 0 && (
-                  <span
-                    className={`absolute -top-0.5 -right-0.5 flex min-w-4 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-4 ${
-                      activeWorkSummary.runningSubtasks > 0
-                        ? 'bg-sky-500 text-white'
-                        : activeWorkSummary.pendingSubtasks > 0
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-muted-foreground/80 text-background'
-                    }`}
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <Button
+                    type="button"
+                    variant={subtasksPanelOpen ? 'secondary' : 'ghost'}
+                    size="icon"
+                    className="relative size-7"
+                    title={t('agent.subtasksToggleTitle')}
+                    onClick={() => {
+                      setHistoryListOpen(false)
+                      setSubtasksPanelOpen((v) => !v)
+                    }}
                   >
-                    {subtasks.length}
-                  </span>
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant={historyListOpen ? 'secondary' : 'ghost'}
-                size="icon"
-                className="size-8"
-                title={t('agent.savedThreads')}
-                onClick={() => setHistoryListOpen((v) => !v)}
-              >
-                <History className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                title={t('agent.newChat')}
-                onClick={handleNewConversation}
-              >
-                <MessageSquarePlus className="size-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                title={expandedWindow ? t('common.close') : t('agent.drawerTitle')}
-                onClick={() => setExpandedWindow((v) => !v)}
-              >
-                {expandedWindow ? (
-                  <Minimize2 className="size-4" />
-                ) : (
-                  <Maximize2 className="size-4" />
-                )}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-8"
-                title={t('common.close')}
-                onClick={onClose}
-              >
-                <X className="size-4" />
-              </Button>
+                    <Layers className="size-3.5" />
+                    {subtasks.length > 0 && (
+                      <span
+                        className={`absolute -top-0.5 -right-0.5 flex min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-3.5 ${
+                          activeWorkSummary.runningSubtasks > 0
+                            ? 'bg-sky-500 text-white'
+                            : activeWorkSummary.pendingSubtasks > 0
+                              ? 'bg-amber-500 text-white'
+                              : 'bg-muted-foreground/80 text-background'
+                        }`}
+                      >
+                        {subtasks.length}
+                      </span>
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={historyListOpen ? 'secondary' : 'ghost'}
+                    size="icon"
+                    className="size-7"
+                    title={t('agent.savedThreads')}
+                    onClick={() => setHistoryListOpen((v) => !v)}
+                  >
+                    <History className="size-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    title={t('agent.newChat')}
+                    onClick={handleNewConversation}
+                  >
+                    <MessageSquarePlus className="size-3.5" />
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    title={expandedWindow ? t('common.close') : t('agent.drawerTitle')}
+                    onClick={() => setExpandedWindow((v) => !v)}
+                  >
+                    {expandedWindow ? (
+                      <Minimize2 className="size-3.5" />
+                    ) : (
+                      <Maximize2 className="size-3.5" />
+                    )}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    title={t('common.close')}
+                    onClick={onClose}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
+              </div>
+
+              {/* Row 2: Status pill + connected account */}
+              {(activeWorkSummary.status !== 'idle' || activeProvider?.account) && (
+                <div className="flex min-w-0 items-center gap-2 text-[11px]">
+                  {renderWorkStatusBadge(
+                    activeWorkSummary.status,
+                    activeWorkSummary.runningSubtasks,
+                  )}
+                  {activeProvider?.account && (
+                    <span className="text-muted-foreground flex min-w-0 items-center gap-1 truncate">
+                      <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                      <span className="truncate">{activeProvider.account.label}</span>
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

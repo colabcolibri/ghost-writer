@@ -9,8 +9,10 @@ import {
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
+import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
+import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps } from './types'
 
@@ -22,6 +24,8 @@ function getOuterHeight(el: HTMLElement): number {
 }
 
 function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, layoutConfig: BookLayoutConfig) {
+  const imageStyle = resolveBookImageStyle(layoutConfig)
+
   if (block.type === 'image-beside') {
     const { image, text } = block
     const src = resolveBookAssetUrl(bookId, image.rawSrc)
@@ -36,10 +40,12 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
         )}
       >
         <figure className={cn('shrink-0 text-center', EDITORIAL_BESIDE_WIDTH_CLASS[image.size])}>
-          <img
+          <EditorialImage
             src={src}
             alt={image.caption}
-            className="mx-auto w-full rounded-md border object-contain"
+            imageStyle={imageStyle}
+            frameClassName="w-full"
+            className="mx-auto w-full object-contain"
           />
           {image.caption && (
             <figcaption className="text-muted-foreground mt-1.5 text-[11px] italic">
@@ -68,12 +74,14 @@ function renderSingleBlock(block: EditorialBlock, idx: number, bookId: string, l
           isFull ? 'h-full py-2' : isOpening ? 'my-4' : 'my-3',
         )}
       >
-        <img
+        <EditorialImage
           src={src}
           alt={image.caption}
+          imageStyle={imageStyle}
+          disableFrame={isFull}
           className={cn(
-            'mx-auto rounded-md object-contain',
-            isFull ? 'max-h-[15.5cm] w-full' : cn(EDITORIAL_IMAGE_HEIGHT_CLASS[image.size], 'border'),
+            'mx-auto object-contain',
+            isFull ? 'max-h-[15.5cm] w-full' : EDITORIAL_IMAGE_HEIGHT_CLASS[image.size],
           )}
         />
         {image.caption && (
@@ -316,6 +324,7 @@ export function EditorialClassicTemplate({
         bookAuthor={bookAuthor}
         paragraphs={paragraphs}
         coverConfig={coverConfig}
+        imageStyle={resolveBookImageStyle(layoutConfig)}
       />
     )
   }

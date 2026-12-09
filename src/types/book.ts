@@ -15,11 +15,42 @@ export interface BookCoverConfig {
   textTone?: 'light' | 'dark'
 }
 
+export type BookImageFilterMode = 'none' | 'duotone' | 'grayscale'
+export type BookImageBorderStyle = 'none' | 'thin' | 'double'
+export type BookImageCornerStyle = 'sharp' | 'subtle'
+
+export interface BookImageStyleConfig {
+  mode: BookImageFilterMode
+  shadowColor: string
+  highlightColor: string
+  matchPaperHighlight?: boolean
+  intensity: number
+  contrast: number
+  blendWithPaper?: boolean
+  border: BookImageBorderStyle
+  corners: BookImageCornerStyle
+  applyToCover?: boolean
+}
+
+export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
+  mode: 'none',
+  shadowColor: '#261e1a',
+  highlightColor: '#f7f3eb',
+  matchPaperHighlight: true,
+  intensity: 95,
+  contrast: 108,
+  blendWithPaper: false,
+  border: 'none',
+  corners: 'sharp',
+  applyToCover: false,
+}
+
 export interface BookLayoutConfig {
   fontSize: number
   lineHeight: number
   paragraphGap: number
   firstLineIndent: number
+  imageStyle?: BookImageStyleConfig
 }
 
 export interface BookAgentContext {

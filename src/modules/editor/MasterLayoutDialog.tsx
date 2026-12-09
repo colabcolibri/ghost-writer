@@ -34,8 +34,12 @@ export function MasterLayoutDialog({
             variant="ghost"
             size="sm"
             onClick={() => {
-              setDraft(DEFAULT_BOOK_LAYOUT)
-              onApply(DEFAULT_BOOK_LAYOUT)
+              const resetConfig: BookLayoutConfig = {
+                ...DEFAULT_BOOK_LAYOUT,
+                imageStyle: draft.imageStyle,
+              }
+              setDraft(resetConfig)
+              onApply(resetConfig)
             }}
           >
             Restaurar padrão

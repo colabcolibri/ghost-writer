@@ -29,23 +29,28 @@ import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { getChapterSectionGroup } from '@/lib/editorial-sections'
+import { resolveBookImageStyle } from '@/lib/image-filter-engine'
+import { parseImageBlock, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
   countWords,
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
+import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { BookKnowledgeSection } from './BookKnowledgeSection'
-import type {
-  BookAgentContext,
-  BookBundle,
-  BookKind,
-  BookMeta,
-  BookTranslationMeta,
-  CharacterProfile,
-  PageTemplateId,
+import {
+  DEFAULT_BOOK_LAYOUT,
+  type BookAgentContext,
+  type BookBundle,
+  type BookImageStyleConfig,
+  type BookKind,
+  type BookMeta,
+  type BookTranslationMeta,
+  type CharacterProfile,
+  type PageTemplateId,
 } from '@/types/book'
 
 const AGENT_CONTEXT_FIELDS: Array<{
@@ -114,7 +119,10 @@ export function BookOverviewView({
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
-  const [settingsTab, setSettingsTab] = useState<'general' | 'agents'>('general')
+  const [settingsTab, setSettingsTab] = useState<'general' | 'images' | 'agents'>('general')
+  const [imageStyle, setImageStyle] = useState<BookImageStyleConfig>(() =>
+    resolveBookImageStyle(meta.layoutConfig),
+  )
   const [title, setTitle] = useState(meta.title)
   const [subtitle, setSubtitle] = useState(meta.subtitle)
   const [author, setAuthor] = useState(meta.author)
@@ -166,7 +174,7 @@ export function BookOverviewView({
     tags.ignoredMentions || [],
   )
 
-  function openSettings(tab: 'general' | 'agents' = 'general') {
+  function openSettings(tab: 'general' | 'images' | 'agents' = 'general') {
     setTitle(meta.title)
     setSubtitle(meta.subtitle)
     setAuthor(meta.author)
@@ -180,9 +188,24 @@ export function BookOverviewView({
     setNewLangLabel('')
     setNewLangTitle('')
     setAgentContext(meta.agentContext || {})
+    setImageStyle(resolveBookImageStyle(meta.layoutConfig))
     setSettingsTab(tab)
     setSettingsOpen(true)
   }
+
+  const sampleBookImageUrl = (() => {
+    for (const ch of orderedChapters) {
+      const content = chaptersContent[ch.id] || ''
+      for (const block of content.split(/\n{2,}/)) {
+        const parsed = parseImageBlock(block)
+        if (parsed) return resolveBookAssetUrl(meta.id, parsed.rawSrc)
+      }
+    }
+    if (meta.coverConfig?.imageName) {
+      return resolveBookAssetUrl(meta.id, meta.coverConfig.imageName)
+    }
+    return null
+  })()
 
   function updateAgentField(key: keyof BookAgentContext, value: string) {
     setAgentContext((prev) => ({ ...prev, [key]: value }))
@@ -228,6 +251,10 @@ export function BookOverviewView({
       translations: translations.length > 0 ? translations : undefined,
       targetWords: Math.max(0, Number(targetWords) || 0),
       pageTemplate,
+      layoutConfig: {
+        ...(meta.layoutConfig || DEFAULT_BOOK_LAYOUT),
+        imageStyle,
+      },
       description: description.trim(),
       agentContext: Object.keys(cleanedAgentContext).length > 0 ? cleanedAgentContext : undefined,
     })
@@ -620,10 +647,11 @@ export function BookOverviewView({
         <form id="book-settings-form" onSubmit={handleSaveSettings} className="space-y-4">
           <Tabs
             value={settingsTab}
-            onValueChange={(v) => setSettingsTab(v as 'general' | 'agents')}
+            onValueChange={(v) => setSettingsTab(v as 'general' | 'images' | 'agents')}
           >
-            <TabsList className="grid w-full grid-cols-2">
+            <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="general">{t('overview.settingsTabGeneral')}</TabsTrigger>
+              <TabsTrigger value="images">{t('overview.settingsTabImages')}</TabsTrigger>
               <TabsTrigger value="agents">{t('overview.settingsTabAgents')}</TabsTrigger>
             </TabsList>
 
@@ -774,6 +802,14 @@ export function BookOverviewView({
                   </div>
                 </div>
               </div>
+            </TabsContent>
+
+            <TabsContent value="images" className="mt-4">
+              <BookImageStyleSettings
+                value={imageStyle}
+                onChange={setImageStyle}
+                previewImageUrl={sampleBookImageUrl}
+              />
             </TabsContent>
 
             <TabsContent value="agents" className="mt-4 space-y-3.5">

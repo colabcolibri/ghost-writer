@@ -1,6 +1,7 @@
 import { parseImageBlock, renderInlineMarkdown, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
-import type { BookCoverConfig } from '@/types/book'
+import { EditorialImage } from '@/modules/editorial/EditorialImage'
+import type { BookCoverConfig, BookImageStyleConfig } from '@/types/book'
 
 interface CoverPageRendererProps {
   bookId: string
@@ -9,6 +10,7 @@ interface CoverPageRendererProps {
   bookAuthor: string
   paragraphs: string[]
   coverConfig?: BookCoverConfig
+  imageStyle?: BookImageStyleConfig
 }
 
 export function CoverPageRenderer({
@@ -18,7 +20,9 @@ export function CoverPageRenderer({
   bookAuthor,
   paragraphs,
   coverConfig,
+  imageStyle,
 }: CoverPageRendererProps) {
+  const effectiveCoverStyle = imageStyle?.applyToCover ? imageStyle : undefined
   const fallbackImg = paragraphs
     .map((p) => parseImageBlock(p))
     .find((img) => Boolean(img))
@@ -47,11 +51,21 @@ export function CoverPageRenderer({
   if (layout === 'imagem-cheia' && imageSrc) {
     return (
       <article className="book-page editorial-sheet relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border">
-        <img
-          src={imageSrc}
-          alt={title}
-          className="absolute inset-0 size-full object-cover"
-        />
+        {effectiveCoverStyle ? (
+          <EditorialImage
+            src={imageSrc}
+            alt={title}
+            imageStyle={effectiveCoverStyle}
+            disableFrame
+            className="absolute inset-0 size-full object-cover"
+          />
+        ) : (
+          <img
+            src={imageSrc}
+            alt={title}
+            className="absolute inset-0 size-full object-cover"
+          />
+        )}
         <div
           className={cn(
             'absolute inset-0',
@@ -87,7 +101,17 @@ export function CoverPageRenderer({
     return (
       <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col overflow-hidden rounded-sm border">
         <div className="h-[12.2cm] w-full shrink-0 overflow-hidden bg-muted">
-          <img src={imageSrc} alt={title} className="size-full object-cover" />
+          {effectiveCoverStyle ? (
+            <EditorialImage
+              src={imageSrc}
+              alt={title}
+              imageStyle={effectiveCoverStyle}
+              disableFrame
+              className="size-full object-cover"
+            />
+          ) : (
+            <img src={imageSrc} alt={title} className="size-full object-cover" />
+          )}
         </div>
         <div className="flex flex-1 flex-col items-center justify-between px-[1.4cm] py-[0.9cm] text-center font-serif">
           <div className="space-y-2">
@@ -137,11 +161,20 @@ export function CoverPageRenderer({
       </div>
 
       <div className="my-3 flex min-h-0 flex-1 items-center justify-center">
-        <img
-          src={imageSrc}
-          alt={title}
-          className="max-h-[11.2cm] w-auto rounded-md object-contain shadow-xs"
-        />
+        {effectiveCoverStyle ? (
+          <EditorialImage
+            src={imageSrc}
+            alt={title}
+            imageStyle={effectiveCoverStyle}
+            className="max-h-[11.2cm] w-auto object-contain shadow-xs"
+          />
+        ) : (
+          <img
+            src={imageSrc}
+            alt={title}
+            className="max-h-[11.2cm] w-auto rounded-md object-contain shadow-xs"
+          />
+        )}
       </div>
 
       {taglineParagraphs.length > 0 ? (
