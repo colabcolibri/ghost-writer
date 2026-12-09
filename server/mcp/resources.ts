@@ -35,6 +35,57 @@ Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados
 - Tamanhos finitos aceitos: \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`).
 `
 
+const AUDITING_GUIDE = `# Ghost Writer — Protocolo Editorial de Auditoria & Fios Invisíveis
+
+Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.
+
+## Regras de Ouro (obrigatórias em todos os passes)
+1. **Auditoria é somente leitura no manuscrito:** NUNCA edite arquivos \`.md\` (\`gw_save_chapter\` / \`gw_replace_in_chapter\`) durante uma auditoria, a menos que o autor peça explicitamente para corrigir depois. Grave achados apenas via \`gw_upsert_thread\`, \`gw_upsert_canon_fact\` e \`gw_report_coherence_issue\`.
+2. **Evidência obrigatória (zero alucinação):** Todo alerta em \`gw_report_coherence_issue\` precisa citar os \`chapterId\` exatos em \`locations\` e um trecho curto (\`quote\`) realmente presente no texto. Nunca invente contradições sem prova textual.
+3. **Sem duplicatas & respeite decisões do autor:** Leia \`gw_get_threads\` antes de registrar qualquer item.
+   - Se já existe um fio/fato/alerta equivalente, atualize passando o mesmo \`id\` em vez de duplicar.
+   - Se um alerta já está marcado pelo autor como \`status: "intentional"\`, **NÃO reabra** nem reporte de novo.
+4. **Severidade calibrada:**
+   - \`inconsistency\`: contradição factual objetiva verificada entre dois trechos ou contra uma regra/ficha estabelecida.
+   - \`warning\`: ponta solta provável, ausência longa sem explicação, quebra perceptível de ritmo ou possível desvio de voz.
+   - \`suggestion\`: oportunidade editorial leve de lapidação (nunca force reescrita da identidade do autor).
+5. **Escopo Livro vs. Coleção:**
+   - Use \`scope: "book"\` (padrão) para fios, fatos e alertas restritos a este livro.
+   - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção.
+
+## Os 6 Passes Especializados (execute um foco por vez)
+
+### 1. Fios & Pontas Soltas (\`loose_threads\`)
+- Leia \`gw_get_book_overview\`, \`gw_get_threads\` e os capítulos textuais em ordem com \`gw_get_chapter\`.
+- Identifique tramas (\`plot\`), arcos de personagem (\`character_arc\`), mistérios (\`mystery\`), temas (\`theme\`) e objetos/pistas (\`object\`).
+- Para cada fio, registre via \`gw_upsert_thread\` com seus \`beats\` ordenados (\`planted\` → \`developed\` → \`twist\` → \`resolved\`).
+- Para qualquer promessa plantada e abandonada sem fechamento, reporte em \`gw_report_coherence_issue\` com \`category: "loose_thread"\`.
+
+### 2. Continuidade & Cânone (\`continuity\`)
+- Leia \`gw_get_book_overview\`, \`gw_get_threads\` e os capítulos em ordem.
+- Extraia fatos objetivos estabelecidos no texto (geografia, leis do mundo, objetos, traços físicos, relações) via \`gw_upsert_canon_fact\` (informando \`sourceChapterId\`).
+- Confronte cada capítulo novo contra o cânone e capítulos anteriores; reporte contradições com \`category: "continuity"\` ou \`"world_rule"\` listando os dois \`locations\` em conflito.
+
+### 3. Elenco & Comportamento (\`characters\`)
+- Leia \`gw_get_characters\` (incluindo elenco compartilhado da coleção), \`gw_get_book_overview\` e os capítulos.
+- Verifique se ações, falas, conhecimento e papel de cada personagem condizem com sua ficha.
+- Reporte quebras de coerência psicológica, confusão de nomes/papéis ou ausências longas inexplicadas com \`category: "character"\`.
+- Registre arcos principais via \`gw_upsert_thread\` (\`kind: "character_arc"\`).
+
+### 4. Linha do Tempo & Ritmo (\`timeline\`)
+- Rastreie marcadores explícitos e implícitos de tempo (dias, noites, estações, deslocamentos, idades, ordem causal).
+- Reporte impossibilidades cronológicas, saltos sem transição ou quedas severas de ritmo com \`category: "timeline"\`.
+
+### 5. Tom Narrativo & Identidade (\`voice\`)
+- Leia \`agentContext\` em \`gw_get_book_overview\` (gênero, público, voz narrativa, restrições) e \`gw_get_tags\`.
+- Aponte apenas desvios concretos de registro, tom ou estilo que conflitem com a voz declarada pelo autor (\`category: "voice"\`). Preserve sempre a identidade autoral.
+
+### 6. Travessia entre Livros (\`collection\`)
+- Consulte \`gw_get_collection_overview\`, \`gw_get_collection_characters\`, \`gw_get_threads\` e \`gw_search_collection\`.
+- Verifique se fatos, personagens compartilhados e fios abertos em volumes anteriores são respeitados neste livro.
+- Registre arcos e fatos multi-livro com \`scope: "collection"\` e conflitos entre livros com \`scope: "collection"\`.
+`
+
 export function registerEditorialResources(server: McpServer): void {
   server.registerResource(
     'formatting-guide',
@@ -51,6 +102,26 @@ export function registerEditorialResources(server: McpServer): void {
           uri: uri.href,
           mimeType: 'text/markdown',
           text: FORMATTING_GUIDE,
+        },
+      ],
+    }),
+  )
+
+  server.registerResource(
+    'auditing-guide',
+    'gw://guide/auditing',
+    {
+      title: 'Ghost Writer Structural & Coherence Auditing Protocol',
+      description:
+        'Protocolo editorial detalhado para os 6 passes especializados de auditoria (regras de ouro, evidência obrigatória, respeito a alertas intentional e checklist por lente).',
+      mimeType: 'text/markdown',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'text/markdown',
+          text: AUDITING_GUIDE,
         },
       ],
     }),

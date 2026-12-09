@@ -70,7 +70,7 @@ export function buildSpecificAuditPrompt(
   const isEn = locale === 'en'
 
   if (isEn) {
-    const header = `Run a focused **${AUDIT_PASSES.find((p) => p.id === passId)?.titleEn}** audit on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools. Stay laser-focused on this single lens — do not mix unrelated critiques.\n\n`
+    const header = `Run a focused **${AUDIT_PASSES.find((p) => p.id === passId)?.titleEn}** audit on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.\nFirst, read the MCP resource \`gw://guide/auditing\` and strictly follow all Golden Rules (read-only on .md chapters, quote real textual evidence, never duplicate existing items, and respect issues marked "intentional"). Stay laser-focused on this single lens.\n\n`
     switch (passId) {
       case 'loose_threads':
         return `${header}1. Call gw_get_book_overview and gw_get_threads.\n2. Read chapters in order with gw_get_chapter.\n3. For every narrative promise, mystery, recurring motif, or Chekhov's gun:\n   - Record or update it via gw_upsert_thread (with exact beats: planted, developed, twist, resolved).\n   - For any promise planted and never paid off, call gw_report_coherence_issue with category="loose_thread".\n4. Summarize open vs. resolved threads at the end.`
@@ -87,7 +87,7 @@ export function buildSpecificAuditPrompt(
     }
   }
 
-  const header = `Faça uma auditoria focada de **${AUDIT_PASSES.find((p) => p.id === passId)?.titlePt}** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer. Mantenha foco cirúrgico apenas nesta lente — não misture críticas fora deste escopo.\n\n`
+  const header = `Faça uma auditoria focada de **${AUDIT_PASSES.find((p) => p.id === passId)?.titlePt}** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.\nAntes de começar, leia o resource MCP \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (não altere arquivos .md durante a auditoria, cite evidências reais do texto, não duplique alertas existentes e respeite itens marcados como "intentional"). Mantenha foco cirúrgico apenas nesta lente.\n\n`
   switch (passId) {
     case 'loose_threads':
       return `${header}1. Consulte gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos em ordem com gw_get_chapter.\n3. Para cada promessa narrativa, mistério, objeto recorrente ou arco:\n   - Registre ou atualize via gw_upsert_thread (com os beats: planted, developed, twist, resolved).\n   - Para toda ponta plantada e esquecida sem pagamento, registre em gw_report_coherence_issue com category="loose_thread".\n4. Ao final, entregue um resumo dos fios abertos vs. resolvidos.`

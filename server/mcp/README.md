@@ -79,8 +79,9 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
 
 ## 4. Tools e Resources disponíveis
 
-- **Resource:**
+- **Resources:**
   - `gw://guide/formatting` — manual de sintaxe Markdown editorial (imagens laterais, tamanhos, `[center]`/`[right]`/`[left]`, citações `>`, listas) e fluxo recomendado.
+  - `gw://guide/auditing` — protocolo editorial detalhado para os 6 passes especializados de auditoria (regras de ouro, evidência obrigatória, respeito a alertas `intentional` e checklist por lente).
 - **Livros & Busca (`server/mcp/tools/books.ts`):**
   - `gw_list_books`, `gw_create_book`, `gw_get_book_overview`, `gw_search_book`
   - `gw_update_book_meta`, `gw_upsert_part`, `gw_delete_part`, `gw_update_translation_meta`

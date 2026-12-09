@@ -21,6 +21,7 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
         'Prefira gw_replace_in_chapter para edições pontuais e tools granulares (gw_upsert_character, gw_upsert_illustration, gw_add_mark) em vez de reescrever arquivos inteiros.',
         'Toda alteração gera um snapshot automático no Git interno do livro; use gw_history_log, gw_history_diff e gw_history_restore para auditar ou reverter mudanças.',
         'Consulte o resource gw://guide/formatting antes de inserir imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
+        'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',
       ].join(' '),
     },
   )
