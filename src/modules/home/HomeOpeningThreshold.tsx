@@ -52,12 +52,18 @@ export function HomeOpeningThreshold({
 
       {/* PURE NEUTRAL EDITORIAL HERO — ESSENTIAL & BREATHABLE */}
       <section className="mx-auto max-w-3xl space-y-5 text-center">
-        <div className="animate-gw-fade-up flex justify-center">
+        <div className="animate-gw-fade-up flex items-center justify-center gap-4 sm:gap-5">
+          <span className="text-muted-foreground/90 font-serif text-base tracking-[0.28em] uppercase sm:text-lg">
+            Ghost
+          </span>
           <img
             src="./gw-logo.jpg"
             alt="GW — Ghost Writer"
-            className="border-border/70 size-16 rounded-2xl border object-cover shadow-lg sm:size-20"
+            className="border-border/70 size-14 rounded-2xl border object-cover shadow-lg sm:size-18"
           />
+          <span className="text-muted-foreground/90 font-serif text-base tracking-[0.28em] uppercase sm:text-lg">
+            Writer
+          </span>
         </div>
 
         <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.02] font-normal tracking-[-0.025em]">
