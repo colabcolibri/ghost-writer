@@ -62,6 +62,7 @@ export interface CoherenceIssueRecord {
   id: string
   title: string
   description: string
+  suggestion?: string
   severity: 'inconsistency' | 'warning' | 'suggestion'
   category: 'continuity' | 'character' | 'timeline' | 'loose_thread' | 'voice' | 'world_rule'
   status: 'open' | 'resolved' | 'intentional'
@@ -358,6 +359,11 @@ export async function upsertCoherenceIssue(
     id,
     title: input.title.trim(),
     description: input.description.trim(),
+    ...(input.suggestion?.trim()
+      ? { suggestion: input.suggestion.trim() }
+      : existing?.suggestion
+        ? { suggestion: existing.suggestion }
+        : {}),
     severity: input.severity || 'warning',
     category: input.category || 'continuity',
     status: input.status || existing?.status || 'open',

@@ -212,6 +212,10 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         id: z.string().min(1).optional(),
         title: z.string().min(1),
         description: z.string().min(1),
+        suggestion: z
+          .string()
+          .optional()
+          .describe('Sugestão prática da IA sobre como resolver ou ajustar este ponto'),
         severity: z.enum(['inconsistency', 'warning', 'suggestion']).default('warning'),
         category: z
           .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])

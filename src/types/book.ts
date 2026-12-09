@@ -446,6 +446,8 @@ export interface CoherenceIssue {
   id: string
   title: string
   description: string
+  /** Concrete fix/recommendation suggested by the AI auditor */
+  suggestion?: string
   severity: CoherenceSeverity
   category: CoherenceCategory
   status: CoherenceIssueStatus

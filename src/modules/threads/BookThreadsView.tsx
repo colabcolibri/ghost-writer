@@ -569,9 +569,9 @@ export function BookThreadsView({
           )
         ) : activeTab === 'coherence' ? (
           <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              {data.issues.length > 0 ? (
-                <div className="flex-1">
+            <div className="flex flex-col gap-3">
+              {data.issues.length > 0 && (
+                <div className="w-full">
                   <CoherenceFilterBar
                     value={issueFilters}
                     onChange={setIssueFilters}
@@ -580,26 +580,44 @@ export function BookThreadsView({
                     totalCount={data.issues.length}
                   />
                 </div>
-              ) : (
-                <div />
               )}
 
               {latestAudit && (
-                <button
-                  type="button"
-                  onClick={() => setAuditDialogOpen(true)}
-                  className="bg-muted/50 hover:bg-muted text-muted-foreground inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs transition-colors cursor-pointer"
-                  title={latestAudit.summary || undefined}
-                >
-                  <Clock className="size-3 shrink-0" />
-                  <span>
-                    {t('threads.lastAuditLabel')}{' '}
-                    <strong className="text-foreground font-medium">
-                      {getAuditPassLabel(latestAudit.passId, locale)}
-                    </strong>{' '}
-                    · {formatAuditDate(latestAudit.ranAt)}
-                  </span>
-                </button>
+                <div className="bg-surface/50 flex flex-col gap-2 rounded-xl border px-3.5 py-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setAuditDialogOpen(true)}
+                      className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-xs transition-colors"
+                    >
+                      <Clock className="size-3.5 shrink-0" />
+                      <span>
+                        {t('threads.lastAuditLabel')}{' '}
+                        <strong className="text-foreground font-medium">
+                          {getAuditPassLabel(latestAudit.passId, locale)}
+                        </strong>{' '}
+                        · {formatAuditDate(latestAudit.ranAt)}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAuditDialogOpen(true)}
+                      className="text-primary hover:underline cursor-pointer text-[11px] font-medium"
+                    >
+                      {isEn ? 'View all audit runs' : 'Ver histórico de auditorias'}
+                    </button>
+                  </div>
+                  {latestAudit.summary && (
+                    <div className="bg-card/80 border-border/70 rounded-lg border px-3 py-2 text-xs leading-relaxed">
+                      <span className="text-primary mr-1.5 font-semibold">
+                        {isEn ? 'AI analysis:' : 'Análise e sugestões da IA:'}
+                      </span>
+                      <span className="text-foreground/90 whitespace-pre-wrap">
+                        {latestAudit.summary}
+                      </span>
+                    </div>
+                  )}
+                </div>
               )}
             </div>
 
@@ -1333,6 +1351,14 @@ export function BookThreadsView({
                         })
                       : t('threads.auditNeverRun')}
                   </p>
+                  {latestAuditByPass.get(pass.id)?.summary && (
+                    <p className="bg-surface/70 text-foreground/90 mt-1.5 rounded-md border px-2.5 py-1.5 text-xs leading-relaxed whitespace-pre-wrap">
+                      <span className="text-primary mr-1 font-medium">
+                        {isEn ? 'AI summary:' : 'Síntese da IA:'}
+                      </span>
+                      {latestAuditByPass.get(pass.id)!.summary}
+                    </p>
+                  )}
                 </div>
                 <div className="flex shrink-0 items-center gap-1.5">
                   {onOpenInAgentChat && (
