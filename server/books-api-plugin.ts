@@ -50,6 +50,11 @@ import {
   writeAppConfig,
   type GwAppConfig,
 } from './core/config-store.ts'
+import {
+  emitLiveTopics,
+  ensureBooksWatcher,
+  handleLiveEventsRequest,
+} from './core/live-events.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const execFileAsync = promisify(execFile)
@@ -144,6 +149,17 @@ export function booksApiPlugin(): Plugin {
     name: 'atelie-books-api',
     configureServer(server) {
       const projectRoot = server.config.root
+
+      server.middlewares.use('/api/events', async (req, res) => {
+        try {
+          await handleLiveEventsRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Erro interno no stream'
+          if (!res.headersSent) {
+            sendJson(res, 500, { error: message })
+          }
+        }
+      })
 
       server.middlewares.use('/mcp', async (req, res) => {
         try {
@@ -260,6 +276,8 @@ export function booksApiPlugin(): Plugin {
             }
             const config = await writeAppConfig(projectRoot, body)
             const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            ensureBooksWatcher(booksRoot)
+            emitLiveTopics(['meta', 'collections', 'chapters', 'threads', 'history'])
             return sendJson(res, 200, {
               booksRoot,
               defaultBooksRoot: getDefaultBooksRoot(projectRoot),

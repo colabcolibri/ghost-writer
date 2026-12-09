@@ -36,6 +36,7 @@ import {
   TabsTrigger,
   Textarea,
 } from '@/components'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
@@ -129,6 +130,10 @@ export function BookLibraryView({
     void bookRepository.getConfig().then((cfg) => setBooksRoot(cfg.booksRoot))
     void refreshCollections()
   }, [refreshCollections, books.length])
+
+  useLiveSync(['collections', 'meta', 'chapters'], () => {
+    void refreshCollections()
+  })
 
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()

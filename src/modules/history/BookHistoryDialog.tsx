@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from 'lucide-react'
 import { AppConfirmDialog, AppDialog, Badge, Button, Input, ScrollArea } from '@/components'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
 import { bookRepository, type BookHistoryEntry } from '@/lib/book-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
@@ -180,27 +181,33 @@ export function BookHistoryDialog({
     return map
   }, [timelineItems])
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await bookRepository.getHistory(bookId)
-      const wc = res.workingChanges ?? { dirtyCount: 0, diff: '' }
-      setScope(res.scope)
-      setEntries(res.entries)
-      setWorkingChanges(wc)
-      const built = buildHistoryTimeline(res.entries, isEn)
-      setSelectedId((prev) => {
-        if (prev === WORKING_SELECTION && wc.dirtyCount > 0) return WORKING_SELECTION
-        if (prev && (res.entries.some((e) => e.hash === prev) || built.some((b) => b.id === prev))) {
-          return prev
-        }
-        if (wc.dirtyCount > 0) return WORKING_SELECTION
-        return built[0]?.id ?? null
-      })
-    } finally {
-      setLoading(false)
-    }
-  }, [bookId, isEn])
+  const refresh = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      try {
+        const res = await bookRepository.getHistory(bookId)
+        const wc = res.workingChanges ?? { dirtyCount: 0, diff: '' }
+        setScope(res.scope)
+        setEntries(res.entries)
+        setWorkingChanges(wc)
+        const built = buildHistoryTimeline(res.entries, isEn)
+        setSelectedId((prev) => {
+          if (prev === WORKING_SELECTION && wc.dirtyCount > 0) return WORKING_SELECTION
+          if (
+            prev &&
+            (res.entries.some((e) => e.hash === prev) || built.some((b) => b.id === prev))
+          ) {
+            return prev
+          }
+          if (wc.dirtyCount > 0) return WORKING_SELECTION
+          return built[0]?.id ?? null
+        })
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [bookId, isEn],
+  )
 
   useEffect(() => {
     if (open) {
@@ -209,6 +216,14 @@ export function BookHistoryDialog({
       void refresh()
     }
   }, [open, refresh])
+
+  useLiveSync(
+    ['history', 'chapters', 'threads', 'meta', 'characters', 'tags', 'illustrations'],
+    () => {
+      void refresh(true)
+    },
+    { enabled: open, ignoreLocalWrites: false },
+  )
 
   const isWorkingSelected = selectedId === WORKING_SELECTION
   const selectedSession = selectedId ? sessionById.get(selectedId) ?? null : null

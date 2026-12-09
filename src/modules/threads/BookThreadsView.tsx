@@ -33,6 +33,8 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { useLiveSync } from '@/hooks/use-live-sync'
+import { markLocalMutation } from '@/lib/live-sync'
 import {
   AUDIT_PASSES,
   buildIssueWorkPrompt,
@@ -112,23 +114,32 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
   const [newCanonText, setNewCanonText] = useState('')
   const [newCanonScope, setNewCanonScope] = useState<'book' | 'collection'>('book')
 
-  const refresh = useCallback(async () => {
-    setLoading(true)
-    try {
-      const res = await threadsRepository.getThreads(meta.id)
-      setData(res)
-    } finally {
-      setLoading(false)
-    }
-  }, [meta.id])
+  const refresh = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      try {
+        const res = await threadsRepository.getThreads(meta.id)
+        setData(res)
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [meta.id],
+  )
 
   useEffect(() => {
     void refresh()
   }, [refresh])
 
+  useLiveSync(['threads', 'chapters', 'characters', 'tags'], () => {
+    void refresh(true)
+  })
+
   async function persist(next: BookThreadsData) {
+    markLocalMutation()
     setData(next)
     await threadsRepository.saveThreads(meta.id, next)
+    markLocalMutation()
   }
 
   const orderedChapters = useMemo(

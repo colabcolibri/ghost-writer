@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import { bookRepository } from '@/lib/book-repository'
 import { buildImageUsageMap, getIllustrationModeLabel } from '@/lib/image-usage'
 import { formatImageMarkdown, type IllustrationMode, type IllustrationSize } from '@/lib/markdown-utils'
@@ -84,6 +85,10 @@ export function BookAssetsTab({
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
+
+  useLiveSync(['assets'], () => {
+    void refreshAll()
+  })
 
   const assetsWithUsage = useMemo(
     () => buildImageUsageMap(assets, chapters, chaptersContent),
