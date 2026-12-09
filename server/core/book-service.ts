@@ -228,6 +228,38 @@ async function readBookSummaryFromDir(
   }
 }
 
+export async function deleteBook(booksRoot: string, bookId: string): Promise<void> {
+  const safeId = sanitizeSegment(bookId)
+  const loc = await resolveBookLocation(booksRoot, safeId)
+  try {
+    await fs.access(path.join(loc.bookDir, 'book.json'))
+  } catch {
+    throw new Error(`Book not found: ${bookId}`)
+  }
+
+  await fs.rm(loc.bookDir, { recursive: true, force: true })
+
+  if (loc.collectionDir) {
+    const colPath = path.join(loc.collectionDir, 'collection.json')
+    try {
+      const col = JSON.parse(await fs.readFile(colPath, 'utf-8')) as {
+        tomes?: Array<{ bookId: string; order: number; label?: string }>
+        updatedAt?: string
+      }
+      if (Array.isArray(col.tomes)) {
+        col.tomes = col.tomes
+          .filter((t) => t.bookId !== safeId)
+          .sort((a, b) => a.order - b.order)
+          .map((t, idx) => ({ ...t, order: idx + 1 }))
+        col.updatedAt = new Date().toISOString()
+        await fs.writeFile(colPath, `${JSON.stringify(col, null, 2)}\n`, 'utf-8')
+      }
+    } catch {
+      // Ignore if collection.json is missing or malformed
+    }
+  }
+}
+
 export async function listBooks(booksRoot: string): Promise<BookSummaryItem[]> {
   await fs.mkdir(booksRoot, { recursive: true })
   const entries = await fs.readdir(booksRoot, { withFileTypes: true })

@@ -15,6 +15,7 @@ import {
   ASSET_MIME_TYPES,
   collectImagesRecursive,
   createBook,
+  deleteBook,
   deleteChapter,
   listBooks,
   loadBookBundle,
@@ -560,6 +561,13 @@ export function booksApiPlugin(): Plugin {
           const bookId = sanitizeSegment(parts[0] || '')
           const loc = await resolveBookLocation(booksRoot, bookId)
           const { bookDir, gitRoot } = loc
+
+          // DELETE /api/books/:bookId
+          if (method === 'DELETE' && parts.length === 1) {
+            await deleteBook(booksRoot, bookId)
+            emitLiveTopics([loc.collectionId ? 'collections' : 'meta'])
+            return sendJson(res, 200, { ok: true })
+          }
 
           // History routes: GET/POST /api/books/:bookId/history...
           if (parts[1] === 'history') {

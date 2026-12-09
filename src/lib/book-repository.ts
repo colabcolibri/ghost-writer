@@ -50,6 +50,7 @@ export interface BookRepository {
   restoreHistory(bookId: string, ref: string, filePath?: string): Promise<{ ok: boolean }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
+  deleteBook(bookId: string): Promise<void>
   getBook(bookId: string): Promise<BookBundle>
   saveMeta(bookId: string, meta: BookMeta): Promise<void>
   saveChapter(bookId: string, chapterId: string, content: string): Promise<void>
@@ -183,6 +184,11 @@ export const bookRepository: BookRepository = {
     return requestJson<{ id: string }>('/api/books', {
       method: 'POST',
       body: JSON.stringify(input),
+    })
+  },
+  async deleteBook(bookId) {
+    await requestJson(`/api/books/${encodeURIComponent(bookId)}`, {
+      method: 'DELETE',
     })
   },
   async getBook(bookId) {

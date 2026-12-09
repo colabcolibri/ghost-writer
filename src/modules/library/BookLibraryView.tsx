@@ -13,6 +13,7 @@ import {
   Pencil,
   Plus,
   Settings,
+  Trash2,
   Users,
 } from 'lucide-react'
 import {
@@ -108,6 +109,7 @@ export function BookLibraryView({
     bookId: string
     bookTitle: string
   } | null>(null)
+  const [deleteBookTarget, setDeleteBookTarget] = useState<BookSummary | null>(null)
   const [reorderingColId, setReorderingColId] = useState<string | null>(null)
 
   // Promote standalone book dialog
@@ -258,6 +260,13 @@ export function BookLibraryView({
     await Promise.all([onRefreshBooks(), refreshCollections()])
   }
 
+  async function handleConfirmDeleteBook() {
+    if (!deleteBookTarget) return
+    await bookRepository.deleteBook(deleteBookTarget.id)
+    setDeleteBookTarget(null)
+    await Promise.all([onRefreshBooks(), refreshCollections()])
+  }
+
   async function handlePromoteBook(event: React.FormEvent) {
     event.preventDefault()
     if (!promoteBook || !promoteTitle.trim()) return
@@ -399,6 +408,15 @@ export function BookLibraryView({
                   <Layers className="size-3.5" />
                 </Button>
               )}
+              <Button
+                size="sm"
+                variant="ghost"
+                className="text-muted-foreground hover:text-destructive h-8 w-7 p-0"
+                title={t('common.delete')}
+                onClick={() => setDeleteBookTarget(book)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
               <Button size="sm" className="shrink-0" onClick={() => onOpenBook(book.id)}>
                 {t('collections.openStudio')}
               </Button>
@@ -923,6 +941,20 @@ export function BookLibraryView({
         })}
         confirmLabel={t('collections.detachConfirmAction')}
         onConfirm={() => void handleConfirmDetach()}
+      />
+
+      <AppConfirmDialog
+        open={Boolean(deleteBookTarget)}
+        onOpenChange={(open) => {
+          if (!open) setDeleteBookTarget(null)
+        }}
+        title={`Deletar "${deleteBookTarget?.title ?? ''}"?`}
+        description="Todos os capítulos, personagens, ilustrações, imagens e histórico deste livro serão apagados permanentemente do disco."
+        confirmLabel="Deletar livro"
+        cancelLabel={t('common.cancel')}
+        confirmMatchText="deletar"
+        destructive
+        onConfirm={handleConfirmDeleteBook}
       />
 
       <AppDialog
