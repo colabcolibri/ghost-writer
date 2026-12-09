@@ -22,7 +22,7 @@ Enquanto falava, Eco desenrolava um novelo de fio dourado, passando-o para Caden
 
 "Chamavam a si mesmos de Tecelões," continuou ele, enquanto Cadenza passava o fio para o próximo membro, criando uma rede que começava a formar-se entre os participantes. "Não porque criavam tecidos físicos, embora muitos também o fizessem, mas porque compreendiam seu papel na criação constante do tecido da realidade compartilhada."
 
-O fio dourado continuava a ser passado, agora formando um padrão complexo que conectava todos os presentes no círculo.
+O fio dourado continuava a ser passado — pela mão livre de Cadenza, que repousara a batuta no colo, por Auris com seu relógio de bolso brilhando à meia-luz, por Sylas que girava devagar a mesma rosa entre os dedos antes de segurar a trama —, formando aos poucos um padrão complexo que conectava todos os presentes no círculo.
 
 "A arte da escuta era central para os Tecelões, porque compreendiam que não podemos tecer com fios que não vemos ou sentimos. Escutar verdadeiramente é perceber os fios invisíveis que nos conectam – a nós mesmos, uns aos outros, e ao mundo à nossa volta."
 

@@ -1,6 +1,6 @@
 ## **O ENCONTRO DAS ÁGUAS**
 
-Um ano havia se passado desde que Nilo entrara acidentalmente no Teatro dos Sussurros. A Guilda havia crescido modestamente nesse período – não em busca de números, mas acolhendo aqueles que, como ele, mostravam afinidade natural com o trabalho.
+Quase um ano havia se passado desde que Nilo entrara acidentalmente no Teatro dos Sussurros. A Guilda havia crescido modestamente nesse período – não em busca de números, mas acolhendo aqueles que, como ele, mostravam afinidade natural com o trabalho.
 
 Nilo agora facilitava sessões para novos membros, compartilhando as práticas básicas que haviam transformado sua própria percepção. Seu "Véu da Dúvida Constante" raramente aparecia, exceto em momentos de extremo estresse – e mesmo então, ele o reconhecia como um velho amigo que vinha avisar que algo precisava de atenção.
 

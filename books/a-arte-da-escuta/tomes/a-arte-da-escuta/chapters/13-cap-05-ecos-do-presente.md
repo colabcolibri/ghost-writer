@@ -18,7 +18,7 @@ Aria sorriu levemente. "Você o mencionou ontem."
 
 "Não, eu não..." Nilo franziu a testa, então balançou a cabeça. "Talvez tenha mencionado. Tudo lá dentro pareceu um pouco... diferente."
 
-"A acústica do Teatro tem esse efeito nas pessoas," disse Aria, semi-brincando. "Você gostaria de um chá? A proprietária daqui faz misturas incríveis."
+"Ou talvez o Eco tenha deixado escapar antes de sumir," disse Aria, semi-brincando. "A acústica do Teatro tem esse efeito nas pessoas. Você gostaria de um chá? A proprietária daqui faz misturas incríveis."
 
 Enquanto conversavam sobre temas aparentemente mundanos – a adaptação de Nilo à cidade, seu trabalho como programador, as peculiaridades de Nexália – Aria observava atentamente. Não apenas suas palavras, mas os padrões energéticos sutis que revelavam muito mais do que qualquer discurso.
 

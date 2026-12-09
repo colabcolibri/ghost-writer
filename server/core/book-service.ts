@@ -25,6 +25,7 @@ export interface BookMetaFile {
   subtitle: string
   author: string
   description: string
+  bookKind?: 'fiction' | 'nonfiction'
   targetWords: number
   createdAt: string
   updatedAt: string
@@ -275,6 +276,7 @@ export async function createBook(
     subtitle?: string
     author?: string
     description?: string
+    bookKind?: 'fiction' | 'nonfiction'
     targetWords?: number
   },
 ): Promise<{ id: string }> {
@@ -289,6 +291,7 @@ export async function createBook(
     subtitle: input.subtitle?.trim() || '',
     author: input.author?.trim() || 'Sérgio Luciano Jr.',
     description: input.description?.trim() || '',
+    bookKind: input.bookKind || 'fiction',
     targetWords: input.targetWords || 40000,
     createdAt: now,
     updatedAt: now,

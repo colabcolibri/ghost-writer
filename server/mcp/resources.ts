@@ -59,6 +59,10 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
    - Use \`scope: "book"\` (padrão) para fios, fatos e alertas restritos a este livro.
    - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção (e \`status: "ongoing"\` em \`gw_upsert_thread\` para fios intencionalmente mantidos em aberto para continuar em outros livros).
 
+## Regra por Tipo de Livro (\`bookKind\`)
+- **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens.
+- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = pilares, argumentos e estudos de caso (\`theme\` / \`plot\`); Cânone = definições, teses e princípios do método que não podem se contradizer; Elenco = personas didáticas ou casos recorrentes (opcional).
+
 ## Os 6 Passes Especializados (execute um foco por vez)
 
 ### 1. Fios & Pontas Soltas (\`loose_threads\`)

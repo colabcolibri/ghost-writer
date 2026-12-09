@@ -206,6 +206,16 @@ function buildContextEnvelope(
   if (context.bookTitle || context.bookId) {
     lines.push(`- Livro aberto: "${context.bookTitle || context.bookId}" (bookId: "${context.bookId || ''}")`)
   }
+  const kind = context.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
+  if (kind === 'nonfiction') {
+    lines.push(
+      '- Modo do livro: NÃO-FICÇÃO (Guia / Técnico / Ensaio). Aqui: Cânone = Princípios & Definições imutáveis; Fios = Pilares, Argumentos & Casos; Elenco = Personas/Casos (opcional); Conhecimento = Pesquisa, fontes e frameworks.',
+    )
+  } else {
+    lines.push(
+      '- Modo do livro: FICÇÃO (História / Narrativa). Aqui: Cânone = Fatos do Universo; Fios = Tramas, Arcos & Mistérios; Elenco = Personagens; Conhecimento = Bíblia do mundo e referências.',
+    )
+  }
   if (context.chapterTitle || context.chapterId) {
     lines.push(
       `- Capítulo em foco: "${context.chapterTitle || context.chapterId}" (chapterId: "${context.chapterId || ''}")`,

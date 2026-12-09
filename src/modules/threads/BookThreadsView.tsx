@@ -34,6 +34,7 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { markLocalMutation } from '@/lib/live-sync'
 import {
@@ -91,6 +92,7 @@ export function BookThreadsView({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const { meta, characters, chaptersContent, tags } = bundle
+  const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
 
   const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'xray'>('threads')
   const [coherenceSubTab, setCoherenceSubTab] = useState<'issues' | 'canon'>('issues')
@@ -361,7 +363,7 @@ export function BookThreadsView({
       <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
         <AppSectionHeader
           title={t('threads.title')}
-          subtitle={t('threads.subtitle')}
+          subtitle={kindLabels.threadsSubtitle}
           action={
             <div className="flex flex-wrap items-center gap-2">
               <Button variant="outline" size="sm" onClick={() => setAuditDialogOpen(true)}>
@@ -380,7 +382,7 @@ export function BookThreadsView({
           <TabsList className="h-auto min-h-9 flex-wrap p-0.5">
             <TabsTrigger value="threads" className="h-8 gap-1.5 px-3 text-xs">
               <GitBranch className="size-3.5" />
-              {t('threads.tabThreads')} ({data.threads.length})
+              {kindLabels.threadsTab} ({data.threads.length})
             </TabsTrigger>
             <TabsTrigger value="coherence" className="h-8 gap-1.5 px-3 text-xs">
               <ShieldAlert className="size-3.5" />
@@ -457,7 +459,7 @@ export function BookThreadsView({
                   </TabsTrigger>
                   <TabsTrigger value="canon" className="h-7 gap-1.5 px-3 text-xs">
                     <BookMarked className="size-3.5" />
-                    {t('threads.canonTitle')} ({data.canon.length})
+                    {kindLabels.canonTitle} ({data.canon.length})
                   </TabsTrigger>
                 </TabsList>
               </Tabs>
@@ -540,7 +542,7 @@ export function BookThreadsView({
                     <CardContent className="flex flex-col items-center justify-center gap-3 py-12 text-center">
                       <BookMarked className="text-muted-foreground size-6" />
                       <p className="text-muted-foreground max-w-md text-sm">
-                        {t('threads.emptyCanon')}
+                        {kindLabels.emptyCanon}
                       </p>
                       <Button
                         size="sm"
@@ -1013,8 +1015,8 @@ export function BookThreadsView({
       <AppDialog
         open={canonDialogOpen}
         onOpenChange={setCanonDialogOpen}
-        title={t('threads.addCanon')}
-        description={t('threads.canonTitle')}
+        title={kindLabels.addCanon}
+        description={kindLabels.canonTitle}
         footer={
           <>
             <Button variant="outline" onClick={() => setCanonDialogOpen(false)}>
@@ -1028,7 +1030,7 @@ export function BookThreadsView({
       >
         <form id="canon-form" onSubmit={handleAddCanon} className="space-y-4">
           <div className="space-y-1.5">
-            <Label htmlFor="canon-statement">{t('threads.canonTitle')}</Label>
+            <Label htmlFor="canon-statement">{kindLabels.canonTitle}</Label>
             <Textarea
               id="canon-statement"
               value={newCanonText}

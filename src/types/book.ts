@@ -71,12 +71,15 @@ export interface BookTranslationMeta {
   chapterTitles?: Record<string, string>
 }
 
+export type BookKind = 'fiction' | 'nonfiction'
+
 export interface BookMeta {
   id: string
   title: string
   subtitle: string
   author: string
   description: string
+  bookKind?: BookKind
   language?: string
   translations?: BookTranslationMeta[]
   targetWords: number

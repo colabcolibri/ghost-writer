@@ -42,6 +42,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         subtitle: z.string().optional(),
         author: z.string().optional(),
         description: z.string().optional(),
+        bookKind: z.enum(['fiction', 'nonfiction']).optional().describe('Tipo do livro: fiction (padrão) ou nonfiction'),
         targetWords: z.number().int().positive().optional(),
       },
       annotations: { readOnlyHint: false, openWorldHint: false },

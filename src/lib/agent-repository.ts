@@ -30,6 +30,7 @@ export interface AgentProviderStatus {
 export interface StudioContextPayload {
   bookId?: string
   bookTitle?: string
+  bookKind?: 'fiction' | 'nonfiction'
   chapterId?: string
   chapterTitle?: string
   activeView?: string

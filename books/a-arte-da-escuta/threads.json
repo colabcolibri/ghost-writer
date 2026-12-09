@@ -4,7 +4,7 @@
       "id": "misterio-de-eco",
       "title": "Mistério sobre a origem e presença de Eco",
       "kind": "mystery",
-      "status": "open",
+      "status": "ongoing",
       "description": "A natureza, origem, 'tristeza ancestral' e reserva pessoal de Eco permanecem abertas como mistério estrutural da coleção a partir da Parte I.",
       "beats": [
         {
@@ -36,14 +36,114 @@
           "summary": "Chamado de 'guardião da Guilda', conduz o ritual do fio dourado dos Tecelões, sem revelar sua origem ou passado."
         },
         {
+          "id": "beat-1796814429647-4",
           "bookId": "a-arte-da-escuta",
           "chapterId": "19-cap-11-o-convite",
           "kind": "developed",
-          "summary": "No Café das Folhas, Aria reconhece a sombra antiga em Eco e pergunta se sua história entrará no caderno; ele admite ainda não ter coragem de escutá-la até o fim.",
-          "id": "beat-1796814429647-4"
+          "summary": "No Café das Folhas, Aria reconhece a sombra antiga em Eco e pergunta se sua história entrará no caderno; ele admite ainda não ter coragem de escutá-la até o fim."
         }
       ],
-      "updatedAt": "2026-12-09T11:07:09.648Z"
+      "updatedAt": "2026-12-09T11:15:02.371Z"
+    },
+    {
+      "id": "36-habilidades-guilda",
+      "title": "As 36 habilidades fundamentais da Guilda",
+      "kind": "plot",
+      "status": "ongoing",
+      "description": "Currículo estrutural das 36 habilidades da Guilda (Eu Comigo, Eu e o Outro, Eu no Mundo): apresentado por Cadenza no Posfácio do Tomo 1 como partitura contínua da coleção.",
+      "beats": [
+        {
+          "id": "beat-1796778248692-0",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "06-a-guilda",
+          "kind": "planted",
+          "summary": "Promessa explícita na abertura: a Guilda resgata '36 habilidades fundamentais' de escuta em três camadas (eu comigo, eu e o outro, eu no mundo)."
+        },
+        {
+          "id": "beat-1796778248692-1",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "kind": "developed",
+          "summary": "Nilo pratica apenas exercícios iniciais genéricos (respiração, observação sem julgamento, contato visual), sem menção às 36 habilidades."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "20-posfacio-partitura-da-guilda",
+          "kind": "developed",
+          "summary": "No Posfácio, Cadenza apresenta a partitura completa das 36 habilidades nos 3 movimentos, marcando com ✦ as que já ecoaram neste Tomo 1 e deixando as demais abertas para os próximos livros da série.",
+          "id": "beat-1796814902547-2"
+        }
+      ],
+      "updatedAt": "2026-12-09T11:15:02.547Z"
+    },
+    {
+      "id": "chegada-de-elis",
+      "title": "Chegada de Elis e novo ciclo na Guilda",
+      "kind": "character_arc",
+      "status": "ongoing",
+      "description": "Entrada de uma nova buscadora (Elis) no capítulo final do Tomo 1, estabelecendo o gancho cíclico de continuidade da Guilda para os próximos livros da coleção.",
+      "beats": [
+        {
+          "id": "beat-1796778249065-0",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "19-cap-11-o-convite",
+          "kind": "planted",
+          "summary": "Elis entra no Café das Folhas envolvida por uma 'Distorção do Interior' buscando aprender 'como realmente escutar', sendo acolhida por Aria como 'um novo começo'."
+        }
+      ],
+      "updatedAt": "2026-12-09T11:15:02.718Z"
+    },
+    {
+      "id": "objetos-de-foco-membros",
+      "title": "Objetos de foco dos membros da Guilda",
+      "kind": "object",
+      "status": "ongoing",
+      "description": "Símbolos recorrentes dos guardiões da Guilda (batuta de Cadenza, relógio de Auris, rosa de Sylas, diário verde de Nilo): fecham o ciclo visual no Cap. 10/Posfácio e seguem ativos como marcas dos personagens na coleção.",
+      "beats": [
+        {
+          "id": "beat-1796778249174-0",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "09-cap-01-festival-das-luzes",
+          "kind": "planted",
+          "summary": "Cadenza segura 'o que parecia ser uma batuta musical entre os dedos', usada novamente para apontar névoas em 10-cap-02-paradoxo-de-nexalia."
+        },
+        {
+          "id": "beat-1796778249174-1",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "10-cap-02-paradoxo-de-nexalia",
+          "kind": "developed",
+          "summary": "Auris carrega 'um relógio de bolso antigo que sempre carregava' (reaparece em 11-cap-03-teatro-dos-sussurros)."
+        },
+        {
+          "id": "beat-1796778249174-2",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "11-cap-03-teatro-dos-sussurros",
+          "kind": "developed",
+          "summary": "Sylas gira uma rosa entre os dedos ('seu peculiar objeto de foco')."
+        },
+        {
+          "id": "beat-1796778249174-3",
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "kind": "developed",
+          "summary": "Nilo recebe um envelope selado com cera verde e um diário de capa verde para sua missão de três dias."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "18-cap-10-os-teceloes",
+          "kind": "developed",
+          "summary": "Durante o ritual do fio dourado, Cadenza repousa a batuta no colo, o relógio de bolso de Auris brilha à meia-luz e Sylas gira a mesma rosa entre os dedos antes de segurar a trama.",
+          "id": "beat-1796815425457-4"
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "20-posfacio-partitura-da-guilda",
+          "kind": "developed",
+          "summary": "No Posfácio, Cadenza menciona novamente sua batuta e o diário verde de Nilo ao encerrar a nota para os próximos volumes.",
+          "id": "beat-1796815425457-5"
+        }
+      ],
+      "updatedAt": "2026-12-09T11:23:45.457Z"
     }
   ],
   "canon": [],

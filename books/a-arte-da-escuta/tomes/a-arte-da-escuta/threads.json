@@ -253,35 +253,42 @@
       "id": "melodia-estranha-teatro",
       "title": "A melodia estranha que atraiu Nilo ao Teatro",
       "kind": "mystery",
-      "status": "open",
-      "description": "Origem da melodia estranha que atraiu Nilo ao Teatro dos Sussurros na primeira noite, nunca explicada posteriormente.",
+      "status": "resolved",
+      "description": "Origem da melodia estranha que atraiu Nilo ao Teatro dos Sussurros na primeira noite, esclarecida por Cadenza no Posfácio.",
       "beats": [
         {
+          "id": "beat-1796778248847-0",
+          "bookId": "a-arte-da-escuta",
           "chapterId": "12-cap-04-observador-observado",
           "kind": "planted",
-          "summary": "Nilo entra no Teatro dos Sussurros porque 'uma melodia estranha o atraiu para o prédio aparentemente abandonado'; Eco confirma que 'algo te chamou'.",
-          "id": "beat-1796778248847-0",
-          "bookId": "a-arte-da-escuta"
+          "summary": "Nilo entra no Teatro dos Sussurros porque 'uma melodia estranha o atraiu para o prédio aparentemente abandonado'; Eco confirma que 'algo te chamou'."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "20-posfacio-partitura-da-guilda",
+          "kind": "resolved",
+          "summary": "No Posfácio, Cadenza esclarece que a melodia que atraiu Nilo ao Teatro escapa de sua batuta e da própria acústica daquela sala para quem está pronto para ouvi-la.",
+          "id": "beat-1796814902954-1"
         }
       ],
-      "updatedAt": "2026-12-09T01:04:08.848Z"
+      "updatedAt": "2026-12-09T11:15:02.955Z"
     },
     {
       "id": "aria-sabia-nome-nilo",
       "title": "Como Aria sabia o nome de Nilo",
       "kind": "mystery",
-      "status": "open",
-      "description": "Pequeno mistério sobre como Aria sabia o nome de Nilo antes de ele se apresentar formalmente.",
+      "status": "resolved",
+      "description": "Resolvido no Cap. 5: Aria explica com leveza que Eco pode ter deixado o nome de Nilo escapar antes de sumir.",
       "beats": [
         {
-          "chapterId": "13-cap-05-ecos-do-presente",
-          "kind": "planted",
-          "summary": "Aria chama Nilo pelo nome no Café das Folhas antes de ele se apresentar; ele nega ter dito seu nome na véspera, e ela atribui 'semi-brincando' à acústica do Teatro.",
           "id": "beat-1796778248961-0",
-          "bookId": "a-arte-da-escuta"
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "13-cap-05-ecos-do-presente",
+          "kind": "resolved",
+          "summary": "Aria chama Nilo pelo nome no Café das Folhas e esclarece com leveza que Eco pode ter deixado escapar antes de sumir, mantendo o mistério sob a regra natural do mundo."
         }
       ],
-      "updatedAt": "2026-12-09T01:04:08.961Z"
+      "updatedAt": "2026-12-09T11:23:45.064Z"
     },
     {
       "id": "chegada-de-elis",
@@ -344,51 +351,24 @@
     {
       "id": "issue-1796812071276",
       "title": "Mudança brusca de ritmo entre os Caps. 1-6 (dias) e Caps. 7-10 (saltos de meses)",
-      "description": "Os Caps. 1 a 6 transcorrem em tempo quase contínuo (cerca de 1 semana entre a noite do Festival das Luzes, o café da manhã seguinte, os dias iniciais e a missão de 3 dias). A partir do Cap. 7, o ritmo muda bruscamente para saltos de 3 meses, 6 meses e 1 ano, resumindo em retrospecto a evolução de Nilo e as missões seguintes de Sylas.",
-      "severity": "suggestion",
+      "description": "Marcado como intencional pelo formato de novela/fábula curta (~9,5 mil palavras): os Caps. 1-6 estabelecem a entrada de Nilo em ~1 semana e os Caps. 7-10 avançam por marcos estacionais (primavera, 6 meses, quase 1 ano, inverno).",
+      "severity": "warning",
       "category": "timeline",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "14-cap-06-primeiro-limiar",
-          "quote": "Nos dias que se seguiram, Nilo encontrou-se dividido entre dois mundos."
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "15-cap-07-tecido-sendo-retecido",
-          "quote": "Três meses haviam se passado desde que Nilo completara sua primeira missão."
-        }
-      ],
+      "status": "intentional",
+      "locations": [],
       "createdAt": "2026-12-09T10:27:51.276Z",
-      "updatedAt": "2026-12-09T10:27:51.276Z"
+      "updatedAt": "2026-12-09T11:25:37.350Z"
     },
     {
       "id": "issue-1796812071147",
       "title": "Sobreposição entre \"Um ano\" + \"semanas seguintes\" (Cap. 9) e o Festival das Luzes (Cap. 10)",
-      "description": "O Cap. 9 já abre marcando \"Um ano havia se passado\" desde a entrada de Nilo no Teatro (ocorrida no Festival das Luzes) e ainda inclui \"Nas semanas seguintes\" de frequência de Maya e desenvolvimento do protótipo até o anúncio de lançamento na semana seguinte no Cap. 10 — que volta a ocorrer no Festival das Luzes (\"Um ano atrás\"). A menos que o marco do Cap. 9 seja aproximado (~10-11 meses), há leve sobreposição cronológica.",
+      "description": "Resolvido em 17-cap-09-encontro-das-aguas: ajustado para \"Quase um ano havia se passado\", deixando margem natural para \"Nas semanas seguintes\" antes do aniversário exato de 1 ano no Festival das Luzes (Cap. 10).",
       "severity": "warning",
       "category": "timeline",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "17-cap-09-encontro-das-aguas",
-          "quote": "Um ano havia se passado desde que Nilo entrara acidentalmente no Teatro dos Sussurros."
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "17-cap-09-encontro-das-aguas",
-          "quote": "Nas semanas seguintes, Maya tornou-se uma visitante frequente do Teatro"
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "18-cap-10-os-teceloes",
-          "quote": "O Festival das Luzes marcava o meio do inverno em Nexália"
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T10:27:51.147Z",
-      "updatedAt": "2026-12-09T10:27:51.147Z"
+      "updatedAt": "2026-12-09T11:25:37.204Z"
     },
     {
       "id": "issue-1796812070988",
@@ -404,36 +384,24 @@
     {
       "id": "issue-1796778263541",
       "title": "Objetos de foco dos veteranos (rosa de Sylas, batuta, relógio) abandonados após o Cap. 3",
-      "description": "Objetos apresentados como marcas ou focos dos veteranos da Guilda — a rosa de Sylas (Cap. 3), a batuta de Cadenza (Caps. 1-2) e o relógio de bolso de Auris (Caps. 2-3) — desaparecem da narrativa após os capítulos iniciais sem retorno simbólico ou funcional.",
-      "severity": "suggestion",
+      "description": "Resolvido em 18-cap-10-os-teceloes e 20-posfacio-partitura-da-guilda: a batuta de Cadenza, o relógio de bolso de Auris e a rosa de Sylas retornam simbolicamente durante o ritual do fio dourado no Cap. 10 (e a batuta/diário verde no Posfácio).",
+      "severity": "warning",
       "category": "loose_thread",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "11-cap-03-teatro-dos-sussurros",
-          "quote": "Entre seus dedos, uma rosa girava lentamente – seu peculiar objeto de foco."
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T01:04:23.541Z",
-      "updatedAt": "2026-12-09T01:04:23.541Z"
+      "updatedAt": "2026-12-09T11:23:45.600Z"
     },
     {
       "id": "issue-1796778263439",
       "title": "Conhecimento prévio do nome de Nilo por Aria fica sem explicação",
-      "description": "No Café das Folhas, Aria chama Nilo pelo nome antes de ele se apresentar. Ele contesta ('Não, eu não...'), e Aria desconversa atribuindo 'semi-brincando' à acústica do Teatro. O pequeno mistério sobre como ela sabia seu nome permanece sem esclarecimento.",
-      "severity": "suggestion",
+      "description": "Resolvido em 13-cap-05-ecos-do-presente: Aria esclarece com leveza que Eco pode ter deixado escapar o nome de Nilo antes de sumir.",
+      "severity": "warning",
       "category": "loose_thread",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "13-cap-05-ecos-do-presente",
-          "quote": "\"Como você sabe meu nome?\" perguntou ele, surpreso."
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T01:04:23.439Z",
-      "updatedAt": "2026-12-09T01:04:23.439Z"
+      "updatedAt": "2026-12-09T11:23:45.282Z"
     },
     {
       "id": "issue-1796778263291",

@@ -25,6 +25,7 @@ import {
   TabsTrigger,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { bookRepository } from '@/lib/book-repository'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { cn } from '@/lib/utils'
@@ -122,6 +123,7 @@ export function BookCharactersView({
 }: BookCharactersViewProps) {
   const { t } = useI18n()
   const bookId = bundle.meta.id
+  const kindLabels = getBookKindLabels(resolveBookKind(bundle.meta), t)
   const characters = bundle.characters
   const ignoredMentions = bundle.tags.ignoredMentions || []
 
@@ -228,7 +230,7 @@ export function BookCharactersView({
     <div className="flex h-full min-h-0 flex-col">
       <div className="border-border/60 bg-background shrink-0 border-b px-6 py-4">
         <AppSectionHeader
-          title={t('inspector.tabCast')}
+          title={kindLabels.castNav}
           subtitle={`${t('inspector.totalCharactersCount', { count: characters.length })} · ${totalMentionsAll} ${t('inspector.mentionsLabel')}`}
           action={
             <div className="flex flex-wrap items-center gap-2">

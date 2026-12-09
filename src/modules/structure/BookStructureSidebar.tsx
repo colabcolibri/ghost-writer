@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import {
   getChapterSectionGroup,
   getPresetsByGroup,
@@ -83,6 +84,7 @@ export function BookStructureSidebar({
   onDeleteChapter,
 }: BookStructureSidebarProps) {
   const { t } = useI18n()
+  const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [chapterDialogOpen, setChapterDialogOpen] = useState(false)
   const [partDialogOpen, setPartDialogOpen] = useState(false)
 
@@ -435,7 +437,7 @@ export function BookStructureSidebar({
         >
           <span className="flex items-center gap-2">
             <Users className="size-3.5" />
-            {t('inspector.tabCast')}
+            {kindLabels.castNav}
           </span>
           <span className="text-xs tabular-nums opacity-80">{charactersCount}</span>
         </button>
@@ -451,7 +453,7 @@ export function BookStructureSidebar({
         >
           <span className="flex items-center gap-2">
             <ImageIcon className="size-3.5" />
-            {t('sidebar.illustrations')}
+            {kindLabels.illustrationsNav}
           </span>
           <span className="text-xs tabular-nums opacity-80">{illustrationsCount}</span>
         </button>
@@ -467,7 +469,7 @@ export function BookStructureSidebar({
         >
           <span className="flex items-center gap-2">
             <GitBranch className="size-3.5" />
-            {t('sidebar.threads')}
+            {kindLabels.threadsNav}
           </span>
         </button>
       </div>

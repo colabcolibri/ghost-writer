@@ -25,6 +25,7 @@ import {
   TooltipProvider,
 } from '@/components'
 import { useBookPagination } from '@/hooks/use-book-pagination'
+import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
@@ -680,19 +681,22 @@ export function App() {
         context={{
           bookId: bundle.meta.id,
           bookTitle: bundle.meta.title,
+          bookKind: resolveBookKind(bundle.meta),
           chapterId: activeView === 'chapter' ? activeChapter?.id : undefined,
           chapterTitle: activeView === 'chapter' ? activeChapter?.title : undefined,
           activeView,
-          activeViewLabel:
-            activeView === 'threads'
-              ? t('sidebar.threads')
+          activeViewLabel: (() => {
+            const labels = getBookKindLabels(resolveBookKind(bundle.meta), t)
+            return activeView === 'threads'
+              ? labels.threadsNav
               : activeView === 'characters'
-                ? t('inspector.tabCast')
+                ? labels.castNav
                 : activeView === 'illustrations'
-                  ? t('sidebar.illustrations')
+                  ? labels.illustrationsNav
                   : activeView === 'overview'
                     ? t('sidebar.overview')
-                    : undefined,
+                    : undefined
+          })(),
         }}
         queuedPrompt={queuedAgentPrompt}
         onConsumeQueuedPrompt={() => setQueuedAgentPrompt(null)}

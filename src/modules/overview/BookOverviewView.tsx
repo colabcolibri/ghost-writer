@@ -26,6 +26,7 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
+import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
 import {
   CHAPTER_STATUS_META,
@@ -39,6 +40,7 @@ import { BookKnowledgeSection } from './BookKnowledgeSection'
 import type {
   BookAgentContext,
   BookBundle,
+  BookKind,
   BookMeta,
   BookTranslationMeta,
   CharacterProfile,
@@ -108,12 +110,14 @@ export function BookOverviewView({
 }: BookOverviewViewProps) {
   const { t } = useI18n()
   const { meta, characters, tags, chaptersContent } = bundle
+  const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [settingsTab, setSettingsTab] = useState<'general' | 'agents'>('general')
   const [title, setTitle] = useState(meta.title)
   const [subtitle, setSubtitle] = useState(meta.subtitle)
   const [author, setAuthor] = useState(meta.author)
+  const [bookKind, setBookKind] = useState<BookKind>(resolveBookKind(meta))
   const [targetWords, setTargetWords] = useState(String(meta.targetWords || 0))
   const [pageTemplate, setPageTemplate] = useState<PageTemplateId>(
     meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID,
@@ -151,6 +155,7 @@ export function BookOverviewView({
     setTitle(meta.title)
     setSubtitle(meta.subtitle)
     setAuthor(meta.author)
+    setBookKind(resolveBookKind(meta))
     setTargetWords(String(meta.targetWords || 0))
     setPageTemplate(meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID)
     setDescription(meta.description)
@@ -203,6 +208,7 @@ export function BookOverviewView({
       title: title.trim(),
       subtitle: subtitle.trim(),
       author: author.trim(),
+      bookKind,
       language: language.trim() || 'pt-BR',
       translations: translations.length > 0 ? translations : undefined,
       targetWords: Math.max(0, Number(targetWords) || 0),
@@ -288,7 +294,7 @@ export function BookOverviewView({
           <TabsList className="flex h-auto w-full flex-wrap sm:inline-flex sm:w-auto">
             <TabsTrigger value="story-map" className="gap-1.5">
               <BookOpen className="size-3.5" />
-              {t('overview.tabStoryMap')}
+              {kindLabels.storyMapTab}
             </TabsTrigger>
             <TabsTrigger value="agents" className="gap-1.5">
               <Sparkles className="size-3.5" />
@@ -296,7 +302,7 @@ export function BookOverviewView({
             </TabsTrigger>
             <TabsTrigger value="characters" className="gap-1.5">
               <Users className="size-3.5" />
-              {t('overview.tabCharacters')}
+              {kindLabels.charactersTab}
             </TabsTrigger>
             <TabsTrigger value="knowledge" className="gap-1.5">
               <FolderOpen className="size-3.5" />
@@ -444,8 +450,8 @@ export function BookOverviewView({
             <Card className="editorial-sheet">
               <CardHeader>
                 <AppSectionHeader
-                  title={t('overview.charactersTitle')}
-                  subtitle={t('overview.charactersSubtitle')}
+                  title={kindLabels.charactersTitle}
+                  subtitle={kindLabels.charactersSubtitle}
                 />
               </CardHeader>
               <CardContent>
@@ -635,6 +641,21 @@ export function BookOverviewView({
                     onChange={(e) => setTargetWords(e.target.value)}
                   />
                 </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label>{t('overview.fieldBookKind')}</Label>
+                <Select
+                  value={bookKind}
+                  onValueChange={(v) => setBookKind(v as BookKind)}
+                >
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="fiction">{t('overview.bookKindFiction')}</SelectItem>
+                    <SelectItem value="nonfiction">{t('overview.bookKindNonfiction')}</SelectItem>
+                  </SelectContent>
+                </Select>
               </div>
               <div className="space-y-1.5">
                 <Label>{t('overview.fieldPageTemplate')}</Label>

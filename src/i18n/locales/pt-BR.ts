@@ -318,6 +318,9 @@ export const ptBR = {
     fieldAuthor: 'Autor',
     fieldTargetWords: 'Meta de palavras',
     fieldPageTemplate: 'Template de Página (Prévia & PDF)',
+    fieldBookKind: 'Tipo de livro',
+    bookKindFiction: 'Ficção (História / Narrativa)',
+    bookKindNonfiction: 'Não-Ficção (Guia / Técnico / Ensaio)',
     fieldSynopsis: 'Sinopse / Premissa',
     fieldLanguage: 'Idioma original do livro',
     fieldTranslations: 'Versões em outros idiomas',
@@ -938,6 +941,23 @@ export const ptBR = {
     deleteDesc: 'O arquivo "{path}" será removido da pasta conhecimento/.',
     loadError: 'Não foi possível abrir o arquivo.',
     saveError: 'Não foi possível salvar o arquivo.',
+  },
+  bookKind: {
+    nonfiction: {
+      threadsNav: 'Eixos & Coerência',
+      castNav: 'Personas & Casos',
+      illustrationsNav: 'Diagramas & Imagens',
+      storyMapTab: 'Estrutura do Livro',
+      charactersTab: 'Presença de Personas',
+      charactersTitle: 'Presença de Personas & Casos',
+      charactersSubtitle: 'Frequência de aparições por capítulo — clique em um capítulo para navegar direto.',
+      threadsTab: 'Pilares & Argumentos',
+      threadsSubtitle: 'Acompanhe pilares, argumentos, casos e consistência de princípios entre capítulos.',
+      canonTitle: 'Princípios & Definições',
+      addCanon: 'Novo Princípio',
+      emptyCanon: 'Nenhum princípio ou definição registrado ainda. Fixe regras do método ou teses que não podem se contradizer.',
+      illustrationsTitle: 'Diagramas & Imagens',
+    },
   },
 }
 
