@@ -1,4 +1,5 @@
-import { ArrowRight, BookOpen, Compass, Feather, PenTool } from 'lucide-react'
+import { useState } from 'react'
+import { ArrowRight, BookOpen, Compass, Feather, FileSpreadsheet, PenTool, Sparkles } from 'lucide-react'
 import { useI18n } from '@/i18n'
 import type { HomeTrack, HomeTrackContent } from './home-tracks'
 
@@ -22,29 +23,55 @@ export function HomeOpeningThreshold({
   onOpenFeaturedStory,
 }: HomeOpeningThresholdProps) {
   const { t } = useI18n()
+  const [hovered, setHovered] = useState<HomeTrack | null>(null)
 
   return (
-    <main className="mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-center px-5 py-10 sm:px-8 lg:py-14">
-      {/* PURE NEUTRAL EDITORIAL HERO — COMMON TO BOTH WORLDS */}
-      <section className="animate-gw-fade-up mx-auto max-w-3xl space-y-6 text-center">
-        <div className="inline-flex items-center gap-3">
+    <main className="relative mx-auto flex min-h-[calc(100vh-4rem)] max-w-6xl flex-col justify-center overflow-hidden px-5 py-10 sm:px-8 lg:py-14">
+      {/* Reactive atmospheric light orbs behind the threshold */}
+      <div
+        aria-hidden
+        className={`animate-gw-aurora pointer-events-none absolute -top-24 -left-24 -z-10 size-[440px] rounded-full blur-3xl transition-opacity duration-700 ${
+          hovered === 'nonfiction' ? 'opacity-20' : hovered === 'fiction' ? 'opacity-95' : 'opacity-55'
+        }`}
+        style={{
+          background:
+            'radial-gradient(circle, color-mix(in oklab, var(--primary) 26%, transparent), transparent 68%)',
+        }}
+      />
+      <div
+        aria-hidden
+        className={`animate-gw-aurora pointer-events-none absolute -right-24 bottom-0 -z-10 size-[460px] rounded-full blur-3xl transition-opacity duration-700 ${
+          hovered === 'fiction' ? 'opacity-20' : hovered === 'nonfiction' ? 'opacity-95' : 'opacity-50'
+        }`}
+        style={{
+          background:
+            'radial-gradient(circle, oklch(0.62 0.14 215 / 0.22), transparent 68%)',
+        }}
+      />
+
+      {/* PURE NEUTRAL EDITORIAL HERO — CHOREOGRAPHED ENTRANCE */}
+      <section className="mx-auto max-w-3xl space-y-6 text-center">
+        <div className="animate-gw-fade-up inline-flex items-center gap-3">
           <span className="bg-primary/60 h-px w-8" aria-hidden />
-          <span className="text-muted-foreground text-xs font-medium tracking-[0.22em] uppercase">
+          <span className="text-muted-foreground inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.22em] uppercase">
+            <Sparkles className="text-primary size-3" />
             {t('home.heroBadge')}
           </span>
           <span className="bg-primary/60 h-px w-8" aria-hidden />
         </div>
 
-        <h1 className="font-serif text-[clamp(2.6rem,5.2vw,4.8rem)] leading-[1.02] font-normal tracking-[-0.025em]">
+        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.65rem,5.4vw,4.9rem)] leading-[1.01] font-normal tracking-[-0.025em]">
           <span className="block">{t('home.heroTitle')}</span>
-          <span className="text-primary block italic">{t('home.heroTitleAccent')}</span>
+          <span className="from-primary via-amber-300 to-primary block bg-gradient-to-r bg-clip-text italic text-transparent">
+            {t('home.heroTitleAccent')}
+          </span>
         </h1>
 
-        <p className="text-muted-foreground mx-auto max-w-2xl text-base leading-[1.7] text-pretty sm:text-lg">
+        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-2xl text-base leading-[1.7] text-pretty sm:text-lg">
           {t('home.heroSubtitle')}
         </p>
 
-        <div className="flex flex-wrap items-center justify-center gap-6 pt-1">
+        <div className="animate-gw-fade-up gw-delay-2 flex flex-wrap items-center justify-center gap-6 pt-1">
           <button
             type="button"
             onClick={onOpenStudio}
@@ -68,47 +95,91 @@ export function HomeOpeningThreshold({
         </div>
       </section>
 
-      {/* THE TWO ARTISTIC PORTALS — SYMMETRIC DIPTYCH ON THE WRITER'S TABLE */}
-      <section className="border-border/50 mt-12 border-t pt-10">
+      {/* THE TWO GRAND PORTALS — INTERACTIVE ARCHITECTURAL THRESHOLDS */}
+      <section className="mt-12 lg:mt-14">
+        <div className="mb-4 flex items-center justify-center gap-3 text-center">
+          <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
+          <span className="text-muted-foreground text-[11px] font-medium tracking-[0.22em] uppercase">
+            {isEn ? 'Choose a portal to step inside' : 'Escolha um portal para entrar'}
+          </span>
+          <span className="bg-border/70 h-px flex-1 max-w-24" aria-hidden />
+        </div>
+
         <div className="grid gap-6 md:grid-cols-2">
           {/* PORTAL I — FICTION */}
           <button
             type="button"
             onClick={() => onOpenPortal('fiction')}
-            className="editorial-sheet group border-border/70 bg-card/55 hover:border-primary/55 hover:bg-card relative flex cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1 sm:p-7"
+            onMouseEnter={() => setHovered('fiction')}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={() => setHovered('fiction')}
+            onBlur={() => setHovered(null)}
+            className={`animate-gw-fade-up gw-delay-3 editorial-sheet group border-border/70 bg-card/70 hover:border-primary/65 relative flex min-h-[272px] cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1.5 hover:shadow-2xl sm:p-7 ${
+              hovered === 'nonfiction' ? 'opacity-70 scale-[0.985]' : 'opacity-100'
+            }`}
           >
+            {/* Atmospheric fiction artwork backdrop */}
+            <img
+              src="./published/a-arte-da-escuta/assets/mundo-nexalia.webp"
+              alt=""
+              aria-hidden
+              className="pointer-events-none absolute inset-0 size-full object-cover opacity-[0.14] transition-all duration-700 group-hover:scale-105 group-hover:opacity-[0.26]"
+            />
             <div
               aria-hidden
-              className="pointer-events-none absolute -right-10 -bottom-10 size-44 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_70%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+              className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-background via-background/88 to-background/45"
             />
-            <div className="flex items-start gap-5">
-              <img
-                src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
-                alt="A Arte da Escuta"
-                className="book-cover-3d border-white/15 aspect-[3/4] w-20 shrink-0 rounded-lg border object-cover transition-transform duration-500 group-hover:-rotate-2 sm:w-24"
-              />
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-serif text-primary/85 text-xl italic">I</span>
-                    <span className="text-muted-foreground text-[11px] font-medium tracking-[0.2em] uppercase">
-                      Portal
-                    </span>
-                  </div>
-                  <Feather className="text-muted-foreground group-hover:text-primary size-4 transition-colors" />
+            {/* Giant subtle Roman numeral watermark */}
+            <span
+              aria-hidden
+              className="font-serif text-primary/[0.08] group-hover:text-primary/[0.16] pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none italic transition-colors duration-500 select-none"
+            >
+              I
+            </span>
+
+            <div className="relative flex items-start gap-5">
+              {/* Levitating 3D Fiction Book Cover */}
+              <div className="animate-gw-float shrink-0 transition-transform duration-500 group-hover:scale-105">
+                <img
+                  src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
+                  alt="A Arte da Escuta"
+                  className="book-cover-3d border-white/20 aspect-[3/4] w-22 rounded-lg border object-cover sm:w-26"
+                />
+              </div>
+
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Feather className="text-primary size-3.5" />
+                  <span className="text-primary text-[11px] font-medium tracking-[0.2em] uppercase">
+                    Portal I
+                  </span>
                 </div>
-                <h2 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
+                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-[2.1rem]">
                   {fictionMeta.label}
                 </h2>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   {fictionMeta.tagline}
                 </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {fictionMeta.highlights.map((chip) => (
+                    <span
+                      key={chip}
+                      className="border-border/70 bg-background/65 text-foreground/80 rounded-full border px-2.5 py-0.5 text-[11px] backdrop-blur-xs"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="text-primary flex items-center justify-between border-t border-border/40 pt-3.5 text-xs font-medium tracking-wider uppercase">
-              <span>{isEn ? 'Enter Fiction' : 'Entrar em Ficção'}</span>
-              <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-xs font-medium tracking-[0.16em] uppercase">
+              <span className="text-primary">
+                {isEn ? 'Step into Fiction' : 'Entrar em Ficção'}
+              </span>
+              <span className="border-primary/40 bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-8 items-center justify-center rounded-full border transition-all duration-300 group-hover:translate-x-1">
+                <ArrowRight className="size-4" />
+              </span>
             </div>
           </button>
 
@@ -116,54 +187,104 @@ export function HomeOpeningThreshold({
           <button
             type="button"
             onClick={() => onOpenPortal('nonfiction')}
-            className="editorial-sheet group border-border/70 bg-card/55 hover:border-primary/55 hover:bg-card relative flex cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1 sm:p-7"
+            onMouseEnter={() => setHovered('nonfiction')}
+            onMouseLeave={() => setHovered(null)}
+            onFocus={() => setHovered('nonfiction')}
+            onBlur={() => setHovered(null)}
+            className={`animate-gw-fade-up gw-delay-4 editorial-sheet group border-border/70 bg-card/70 relative flex min-h-[272px] cursor-pointer flex-col justify-between gap-6 overflow-hidden rounded-2xl border p-6 text-left transition-all duration-500 hover:-translate-y-1.5 hover:border-sky-400/60 hover:shadow-2xl sm:p-7 ${
+              hovered === 'fiction' ? 'opacity-70 scale-[0.985]' : 'opacity-100'
+            }`}
           >
+            {/* Subtle architectural blueprint grid + cool studio glow */}
             <div
               aria-hidden
-              className="pointer-events-none absolute -right-10 -bottom-10 size-44 rounded-full bg-[radial-gradient(circle,color-mix(in_oklab,var(--primary)_14%,transparent),transparent_70%)] opacity-0 transition-opacity duration-500 group-hover:opacity-100"
+              className="pointer-events-none absolute inset-0 opacity-[0.22] transition-opacity duration-500 group-hover:opacity-[0.4]"
+              style={{
+                backgroundImage:
+                  'radial-gradient(circle at 85% 20%, oklch(0.66 0.14 215 / 0.25), transparent 55%), radial-gradient(color-mix(in oklab, var(--foreground) 14%, transparent) 1px, transparent 1px)',
+                backgroundSize: '100% 100%, 20px 20px',
+              }}
             />
-            <div className="flex items-start gap-5">
-              {/* Crisp Swiss Editorial Non-Fiction Book Cover Miniature */}
-              <div className="bg-paper text-paper-foreground book-cover-3d border-border/80 flex aspect-[3/4] w-20 shrink-0 flex-col justify-between rounded-lg border p-2.5 transition-transform duration-500 group-hover:rotate-2 sm:w-24">
-                <div className="flex items-center justify-between border-b border-current/15 pb-1 text-[8px] font-mono tracking-widest uppercase opacity-70">
-                  <span>GW</span>
-                  <span>A5</span>
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-gradient-to-tr from-background via-background/85 to-transparent"
+            />
+            {/* Giant subtle Roman numeral watermark */}
+            <span
+              aria-hidden
+              className="font-serif pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none text-sky-400/[0.08] italic transition-colors duration-500 select-none group-hover:text-sky-400/[0.17]"
+            >
+              II
+            </span>
+
+            <div className="relative flex items-start gap-5">
+              {/* Levitating Layered Non-Fiction Book + Fanning Research Sheet */}
+              <div className="animate-gw-float-alt relative shrink-0 transition-transform duration-500 group-hover:scale-105">
+                {/* Peeking CSV research card behind the cover */}
+                <div
+                  aria-hidden
+                  className="bg-card/95 border-border/80 absolute -top-1.5 -right-2.5 flex aspect-[3/4] w-20 rotate-6 flex-col justify-between rounded-lg border p-2 shadow-md transition-transform duration-500 group-hover:translate-x-1.5 group-hover:-translate-y-1 group-hover:rotate-12 sm:w-24"
+                >
+                  <FileSpreadsheet className="size-3.5 text-teal-400" />
+                  <div className="space-y-1 opacity-60">
+                    <div className="bg-foreground/30 h-1 w-full rounded" />
+                    <div className="bg-foreground/20 h-1 w-4/5 rounded" />
+                    <div className="bg-foreground/20 h-1 w-3/5 rounded" />
+                  </div>
                 </div>
-                <div className="space-y-1">
-                  <p className="font-serif text-[11px] leading-tight font-semibold">
-                    {isEn ? 'Active Listening' : 'Escuta Ativa'}
-                  </p>
-                  <p className="text-[8px] leading-tight opacity-70">
-                    {isEn ? 'Method & Practice' : 'Método & Prática'}
-                  </p>
-                </div>
-                <div className="border-t border-current/15 pt-1 text-[7px] font-mono uppercase opacity-60">
-                  36 Skills · CSV
+                {/* Swiss Editorial A5 Cover */}
+                <div className="bg-paper text-paper-foreground book-cover-3d border-border/80 relative flex aspect-[3/4] w-22 flex-col justify-between rounded-lg border p-2.5 sm:w-26">
+                  <div className="flex items-center justify-between border-b border-current/15 pb-1 font-mono text-[8px] tracking-widest uppercase opacity-70">
+                    <span>GW</span>
+                    <span>A5</span>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="font-serif text-xs leading-tight font-semibold">
+                      {isEn ? 'Active Listening' : 'Escuta Ativa'}
+                    </p>
+                    <p className="text-[9px] leading-tight opacity-70">
+                      {isEn ? 'Method & Practice' : 'Método & Prática'}
+                    </p>
+                  </div>
+                  <div className="border-t border-current/15 pt-1 font-mono text-[7px] uppercase opacity-65">
+                    36 Skills · CSV
+                  </div>
                 </div>
               </div>
 
-              <div className="min-w-0 flex-1 space-y-2">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="font-serif text-primary/85 text-xl italic">II</span>
-                    <span className="text-muted-foreground text-[11px] font-medium tracking-[0.2em] uppercase">
-                      Portal
-                    </span>
-                  </div>
-                  <Compass className="text-muted-foreground group-hover:text-primary size-4 transition-colors" />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <Compass className="size-3.5 text-sky-400" />
+                  <span className="text-[11px] font-medium tracking-[0.2em] text-sky-400 uppercase">
+                    Portal II
+                  </span>
                 </div>
-                <h2 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
+                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-[2.1rem]">
                   {nonfictionMeta.label}
                 </h2>
                 <p className="text-muted-foreground text-sm leading-relaxed">
                   {nonfictionMeta.tagline}
                 </p>
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {nonfictionMeta.highlights.map((chip) => (
+                    <span
+                      key={chip}
+                      className="border-border/70 bg-background/65 text-foreground/80 rounded-full border px-2.5 py-0.5 text-[11px] backdrop-blur-xs"
+                    >
+                      {chip}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
 
-            <div className="text-primary flex items-center justify-between border-t border-border/40 pt-3.5 text-xs font-medium tracking-wider uppercase">
-              <span>{isEn ? 'Enter Non-Fiction' : 'Entrar em Não-Ficção'}</span>
-              <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-xs font-medium tracking-[0.16em] uppercase">
+              <span className="text-sky-400">
+                {isEn ? 'Step into Non-Fiction' : 'Entrar em Não-Ficção'}
+              </span>
+              <span className="flex size-8 items-center justify-center rounded-full border border-sky-400/40 bg-sky-400/10 text-sky-400 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-sky-400 group-hover:text-slate-950">
+                <ArrowRight className="size-4" />
+              </span>
             </div>
           </button>
         </div>

@@ -80,7 +80,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
           <div ref={portalTopRef} />
           <main
             key={activePortal}
-            className="animate-gw-fade-up relative mx-auto max-w-6xl px-5 sm:px-8"
+            className="animate-gw-portal-enter relative mx-auto max-w-6xl px-5 sm:px-8"
           >
             {/* PORTAL OPENING HEADER */}
             <section className="border-border/60 border-b py-16 text-center md:py-24">
