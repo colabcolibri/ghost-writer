@@ -44,7 +44,55 @@ import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
 import { collectionRepository, type CollectionSummary } from '@/lib/collection-repository'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
-import type { BookSummary } from '@/types/book'
+import type { BookKind, BookSummary } from '@/types/book'
+
+function BookKindPicker({
+  value,
+  onChange,
+  isEn,
+}: {
+  value: BookKind
+  onChange: (next: BookKind) => void
+  isEn: boolean
+}) {
+  const options: Array<{ id: BookKind; title: string; hint: string }> = [
+    {
+      id: 'fiction',
+      title: isEn ? 'Fiction' : 'Ficção',
+      hint: isEn ? 'Characters, plot threads & world canon' : 'Personagens, tramas e cânone narrativo',
+    },
+    {
+      id: 'nonfiction',
+      title: isEn ? 'Non-Fiction' : 'Não-Ficção',
+      hint: isEn ? 'Concepts, practices, pillars & principles' : 'Conceitos, práticas, pilares e princípios',
+    },
+  ]
+  return (
+    <div className="space-y-1.5">
+      <Label>{isEn ? 'Work type' : 'Tipo de obra'}</Label>
+      <div className="grid grid-cols-2 gap-2">
+        {options.map((opt) => {
+          const active = value === opt.id
+          return (
+            <button
+              key={opt.id}
+              type="button"
+              onClick={() => onChange(opt.id)}
+              className={`rounded-lg border px-3 py-2 text-left transition-colors ${
+                active
+                  ? 'border-primary bg-primary/10 text-foreground'
+                  : 'border-border/70 hover:bg-accent/50 text-muted-foreground'
+              }`}
+            >
+              <div className="text-xs font-semibold">{opt.title}</div>
+              <div className="mt-0.5 text-[11px] leading-snug opacity-80">{opt.hint}</div>
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 interface BookLibraryViewProps {
   books: BookSummary[]
@@ -74,6 +122,7 @@ export function BookLibraryView({
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
   const [description, setDescription] = useState('')
+  const [newBookKind, setNewBookKind] = useState<BookKind>('fiction')
   const [targetWords, setTargetWords] = useState('45000')
   const [creating, setCreating] = useState(false)
   const [booksRoot, setBooksRoot] = useState<string | null>(null)
@@ -85,6 +134,7 @@ export function BookLibraryView({
   const [colTitle, setColTitle] = useState('')
   const [colSubtitle, setColSubtitle] = useState('')
   const [colDesc, setColDesc] = useState('')
+  const [colBookKind, setColBookKind] = useState<BookKind>('fiction')
   const [creatingCol, setCreatingCol] = useState(false)
 
   // Add book to collection dialog (create new or attach existing)
@@ -146,12 +196,14 @@ export function BookLibraryView({
         title,
         subtitle,
         description,
+        bookKind: newBookKind,
         targetWords: Number(targetWords) || 40000,
       })
       setDialogOpen(false)
       setTitle('')
       setSubtitle('')
       setDescription('')
+      setNewBookKind('fiction')
     } finally {
       setCreating(false)
     }
@@ -166,11 +218,13 @@ export function BookLibraryView({
         title: colTitle.trim(),
         subtitle: colSubtitle.trim(),
         description: colDesc.trim(),
+        bookKind: colBookKind,
       })
       setCollectionDialogOpen(false)
       setColTitle('')
       setColSubtitle('')
       setColDesc('')
+      setColBookKind('fiction')
       await refreshCollections()
     } finally {
       setCreatingCol(false)
@@ -290,6 +344,11 @@ export function BookLibraryView({
   }
 
   const standaloneBooks = books.filter((b) => !b.collectionId)
+  const compatibleStandaloneBooks = tomeTargetCol
+    ? standaloneBooks.filter(
+        (b) => (b.bookKind || 'fiction') === (tomeTargetCol.bookKind || 'fiction'),
+      )
+    : standaloneBooks
   const bookById = new Map(books.map((b) => [b.id, b]))
 
   function renderBookCard(
@@ -588,7 +647,11 @@ export function BookLibraryView({
                           setTomeTitle('')
                           setTomeSubtitle('')
                           setTomeLabel('')
-                          setSelectedStandaloneId(standaloneBooks[0]?.id ?? '')
+                          setSelectedStandaloneId(
+                            standaloneBooks.find(
+                              (b) => (b.bookKind || 'fiction') === (col.bookKind || 'fiction'),
+                            )?.id ?? '',
+                          )
                         }}
                       >
                         <Plus className="size-3.5" />
@@ -667,6 +730,11 @@ export function BookLibraryView({
               onChange={(e) => setSubtitle(e.target.value)}
             />
           </div>
+          <BookKindPicker
+            value={newBookKind}
+            onChange={setNewBookKind}
+            isEn={locale === 'en'}
+          />
           <div className="space-y-1.5">
             <Label htmlFor="book-target">{t('library.fieldTargetWords')}</Label>
             <Input
@@ -740,6 +808,11 @@ export function BookLibraryView({
               onChange={(e) => setColSubtitle(e.target.value)}
             />
           </div>
+          <BookKindPicker
+            value={colBookKind}
+            onChange={setColBookKind}
+            isEn={locale === 'en'}
+          />
           <div className="space-y-1.5">
             <Label htmlFor="col-desc">{t('collections.collectionDescLabel')}</Label>
             <Textarea
@@ -836,11 +909,15 @@ export function BookLibraryView({
             <form id="attach-tome-form" onSubmit={handleAttachExistingBook} className="space-y-4">
               <div className="space-y-2">
                 <Label>{t('collections.selectStandaloneBook')}</Label>
-                {standaloneBooks.length === 0 ? (
-                  <p className="text-muted-foreground text-xs">{t('collections.noStandaloneBooks')}</p>
+                {compatibleStandaloneBooks.length === 0 ? (
+                  <p className="text-muted-foreground text-xs">
+                    {locale === 'en'
+                      ? 'No standalone books of the same type (Fiction / Non-Fiction) available to attach.'
+                      : 'Nenhum livro avulso do mesmo tipo (Ficção / Não-Ficção) disponível para vincular.'}
+                  </p>
                 ) : (
                   <div className="space-y-1.5">
-                    {standaloneBooks.map((b) => (
+                    {compatibleStandaloneBooks.map((b) => (
                       <label
                         key={b.id}
                         className={`flex cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-sm transition-colors ${

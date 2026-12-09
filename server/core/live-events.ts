@@ -41,7 +41,7 @@ function classifyPath(relPath: string): LiveEventTopic | null {
   if (norm.includes('/chapters/') || norm.endsWith('.md')) return 'chapters'
   if (norm.includes('/conhecimento/')) return 'knowledge'
   if (norm.endsWith('threads.json')) return 'threads'
-  if (norm.endsWith('characters.json')) return 'characters'
+  if (norm.endsWith('characters.json') || norm.endsWith('concepts.json')) return 'characters'
   if (norm.endsWith('tags.json')) return 'tags'
   if (norm.endsWith('illustrations.json')) return 'illustrations'
   if (norm.endsWith('collection.json')) return 'collections'

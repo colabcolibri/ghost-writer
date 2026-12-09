@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { AlignLeft, BookOpen, Globe, Image as ImageIcon, Sparkles } from 'lucide-react'
 import {
+  AppConfirmDialog,
   AppDialog,
   Badge,
   Button,
@@ -106,12 +107,13 @@ export function BookSettingsDialog({
   sampleBookImageUrl,
   onSave,
 }: BookSettingsDialogProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [tab, setTab] = useState<BookSettingsTab>(initialTab)
   const [title, setTitle] = useState(meta.title)
   const [subtitle, setSubtitle] = useState(meta.subtitle)
   const [author, setAuthor] = useState(meta.author)
   const [bookKind, setBookKind] = useState<BookKind>(resolveBookKind(meta))
+  const [pendingBookKind, setPendingBookKind] = useState<BookKind | null>(null)
   const [targetWords, setTargetWords] = useState(String(meta.targetWords || 0))
   const [pageTemplate, setPageTemplate] = useState<PageTemplateId>(
     meta.pageTemplate || DEFAULT_PAGE_TEMPLATE_ID,
@@ -318,7 +320,10 @@ export function BookSettingsDialog({
                     <Label className="text-xs">{t('overview.fieldBookKind')}</Label>
                     <Select
                       value={bookKind}
-                      onValueChange={(v) => setBookKind(v as BookKind)}
+                      onValueChange={(v) => {
+                        const next = v as BookKind
+                        if (next !== bookKind) setPendingBookKind(next)
+                      }}
                     >
                       <SelectTrigger className="w-full [&>span]:truncate">
                         <SelectValue />
@@ -518,6 +523,32 @@ export function BookSettingsDialog({
           </div>
         </Tabs>
       </form>
+
+      <AppConfirmDialog
+        open={Boolean(pendingBookKind)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setPendingBookKind(null)
+        }}
+        title={
+          locale === 'en'
+            ? `Switch work mode to ${pendingBookKind === 'nonfiction' ? 'Non-Fiction' : 'Fiction'}?`
+            : `Alterar modo da obra para ${pendingBookKind === 'nonfiction' ? 'Não-Ficção' : 'Ficção'}?`
+        }
+        description={
+          locale === 'en'
+            ? 'This switches the editorial workspace, terminology, audits, and templates. Existing Fiction (characters.json) and Non-Fiction (concepts.json) files coexist safely and will NOT be overwritten or deleted.'
+            : 'Isso altera os módulos editoriais, nomenclatura, auditorias e templates da interface. Os arquivos de Ficção (characters.json) e Não-Ficção (concepts.json) coexistem com segurança e NÃO serão sobrescritos nem apagados.'
+        }
+        confirmLabel={locale === 'en' ? 'Switch mode' : 'Alterar modo'}
+        cancelLabel={t('common.cancel')}
+        confirmMatchText={locale === 'en' ? 'confirm' : 'confirmo'}
+        onConfirm={async () => {
+          if (pendingBookKind) {
+            setBookKind(pendingBookKind)
+            setPendingBookKind(null)
+          }
+        }}
+      />
     </AppDialog>
   )
 }

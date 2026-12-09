@@ -3,6 +3,9 @@ import path from 'node:path'
 import { ensureBookGitRepo, recordBookSnapshot } from './book-history.ts'
 import {
   countWords,
+  defaultTagCategoriesForBookKind,
+  entityFileNameForBookKind,
+  readEntitiesFromDir,
   readJson,
   resolveBookLocation,
   sanitizeSegment,
@@ -24,6 +27,7 @@ export interface CollectionFile {
   title: string
   subtitle?: string
   description?: string
+  bookKind?: 'fiction' | 'nonfiction'
   createdAt: string
   updatedAt: string
   tomes: CollectionTomeRef[]
@@ -34,9 +38,30 @@ export interface CollectionSummary {
   title: string
   subtitle?: string
   description?: string
+  bookKind: 'fiction' | 'nonfiction'
   updatedAt: string
   tomes: CollectionTomeRef[]
   sharedCharacterCount: number
+}
+
+async function resolveCollectionBookKind(
+  colDir: string,
+  col: CollectionFile,
+): Promise<'fiction' | 'nonfiction'> {
+  if (col.bookKind === 'nonfiction' || col.bookKind === 'fiction') {
+    return col.bookKind
+  }
+  const firstTome = [...(col.tomes || [])].sort((a, b) => a.order - b.order)[0]
+  if (firstTome) {
+    const firstMeta = await readJson<BookMetaFile | null>(
+      path.join(colDir, 'tomes', firstTome.bookId, 'book.json'),
+      null,
+    )
+    if (firstMeta?.bookKind === 'nonfiction' || firstMeta?.bookKind === 'fiction') {
+      return firstMeta.bookKind
+    }
+  }
+  return 'fiction'
 }
 
 function resolveCollectionDir(booksRoot: string, collectionId: string): string {
@@ -59,12 +84,14 @@ export async function listCollections(booksRoot: string): Promise<CollectionSumm
     const colDir = path.join(booksRoot, entry.name)
     const col = await readJson<CollectionFile | null>(path.join(colDir, 'collection.json'), null)
     if (!col) continue
-    const sharedChars = await readJson<unknown[]>(path.join(colDir, 'characters.json'), [])
+    const bookKind = await resolveCollectionBookKind(colDir, col)
+    const sharedChars = await readEntitiesFromDir(colDir, bookKind)
     collections.push({
       id: col.id,
       title: col.title,
       subtitle: col.subtitle,
       description: col.description,
+      bookKind,
       updatedAt: col.updatedAt,
       tomes: [...(col.tomes || [])].sort((a, b) => a.order - b.order),
       sharedCharacterCount: sharedChars.length,
@@ -76,16 +103,23 @@ export async function listCollections(booksRoot: string): Promise<CollectionSumm
 
 export async function createCollection(
   booksRoot: string,
-  input: { title: string; subtitle?: string; description?: string },
+  input: {
+    title: string
+    subtitle?: string
+    description?: string
+    bookKind?: 'fiction' | 'nonfiction'
+  },
 ): Promise<{ id: string }> {
   const id = slugifyId(input.title)
   const colDir = resolveCollectionDir(booksRoot, id)
   const now = new Date().toISOString()
+  const bookKind = input.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
   const col: CollectionFile = {
     id,
     title: input.title.trim(),
     subtitle: input.subtitle?.trim() || '',
     description: input.description?.trim() || '',
+    bookKind,
     createdAt: now,
     updatedAt: now,
     tomes: [],
@@ -93,7 +127,7 @@ export async function createCollection(
 
   await fs.mkdir(path.join(colDir, 'tomes'), { recursive: true })
   await writeJson(path.join(colDir, 'collection.json'), col)
-  await writeJson(path.join(colDir, 'characters.json'), [])
+  await writeJson(path.join(colDir, entityFileNameForBookKind(bookKind)), [])
   await ensureBookGitRepo(colDir)
   return { id }
 }
@@ -170,18 +204,20 @@ export async function promoteBookToCollection(
   }
 
   const now = new Date().toISOString()
+  const bookKind = meta.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
   const col: CollectionFile = {
     id: colId,
     title: input.title.trim(),
     subtitle: input.subtitle?.trim() || '',
     description: input.description?.trim() || '',
+    bookKind,
     createdAt: now,
     updatedAt: now,
     tomes: [{ bookId: meta.id, order: 1, ...(input.tomeLabel?.trim() ? { label: input.tomeLabel.trim() } : {}) }],
   }
 
   await writeJson(path.join(colDir, 'collection.json'), col)
-  await writeJson(path.join(colDir, 'characters.json'), [])
+  await writeJson(path.join(colDir, entityFileNameForBookKind(bookKind)), [])
   await recordBookSnapshot(colDir, `migrate: promote ${meta.id} into collection ${colId}`)
 
   return { collectionId: colId, bookId: meta.id }
@@ -208,6 +244,7 @@ export async function addTomeToCollection(
   const tomeDir = path.join(colDir, 'tomes', bookId)
   const now = new Date().toISOString()
   const order = col.tomes.reduce((max, t) => Math.max(max, t.order), 0) + 1
+  const bookKind = await resolveCollectionBookKind(colDir, col)
 
   const meta: BookMetaFile = {
     id: bookId,
@@ -215,18 +252,19 @@ export async function addTomeToCollection(
     subtitle: input.subtitle?.trim() || '',
     author: input.author?.trim() || 'Sérgio Luciano Jr.',
     description: input.description?.trim() || '',
+    bookKind,
     targetWords: input.targetWords || 40000,
     createdAt: now,
     updatedAt: now,
     parts: [
       { id: 'pre-textuais', title: 'Pré-textual', order: 1 },
-      { id: 'textual', title: 'Textual', order: 2 },
+      { id: 'parte-1', title: 'Parte 1', order: 2 },
       { id: 'pos-textuais', title: 'Pós-textual', order: 3 },
     ],
     chapters: [
       {
         id: 'cap-01',
-        partId: 'textual',
+        partId: 'parte-1',
         kind: 'chapter',
         title: 'Capítulo 1',
         status: 'rascunho',
@@ -237,13 +275,10 @@ export async function addTomeToCollection(
   }
 
   await writeJson(path.join(tomeDir, 'book.json'), meta)
-  await writeJson(path.join(tomeDir, 'characters.json'), [])
+  await writeJson(path.join(tomeDir, entityFileNameForBookKind(bookKind)), [])
   await writeJson(path.join(tomeDir, 'illustrations.json'), [])
   await writeJson(path.join(tomeDir, 'tags.json'), {
-    categories: [
-      { id: 'arco', name: 'Arco Narrativo', color: '#2563eb', description: 'Momentos-chave da trama' },
-      { id: 'revisar', name: 'Revisar Depois', color: '#d97706', description: 'Trechos para lapidar' },
-    ],
+    categories: defaultTagCategoriesForBookKind(bookKind),
     marks: [],
   })
   await writeFileAtomic(
@@ -428,6 +463,14 @@ export async function attachBookToCollection(
   const loc = await resolveBookLocation(booksRoot, bookId)
   if (loc.collectionId) {
     throw new Error(`O livro "${bookId}" já pertence à coleção "${loc.collectionId}".`)
+  }
+  const collectionKind = await resolveCollectionBookKind(colDir, col)
+  const bookMeta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
+  const bookKind = bookMeta?.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
+  if (bookKind !== collectionKind) {
+    throw new Error(
+      `Não é possível misturar Ficção e Não-Ficção na mesma coleção (coleção: ${collectionKind}, livro: ${bookKind}).`,
+    )
   }
 
   await recordBookSnapshot(loc.bookDir, `pre-attach: snapshot before joining collection ${collectionId}`)

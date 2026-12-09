@@ -194,6 +194,41 @@ export async function writeJson(filePath: string, data: unknown): Promise<void> 
   await writeFileAtomic(filePath, JSON.stringify(data, null, 2) + '\n')
 }
 
+async function fileExists(filePath: string): Promise<boolean> {
+  try {
+    await fs.access(filePath)
+    return true
+  } catch {
+    return false
+  }
+}
+
+export function entityFileNameForBookKind(bookKind?: 'fiction' | 'nonfiction'): 'concepts.json' | 'characters.json' {
+  return bookKind === 'nonfiction' ? 'concepts.json' : 'characters.json'
+}
+
+export async function readEntitiesFromDir(
+  dir: string,
+  bookKind?: 'fiction' | 'nonfiction',
+): Promise<Array<Record<string, unknown>>> {
+  if (bookKind === 'nonfiction') {
+    const conceptsPath = path.join(dir, 'concepts.json')
+    if (await fileExists(conceptsPath)) {
+      const raw = await readJson<unknown[]>(conceptsPath, [])
+      return Array.isArray(raw) ? raw.map(normalizeCharacterRecord) : []
+    }
+    // Non-destructive legacy fallback: read non-character items from characters.json without overwriting it
+    const legacy = await readJson<unknown[]>(path.join(dir, 'characters.json'), [])
+    return Array.isArray(legacy)
+      ? legacy
+          .map(normalizeCharacterRecord)
+          .filter((item) => typeof item.entityKind === 'string' && item.entityKind !== 'character')
+      : []
+  }
+  const raw = await readJson<unknown[]>(path.join(dir, 'characters.json'), [])
+  return Array.isArray(raw) ? raw.map(normalizeCharacterRecord) : []
+}
+
 async function readBookSummaryFromDir(
   bookDir: string,
   collectionMeta?: { id: string; title: string; tomeNumber?: number },
@@ -201,7 +236,7 @@ async function readBookSummaryFromDir(
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) return null
 
-  const characters = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
+  const characters = await readEntitiesFromDir(bookDir, meta.bookKind)
   let totalWords = 0
   for (const ch of meta.chapters) {
     try {
@@ -304,7 +339,7 @@ export async function listBooks(booksRoot: string): Promise<BookSummaryItem[]> {
   return summaries.sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
 }
 
-function defaultTagCategoriesForBookKind(bookKind: 'fiction' | 'nonfiction') {
+export function defaultTagCategoriesForBookKind(bookKind: 'fiction' | 'nonfiction') {
   if (bookKind === 'nonfiction') {
     return [
       { id: 'conceito', name: 'Conceito / Termo', color: '#7c3aed', description: 'Passagem que define ou ancora um conceito-chave' },
@@ -365,7 +400,7 @@ export async function createBook(
   }
 
   await writeJson(path.join(bookDir, 'book.json'), meta)
-  await writeJson(path.join(bookDir, 'characters.json'), [])
+  await writeJson(path.join(bookDir, entityFileNameForBookKind(meta.bookKind)), [])
   await writeJson(path.join(bookDir, 'illustrations.json'), [])
   await writeJson(path.join(bookDir, 'tags.json'), {
     categories: defaultTagCategoriesForBookKind(meta.bookKind || 'fiction'),
@@ -431,15 +466,9 @@ export async function loadBookBundle(booksRoot: string, bookId: string) {
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) return null
 
-  const localCharacters = await readJson<Array<Record<string, unknown>>>(
-    path.join(bookDir, 'characters.json'),
-    [],
-  )
+  const localCharacters = await readEntitiesFromDir(bookDir, meta.bookKind)
   const sharedCharacters = loc.collectionDir
-    ? await readJson<Array<Record<string, unknown>>>(
-        path.join(loc.collectionDir, 'characters.json'),
-        [],
-      )
+    ? await readEntitiesFromDir(loc.collectionDir, meta.bookKind)
     : []
 
   const mergedMap = new Map<string, Record<string, unknown>>()
@@ -745,13 +774,14 @@ function normalizeCharacterRecord(raw: unknown): Record<string, unknown> {
 
 export async function readCharacters(booksRoot: string, bookId: string) {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-  const rawList = await readJson<unknown[]>(path.join(bookDir, 'characters.json'), [])
-  return Array.isArray(rawList) ? rawList.map(normalizeCharacterRecord) : []
+  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  return readEntitiesFromDir(bookDir, meta?.bookKind)
 }
 
 export async function saveCharacters(booksRoot: string, bookId: string, characters: unknown[]) {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-  await writeJson(path.join(bookDir, 'characters.json'), characters)
+  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  await writeJson(path.join(bookDir, entityFileNameForBookKind(meta?.bookKind)), characters)
 }
 
 export async function readTags(booksRoot: string, bookId: string) {

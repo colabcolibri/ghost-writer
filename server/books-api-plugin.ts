@@ -414,7 +414,12 @@ export function booksApiPlugin(): Plugin {
             return sendJson(res, 200, { collections })
           }
           if (method === 'POST' && parts.length === 0) {
-            const body = await readBody<{ title: string; subtitle?: string; description?: string }>(req)
+            const body = await readBody<{
+              title: string
+              subtitle?: string
+              description?: string
+              bookKind?: 'fiction' | 'nonfiction'
+            }>(req)
             const created = await createCollection(booksRoot, body)
             return sendJson(res, 201, created)
           }
@@ -547,6 +552,7 @@ export function booksApiPlugin(): Plugin {
               subtitle?: string
               author?: string
               description?: string
+              bookKind?: 'fiction' | 'nonfiction'
               targetWords?: number
             }>(req)
             const config = await readAppConfig(projectRoot)

@@ -1,3 +1,5 @@
+import type { BookKind } from '@/types/book'
+
 export interface CollectionTomeSummary {
   bookId: string
   order: number
@@ -9,6 +11,7 @@ export interface CollectionSummary {
   title: string
   subtitle: string
   description: string
+  bookKind?: BookKind
   updatedAt: string
   sharedCharacterCount: number
   tomes: CollectionTomeSummary[]
@@ -36,6 +39,7 @@ export const collectionRepository = {
     title: string
     subtitle?: string
     description?: string
+    bookKind?: BookKind
   }): Promise<{ id: string }> {
     return requestJson<{ id: string }>('/api/collections', {
       method: 'POST',

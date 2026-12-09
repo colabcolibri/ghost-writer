@@ -1,0 +1,177 @@
+import crypto from 'node:crypto'
+import fs from 'node:fs/promises'
+import path from 'node:path'
+import type {
+  EmbeddingProvider,
+  VectorChunk,
+  VectorIndexFile,
+  VectorSearchHit,
+  VectorSearchOptions,
+  VectorSourceType,
+} from './types.ts'
+
+const INDEX_DIR = '.index'
+const INDEX_FILE = 'vectors.json'
+
+export function sha256(text: string): string {
+  return crypto.createHash('sha256').update(text, 'utf8').digest('hex').slice(0, 16)
+}
+
+export function cosineSimilarity(a: number[], b: number[]): number {
+  if (a.length === 0 || a.length !== b.length) return 0
+  let dot = 0
+  let normA = 0
+  let normB = 0
+  for (let i = 0; i < a.length; i += 1) {
+    dot += a[i] * b[i]
+    normA += a[i] * a[i]
+    normB += b[i] * b[i]
+  }
+  const denom = Math.sqrt(normA) * Math.sqrt(normB)
+  return denom > 0 ? dot / denom : 0
+}
+
+/**
+ * Splits markdown content into section-aware chunks for non-fiction indexing.
+ */
+export function chunkMarkdownBySection(
+  bookId: string,
+  sourceType: VectorSourceType,
+  sourceId: string,
+  content: string,
+  maxChars = 1200,
+): VectorChunk[] {
+  const lines = content.split(/\r?\n/)
+  const chunks: VectorChunk[] = []
+  let currentHeading = ''
+  let buffer: string[] = []
+  let partIdx = 0
+
+  const flush = () => {
+    const text = buffer.join('\n').trim()
+    buffer = []
+    if (!text) return
+    partIdx += 1
+    chunks.push({
+      id: `${sourceType}:${sourceId}:${partIdx}`,
+      bookId,
+      sourceType,
+      sourceId,
+      ...(currentHeading ? { heading: currentHeading } : {}),
+      text,
+      contentHash: sha256(`${currentHeading}\n${text}`),
+      updatedAt: new Date().toISOString(),
+    })
+  }
+
+  for (const line of lines) {
+    const headingMatch = line.match(/^#{1,4}\s+(.+)$/)
+    if (headingMatch) {
+      flush()
+      currentHeading = headingMatch[1].trim()
+      continue
+    }
+    buffer.push(line)
+    if (buffer.join('\n').length >= maxChars) {
+      flush()
+    }
+  }
+  flush()
+  return chunks
+}
+
+export class LocalVectorStore {
+  private readonly indexPath: string
+
+  constructor(bookDir: string) {
+    this.indexPath = path.join(bookDir, INDEX_DIR, INDEX_FILE)
+  }
+
+  async load(): Promise<VectorIndexFile> {
+    try {
+      const raw = await fs.readFile(this.indexPath, 'utf8')
+      const parsed = JSON.parse(raw) as VectorIndexFile
+      if (parsed && Array.isArray(parsed.chunks)) return parsed
+    } catch {
+      // Index not created yet
+    }
+    return {
+      version: 1,
+      bookKind: 'nonfiction',
+      updatedAt: new Date().toISOString(),
+      chunks: [],
+    }
+  }
+
+  async save(index: VectorIndexFile): Promise<void> {
+    await fs.mkdir(path.dirname(this.indexPath), { recursive: true })
+    await fs.writeFile(this.indexPath, JSON.stringify(index, null, 2), 'utf8')
+  }
+
+  async indexChunks(chunks: VectorChunk[], provider: EmbeddingProvider): Promise<VectorIndexFile> {
+    const index = await this.load()
+    const existingById = new Map(index.chunks.map((c) => [c.id, c]))
+    const toEmbed: VectorChunk[] = []
+
+    for (const chunk of chunks) {
+      const prev = existingById.get(chunk.id)
+      if (
+        prev &&
+        prev.contentHash === chunk.contentHash &&
+        prev.model === provider.model &&
+        Array.isArray(prev.embedding)
+      ) {
+        existingById.set(chunk.id, prev)
+      } else {
+        toEmbed.push(chunk)
+      }
+    }
+
+    if (toEmbed.length > 0) {
+      const embeddings = await provider.embed(toEmbed.map((c) => c.text))
+      toEmbed.forEach((chunk, i) => {
+        existingById.set(chunk.id, {
+          ...chunk,
+          embedding: embeddings[i],
+          model: provider.model,
+          updatedAt: new Date().toISOString(),
+        })
+      })
+    }
+
+    const nextIndex: VectorIndexFile = {
+      version: 1,
+      bookKind: 'nonfiction',
+      model: provider.model,
+      dimensions: provider.dimensions,
+      updatedAt: new Date().toISOString(),
+      chunks: Array.from(existingById.values()),
+    }
+    await this.save(nextIndex)
+    return nextIndex
+  }
+
+  async searchByVector(
+    queryEmbedding: number[],
+    options: VectorSearchOptions = {},
+  ): Promise<VectorSearchHit[]> {
+    const index = await this.load()
+    const topK = options.topK ?? 8
+    const minScore = options.minScore ?? 0.2
+    const allowedTypes = options.sourceTypes ? new Set(options.sourceTypes) : null
+
+    return index.chunks
+      .filter(
+        (chunk) =>
+          Array.isArray(chunk.embedding) &&
+          (!allowedTypes || allowedTypes.has(chunk.sourceType)),
+      )
+      .map((chunk) => ({
+        chunk,
+        score: cosineSimilarity(queryEmbedding, chunk.embedding!),
+      }))
+      .filter((hit) => hit.score >= minScore)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, topK)
+  }
+}

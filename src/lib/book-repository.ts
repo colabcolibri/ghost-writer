@@ -2,6 +2,7 @@ import type {
   BookAsset,
   BookBundle,
   BookIllustration,
+  BookKind,
   BookMeta,
   BookSummary,
   BookTagsData,
@@ -13,6 +14,7 @@ export interface CreateBookInput {
   subtitle?: string
   author?: string
   description?: string
+  bookKind?: BookKind
   targetWords?: number
 }
 
