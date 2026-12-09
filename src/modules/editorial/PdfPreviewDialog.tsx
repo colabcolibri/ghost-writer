@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { AppDialog, Button, ScrollArea } from '@/components'
 import { useI18n } from '@/i18n'
+import { resolveBookPaperColor } from '@/lib/editorial-typography'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import { exportDomPagesToPdf } from '@/lib/pdf-exporter'
 import { BookPageRenderer } from '@/modules/editorial/page-templates'
@@ -35,7 +36,10 @@ export function PdfPreviewDialog({
     if (!pagesContainerRef.current) return
     setExporting(true)
     try {
-      await exportDomPagesToPdf(pagesContainerRef.current, title)
+      await exportDomPagesToPdf(pagesContainerRef.current, title, {
+        paperColor: resolveBookPaperColor(layoutConfig),
+        lang: bookMeta.language || 'pt-BR',
+      })
     } finally {
       setExporting(false)
     }
@@ -76,6 +80,7 @@ export function PdfPreviewDialog({
               bookTitle={bookMeta.title}
               bookSubtitle={bookMeta.subtitle}
               bookAuthor={bookMeta.author}
+              bookLanguage={bookMeta.language}
               parts={bookMeta.parts}
               allChapters={bookMeta.chapters}
               chapter={ch}

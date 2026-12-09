@@ -1,7 +1,10 @@
-import { AlignJustify, AlignLeft, RotateCcw } from 'lucide-react'
+import { AlignJustify, AlignLeft, Palette, RotateCcw } from 'lucide-react'
 import { Input, Label } from '@/components'
 import { useI18n } from '@/i18n'
-import { resolveParagraphTypography } from '@/lib/editorial-typography'
+import {
+  PAPER_COLOR_PRESETS,
+  resolveParagraphTypography,
+} from '@/lib/editorial-typography'
 import {
   DEFAULT_BOOK_LAYOUT,
   type BookLayoutConfig,
@@ -19,7 +22,8 @@ export function BookTypographySettings({
   onChange,
   showPreview = true,
 }: BookTypographySettingsProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
   const typography = resolveParagraphTypography(value)
 
   function patch(partial: Partial<BookLayoutConfig>) {
@@ -41,7 +45,10 @@ export function BookTypographySettings({
   return (
     <div className="space-y-4">
       {showPreview && (
-        <div className="bg-paper text-paper-foreground rounded-xl border p-4">
+        <div
+          className="text-paper-foreground rounded-xl border p-4 transition-colors"
+          style={{ backgroundColor: typography.paperColor }}
+        >
           <div className="mb-2.5 flex items-center justify-between text-[10px] tracking-[0.16em] uppercase opacity-60">
             <span>{t('overview.layoutPreviewTitle')}</span>
             <button
@@ -187,6 +194,54 @@ export function BookTypographySettings({
             </span>
           </span>
         </label>
+      </div>
+
+      {/* Page / PDF Paper Background Color */}
+      <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
+        <div className="flex items-center justify-between gap-2">
+          <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
+            <Palette className="size-3.5" />
+            {t('overview.layoutSectionPaper')}
+          </p>
+          <span className="text-muted-foreground font-mono text-[11px] uppercase">
+            {typography.paperColor}
+          </span>
+        </div>
+
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {PAPER_COLOR_PRESETS.map((preset) => {
+            const active =
+              typography.paperColor.toLowerCase() === preset.hex.toLowerCase()
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => patch({ paperColor: preset.hex })}
+                className={`flex items-center gap-2 rounded-lg border px-2.5 py-2 text-left text-xs transition-colors cursor-pointer ${
+                  active
+                    ? 'border-primary bg-primary/10 font-medium text-foreground'
+                    : 'bg-card text-muted-foreground hover:bg-accent/50'
+                }`}
+              >
+                <span
+                  className="size-4 shrink-0 rounded-full border border-black/20 shadow-2xs"
+                  style={{ backgroundColor: preset.hex }}
+                />
+                <span className="truncate">{isEn ? preset.labelEn : preset.labelPt}</span>
+              </button>
+            )
+          })}
+
+          <label className="bg-card hover:bg-accent/50 flex cursor-pointer items-center justify-center gap-2 rounded-lg border px-2.5 py-2 text-xs transition-colors">
+            <input
+              type="color"
+              value={typography.paperColor}
+              onChange={(e) => patch({ paperColor: e.target.value })}
+              className="size-4 cursor-pointer rounded border-0 bg-transparent p-0"
+            />
+            <span className="truncate">{t('overview.layoutPaperCustom')}</span>
+          </label>
+        </div>
       </div>
     </div>
   )

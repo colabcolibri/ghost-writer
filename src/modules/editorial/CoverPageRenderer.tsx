@@ -11,6 +11,7 @@ interface CoverPageRendererProps {
   paragraphs: string[]
   coverConfig?: BookCoverConfig
   imageStyle?: BookImageStyleConfig
+  paperColor?: string
 }
 
 export function CoverPageRenderer({
@@ -21,8 +22,10 @@ export function CoverPageRenderer({
   paragraphs,
   coverConfig,
   imageStyle,
+  paperColor,
 }: CoverPageRendererProps) {
   const effectiveCoverStyle = imageStyle?.applyToCover ? imageStyle : undefined
+  const paperBgStyle = paperColor ? { backgroundColor: paperColor } : undefined
   const fallbackImg = paragraphs
     .map((p) => parseImageBlock(p))
     .find((img) => Boolean(img))
@@ -99,7 +102,10 @@ export function CoverPageRenderer({
 
   if (layout === 'imagem-topo' && imageSrc) {
     return (
-      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col overflow-hidden rounded-sm border">
+      <article
+        style={paperBgStyle}
+        className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col overflow-hidden rounded-sm border"
+      >
         <div className="h-[12.2cm] w-full shrink-0 overflow-hidden bg-muted">
           {effectiveCoverStyle ? (
             <EditorialImage
@@ -133,7 +139,10 @@ export function CoverPageRenderer({
 
   if (layout === 'tipografico' || !imageSrc) {
     return (
-      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-center rounded-sm border px-[1.6cm] py-[1.6cm] text-center font-serif">
+      <article
+        style={paperBgStyle}
+        className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-center rounded-sm border px-[1.6cm] py-[1.6cm] text-center font-serif"
+      >
         <div className="space-y-6">
           <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">{author}</p>
           <h1 className="text-4xl font-semibold tracking-tight">{title}</h1>
@@ -153,7 +162,10 @@ export function CoverPageRenderer({
 
   // Padrão: 'imagem-central' com imagem bem maior
   return (
-    <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-between rounded-sm border px-[1.3cm] py-[1.1cm] text-center font-serif">
+    <article
+      style={paperBgStyle}
+      className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-between rounded-sm border px-[1.3cm] py-[1.1cm] text-center font-serif"
+    >
       <div className="space-y-2 pt-2">
         <p className="text-muted-foreground text-xs tracking-[0.25em] uppercase">{author}</p>
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>

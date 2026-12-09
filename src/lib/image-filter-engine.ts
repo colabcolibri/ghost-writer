@@ -1,3 +1,4 @@
+import { resolveBookPaperColor } from '@/lib/editorial-typography'
 import {
   DEFAULT_BOOK_IMAGE_STYLE,
   type BookImageStyleConfig,
@@ -91,12 +92,16 @@ export function resolveBookImageStyle(
   layoutConfig?: BookLayoutConfig | null,
 ): BookImageStyleConfig {
   const raw = layoutConfig?.imageStyle
-  if (!raw) return { ...DEFAULT_BOOK_IMAGE_STYLE }
+  const paperHex = resolveBookPaperColor(layoutConfig)
+  if (!raw) return { ...DEFAULT_BOOK_IMAGE_STYLE, highlightColor: paperHex }
+  const matchPaperHighlight = Boolean(raw.matchPaperHighlight)
   return {
     mode: raw.mode === 'duotone' || raw.mode === 'grayscale' ? raw.mode : 'none',
     shadowColor: raw.shadowColor || DEFAULT_BOOK_IMAGE_STYLE.shadowColor,
-    highlightColor: raw.highlightColor || DEFAULT_BOOK_IMAGE_STYLE.highlightColor,
-    matchPaperHighlight: Boolean(raw.matchPaperHighlight),
+    highlightColor: matchPaperHighlight
+      ? paperHex
+      : raw.highlightColor || DEFAULT_BOOK_IMAGE_STYLE.highlightColor,
+    matchPaperHighlight,
     intensity: clampNumber(raw.intensity, 0, 100, DEFAULT_BOOK_IMAGE_STYLE.intensity),
     contrast: clampNumber(raw.contrast, 75, 150, DEFAULT_BOOK_IMAGE_STYLE.contrast),
     blendWithPaper: Boolean(raw.blendWithPaper),
@@ -143,14 +148,12 @@ export function buildDuotoneColorMatrix(style: BookImageStyleConfig): string | n
       ? ([0.08, 0.08, 0.08] as [number, number, number])
       : hexToUnitRgb(style.shadowColor, [0.15, 0.12, 0.1])
 
-  const effectiveHighlight = style.matchPaperHighlight
-    ? PAPER_HIGHLIGHT_HEX
-    : style.highlightColor
+  const effectiveHighlight = style.highlightColor || PAPER_HIGHLIGHT_HEX
 
   const [hr, hg, hb] =
     style.mode === 'grayscale'
       ? style.matchPaperHighlight
-        ? hexToUnitRgb(PAPER_HIGHLIGHT_HEX, [0.97, 0.95, 0.92])
+        ? hexToUnitRgb(effectiveHighlight, [0.97, 0.95, 0.92])
         : ([0.99, 0.99, 0.99] as [number, number, number])
       : hexToUnitRgb(effectiveHighlight, [0.97, 0.95, 0.92])
 

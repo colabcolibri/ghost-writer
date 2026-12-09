@@ -17,6 +17,7 @@ interface BookImageStyleSettingsProps {
   value: BookImageStyleConfig
   onChange: (next: BookImageStyleConfig) => void
   previewImageUrl?: string | null
+  paperColor?: string
 }
 
 const FALLBACK_PREVIEW_SVG =
@@ -41,9 +42,14 @@ export function BookImageStyleSettings({
   value,
   onChange,
   previewImageUrl,
+  paperColor,
 }: BookImageStyleSettingsProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
+  const effectivePaperHex = paperColor || PAPER_HIGHLIGHT_HEX
+  const effectivePreviewStyle: BookImageStyleConfig = value.matchPaperHighlight
+    ? { ...value, highlightColor: effectivePaperHex }
+    : value
 
   function patch(partial: Partial<BookImageStyleConfig>) {
     onChange({ ...value, ...partial })
@@ -69,7 +75,10 @@ export function BookImageStyleSettings({
   return (
     <div className="space-y-4">
       {/* Live editorial paper preview */}
-      <div className="bg-paper text-paper-foreground rounded-xl border p-4">
+      <div
+        className="text-paper-foreground rounded-xl border p-4 transition-colors"
+        style={{ backgroundColor: effectivePaperHex }}
+      >
         <div className="mb-2 flex items-center justify-between text-[10px] tracking-[0.16em] uppercase opacity-60">
           <span>{t('overview.imagePreviewTitle')}</span>
           <button
@@ -85,7 +94,7 @@ export function BookImageStyleSettings({
             <EditorialImage
               src={previewImageUrl || FALLBACK_PREVIEW_SVG}
               alt={t('overview.imagePreviewTitle')}
-              imageStyle={value}
+              imageStyle={effectivePreviewStyle}
               frameClassName="w-full"
               className="aspect-[4/3] w-full object-cover"
             />

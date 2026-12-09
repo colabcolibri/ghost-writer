@@ -13,6 +13,7 @@ export interface PageTemplateProps {
   bookTitle: string
   bookSubtitle: string
   bookAuthor: string
+  bookLanguage?: string
   parts: BookPart[]
   allChapters: BookChapter[]
   chapter: BookChapter

@@ -345,6 +345,8 @@ export const en: TranslationDict = {
     layoutHyphenation: 'Automatic hyphenation',
     layoutHyphenationHint:
       'Breaks words at line ends to prevent wide gaps between words when justified.',
+    layoutSectionPaper: 'Page background color (Preview & PDF)',
+    layoutPaperCustom: 'Custom',
     imagePreviewTitle: 'Page preview',
     imagePreviewCaption: 'Illustration caption',
     imageResetDefault: 'Reset default',

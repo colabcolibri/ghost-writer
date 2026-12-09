@@ -2,10 +2,21 @@
  * Exports exact rendered `.book-page` DOM nodes into an isolated print iframe
  * with zero SPA layout/scroll interference, preserving exact fonts, margins, and pagination.
  */
+export interface ExportPdfOptions {
+  paperColor?: string
+  lang?: string
+}
+
 export async function exportDomPagesToPdf(
   containerEl: HTMLElement,
   documentTitle: string,
+  options?: ExportPdfOptions,
 ): Promise<void> {
+  const safePaperColor =
+    options?.paperColor && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(options.paperColor.trim())
+      ? options.paperColor.trim()
+      : '#ffffff'
+  const safeLang = (options?.lang || 'pt-BR').replace(/[^a-zA-Z0-9-]/g, '') || 'pt-BR'
   const iframe = document.createElement('iframe')
   iframe.style.position = 'fixed'
   iframe.style.right = '0'
@@ -32,7 +43,7 @@ export async function exportDomPagesToPdf(
 
   doc.open()
   doc.write(`<!doctype html>
-<html lang="pt-BR">
+<html lang="${safeLang}">
   <head>
     <meta charset="UTF-8" />
     <title>${documentTitle.replace(/</g, '&lt;')}</title>
@@ -47,7 +58,7 @@ export async function exportDomPagesToPdf(
         padding: 0 !important;
         height: auto !important;
         overflow: visible !important;
-        background: #ffffff !important;
+        background: ${safePaperColor} !important;
         color: #1c1917 !important;
         -webkit-print-color-adjust: exact;
         print-color-adjust: exact;
@@ -62,7 +73,7 @@ export async function exportDomPagesToPdf(
         border: none !important;
         border-radius: 0 !important;
         box-shadow: none !important;
-        background: #ffffff !important;
+        background: ${safePaperColor} !important;
         color: #1c1917 !important;
         break-after: page;
         page-break-after: always;

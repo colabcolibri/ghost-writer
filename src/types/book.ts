@@ -56,6 +56,7 @@ export interface BookLayoutConfig {
   firstLineIndent: number
   textAlign?: BookTextAlign
   hyphenation?: boolean
+  paperColor?: string
   imageStyle?: BookImageStyleConfig
 }
 
@@ -74,6 +75,7 @@ export const DEFAULT_BOOK_LAYOUT: BookLayoutConfig = {
   firstLineIndent: 24,
   textAlign: 'justify',
   hyphenation: true,
+  paperColor: '#faf7f0',
 }
 
 export interface BookPart {

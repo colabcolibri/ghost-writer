@@ -343,6 +343,8 @@ export const ptBR = {
     layoutHyphenation: 'Hifenização automática',
     layoutHyphenationHint:
       'Separa sílabas no fim da linha para eliminar buracos grandes entre palavras no modo justificado.',
+    layoutSectionPaper: 'Cor do fundo da página (Prévia & PDF)',
+    layoutPaperCustom: 'Outra cor',
     imagePreviewTitle: 'Prévia na página',
     imagePreviewCaption: 'Legenda da ilustração',
     imageResetDefault: 'Restaurar padrão',

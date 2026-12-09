@@ -239,6 +239,7 @@ export function EditorialClassicTemplate({
   bookTitle,
   bookSubtitle,
   bookAuthor,
+  bookLanguage,
   parts,
   allChapters,
   chapter,
@@ -332,6 +333,9 @@ export function EditorialClassicTemplate({
     }
   }, [needsPagination, editorialBlocks, layoutConfig, bookTitle, chapter.title])
 
+  const effectiveLang = bookLanguage?.trim() || 'pt-BR'
+  const pageTypography = resolveParagraphTypography(layoutConfig)
+
   if (isCover) {
     return (
       <CoverPageRenderer
@@ -342,13 +346,18 @@ export function EditorialClassicTemplate({
         paragraphs={paragraphs}
         coverConfig={coverConfig}
         imageStyle={resolveBookImageStyle(layoutConfig)}
+        paperColor={pageTypography.paperColor}
       />
     )
   }
 
   if (isToc || layoutMode === 'continuous') {
     return (
-      <article className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
+      <article
+        lang={effectiveLang}
+        style={{ backgroundColor: pageTypography.paperColor }}
+        className="book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]"
+      >
         {!omitChrome ? (
           <header className="text-muted-foreground mb-5 flex items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
             <span className="truncate">{chapter.title}</span>
@@ -465,11 +474,12 @@ export function EditorialClassicTemplate({
             <div />
           )}
         </article>
-        <div className="w-[12.1cm]">
+        <div className="w-[12.1cm]" lang={effectiveLang}>
           <div
             ref={blocksMeasureRef}
             className="flex flex-col font-serif"
             style={{
+              ...pageTypography.proseStyle,
               fontSize: `${layoutConfig.fontSize}px`,
               lineHeight: layoutConfig.lineHeight,
               gap: `${layoutConfig.paragraphGap}px`,
@@ -485,6 +495,8 @@ export function EditorialClassicTemplate({
         {pageRanges.map(([start, end], pageIdx) => (
           <article
             key={pageIdx}
+            lang={effectiveLang}
+            style={{ backgroundColor: pageTypography.paperColor }}
             className={cn(
               'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]',
             )}

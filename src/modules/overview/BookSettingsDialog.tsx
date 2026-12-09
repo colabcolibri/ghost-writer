@@ -246,7 +246,7 @@ export function BookSettingsDialog({
             </TabsTrigger>
           </TabsList>
 
-          <div className="mt-4 max-h-[62vh] overflow-y-auto pr-1">
+          <div className="mt-4">
             {/* TAB 1: General Book Info */}
             <TabsContent value="general" className="m-0 space-y-4">
               {/* Identity card */}
@@ -305,14 +305,14 @@ export function BookSettingsDialog({
                 <p className="text-xs font-semibold tracking-wide uppercase opacity-75">
                   {t('overview.settingsSectionFormat')}
                 </p>
-                <div className="grid gap-3.5 sm:grid-cols-3">
+                <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <Label className="text-xs">{t('overview.fieldBookKind')}</Label>
                     <Select
                       value={bookKind}
                       onValueChange={(v) => setBookKind(v as BookKind)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full [&>span]:truncate">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -330,7 +330,7 @@ export function BookSettingsDialog({
                       value={pageTemplate}
                       onValueChange={(v) => setPageTemplate(v as PageTemplateId)}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger className="w-full [&>span]:truncate">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -448,6 +448,7 @@ export function BookSettingsDialog({
                 value={imageStyle}
                 onChange={setImageStyle}
                 previewImageUrl={sampleBookImageUrl}
+                paperColor={layoutConfig.paperColor}
               />
             </TabsContent>
 

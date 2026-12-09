@@ -208,6 +208,10 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
           .boolean()
           .optional()
           .describe('Ativa hifenização automática (evita buracos no justificado)'),
+        paperColor: z
+          .string()
+          .optional()
+          .describe('Cor hex do fundo da página na prévia e no PDF (ex: #ffffff, #faf7f0, #f5efe2, #efe4ce)'),
         imageStyle: z
           .object({
             mode: z.enum(['none', 'duotone', 'grayscale']).optional(),
@@ -254,6 +258,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
       firstLineIndent,
       textAlign,
       hyphenation,
+      paperColor,
       imageStyle,
     }) => {
       try {
@@ -302,6 +307,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             ...(firstLineIndent !== undefined ? { firstLineIndent } : {}),
             ...(textAlign !== undefined ? { textAlign } : {}),
             ...(hyphenation !== undefined ? { hyphenation } : {}),
+            ...(paperColor !== undefined ? { paperColor } : {}),
             ...(nextImageStyle ? { imageStyle: nextImageStyle } : {}),
           }
 

@@ -906,6 +906,7 @@ export function ChapterEditorView({
               bookTitle={bookMeta.title}
               bookSubtitle={bookMeta.subtitle}
               bookAuthor={bookMeta.author}
+              bookLanguage={bookMeta.language}
               parts={bookMeta.parts}
               allChapters={bookMeta.chapters}
               chapter={chapter}
