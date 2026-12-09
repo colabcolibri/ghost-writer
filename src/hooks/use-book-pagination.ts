@@ -15,6 +15,10 @@ import {
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
+import {
+  getPageTemplateSpec,
+  type PageTemplateSpec,
+} from '@/modules/editorial/page-templates'
 import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookMeta } from '@/types/book'
 
 export interface BookPaginationSummary {
@@ -27,6 +31,7 @@ function measureChapterPagesInDom(
   chapter: BookChapter,
   content: string,
   meta: BookMeta,
+  spec: PageTemplateSpec,
   slotHeight: number,
   measurerEl: HTMLElement,
 ): number {
@@ -42,12 +47,12 @@ function measureChapterPagesInDom(
     for (const entry of entries) {
       const div = document.createElement('div')
       if (entry.type === 'group-header') {
-        div.className = 'mt-4 mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase'
+        div.className = `mt-4 ${spec.styles.tocGroupHeaderClass}`
         div.textContent = entry.label
       } else if (entry.type === 'divider') {
         div.className = 'my-2.5 border-t'
       } else {
-        div.className = 'flex items-baseline justify-between gap-2 py-0.5 text-[15px] leading-snug'
+        div.className = spec.styles.tocItemClass
         const span = document.createElement('span')
         span.textContent = entry.chapter.title
         const num = document.createElement('span')
@@ -61,11 +66,13 @@ function measureChapterPagesInDom(
     const heights = Array.from(measurerEl.children).map((el) =>
       getElementOuterHeight(el as HTMLElement),
     )
+    const firstReserve = spec.geometry.tocFirstPageHeaderReservePx ?? 108
+    const nextReserve = spec.geometry.tocNextPageHeaderReservePx ?? 68
     const pages = paginateMeasuredTocEntries({
       entries,
       heights,
-      firstPageAvailableHeight: Math.max(120, slotHeight - 108),
-      nextPageAvailableHeight: Math.max(120, slotHeight - 68),
+      firstPageAvailableHeight: Math.max(120, slotHeight - firstReserve),
+      nextPageAvailableHeight: Math.max(120, slotHeight - nextReserve),
     })
     return Math.max(1, pages.length)
   }
@@ -115,7 +122,7 @@ function measureChapterPagesInDom(
     }
     if (block.type === 'blockquote') {
       const bq = document.createElement('blockquote')
-      bq.className = 'my-3 space-y-1.5 border-l-2 pl-3.5 italic'
+      bq.className = spec.styles.blockquote
       const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
       for (const line of block.lines) {
         const p = document.createElement('p')
@@ -181,12 +188,12 @@ function measureChapterPagesInDom(
       const el = document.createElement(tag)
       el.className =
         block.level === 1
-          ? 'mt-1 mb-3 text-center text-2xl font-semibold text-balance hyphens-none'
+          ? `${spec.styles.h1} ${spec.styles.h1DefaultAlign}`
           : block.level === 2
-            ? 'mt-2 mb-1.5 text-center text-lg font-medium italic text-balance hyphens-none'
+            ? `${spec.styles.h2} ${spec.styles.h2DefaultAlign}`
             : block.level === 3
-              ? 'mt-1.5 mb-1 text-center text-base font-medium text-balance hyphens-none'
-              : 'mt-2 mb-1 text-left text-sm font-semibold tracking-wide text-balance hyphens-none'
+              ? `${spec.styles.h3} ${spec.styles.h3DefaultAlign}`
+              : `${spec.styles.h4} ${spec.styles.h4DefaultAlign}`
       el.textContent = stripMarkdownFormatting(block.text)
       measurerEl.appendChild(el)
       continue
@@ -233,16 +240,17 @@ export function useBookPagination(
   useLayoutEffect(() => {
     if (!enabled || !meta || orderedChapters.length === 0) return
 
+    const spec = getPageTemplateSpec(meta.pageTemplate)
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
     host.className = 'no-print pointer-events-none fixed -left-[9999px] top-0 invisible'
     host.innerHTML = `
-      <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border px-[1.35cm] pt-[0.45cm] pb-[0.45cm]">
+      <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border ${spec.geometry.pagePaddingClass}">
         <header class="mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase"><span>T</span></header>
         <div id="slot-ref" class="min-h-0 flex-1"></div>
         <footer class="mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
       </article>
-      <div class="w-[12.1cm]"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
+      <div class="${spec.geometry.measureWidthClass}"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
     `
     document.body.appendChild(host)
 
@@ -265,6 +273,7 @@ export function useBookPagination(
           ch,
           chaptersContent[ch.id] || '',
           meta,
+          spec,
           slotHeight,
           blocksEl,
         )

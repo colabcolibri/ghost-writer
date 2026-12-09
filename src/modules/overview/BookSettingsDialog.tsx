@@ -349,6 +349,11 @@ export function BookSettingsDialog({
                         ))}
                       </SelectContent>
                     </Select>
+                    {PAGE_TEMPLATES[pageTemplate]?.description && (
+                      <p className="text-muted-foreground text-[11px] leading-snug">
+                        {PAGE_TEMPLATES[pageTemplate].description}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">

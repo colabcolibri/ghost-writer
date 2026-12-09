@@ -196,6 +196,10 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         'Atualiza parcialmente layoutConfig em book.json: tipografia (fontSize, lineHeight, paragraphGap, firstLineIndent) e estilo editorial global das imagens (duotone, P&B, paletas prontas, cores, intensidade, contraste, fusão com o papel, bordas, cantos, exibir/ocultar legendas e aplicar na capa).',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
+        pageTemplate: z
+          .enum(['editorial-classico', 'moderno-nao-ficcao', 'literario-elegante'])
+          .optional()
+          .describe('Template editorial das páginas (editorial-classico, moderno-nao-ficcao ou literario-elegante)'),
         fontFamily: z
           .enum(['newsreader', 'eb-garamond', 'lora', 'merriweather', 'inter'])
           .optional()
@@ -256,6 +260,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
     },
     async ({
       bookId,
+      pageTemplate,
       fontFamily,
       fontSize,
       lineHeight,
@@ -319,10 +324,16 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
 
           const updatedMeta = {
             ...currentMeta,
+            ...(pageTemplate !== undefined ? { pageTemplate } : {}),
             layoutConfig: nextLayout,
           }
           const result = await updateBookMeta(booksRoot, bookId, updatedMeta as BookMetaFile)
-          return { ok: true, updatedAt: result.updatedAt, layoutConfig: nextLayout }
+          return {
+            ok: true,
+            updatedAt: result.updatedAt,
+            pageTemplate: updatedMeta.pageTemplate,
+            layoutConfig: nextLayout,
+          }
         })
       } catch (err) {
         return errorResult(err)
