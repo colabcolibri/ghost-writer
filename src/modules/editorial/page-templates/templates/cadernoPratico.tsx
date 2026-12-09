@@ -48,23 +48,15 @@ export const cadernoPraticoSpec: PageTemplateSpec = {
       <span className="truncate">{chapterTitle}</span>
     </header>
   ),
-  renderFooter: ({ bookTitle, pageNumber, isEvenPage }) => (
-    <footer className="text-muted-foreground border-border/80 mt-5 flex shrink-0 items-center justify-between border-t pt-1.5 font-sans text-[10px]">
-      {isEvenPage ? (
-        <>
-          <span className="rounded bg-foreground/[0.07] px-1.5 py-0.5 font-semibold text-foreground/85 tabular-nums">
-            {pageNumber}
-          </span>
-          <span className="truncate tracking-wider uppercase opacity-65">{bookTitle}</span>
-        </>
-      ) : (
-        <>
-          <span className="truncate tracking-wider uppercase opacity-65">{bookTitle}</span>
-          <span className="rounded bg-foreground/[0.07] px-1.5 py-0.5 font-semibold text-foreground/85 tabular-nums">
-            {pageNumber}
-          </span>
-        </>
-      )}
+  renderFooter: ({ pageNumber, isEvenPage }) => (
+    <footer
+      className={`text-muted-foreground border-border/80 mt-5 flex shrink-0 items-center border-t pt-1.5 font-sans text-[10px] ${
+        isEvenPage ? 'justify-start' : 'justify-end'
+      }`}
+    >
+      <span className="rounded bg-foreground/[0.07] px-2 py-0.5 font-semibold text-foreground/85 tabular-nums">
+        {pageNumber}
+      </span>
     </footer>
   ),
 }

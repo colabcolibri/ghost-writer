@@ -45,33 +45,23 @@ export const modernoNaoFiccaoSpec: PageTemplateSpec = {
     tocItemClass: 'flex w-full items-baseline justify-between gap-2 py-0.5 text-[14.5px] leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, isEvenPage }) => (
-    <header className="text-muted-foreground border-border/70 mb-5 flex shrink-0 items-center justify-between gap-4 border-b pb-1.5 font-sans text-[10px] tracking-[0.12em] uppercase">
-      {isEvenPage ? (
-        <>
-          <span className="truncate font-semibold text-foreground/75">{bookTitle}</span>
-          <span className="truncate opacity-70">{chapterTitle}</span>
-        </>
-      ) : (
-        <>
-          <span className="truncate opacity-70">{bookTitle}</span>
-          <span className="truncate font-semibold text-foreground/75">{chapterTitle}</span>
-        </>
-      )}
+    <header
+      className={`text-muted-foreground border-border/70 mb-5 flex shrink-0 items-center border-b pb-1.5 font-sans text-[10px] tracking-[0.12em] uppercase ${
+        isEvenPage ? 'justify-start' : 'justify-end'
+      }`}
+    >
+      <span className="max-w-full truncate font-medium text-foreground/75">
+        {isEvenPage ? bookTitle : chapterTitle}
+      </span>
     </header>
   ),
-  renderFooter: ({ bookTitle, pageNumber, isEvenPage }) => (
-    <footer className="text-muted-foreground border-border/70 mt-5 flex shrink-0 items-center justify-between border-t pt-1.5 font-sans text-[10.5px]">
-      {isEvenPage ? (
-        <>
-          <span className="font-semibold text-foreground/85 tabular-nums">{pageNumber}</span>
-          <span className="truncate opacity-65">{bookTitle}</span>
-        </>
-      ) : (
-        <>
-          <span className="truncate opacity-65">{bookTitle}</span>
-          <span className="font-semibold text-foreground/85 tabular-nums">{pageNumber}</span>
-        </>
-      )}
+  renderFooter: ({ pageNumber, isEvenPage }) => (
+    <footer
+      className={`text-muted-foreground border-border/70 mt-5 flex shrink-0 items-center border-t pt-1.5 font-sans text-[10.5px] ${
+        isEvenPage ? 'justify-start' : 'justify-end'
+      }`}
+    >
+      <span className="font-semibold text-foreground/85 tabular-nums">{pageNumber}</span>
     </footer>
   ),
 }
