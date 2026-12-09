@@ -1,4 +1,4 @@
-import { BookOpen, Check, CheckCircle2, Layers, Sparkles } from 'lucide-react'
+import { BookOpen, Check, CheckCircle2, Layers, RotateCcw, Sparkles } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
 import type {
@@ -52,90 +52,49 @@ export function CoherenceIssueCard({
         issue.status !== 'open' ? 'opacity-70' : ''
       }`}
     >
-      <CardContent className="space-y-3 p-4">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <Badge
-                variant="outline"
-                className={`text-xs font-medium ${severityVisual.badgeClass}`}
-              >
-                {severityLabel(issue.severity)}
-              </Badge>
-              <Badge variant="outline" className="text-xs">
-                {categoryLabel(issue.category)}
-              </Badge>
-              {issue.scope === 'collection' && (
-                <Badge variant="outline" className="gap-1 text-xs">
-                  <Layers className="size-3" />
-                  {t('inspector.collectionBadge')}
-                </Badge>
-              )}
-              {issue.status !== 'open' && (
-                <Badge
-                  variant="outline"
-                  className={`text-xs font-medium ${ISSUE_STATUS_VISUALS[issue.status]}`}
-                >
-                  {issue.status === 'resolved'
-                    ? t('threads.issueResolved')
-                    : t('threads.issueIntentional')}
-                </Badge>
-              )}
-            </div>
-
-            <h4 className="text-base leading-snug font-semibold">{issue.title}</h4>
-          </div>
-
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
-            {issue.status === 'open' ? (
-              <>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant={copied ? 'default' : 'outline'}
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => onWorkWithAi(issue)}
-                >
-                  {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
-                  {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 gap-1 px-2 text-xs"
-                  onClick={() => onChangeStatus(issue, 'resolved')}
-                >
-                  <CheckCircle2 className="size-3.5" />
-                  {t('threads.markResolved')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 px-2 text-xs"
-                  onClick={() => onChangeStatus(issue, 'intentional')}
-                >
-                  {t('threads.markIntentional')}
-                </Button>
-              </>
-            ) : (
-              <Button
-                size="sm"
-                variant="ghost"
-                className="h-7 px-2 text-xs"
-                onClick={() => onChangeStatus(issue, 'open')}
-              >
-                {t('threads.reopenIssue')}
-              </Button>
-            )}
-          </div>
+      <CardContent className="space-y-3.5 p-5">
+        {/* Band 1: Semantic badges */}
+        <div className="flex flex-wrap items-center gap-1.5">
+          <Badge
+            variant="outline"
+            className={`text-xs font-medium ${severityVisual.badgeClass}`}
+          >
+            {severityLabel(issue.severity)}
+          </Badge>
+          <Badge variant="outline" className="text-xs">
+            {categoryLabel(issue.category)}
+          </Badge>
+          {issue.scope === 'collection' && (
+            <Badge variant="outline" className="gap-1 text-xs">
+              <Layers className="size-3" />
+              {t('inspector.collectionBadge')}
+            </Badge>
+          )}
+          {issue.status !== 'open' && (
+            <Badge
+              variant="outline"
+              className={`text-xs font-medium ${ISSUE_STATUS_VISUALS[issue.status]}`}
+            >
+              {issue.status === 'resolved'
+                ? t('threads.issueResolved')
+                : t('threads.issueIntentional')}
+            </Badge>
+          )}
         </div>
 
-        <p className="text-muted-foreground text-sm leading-relaxed">
-          {issue.description}
-        </p>
+        {/* Band 2: Full-width title + description */}
+        <div className="space-y-1.5">
+          <h4 className="font-serif text-lg leading-snug font-semibold tracking-tight">
+            {issue.title}
+          </h4>
+          <p className="text-muted-foreground text-sm leading-relaxed">
+            {issue.description}
+          </p>
+        </div>
 
+        {/* Band 3: Evidence locations with clickable chapter + quote */}
         {issue.locations.length > 0 && (
-          <div className="space-y-2 border-t pt-2.5">
+          <div className="space-y-2">
             {issue.locations.map((loc, idx) => {
               const ch = chapterById.get(loc.chapterId)
               return (
@@ -143,7 +102,7 @@ export function CoherenceIssueCard({
                   key={`${loc.chapterId}-${idx}`}
                   type="button"
                   onClick={() => ch && onOpenChapter(ch.id)}
-                  className="bg-surface/60 hover:bg-accent/50 flex w-full flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer"
+                  className="bg-surface/60 hover:bg-accent/50 flex w-full flex-col gap-1.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors cursor-pointer"
                 >
                   <span className="text-primary inline-flex items-center gap-1.5 text-xs font-medium">
                     <BookOpen className="size-3.5 shrink-0" />
@@ -159,6 +118,58 @@ export function CoherenceIssueCard({
             })}
           </div>
         )}
+
+        {/* Band 4: Clean action footer */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+          {issue.status === 'open' ? (
+            <>
+              <Button
+                type="button"
+                size="sm"
+                variant={copied ? 'default' : 'outline'}
+                className="h-8 gap-1.5 px-3 text-xs"
+                onClick={() => onWorkWithAi(issue)}
+              >
+                {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+                {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
+              </Button>
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="h-8 gap-1.5 px-2.5 text-xs"
+                  onClick={() => onChangeStatus(issue, 'resolved')}
+                >
+                  <CheckCircle2 className="size-3.5" />
+                  {t('threads.markResolved')}
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-muted-foreground h-8 px-2.5 text-xs"
+                  onClick={() => onChangeStatus(issue, 'intentional')}
+                >
+                  {t('threads.markIntentional')}
+                </Button>
+              </div>
+            </>
+          ) : (
+            <div className="flex w-full items-center justify-end">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="h-8 gap-1.5 px-3 text-xs"
+                onClick={() => onChangeStatus(issue, 'open')}
+              >
+                <RotateCcw className="size-3.5" />
+                {t('threads.reopenIssue')}
+              </Button>
+            </div>
+          )}
+        </div>
       </CardContent>
     </Card>
   )

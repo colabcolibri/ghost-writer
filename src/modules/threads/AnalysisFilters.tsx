@@ -176,22 +176,22 @@ export function ThreadsFilterBar({
 
   return (
     <div className="bg-surface/50 space-y-2.5 rounded-xl border p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-52 flex-1">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-          <Input
-            value={value.query}
-            onChange={(e) => onChange({ ...value, query: e.target.value })}
-            placeholder={t('threads.filterSearchThreadsPh')}
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
+      <div className="relative w-full">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+        <Input
+          value={value.query}
+          onChange={(e) => onChange({ ...value, query: e.target.value })}
+          placeholder={t('threads.filterSearchThreadsPh')}
+          className="h-9 pl-9 text-xs"
+        />
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={value.kind}
           onValueChange={(v) => onChange({ ...value, kind: v as ThreadFilterState['kind'] })}
         >
-          <SelectTrigger className="h-8 w-40 text-xs">
+          <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -208,7 +208,7 @@ export function ThreadsFilterBar({
           value={value.status}
           onValueChange={(v) => onChange({ ...value, status: v as ThreadFilterState['status'] })}
         >
-          <SelectTrigger className="h-8 w-48 text-xs">
+          <SelectTrigger className="h-8 w-auto min-w-40 whitespace-nowrap text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -226,7 +226,7 @@ export function ThreadsFilterBar({
             value={value.chapterId}
             onValueChange={(v) => onChange({ ...value, chapterId: v })}
           >
-            <SelectTrigger className="h-8 w-44 text-xs">
+            <SelectTrigger className="h-8 w-auto min-w-40 max-w-60 whitespace-nowrap text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -245,7 +245,7 @@ export function ThreadsFilterBar({
             value={value.scope}
             onValueChange={(v) => onChange({ ...value, scope: v as ScopeFilter })}
           >
-            <SelectTrigger className="h-8 w-40 text-xs">
+            <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -298,22 +298,22 @@ export function CoherenceFilterBar({
 
   return (
     <div className="bg-surface/50 space-y-2.5 rounded-xl border p-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <div className="relative min-w-44 flex-1">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-          <Input
-            value={value.query}
-            onChange={(e) => onChange({ ...value, query: e.target.value })}
-            placeholder={t('threads.filterSearchIssuesPh')}
-            className="h-8 pl-8 text-xs"
-          />
-        </div>
+      <div className="relative w-full">
+        <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
+        <Input
+          value={value.query}
+          onChange={(e) => onChange({ ...value, query: e.target.value })}
+          placeholder={t('threads.filterSearchIssuesPh')}
+          className="h-9 pl-9 text-xs"
+        />
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={value.status}
           onValueChange={(v) => onChange({ ...value, status: v as IssueFilterState['status'] })}
         >
-          <SelectTrigger className="h-8 w-36 text-xs">
+          <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -330,7 +330,7 @@ export function CoherenceFilterBar({
             onChange({ ...value, severity: v as IssueFilterState['severity'] })
           }
         >
-          <SelectTrigger className="h-8 w-40 text-xs">
+          <SelectTrigger className="h-8 w-auto min-w-40 whitespace-nowrap text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -347,7 +347,7 @@ export function CoherenceFilterBar({
             onChange({ ...value, category: v as IssueFilterState['category'] })
           }
         >
-          <SelectTrigger className="h-8 w-40 text-xs">
+          <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -366,7 +366,7 @@ export function CoherenceFilterBar({
             value={value.scope}
             onValueChange={(v) => onChange({ ...value, scope: v as ScopeFilter })}
           >
-            <SelectTrigger className="h-8 w-36 text-xs">
+            <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -434,7 +434,7 @@ export function CanonFilterBar({
             value={value.scope}
             onValueChange={(v) => onChange({ ...value, scope: v as ScopeFilter })}
           >
-            <SelectTrigger className="h-8 w-36 text-xs">
+            <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

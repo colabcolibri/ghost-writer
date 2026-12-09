@@ -98,9 +98,9 @@ export function ThreadCard({
       className={`editorial-sheet overflow-hidden border-l-4 ${statusVisual.accentBorderClass}`}
     >
       <CardContent className="space-y-4 p-5">
-        {/* Header: never wraps action icons below description */}
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0 flex-1 space-y-2">
+        {/* Top bar: badges left, actions right — title stays full-width below */}
+        <div className="space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
@@ -123,47 +123,47 @@ export function ThreadCard({
               )}
             </div>
 
-            <h3 className="font-serif text-xl leading-snug font-semibold tracking-tight">
-              {thread.title}
-            </h3>
-
-            {thread.description && (
-              <p className="text-muted-foreground max-w-3xl text-sm leading-relaxed">
-                {thread.description}
-              </p>
-            )}
+            <div className="flex shrink-0 items-center gap-1">
+              <Button
+                type="button"
+                variant={copied ? 'default' : 'outline'}
+                size="sm"
+                className="h-8 gap-1.5 px-2.5 text-xs"
+                onClick={() => onWorkWithAi(thread)}
+              >
+                {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+                {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                title={t('threads.editThread')}
+                onClick={() => onEdit(thread)}
+              >
+                <Pencil className="size-3.5" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-destructive hover:text-destructive size-8"
+                title={t('common.delete')}
+                onClick={() => onDelete(thread.id)}
+              >
+                <Trash2 className="size-3.5" />
+              </Button>
+            </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant={copied ? 'default' : 'outline'}
-              size="sm"
-              className="h-8 gap-1.5 px-2.5 text-xs"
-              onClick={() => onWorkWithAi(thread)}
-            >
-              {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
-              {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              title={t('threads.editThread')}
-              onClick={() => onEdit(thread)}
-            >
-              <Pencil className="size-3.5" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="text-destructive hover:text-destructive size-8"
-              title={t('common.delete')}
-              onClick={() => onDelete(thread.id)}
-            >
-              <Trash2 className="size-3.5" />
-            </Button>
-          </div>
+          <h3 className="font-serif text-xl leading-snug font-semibold tracking-tight">
+            {thread.title}
+          </h3>
+
+          {thread.description && (
+            <p className="text-muted-foreground text-sm leading-relaxed">
+              {thread.description}
+            </p>
+          )}
         </div>
 
         {/* Progression rail + timeline toggle */}
