@@ -9,6 +9,7 @@ export const en: TranslationDict = {
     close: 'Close',
     dictateStart: 'Voice dictation',
     dictateStop: 'Stop dictation',
+    dictatingLive: 'Listening… click Send or the mic to stop',
     save: 'Save',
     saveChanges: 'Save changes',
     edit: 'Edit',

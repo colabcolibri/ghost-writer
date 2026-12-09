@@ -8,7 +8,9 @@ import { cn } from '@/lib/utils'
 export interface AppDictationButtonProps {
   onTranscript: (text: string) => void
   onInterimChange?: (interim: string) => void
+  onListeningChange?: (listening: boolean) => void
   onErrorChange?: (error: string | null) => void
+  stopSignal?: number
   disabled?: boolean
   className?: string
 }
@@ -16,14 +18,16 @@ export interface AppDictationButtonProps {
 export function AppDictationButton({
   onTranscript,
   onInterimChange,
+  onListeningChange,
   onErrorChange,
+  stopSignal,
   disabled,
   className,
 }: AppDictationButtonProps) {
   const { locale, t } = useI18n()
   const lang = locale === 'en' ? 'en-US' : 'pt-BR'
 
-  const { supported, listening, interimText, error, toggle } = useSpeechDictation({
+  const { supported, listening, interimText, error, stop, toggle } = useSpeechDictation({
     lang,
     onFinalTranscript: onTranscript,
   })
@@ -33,8 +37,18 @@ export function AppDictationButton({
   }, [interimText, onInterimChange])
 
   useEffect(() => {
+    onListeningChange?.(listening)
+  }, [listening, onListeningChange])
+
+  useEffect(() => {
     onErrorChange?.(error)
   }, [error, onErrorChange])
+
+  useEffect(() => {
+    if (stopSignal) {
+      stop()
+    }
+  }, [stopSignal, stop])
 
   if (!supported) return null
 

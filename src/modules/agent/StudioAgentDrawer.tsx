@@ -200,6 +200,8 @@ export function StudioAgentDrawer({
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [interimSpeech, setInterimSpeech] = useState('')
+  const [dictationListening, setDictationListening] = useState(false)
+  const [dictationStopSignal, setDictationStopSignal] = useState(0)
   const [speechError, setSpeechError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
 
@@ -724,14 +726,26 @@ export function StudioAgentDrawer({
     }
   }
 
+  function handleSendDraft() {
+    const combined = interimSpeech
+      ? draft.trim()
+        ? `${draft.trimEnd()} ${interimSpeech}`
+        : interimSpeech
+      : draft
+    if (!combined.trim()) return
+    setDictationStopSignal((n) => n + 1)
+    setInterimSpeech('')
+    if (isProviderReady) {
+      void sendMessage(combined)
+    } else {
+      setConnectOpen(true)
+    }
+  }
+
   function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
     if (event.key === 'Enter' && !event.shiftKey) {
       event.preventDefault()
-      if (isProviderReady) {
-        void sendMessage(draft)
-      } else {
-        setConnectOpen(true)
-      }
+      handleSendDraft()
     }
   }
 
@@ -1142,6 +1156,13 @@ export function StudioAgentDrawer({
             </div>
           )}
 
+          {dictationListening && (
+            <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-md border border-destructive/25 px-2.5 py-1 text-xs">
+              <span className="bg-destructive size-2 animate-pulse rounded-full" />
+              <span className="truncate">{t('common.dictatingLive')}</span>
+            </div>
+          )}
+
           {speechError && (
             <div className="bg-destructive/10 text-destructive rounded-md border border-destructive/30 px-2.5 py-1 text-xs">
               Ditado indisponível ({speechError}). Verifique a permissão do microfone no navegador.
@@ -1165,15 +1186,19 @@ export function StudioAgentDrawer({
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
-              className="max-h-[152px] min-h-12 resize-none overflow-y-auto text-sm leading-relaxed"
+              className={`max-h-[152px] min-h-12 resize-none overflow-y-auto text-sm leading-relaxed transition-colors ${
+                dictationListening ? 'border-destructive/50 ring-destructive/25 ring-2' : ''
+              }`}
             />
             <AppDictationButton
               className="size-10"
+              stopSignal={dictationStopSignal}
               onTranscript={(text) => {
                 setSpeechError(null)
                 setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
               }}
               onInterimChange={setInterimSpeech}
+              onListeningChange={setDictationListening}
               onErrorChange={setSpeechError}
             />
             {streaming ? (
@@ -1192,11 +1217,9 @@ export function StudioAgentDrawer({
                 type="button"
                 size="icon"
                 className="size-10 shrink-0"
-                disabled={!draft.trim()}
+                disabled={!draft.trim() && !interimSpeech.trim()}
                 title={t('agent.send')}
-                onClick={() =>
-                  isProviderReady ? void sendMessage(draft) : setConnectOpen(true)
-                }
+                onClick={handleSendDraft}
               >
                 <Send className="size-4" />
               </Button>

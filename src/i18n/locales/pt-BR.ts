@@ -7,6 +7,7 @@ export const ptBR = {
     close: 'Fechar',
     dictateStart: 'Ditar por voz',
     dictateStop: 'Parar ditado',
+    dictatingLive: 'Ouvindo… clique em Enviar ou no microfone para parar',
     save: 'Salvar',
     saveChanges: 'Salvar alterações',
     edit: 'Editar',
