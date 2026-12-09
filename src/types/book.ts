@@ -252,6 +252,11 @@ export interface ThreadBeat {
   quote?: string
 }
 
+export interface AuditRef {
+  passId: string
+  ranAt: string
+}
+
 export interface NarrativeThread {
   id: string
   title: string
@@ -260,6 +265,7 @@ export interface NarrativeThread {
   description?: string
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRef[]
   scope?: 'book' | 'collection'
   beats: ThreadBeat[]
   updatedAt: string
@@ -274,6 +280,7 @@ export interface CanonFact {
   sourceChapterId?: string
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRef[]
   scope?: 'book' | 'collection'
   updatedAt: string
 }
@@ -313,6 +320,7 @@ export interface CoherenceIssue {
   locations: CoherenceIssueLocation[]
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRef[]
   scope?: 'book' | 'collection'
   createdAt: string
   updatedAt: string

@@ -47,7 +47,11 @@ export function CanonFactCard({
                 {t('inspector.collectionBadge')}
               </Badge>
             )}
-            <AuditSourceBadge auditPassId={fact.auditPassId} auditRunAt={fact.auditRunAt} />
+            <AuditSourceBadge
+              auditRefs={fact.auditRefs}
+              auditPassId={fact.auditPassId}
+              auditRunAt={fact.auditRunAt}
+            />
           </div>
 
           <div className="flex shrink-0 items-center gap-0.5">

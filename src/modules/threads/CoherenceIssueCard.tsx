@@ -71,7 +71,11 @@ export function CoherenceIssueCard({
               {t('inspector.collectionBadge')}
             </Badge>
           )}
-          <AuditSourceBadge auditPassId={issue.auditPassId} auditRunAt={issue.auditRunAt} />
+          <AuditSourceBadge
+            auditRefs={issue.auditRefs}
+            auditPassId={issue.auditPassId}
+            auditRunAt={issue.auditRunAt}
+          />
           {issue.status !== 'open' && (
             <Badge
               variant="outline"

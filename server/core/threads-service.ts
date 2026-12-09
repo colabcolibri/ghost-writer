@@ -11,6 +11,11 @@ export interface ThreadBeatRecord {
   quote?: string
 }
 
+export interface AuditRefRecord {
+  passId: string
+  ranAt: string
+}
+
 export interface NarrativeThreadRecord {
   id: string
   title: string
@@ -19,6 +24,7 @@ export interface NarrativeThreadRecord {
   description?: string
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRefRecord[]
   scope?: 'book' | 'collection'
   beats: ThreadBeatRecord[]
   updatedAt: string
@@ -33,6 +39,7 @@ export interface CanonFactRecord {
   sourceChapterId?: string
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRefRecord[]
   scope?: 'book' | 'collection'
   updatedAt: string
 }
@@ -56,6 +63,7 @@ export interface CoherenceIssueRecord {
   locations: Array<{ bookId?: string; chapterId: string; quote?: string }>
   auditPassId?: string
   auditRunAt?: string
+  auditRefs?: AuditRefRecord[]
   scope?: 'book' | 'collection'
   createdAt: string
   updatedAt: string
@@ -186,17 +194,35 @@ export async function saveBookThreads(
 }
 
 function resolveAuditMetadata(
-  input: { auditPassId?: string; auditRunAt?: string },
-  existing: { auditPassId?: string; auditRunAt?: string } | null | undefined,
+  input: { auditPassId?: string; auditRunAt?: string; auditRefs?: AuditRefRecord[] },
+  existing: { auditPassId?: string; auditRunAt?: string; auditRefs?: AuditRefRecord[] } | null | undefined,
   now: string,
-): { auditPassId?: string; auditRunAt?: string } {
-  const auditPassId = input.auditPassId?.trim() || existing?.auditPassId
-  const auditRunAt = input.auditPassId?.trim()
-    ? input.auditRunAt?.trim() || now
-    : input.auditRunAt?.trim() || existing?.auditRunAt
+): { auditPassId?: string; auditRunAt?: string; auditRefs?: AuditRefRecord[] } {
+  const baseRefs: AuditRefRecord[] = Array.isArray(existing?.auditRefs)
+    ? [...existing.auditRefs]
+    : existing?.auditPassId
+      ? [{ passId: existing.auditPassId, ranAt: existing.auditRunAt || now }]
+      : []
+
+  const incomingPass = input.auditPassId?.trim()
+  let nextRefs = baseRefs
+  if (Array.isArray(input.auditRefs) && input.auditRefs.length > 0) {
+    nextRefs = input.auditRefs
+  }
+  if (incomingPass) {
+    const ranAt = input.auditRunAt?.trim() || now
+    nextRefs = [
+      { passId: incomingPass, ranAt },
+      ...nextRefs.filter((r) => r.passId !== incomingPass),
+    ]
+  }
+
+  const latest = nextRefs[0]
+  if (!latest) return {}
   return {
-    ...(auditPassId ? { auditPassId } : {}),
-    ...(auditRunAt ? { auditRunAt } : {}),
+    auditPassId: latest.passId,
+    auditRunAt: latest.ranAt,
+    auditRefs: nextRefs,
   }
 }
 

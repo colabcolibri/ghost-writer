@@ -123,7 +123,11 @@ export function ThreadCard({
                   {t('inspector.collectionBadge')}
                 </Badge>
               )}
-              <AuditSourceBadge auditPassId={thread.auditPassId} auditRunAt={thread.auditRunAt} />
+              <AuditSourceBadge
+                auditRefs={thread.auditRefs}
+                auditPassId={thread.auditPassId}
+                auditRunAt={thread.auditRunAt}
+              />
             </div>
 
             <div className="flex shrink-0 items-center gap-1">
