@@ -318,8 +318,8 @@ export function EditorialClassicTemplate({
         paginateMeasuredTocEntries({
           entries: flatTocEntries,
           heights,
-          firstPageAvailableHeight: Math.max(120, maxSlotH - 92),
-          nextPageAvailableHeight: Math.max(120, maxSlotH - 40),
+          firstPageAvailableHeight: Math.max(120, maxSlotH - 108),
+          nextPageAvailableHeight: Math.max(120, maxSlotH - 68),
         }),
       )
     }
@@ -462,7 +462,7 @@ export function EditorialClassicTemplate({
 
               <div className="min-h-0 flex-1 overflow-hidden font-serif">
                 {pageIdx === 0 ? (
-                  <div className="mb-3 border-b pb-3 text-center">
+                  <div className="mb-5 border-b pt-2 pb-3.5 text-center">
                     <p className="text-muted-foreground text-xs tracking-widest uppercase">
                       {bookTitle}
                     </p>
@@ -471,7 +471,7 @@ export function EditorialClassicTemplate({
                     </h1>
                   </div>
                 ) : (
-                  <div className="mb-2 border-b pb-1.5 text-center">
+                  <div className="mb-5 border-b pt-2 pb-2.5 text-center">
                     <p className="text-muted-foreground text-xs tracking-widest uppercase">
                       {tocTitle}
                     </p>

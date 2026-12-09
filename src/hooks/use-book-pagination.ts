@@ -64,8 +64,8 @@ function measureChapterPagesInDom(
     const pages = paginateMeasuredTocEntries({
       entries,
       heights,
-      firstPageAvailableHeight: Math.max(120, slotHeight - 92),
-      nextPageAvailableHeight: Math.max(120, slotHeight - 40),
+      firstPageAvailableHeight: Math.max(120, slotHeight - 108),
+      nextPageAvailableHeight: Math.max(120, slotHeight - 68),
     })
     return Math.max(1, pages.length)
   }
