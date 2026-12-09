@@ -10,6 +10,7 @@ interface EditorialImageProps {
   src: string
   alt: string
   imageStyle: BookImageStyleConfig
+  isDark?: boolean
   className?: string
   frameClassName?: string
   disableFrame?: boolean
@@ -25,6 +26,7 @@ export function EditorialImage({
   src,
   alt,
   imageStyle,
+  isDark = false,
   className,
   frameClassName,
   disableFrame = false,
@@ -33,12 +35,15 @@ export function EditorialImage({
   const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const filterId = `gw-img-filter-${rawId}`
   const matrix = buildDuotoneColorMatrix(imageStyle)
-  const { frameClass, imgClass } = getEditorialFrameClasses(imageStyle)
+  const { frameClass, imgClass } = getEditorialFrameClasses(imageStyle, { isDark })
 
   const filterParts: string[] = []
   if (matrix) filterParts.push(`url(#${filterId})`)
   if (imageStyle.mode !== 'none' && imageStyle.contrast !== 100) {
     filterParts.push(`contrast(${imageStyle.contrast}%)`)
+  }
+  if (isDark && imageStyle.mode === 'none') {
+    filterParts.push('brightness(0.92)')
   }
   const filterStyle: CSSProperties | undefined =
     filterParts.length > 0 ? { filter: filterParts.join(' ') } : undefined
@@ -67,7 +72,10 @@ export function EditorialImage({
           alt={alt}
           loading={loading}
           style={filterStyle}
-          className={cn(imageStyle.blendWithPaper && 'mix-blend-multiply', className)}
+          className={cn(
+            imageStyle.blendWithPaper && (isDark ? 'mix-blend-screen' : 'mix-blend-multiply'),
+            className,
+          )}
         />
       </>
     )

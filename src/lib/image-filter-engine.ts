@@ -190,23 +190,35 @@ export function buildDuotoneColorMatrix(style: BookImageStyleConfig): string | n
   ].join(' ')
 }
 
-export function getEditorialFrameClasses(style: BookImageStyleConfig): {
+export function getEditorialFrameClasses(
+  style: BookImageStyleConfig,
+  opts?: { isDark?: boolean },
+): {
   frameClass: string
   imgClass: string
 } {
   const cornerClass = style.corners === 'subtle' ? 'rounded-md' : 'rounded-none'
-  const blendClass = style.blendWithPaper ? 'mix-blend-multiply' : ''
+  const isDark = Boolean(opts?.isDark)
+  const blendClass = style.blendWithPaper
+    ? isDark
+      ? 'mix-blend-screen'
+      : 'mix-blend-multiply'
+    : ''
 
   if (style.border === 'double') {
     return {
-      frameClass: `inline-block overflow-hidden border-[3px] border-double border-stone-500/70 p-1 bg-paper ${cornerClass}`,
+      frameClass: `inline-block overflow-hidden border-[3px] border-double ${
+        isDark ? 'border-stone-600/70 bg-transparent' : 'border-stone-500/70 bg-paper'
+      } p-1 ${cornerClass}`,
       imgClass: `${style.corners === 'subtle' ? 'rounded-xs' : 'rounded-none'} ${blendClass}`,
     }
   }
 
   if (style.border === 'thin') {
     return {
-      frameClass: `inline-block overflow-hidden border border-stone-400/75 ${cornerClass}`,
+      frameClass: `inline-block overflow-hidden border ${
+        isDark ? 'border-stone-700/80' : 'border-stone-400/75'
+      } ${cornerClass}`,
       imgClass: `${cornerClass} ${blendClass}`,
     }
   }
@@ -214,5 +226,49 @@ export function getEditorialFrameClasses(style: BookImageStyleConfig): {
   return {
     frameClass: `inline-block overflow-hidden ${cornerClass}`,
     imgClass: `${cornerClass} ${blendClass}`,
+  }
+}
+
+/**
+ * Intelligently adapts a book's editorial image style for Night/Dark reading mode:
+ * - Duotone + blendWithPaper (ink/engraving style): inverts shadows/highlights so dark ink glows
+ *   in warm bone/ivory while light paper backgrounds dissolve seamlessly into the dark canvas.
+ * - Duotone (shaded scenes): softens highlights to warm muted ivory and anchors shadows to the
+ *   dark surface, preventing blinding white blocks without turning portraits into X-ray negatives.
+ * - Grayscale / Original: disables multiply blend (which would black out on dark bg).
+ */
+export function adaptImageStyleForTheme(
+  style: BookImageStyleConfig,
+  theme: { isDark: boolean; bg: string; fg: string },
+): BookImageStyleConfig {
+  if (!theme.isDark) {
+    return style.matchPaperHighlight
+      ? { ...style, highlightColor: theme.bg }
+      : style
+  }
+
+  if (style.mode === 'duotone') {
+    if (style.blendWithPaper) {
+      return {
+        ...style,
+        // Invert: original dark ink -> warm luminous text; original light paper -> dark night bg
+        shadowColor: theme.fg,
+        highlightColor: theme.bg,
+        matchPaperHighlight: false,
+      }
+    }
+    return {
+      ...style,
+      // Keep natural shading (no X-ray inversion) while harmonizing shadows & toning down bright highlights
+      shadowColor: theme.bg,
+      highlightColor: '#d4cab9',
+      matchPaperHighlight: false,
+      blendWithPaper: false,
+    }
+  }
+
+  return {
+    ...style,
+    blendWithPaper: false,
   }
 }

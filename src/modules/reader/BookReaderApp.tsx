@@ -20,7 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { resolveParagraphTypography } from '@/lib/editorial-typography'
-import { resolveBookImageStyle } from '@/lib/image-filter-engine'
+import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filter-engine'
 import {
   groupEditorialBlocks,
   renderInlineMarkdown,
@@ -461,12 +461,11 @@ export function BookReaderApp({
   const imageStyle = resolveBookImageStyle(meta.layoutConfig)
   const palette = getThemePalette(progress.theme, typography.paperColor)
   const activeLang = progress.lang || meta.language || 'pt-BR'
-  const effectiveImageStyle =
-    progress.theme === 'book'
-      ? imageStyle
-      : imageStyle.matchPaperHighlight
-        ? { ...imageStyle, highlightColor: palette.bg }
-        : imageStyle
+  const effectiveImageStyle = adaptImageStyleForTheme(imageStyle, {
+    isDark: palette.isDark,
+    bg: palette.bg,
+    fg: palette.fg,
+  })
   const showCaptions = effectiveImageStyle.showCaptions !== false
 
   const activeChapter = readableChapters.find((c) => c.id === activeChapterId) || readableChapters[0]
@@ -1080,6 +1079,7 @@ export function BookReaderApp({
                     <EditorialImage
                       src={manifest.coverImageUrl}
                       alt={displayBookTitle}
+                      isDark={palette.isDark}
                       imageStyle={
                         effectiveImageStyle.applyToCover
                           ? effectiveImageStyle
@@ -1290,6 +1290,7 @@ export function BookReaderApp({
                             src={src}
                             alt={image.caption || activeChapter?.title || ''}
                             imageStyle={effectiveImageStyle}
+                            isDark={palette.isDark}
                             frameClassName="w-full"
                             className="mx-auto w-full object-contain"
                           />
@@ -1327,6 +1328,7 @@ export function BookReaderApp({
                           src={src}
                           alt={image.caption || activeChapter?.title || ''}
                           imageStyle={effectiveImageStyle}
+                          isDark={palette.isDark}
                           disableFrame={isFull}
                           className={cn(
                             'mx-auto w-auto max-w-full object-contain',
