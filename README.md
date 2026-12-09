@@ -5,7 +5,7 @@
 <h1 align="center">GW — Ghost Writer</h1>
 
 <p align="center">
-  <strong>A local-first storytelling studio &amp; context workspace built for authors writing alongside their own AI agents.</strong>
+  <strong>A local-first editorial studio &amp; living memory workspace for writing Fiction and Non-Fiction books alongside your AI agents.</strong>
 </p>
 
 <p align="center">
@@ -13,7 +13,7 @@
   <a href="#getting-started">Getting Started</a> •
   <a href="#connect-your-ai-via-mcp">MCP</a> •
   <a href="#example-story">Example Story</a> •
-  <a href="#roadmap">Roadmap</a> •
+  <a href="#tech-stack">Tech Stack</a> •
   <a href="https://sergioluciano.com">Author</a>
 </p>
 
@@ -25,38 +25,52 @@ Writing a full book with AI usually breaks down as the manuscript grows: tone dr
 
 **GW (Ghost Writer)** solves this by acting as a clean, file-based studio that holds the **living memory of your book** right beside your Markdown chapters — so both **you** and **your favorite AI assistant** can write, edit, organize, and illustrate the same story without losing the thread.
 
-- **You stay in control:** write and edit directly in the studio, or ask your AI agent to draft, revise, or illustrate scenes inside the project folder.
+- **Fiction & Non-Fiction:** switch `bookKind` between `fiction` and `nonfiction` to adapt UI labels, canon categories, and AI creation playbooks automatically.
+- **You stay in control:** write and edit directly in the studio, dictate by voice, use the built-in AI CLI chat, or connect external MCP agents — watching every edit land live in the manuscript.
 - **No lock-in:** everything is stored locally as human-readable JSON and Markdown files under `books/`.
-- **Bring your own AI:** GW does not force built-in models or custom agents — it is designed to work with whatever AI assistant or coding/writing agent you already use.
 
 ---
 
 ## Features
 
-### 1. Editorial Writing Studio
+### 1. Editorial Writing Studio & Live Sync
 - **Frontmatter, Body Parts & Backmatter:** fixed editorial zones (`Frontmatter` with cover, acknowledgments, TOC; `Body` with collapsible Parts/folders; `Backmatter` with epilogue, afterword, about the author) and persistent sidebar state.
 - **Write, Mapped & Editorial Modes:** distraction-free Markdown editor with autosave, Undo/Redo, continuous **Mapped Sequence** scrolling with automatic sidebar scroll-spy, inline passage marks, and global search.
+- **Real-Time Live Sync & Voice Dictation:** watch changes made by AI agents appear immediately in the editor without refreshing, and dictate ideas directly into the studio chat using browser speech recognition.
 - **Automatic Character Detection:** tracks character mentions across every chapter with aliases, case-sensitivity, and exclusion rules.
 
-### 2. Collections & Tomes (Multi-Book Series)
+### 2. Built-In AI Studio Chat (BYO CLI)
+- **Floating Studio Drawer:** chat directly inside the studio using your local CLI providers (**Claude**, **Codex**, **Gemini**, **Antigravity**) with isolated account management, model selection, persistent chat threads, and clickable links to chapters/issues.
+- **Guided Book Creation Playbook:** step-by-step interview for starting new **Fiction** or **Non-Fiction** books from scratch (`gw://guide/book-creation`).
+
+### 3. Invisible Threads, Living Canon & 6 AI Coherence Audits
+- **Story Threads / Book Pillars (`threads.json`):** track narrative threads or non-fiction pillars beat-by-beat (`planted` → `developed` → `twist` → `resolved`) across chapters or entire collections.
+- **Living Canon / Principles:** record world rules, geography, timelines, theses, principles, evidence, and case studies with `sourceChapterId`, external `sourceRef`, `status`, `tags`, and linked `relatedCharacterIds` / `relatedThreadIds`.
+- **6 Specialized AI Audit Lenses + Auto X-Ray:** run focused audits (*Threads & Loose Ends*, *Continuity & Canon*, *Cast & Arcs*, *Timeline & Pacing*, *Narrative Voice*, *Cross-Book Series*) with full provenance (`auditRefs` popover) on every card and deterministic pacing/cast X-Ray charts.
+
+### 4. Deep Cast Dossiers, 3×4 Portraits & Knowledge Base
+- **Rich Character / Persona Dossiers:** structured sheets covering appearance, personality, writing identity & voice, story arc, notable quotes, and a dedicated **3×4 portrait** for visual consistency across illustrations.
+- **Book Knowledge Base (`referencias/`):** store Markdown, TXT, and CSV research files inside the book or collection folder — inspectable in the UI and searchable by AI agents via MCP.
+
+### 5. Collections & Tomes (Multi-Book Series)
 - **Sequential Tomes:** group multiple books into a Collection (`collection.json` + `tomes/<bookId>/`), browse them together in the Library, and add new Tomes in sequence.
-- **Shared Cast Across Volumes:** store recurring characters at the collection level (`characters.json`) so they stay synchronized across every Tome alongside book-specific characters.
+- **Shared Memory Across Volumes:** share recurring characters (`characters.json`), ongoing threads, canon facts (`threads.json`), and knowledge files across every Tome.
 - **Safe Book Promotion:** convert any standalone book into **Tome I** of a new Collection without losing chapters, assets, or Git history.
 
-### 3. Internal Git Version History & Visual Rollback
+### 6. Internal Git Version History & Visual Rollback
 - **Automatic Safety Snapshots:** every MCP mutation records an automatic snapshot inside an isolated `.git` repository (`books/<id>/.git` for standalone books, or `books/<collectionId>/.git` unified across all Tomes in a collection).
 - **Friendly Studio History UI:** inspect save points, view diffs, create manual save points, and restore previous versions with an automatic safety snapshot created before every rollback.
 
-### 4. Shared Context for AI Agents
+### 7. Shared Context & Illustration Plan
 - **General Declarations (`agentContext`):** store genre & audience, narrative voice, world rules, visual style guide, and editorial constraints in `book.json` so any AI agent has full context before writing a single word.
-- **Illustration Plan (`illustrations.json`):** track every planned scene (`Planned`, `In Review`, `Generated`, `Approved`), link characters and reference images, and copy a complete Markdown briefing for an image or writing agent with one click.
+- **Illustration Plan (`illustrations.json`):** track every planned scene (`Planned`, `In Review`, `Generated`, `Approved`), link characters and 3×4 reference images, and copy a complete Markdown briefing for an image or writing agent with one click.
 
-### 5. A5 Typesetting & PDF Export
+### 8. A5 Typesetting & PDF Export
 - **Live Editorial Preview:** DOM-measured continuous pagination in **A5 format (14.8 × 21 cm)** with adjustable typography, line height, and indentation.
 - **Visual Cover Editor:** 4 cover layouts with customizable typography and light/dark text tones.
 - **1:1 PDF Export:** print-ready PDF generation matching the live paginated preview.
 
-### 6. Preview Story Reader (Beta)
+### 9. Preview Story Reader
 - **Full-Viewport (`100vh`) Reading Experience:** fixed header and chapter navigation footer with smooth internal scrolling.
 - **Reader Comfort:** Paper, Sepia, and Night themes, adjustable font size (`14px–24px`), interactive table of contents, and automatic progress saving.
 - **Bilingual UI & Independent Book Languages:** switch the interface (`PT | EN`) independently from the story's own language editions.
@@ -151,15 +165,19 @@ This compiles all books in `books/` (including chapters, translations, character
 ```text
 ├── books/                     # Your books & collections (JSON + Markdown + assets)
 │   ├── a-arte-da-escuta/      # Standalone book (with its own .git history)
-│   │   ├── book.json          # Metadata, cover config, agentContext, translations
-│   │   ├── characters.json    # Character profiles & visual references
+│   │   ├── book.json          # Metadata, cover config, bookKind, agentContext, translations
+│   │   ├── characters.json    # Character/persona dossiers & 3×4 visual references
 │   │   ├── illustrations.json # Scene-by-scene illustration plan
+│   │   ├── threads.json       # Story threads/pillars, canon facts, coherence issues & audit runs
+│   │   ├── referencias/       # Knowledge base files (Markdown, TXT, CSV)
 │   │   ├── chapters/          # Original Markdown chapters
 │   │   ├── translations/      # Translated editions (e.g. en/chapters/*.md)
 │   │   └── assets/            # Final book illustrations & cover art
 │   └── <collection-id>/       # Optional Collection (unified .git across all Tomes)
 │       ├── collection.json    # Collection metadata & ordered Tome list
 │       ├── characters.json    # Shared cast across every Tome
+│       ├── threads.json       # Shared threads, canon & cross-book issues
+│       ├── referencias/       # Shared collection knowledge base
 │       └── tomes/             # Individual Tome book folders
 ├── scripts/
 │   └── publish-stories.mjs    # Compiles books/ into static reader bundles
@@ -167,25 +185,17 @@ This compiles all books in `books/` (including chapters, translations, character
 │   ├── core/
 │   │   ├── book-service.ts    # Shared persistence & path-sandboxed book service
 │   │   ├── book-history.ts    # Internal Git snapshot, diff & safe restore
-│   │   └── collection-service.ts # Collections, Tomes & standalone-to-Tome migration
-│   ├── mcp/                   # 25+ MCP tools (books, chapters, collections, world, history)
-│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books, /api/collections & /mcp)
+│   │   ├── collection-service.ts # Collections, Tomes & standalone-to-Tome migration
+│   │   ├── threads-service.ts # Threads, Canon, Coherence issues & Audit runs
+│   │   └── knowledge-service.ts # Book/collection knowledge base (referencias/)
+│   ├── cli-agent/             # Embedded AI CLI runner (Claude, Codex, Gemini, Antigravity)
+│   ├── mcp/                   # 40+ MCP tools & guides (books, chapters, threads, knowledge, history)
+│   ├── books-api-plugin.ts    # Local Vite dev API (/api/books, /api/collections, /api/agent & /mcp)
 │   └── mcp-server.ts          # Standalone MCP server (HTTP 6011 or --stdio)
 └── src/
     ├── i18n/                  # Typed internationalization (pt-BR & en)
-    └── modules/               # Home, Reader, Library, Overview, Editor, History, Illustrations
+    └── modules/               # Home, Reader, Library, Overview, Editor, Threads, Agent, History, Illustrations
 ```
-
----
-
-## Roadmap
-
-Core AI, history, and series features are live today. Status & next milestones:
-
-1. **Connector for Your Own AI (MCP)** — ✅ Live via Streamable HTTP (`127.0.0.1:6010/mcp`) and `--stdio` fallback (`server/mcp/README.md`) with 25+ surgical tools.
-2. **Change Tracking & Visual Rollback** — ✅ Live with automatic internal Git snapshots per book/collection and a visual History dialog in the Studio.
-3. **Multi-Book Collections & Tomes** — ✅ Live with shared cast (`characters.json`), unified Git history, and safe promotion from standalone books.
-4. **Full Web Publishing & EPUB** — evolve the preview reader toward EPUB export and smoother online publishing for finished books and series.
 
 ---
 
