@@ -19,6 +19,7 @@ export interface AppDialogProps {
   footer?: ReactNode
   maxWidthClass?: string
   scrollable?: boolean
+  preventOutsideDismiss?: boolean
 }
 
 export function AppDialog({
@@ -30,11 +31,26 @@ export function AppDialog({
   footer,
   maxWidthClass = 'max-w-lg',
   scrollable = true,
+  preventOutsideDismiss = false,
 }: AppDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         className={cn(maxWidthClass, 'flex max-h-[85vh] flex-col gap-0 overflow-hidden p-0')}
+        onInteractOutside={
+          preventOutsideDismiss
+            ? (e) => {
+                e.preventDefault()
+              }
+            : undefined
+        }
+        onFocusOutside={
+          preventOutsideDismiss
+            ? (e) => {
+                e.preventDefault()
+              }
+            : undefined
+        }
       >
         <DialogHeader className="shrink-0 px-6 pt-6 pr-12 pb-3">
           <DialogTitle>{title}</DialogTitle>

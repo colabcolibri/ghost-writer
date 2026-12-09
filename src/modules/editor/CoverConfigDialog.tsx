@@ -59,6 +59,7 @@ interface AssetUploadFieldProps {
   uploading: boolean
   invertPreview?: boolean
   onChange: (fileName: string) => void
+  onPickStart?: () => void
   onUploadFile: (file: File) => void
 }
 
@@ -71,10 +72,9 @@ function AssetUploadField({
   uploading,
   invertPreview = false,
   onChange,
+  onPickStart,
   onUploadFile,
 }: AssetUploadFieldProps) {
-  const inputRef = useRef<HTMLInputElement>(null)
-
   return (
     <div className="space-y-2">
       <Label className="text-xs">{label}</Label>
@@ -97,28 +97,30 @@ function AssetUploadField({
             </SelectContent>
           </Select>
         </div>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/*"
-          className="hidden"
-          onChange={(e) => {
-            const file = e.target.files?.[0]
-            if (file) onUploadFile(file)
-            e.target.value = ''
-          }}
-        />
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={uploading}
-          onClick={() => inputRef.current?.click()}
-          className="shrink-0"
+        <label
+          onPointerDown={() => onPickStart?.()}
+          className={`border-input bg-background hover:bg-accent hover:text-accent-foreground inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-md border px-3 text-xs font-medium shadow-2xs transition-colors ${
+            uploading ? 'pointer-events-none opacity-50' : 'cursor-pointer'
+          }`}
         >
-          {uploading ? <Loader2 className="size-3.5 animate-spin" /> : <Upload className="size-3.5" />}
-          Subir
-        </Button>
+          <input
+            type="file"
+            accept="image/*"
+            disabled={uploading}
+            className="sr-only"
+            onChange={(e) => {
+              const file = e.target.files?.[0]
+              if (file) onUploadFile(file)
+              e.target.value = ''
+            }}
+          />
+          {uploading ? (
+            <Loader2 className="size-3.5 animate-spin" />
+          ) : (
+            <Upload className="size-3.5" />
+          )}
+          <span>Subir</span>
+        </label>
         {value && (
           <Button
             type="button"
@@ -166,8 +168,10 @@ export function CoverConfigDialog({
   onSave,
 }: CoverConfigDialogProps) {
   const existing = bookMeta.coverConfig
+  const wasOpenRef = useRef(false)
   const [assets, setAssets] = useState<BookAsset[]>([])
   const [uploadingTarget, setUploadingTarget] = useState<'image' | 'logo' | null>(null)
+  const [pickingFile, setPickingFile] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<'visual' | 'text'>('visual')
 
@@ -191,7 +195,13 @@ export function CoverConfigDialog({
   const [textTone, setTextTone] = useState<'light' | 'dark'>(existing?.textTone || 'light')
 
   useEffect(() => {
-    if (!open) return
+    if (!open) {
+      wasOpenRef.current = false
+      setPickingFile(false)
+      return
+    }
+    if (wasOpenRef.current) return
+    wasOpenRef.current = true
     setUploadError(null)
     setLayout(existing?.layout || 'imagem-central')
     setTitle(existing?.title || bookMeta.title)
@@ -212,6 +222,15 @@ export function CoverConfigDialog({
     void bookRepository.listAssets(bookMeta.id).then(setAssets)
   }, [open, bookMeta, existing])
 
+  useEffect(() => {
+    if (!pickingFile) return
+    const release = () => {
+      window.setTimeout(() => setPickingFile(false), 350)
+    }
+    window.addEventListener('focus', release, { once: true })
+    return () => window.removeEventListener('focus', release)
+  }, [pickingFile])
+
   async function handleUploadAsset(file: File, target: 'image' | 'logo') {
     setUploadError(null)
     setUploadingTarget(target)
@@ -226,6 +245,7 @@ export function CoverConfigDialog({
       setUploadError(err instanceof Error ? err.message : 'Erro ao enviar imagem.')
     } finally {
       setUploadingTarget(null)
+      setPickingFile(false)
     }
   }
 
@@ -260,7 +280,11 @@ export function CoverConfigDialog({
   return (
     <AppDialog
       open={open}
-      onOpenChange={onOpenChange}
+      onOpenChange={(next) => {
+        if (!next && (uploadingTarget !== null || pickingFile)) return
+        onOpenChange(next)
+      }}
+      preventOutsideDismiss={uploadingTarget !== null || pickingFile}
       title="Configurar Capa do Livro"
       description="Defina o layout, a arte, o logo inferior da editora, a paleta e os textos de apresentação."
       maxWidthClass="max-w-2xl"
@@ -330,6 +354,7 @@ export function CoverConfigDialog({
                   assets={assets}
                   uploading={uploadingTarget === 'image'}
                   onChange={setImageName}
+                  onPickStart={() => setPickingFile(true)}
                   onUploadFile={(file) => void handleUploadAsset(file, 'image')}
                 />
 
@@ -389,6 +414,7 @@ export function CoverConfigDialog({
                   uploading={uploadingTarget === 'logo'}
                   invertPreview={logoInvert}
                   onChange={setLogoName}
+                  onPickStart={() => setPickingFile(true)}
                   onUploadFile={(file) => void handleUploadAsset(file, 'logo')}
                 />
 
