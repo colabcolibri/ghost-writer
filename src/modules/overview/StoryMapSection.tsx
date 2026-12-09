@@ -1,34 +1,11 @@
 import { useMemo, useState } from 'react'
-import {
-  AlertTriangle,
-  Bookmark,
-  Clock,
-  Eye,
-  EyeOff,
-  FileText,
-  Lightbulb,
-  Star,
-  Users,
-  Wrench,
-} from 'lucide-react'
+import { ChevronRight, Star } from 'lucide-react'
 import { Badge, Button, Card, CardContent, CardHeader } from '@/components'
 import { useI18n } from '@/i18n'
 import { getChapterSectionGroup } from '@/lib/editorial-sections'
-import {
-  extractChapterSubheadings,
-  type EntityPresenceRow,
-} from '@/lib/editorial-metrics'
+import { type EntityPresenceRow } from '@/lib/editorial-metrics'
 import { CHAPTER_STATUS_META, countWords, estimateReadingMinutes, formatNumber } from '@/lib/text-metrics'
 import type { BookChapter, BookKind, BookMeta, BookTagsData } from '@/types/book'
-
-const PART_ACCENT_COLORS = [
-  '#2563eb',
-  '#7c3aed',
-  '#059669',
-  '#d97706',
-  '#0891b2',
-  '#db2777',
-]
 
 interface StoryMapSectionProps {
   meta: BookMeta
@@ -38,6 +15,13 @@ interface StoryMapSectionProps {
   tags: BookTagsData
   presenceRows: EntityPresenceRow[]
   onOpenChapter: (chapterId: string) => void
+}
+
+const STATUS_DOT_CLASS: Record<string, string> = {
+  pronto: 'bg-emerald-500',
+  revisao: 'bg-amber-500',
+  rascunho: 'bg-sky-500',
+  ideia: 'bg-muted-foreground/40',
 }
 
 export function StoryMapSection({
@@ -52,7 +36,12 @@ export function StoryMapSection({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const isNonFiction = bookKind === 'nonfiction'
-  const [showSideMatter, setShowSideMatter] = useState(true)
+
+  const hasTextChapters = useMemo(
+    () => orderedChapters.some((ch) => getChapterSectionGroup(ch.kind) === 'text'),
+    [orderedChapters],
+  )
+  const [showSideMatter, setShowSideMatter] = useState(!hasTextChapters)
 
   const sortedParts = useMemo(
     () => [...meta.parts].sort((a, b) => a.order - b.order),
@@ -67,7 +56,6 @@ export function StoryMapSection({
       const content = chaptersContent[chapter.id] || ''
       const words = countWords(content)
       const marksCount = tags.marks.filter((m) => m.chapterId === chapter.id).length
-      const subheadings = extractChapterSubheadings(content, 3)
 
       const entitiesInChapter = presenceRows
         .map((row) => ({
@@ -79,24 +67,24 @@ export function StoryMapSection({
         .filter((e) => e.count > 0 || e.isIntro)
         .sort((a, b) => b.count - a.count)
 
-      const introducedConcepts = entitiesInChapter.filter((e) => e.isIntro)
-      const conceptsCount = entitiesInChapter.filter((e) => e.entityKind === 'concept').length
-      const practicesCount = entitiesInChapter.filter((e) => e.entityKind === 'practice').length
-
       return {
         chapter,
         group,
         bodyNumber,
         words,
         marksCount,
-        subheadings,
         entitiesInChapter,
-        introducedConcepts,
-        conceptsCount,
-        practicesCount,
+        introducedConcepts: entitiesInChapter.filter((e) => e.isIntro),
+        conceptsCount: entitiesInChapter.filter((e) => e.entityKind === 'concept').length,
+        practicesCount: entitiesInChapter.filter((e) => e.entityKind === 'practice').length,
       }
     })
   }, [orderedChapters, chaptersContent, tags.marks, presenceRows, isNonFiction])
+
+  const sideMatterCount = useMemo(
+    () => chapterData.filter((c) => c.group !== 'text').length,
+    [chapterData],
+  )
 
   const visibleChapters = useMemo(
     () => (showSideMatter ? chapterData : chapterData.filter((c) => c.group === 'text')),
@@ -104,298 +92,187 @@ export function StoryMapSection({
   )
 
   const totalVisibleWords = useMemo(
-    () => Math.max(1, visibleChapters.reduce((sum, c) => sum + c.words, 0)),
+    () => visibleChapters.reduce((sum, c) => sum + c.words, 0),
     [visibleChapters],
   )
 
-  const maxChapterWords = useMemo(
-    () => Math.max(1, ...visibleChapters.map((c) => c.words)),
+  const totalDoneCount = useMemo(
+    () => visibleChapters.filter((c) => c.chapter.status === 'pronto').length,
     [visibleChapters],
   )
 
-  const sideMatterCount = useMemo(
-    () => chapterData.filter((c) => c.group !== 'text').length,
-    [chapterData],
-  )
-
-  const partSummaries = useMemo(() => {
+  const partGroups = useMemo(() => {
     return sortedParts
-      .map((part, idx) => {
+      .map((part) => {
         const items = visibleChapters.filter((c) => c.chapter.partId === part.id)
         const words = items.reduce((sum, c) => sum + c.words, 0)
         const doneCount = items.filter((c) => c.chapter.status === 'pronto').length
-        return {
-          part,
-          items,
-          words,
-          doneCount,
-          sharePct: Math.round((words / totalVisibleWords) * 100),
-          color: PART_ACCENT_COLORS[idx % PART_ACCENT_COLORS.length],
-        }
+        return { part, items, words, doneCount }
       })
-      .filter((p) => p.items.length > 0)
-  }, [sortedParts, visibleChapters, totalVisibleWords])
+      .filter((g) => g.items.length > 0)
+  }, [sortedParts, visibleChapters])
 
   return (
-    <div className="space-y-6">
-      {/* Proportional Pacing & Distribution Overview */}
-      <Card className="editorial-sheet">
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h3 className="font-serif text-lg font-semibold">
-                {isNonFiction
-                  ? isEn
-                    ? 'Book Architecture & Pedagogical Balance'
-                    : 'Arquitetura da Obra & Equilíbrio Pedagógico'
-                  : isEn
-                    ? 'Story Pacing & Act Distribution'
-                    : 'Ritmo da Narrativa & Distribuição por Partes'}
-              </h3>
-              <p className="text-muted-foreground text-xs">
-                {isNonFiction
-                  ? isEn
-                    ? 'Proportional length by part, subheadings outline, introduced concepts, and practical density per chapter.'
-                    : 'Proporção por parte, tópicos internos, conceitos introduzidos e densidade de práticas por capítulo.'
-                  : isEn
-                    ? 'Proportional length by act/part, scene outline, character presence, and editorial status per chapter.'
-                    : 'Proporção por ato/parte, estrutura interna, presença de personagens e status editorial por capítulo.'}
-              </p>
+    <div className="space-y-5">
+      {/* Quiet Editorial Summary Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/50 px-4 py-3">
+        <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
+          <span className="text-foreground font-medium">
+            {visibleChapters.length}{' '}
+            {showSideMatter
+              ? isEn
+                ? 'sections'
+                : 'seções'
+              : isEn
+                ? 'chapters'
+                : 'capítulos'}
+          </span>
+          <span>·</span>
+          <span>
+            {formatNumber(totalVisibleWords, locale)} {t('common.words')}
+          </span>
+          <span>·</span>
+          <span>~{estimateReadingMinutes(totalVisibleWords)} min</span>
+          <span>·</span>
+          <span>
+            {totalDoneCount}/{visibleChapters.length} {isEn ? 'ready' : 'prontos'}
+          </span>
+        </div>
+
+        {sideMatterCount > 0 && hasTextChapters && (
+          <div className="flex items-center gap-1 rounded-lg border bg-background p-0.5">
+            <Button
+              type="button"
+              size="sm"
+              variant={!showSideMatter ? 'secondary' : 'ghost'}
+              className="h-6 px-2.5 text-[11px]"
+              onClick={() => setShowSideMatter(false)}
+            >
+              {isEn ? 'Chapters only' : 'Só capítulos'}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              variant={showSideMatter ? 'secondary' : 'ghost'}
+              className="h-6 px-2.5 text-[11px]"
+              onClick={() => setShowSideMatter(true)}
+            >
+              {isEn ? `All (+${sideMatterCount})` : `Tudo (+${sideMatterCount})`}
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Clean Part Outlines */}
+      {partGroups.map(({ part, items, words, doneCount }) => (
+        <Card key={part.id} className="editorial-sheet overflow-hidden">
+          <CardHeader className="bg-muted/20 flex flex-row flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+            <div className="flex items-center gap-2.5">
+              <h3 className="font-serif text-base font-semibold">{part.title}</h3>
+              <span className="text-muted-foreground text-xs tabular-nums">
+                {doneCount}/{items.length}
+              </span>
             </div>
+            <span className="text-muted-foreground text-xs tabular-nums">
+              {formatNumber(words, locale)} {t('common.words')} · ~{estimateReadingMinutes(words)} min
+            </span>
+          </CardHeader>
 
-            {sideMatterCount > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                className="h-8 gap-1.5 text-xs"
-                onClick={() => setShowSideMatter((v) => !v)}
-              >
-                {showSideMatter ? <EyeOff className="size-3.5" /> : <Eye className="size-3.5" />}
-                {showSideMatter
-                  ? isEn
-                    ? `Hide front/back (${sideMatterCount})`
-                    : `Ocultar pré/pós (${sideMatterCount})`
-                  : isEn
-                    ? `Show front/back (${sideMatterCount})`
-                    : `Mostrar pré/pós (${sideMatterCount})`}
-              </Button>
-            )}
-          </div>
+          <CardContent className="divide-y p-0">
+            {items.map((item) => {
+              const { chapter, group, bodyNumber, words: chWords, marksCount } = item
+              const status = CHAPTER_STATUS_META[chapter.status]
+              const dotClass = STATUS_DOT_CLASS[chapter.status] || STATUS_DOT_CLASS.ideia
 
-          {/* Stacked Bar */}
-          <div className="bg-muted/60 flex h-3 w-full overflow-hidden rounded-full">
-            {partSummaries.map((ps) => (
-              <div
-                key={ps.part.id}
-                title={`${ps.part.title}: ${formatNumber(ps.words)} ${t('common.words')} (${ps.sharePct}%)`}
-                style={{
-                  width: `${Math.max(2, ps.sharePct)}%`,
-                  backgroundColor: ps.color,
-                }}
-                className="h-full border-r border-background/50 last:border-r-0 transition-all"
-              />
-            ))}
-          </div>
+              // Build a single quiet editorial subtitle line
+              let metaLine = ''
+              if (isNonFiction) {
+                const parts: string[] = []
+                if (item.conceptsCount > 0) {
+                  parts.push(`${item.conceptsCount} ${isEn ? 'concepts' : 'conceitos'}`)
+                }
+                if (item.practicesCount > 0) {
+                  parts.push(`${item.practicesCount} ${isEn ? 'practices' : 'práticas'}`)
+                }
+                if (marksCount > 0) {
+                  parts.push(`${marksCount} ${isEn ? 'notes' : 'notas'}`)
+                }
+                metaLine = parts.join(' · ')
+              } else {
+                const names = item.entitiesInChapter
+                  .slice(0, 4)
+                  .map((e) => e.character.name)
+                  .join(', ')
+                const parts: string[] = []
+                if (names) parts.push(names)
+                if (marksCount > 0) parts.push(`${marksCount} ${isEn ? 'notes' : 'notas'}`)
+                metaLine = parts.join(' · ')
+              }
 
-          {/* Legend */}
-          <div className="flex flex-wrap gap-3 text-xs">
-            {partSummaries.map((ps) => (
-              <div key={ps.part.id} className="flex items-center gap-1.5">
-                <span
-                  className="size-2.5 shrink-0 rounded-full"
-                  style={{ backgroundColor: ps.color }}
-                />
-                <span className="font-medium">{ps.part.title}</span>
-                <span className="text-muted-foreground tabular-nums">
-                  {ps.sharePct}% · {ps.items.length} {isEn ? 'sec.' : 'seç.'}
-                </span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              return (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  onClick={() => onOpenChapter(chapter.id)}
+                  className="hover:bg-accent/35 group flex w-full cursor-pointer items-center gap-4 px-5 py-3.5 text-left transition-colors"
+                >
+                  {/* Number / Group Column */}
+                  <span className="text-muted-foreground w-9 shrink-0 font-mono text-xs tabular-nums">
+                    {bodyNumber !== null
+                      ? String(bodyNumber).padStart(2, '0')
+                      : group === 'pre'
+                        ? 'PRÉ'
+                        : 'PÓS'}
+                  </span>
 
-      {/* Detailed Part Cards */}
-      {partSummaries.map((ps) => {
-        const completionPct = Math.round((ps.doneCount / Math.max(1, ps.items.length)) * 100)
-        return (
-          <Card key={ps.part.id} className="editorial-sheet">
-            <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-3 border-b pb-3.5">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span
-                  className="size-3 shrink-0 rounded-full"
-                  style={{ backgroundColor: ps.color }}
-                />
-                <h4 className="font-serif text-lg font-semibold">{ps.part.title}</h4>
-                <Badge variant="outline" className="text-xs font-normal tabular-nums">
-                  {ps.doneCount}/{ps.items.length} {isEn ? 'ready' : 'prontos'} ({completionPct}%)
-                </Badge>
-              </div>
-              <div className="text-muted-foreground flex items-center gap-3 text-xs tabular-nums">
-                <span>
-                  {formatNumber(ps.words)} {t('common.words')} ({ps.sharePct}%)
-                </span>
-                <span>·</span>
-                <span>~{estimateReadingMinutes(ps.words)} min</span>
-              </div>
-            </CardHeader>
-
-            <CardContent className="divide-y p-0">
-              {ps.items.map((item) => {
-                const { chapter, group, bodyNumber, words, marksCount, subheadings } = item
-                const status = CHAPTER_STATUS_META[chapter.status]
-                const widthPct = Math.max(3, Math.round((words / maxChapterWords) * 100))
-                const readMin = estimateReadingMinutes(words)
-                const accentClass =
-                  chapter.status === 'pronto'
-                    ? 'border-l-emerald-500/80'
-                    : chapter.status === 'revisao'
-                      ? 'border-l-amber-500/80'
-                      : chapter.status === 'rascunho'
-                        ? 'border-l-sky-500/70'
-                        : 'border-l-border'
-
-                const topFictionCast = !isNonFiction ? item.entitiesInChapter.slice(0, 5) : []
-                const needsPracticeHint =
-                  isNonFiction &&
-                  group === 'text' &&
-                  item.conceptsCount >= 2 &&
-                  item.practicesCount === 0
-
-                return (
-                  <button
-                    key={chapter.id}
-                    type="button"
-                    onClick={() => onOpenChapter(chapter.id)}
-                    className={`hover:bg-accent/40 flex w-full cursor-pointer flex-col gap-3 border-l-4 px-5 py-4 text-left transition-colors ${accentClass}`}
-                  >
-                    {/* Header Row */}
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div className="flex min-w-0 items-center gap-2.5">
-                        <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[11px] font-medium tabular-nums">
-                          {bodyNumber !== null
-                            ? `C${String(bodyNumber).padStart(2, '0')}`
-                            : group === 'pre'
-                              ? 'PRÉ'
-                              : 'PÓS'}
-                        </span>
-                        <span className="truncate font-serif text-base font-semibold">
-                          {chapter.title}
-                        </span>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums">
-                          <FileText className="size-3" />
-                          {formatNumber(words)}
-                        </span>
-                        <span className="text-muted-foreground flex items-center gap-1 text-xs tabular-nums">
-                          <Clock className="size-3" />
-                          {readMin}m
-                        </span>
-                        <Badge variant={status.badgeVariant} className="shrink-0">
-                          {status.label}
-                        </Badge>
-                      </div>
+                  {/* Main Title + Single Quiet Line */}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-2">
+                      <span className={`size-2 shrink-0 rounded-full ${dotClass}`} />
+                      <span className="truncate font-serif text-sm font-medium group-hover:underline sm:text-base">
+                        {chapter.title}
+                      </span>
                     </div>
 
-                    {/* Outline Subheadings Preview */}
-                    {subheadings.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5">
-                        {subheadings.map((h, i) => (
-                          <span
-                            key={`${chapter.id}-h-${i}`}
-                            className="bg-muted/50 text-muted-foreground max-w-xs truncate rounded-md px-2 py-0.5 text-[11px]"
-                          >
-                            {h}
+                    {(metaLine || (isNonFiction && item.introducedConcepts.length > 0)) && (
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-4 text-xs">
+                        {isNonFiction && item.introducedConcepts.length > 0 && (
+                          <span className="text-foreground/80 inline-flex items-center gap-1">
+                            <Star className="size-2.5 shrink-0 fill-amber-400 text-amber-500" />
+                            <span className="truncate">
+                              {item.introducedConcepts.map((c) => c.character.name).join(', ')}
+                            </span>
                           </span>
-                        ))}
+                        )}
+                        {isNonFiction && item.introducedConcepts.length > 0 && metaLine && (
+                          <span>·</span>
+                        )}
+                        {metaLine && <span className="truncate">{metaLine}</span>}
                       </div>
                     )}
+                  </div>
 
-                    {/* Editorial Intelligence Row (Fiction vs Non-Fiction) */}
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2 text-xs">
-                        {isNonFiction ? (
-                          <>
-                            {item.introducedConcepts.map((intro) => (
-                              <Badge
-                                key={intro.character.id}
-                                variant="secondary"
-                                className="gap-1 px-2 py-0 text-[11px] font-normal"
-                              >
-                                <Star className="size-2.5 fill-amber-400 text-amber-500" />
-                                {intro.character.name}
-                              </Badge>
-                            ))}
-                            {item.conceptsCount > 0 && (
-                              <span className="text-muted-foreground inline-flex items-center gap-1">
-                                <Lightbulb className="size-3 text-violet-500" />
-                                {item.conceptsCount} {isEn ? 'concepts' : 'conceitos'}
-                              </span>
-                            )}
-                            {item.practicesCount > 0 && (
-                              <span className="text-muted-foreground inline-flex items-center gap-1">
-                                <Wrench className="size-3 text-emerald-500" />
-                                {item.practicesCount} {isEn ? 'practices' : 'práticas'}
-                              </span>
-                            )}
-                            {needsPracticeHint && (
-                              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
-                                <AlertTriangle className="size-3" />
-                                {isEn ? 'No practice detected' : 'Sem prática detectada'}
-                              </span>
-                            )}
-                          </>
-                        ) : (
-                          <>
-                            {topFictionCast.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <Users className="text-muted-foreground size-3" />
-                                {topFictionCast.map((c) => (
-                                  <span
-                                    key={c.character.id}
-                                    className="bg-muted/55 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
-                                  >
-                                    <span
-                                      className="size-2 rounded-full"
-                                      style={{ backgroundColor: c.character.color }}
-                                    />
-                                    <span>{c.character.name}</span>
-                                    <span className="text-muted-foreground tabular-nums">
-                                      {c.count}
-                                    </span>
-                                  </span>
-                                ))}
-                              </div>
-                            )}
-                          </>
-                        )}
-
-                        {marksCount > 0 && (
-                          <span className="text-muted-foreground inline-flex items-center gap-1">
-                            <Bookmark className="size-3" />
-                            {marksCount} {isEn ? 'marks' : 'marcas'}
-                          </span>
-                        )}
+                  {/* Right Aligned Metrics */}
+                  <div className="flex shrink-0 items-center gap-3">
+                    <div className="hidden text-right sm:block">
+                      <div className="text-foreground text-xs font-medium tabular-nums">
+                        {formatNumber(chWords, locale)}
                       </div>
-
-                      {/* Relative length bar */}
-                      <div className="bg-muted/60 h-1.5 w-28 shrink-0 overflow-hidden rounded-full">
-                        <div
-                          className="h-full rounded-full transition-all"
-                          style={{ width: `${widthPct}%`, backgroundColor: ps.color }}
-                        />
+                      <div className="text-muted-foreground text-[11px] tabular-nums">
+                        ~{estimateReadingMinutes(chWords)} min
                       </div>
                     </div>
-                  </button>
-                )
-              })}
-            </CardContent>
-          </Card>
-        )
-      })}
+                    <Badge variant={status.badgeVariant} className="w-20 justify-center text-[11px]">
+                      {status.label}
+                    </Badge>
+                    <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />
+                  </div>
+                </button>
+              )
+            })}
+          </CardContent>
+        </Card>
+      ))}
     </div>
   )
 }
