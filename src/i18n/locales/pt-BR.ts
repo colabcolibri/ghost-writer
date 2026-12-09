@@ -718,6 +718,8 @@ export const ptBR = {
     beatDeveloped: 'Desenvolvido',
     beatTwist: 'Virada',
     beatResolved: 'Resolvido',
+    showTimeline: 'Ver linha do tempo ({count})',
+    hideTimeline: 'Ocultar linha do tempo',
     emptyThreads: 'Nenhum fio narrativo cadastrado ainda. Crie o primeiro ou peça à sua IA via MCP para mapear os fios da obra.',
     copyAuditPrompt: 'Auditorias IA',
     copiedAuditPrompt: 'Prompt copiado!',

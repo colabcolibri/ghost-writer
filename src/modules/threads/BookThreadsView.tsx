@@ -4,11 +4,8 @@ import {
   AlertTriangle,
   BookMarked,
   Check,
-  CheckCircle2,
   Copy,
   GitBranch,
-  Layers,
-  Pencil,
   Plus,
   Search,
   ShieldAlert,
@@ -55,6 +52,8 @@ import {
   type IssueFilterState,
   type ThreadFilterState,
 } from './AnalysisFilters'
+import { CoherenceIssueCard } from './CoherenceIssueCard'
+import { ThreadCard } from './ThreadCard'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { countWords, formatNumber } from '@/lib/text-metrics'
@@ -312,55 +311,6 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
     })
   }, [castMatrix, castFilter, castQuery])
 
-  const categoryLabel = (cat: CoherenceIssue['category']) => {
-    const map: Record<CoherenceIssue['category'], string> = {
-      continuity: t('threads.catContinuity'),
-      character: t('threads.catCharacter'),
-      timeline: t('threads.catTimeline'),
-      loose_thread: t('threads.catLooseThread'),
-      voice: t('threads.catVoice'),
-      world_rule: t('threads.catWorldRule'),
-    }
-    return map[cat]
-  }
-
-  const kindLabel = (kind: NarrativeThreadKind) => {
-    const map: Record<NarrativeThreadKind, string> = {
-      plot: t('threads.kindPlot'),
-      character_arc: t('threads.kindCharacterArc'),
-      mystery: t('threads.kindMystery'),
-      theme: t('threads.kindTheme'),
-      object: t('threads.kindObject'),
-    }
-    return map[kind]
-  }
-
-  const statusLabel = (status: NarrativeThreadStatus) => {
-    const map: Record<NarrativeThreadStatus, string> = {
-      open: t('threads.statusOpen'),
-      developing: t('threads.statusDeveloping'),
-      resolved: t('threads.statusResolved'),
-      abandoned: t('threads.statusAbandoned'),
-    }
-    return map[status]
-  }
-
-  const beatLabel = (kind: ThreadBeatKind) => {
-    const map: Record<ThreadBeatKind, string> = {
-      planted: t('threads.beatPlanted'),
-      developed: t('threads.beatDeveloped'),
-      twist: t('threads.beatTwist'),
-      resolved: t('threads.beatResolved'),
-    }
-    return map[kind]
-  }
-
-  const severityLabel = (sev: CoherenceIssue['severity']) => {
-    if (sev === 'inconsistency') return t('threads.severityInconsistency')
-    if (sev === 'warning') return t('threads.severityWarning')
-    return t('threads.severitySuggestion')
-  }
-
   return (
     <ScrollArea className="h-full">
       <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
@@ -434,83 +384,14 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
                 </Card>
               ) : (
                 filteredThreads.map((thread) => (
-                  <Card key={thread.id} className="editorial-sheet">
-                    <CardContent className="space-y-4 p-5">
-                      <div className="flex flex-wrap items-start justify-between gap-3">
-                        <div className="space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <h3 className="font-serif text-xl font-semibold">{thread.title}</h3>
-                            <Badge variant="outline" className="text-xs">
-                              {kindLabel(thread.kind)}
-                            </Badge>
-                            <Badge
-                              variant={thread.status === 'resolved' ? 'default' : 'secondary'}
-                              className="text-xs"
-                            >
-                              {statusLabel(thread.status)}
-                            </Badge>
-                            {thread.scope === 'collection' && (
-                              <Badge variant="outline" className="gap-1 text-xs">
-                                <Layers className="size-3" />
-                                {t('inspector.collectionBadge')}
-                              </Badge>
-                            )}
-                          </div>
-                          {thread.description && (
-                            <p className="text-muted-foreground text-sm leading-relaxed">
-                              {thread.description}
-                            </p>
-                          )}
-                        </div>
-                        <div className="flex shrink-0 items-center gap-1">
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="size-8"
-                            onClick={() => openEditThreadDialog(thread)}
-                          >
-                            <Pencil className="size-3.5" />
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="text-destructive size-8"
-                            onClick={() => void handleDeleteThread(thread.id)}
-                          >
-                            <Trash2 className="size-3.5" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {thread.beats.length > 0 && (
-                        <div className="flex flex-wrap items-stretch gap-2.5 border-t pt-3">
-                          {thread.beats.map((beat) => {
-                            const ch = chapterById.get(beat.chapterId)
-                            return (
-                              <button
-                                key={beat.id}
-                                type="button"
-                                onClick={() => ch && onOpenChapter(ch.id)}
-                                className="bg-surface/70 hover:bg-accent/60 flex min-w-44 max-w-xs flex-col gap-1 rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer"
-                              >
-                                <div className="flex items-center justify-between gap-2 text-xs">
-                                  <span className="text-primary font-medium">
-                                    {beatLabel(beat.kind)}
-                                  </span>
-                                  <span className="text-muted-foreground truncate">
-                                    {ch ? ch.title.split('—')[0].trim() : beat.chapterId}
-                                  </span>
-                                </div>
-                                <p className="text-foreground/90 text-xs leading-relaxed">
-                                  {beat.summary}
-                                </p>
-                              </button>
-                            )
-                          })}
-                        </div>
-                      )}
-                    </CardContent>
-                  </Card>
+                  <ThreadCard
+                    key={thread.id}
+                    thread={thread}
+                    chapterById={chapterById}
+                    onOpenChapter={onOpenChapter}
+                    onEdit={openEditThreadDialog}
+                    onDelete={(id) => void handleDeleteThread(id)}
+                  />
                 ))
               )}
             </div>
@@ -562,102 +443,13 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
               ) : (
                 <div className="space-y-3">
                   {filteredIssues.map((issue) => (
-                    <Card
+                    <CoherenceIssueCard
                       key={issue.id}
-                      className={`editorial-sheet ${issue.status !== 'open' ? 'opacity-65' : ''}`}
-                    >
-                      <CardContent className="space-y-3 p-4">
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <div className="space-y-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge
-                                variant={
-                                  issue.severity === 'inconsistency'
-                                    ? 'destructive'
-                                    : issue.severity === 'warning'
-                                      ? 'secondary'
-                                      : 'outline'
-                                }
-                                className="text-xs"
-                              >
-                                {severityLabel(issue.severity)}
-                              </Badge>
-                              <Badge variant="outline" className="text-xs">
-                                {categoryLabel(issue.category)}
-                              </Badge>
-                              {issue.scope === 'collection' && (
-                                <Badge variant="outline" className="text-xs">
-                                  {t('inspector.collectionBadge')}
-                                </Badge>
-                              )}
-                              {issue.status !== 'open' && (
-                                <Badge variant="outline" className="text-xs">
-                                  {issue.status === 'resolved'
-                                    ? t('threads.issueResolved')
-                                    : t('threads.issueIntentional')}
-                                </Badge>
-                              )}
-                            </div>
-                            <h4 className="font-medium text-sm">{issue.title}</h4>
-                          </div>
-
-                          <div className="flex shrink-0 items-center gap-1">
-                            {issue.status === 'open' ? (
-                              <>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 px-2 text-xs"
-                                  onClick={() => void handleIssueStatus(issue, 'resolved')}
-                                >
-                                  <CheckCircle2 className="size-3.5" />
-                                  {t('threads.markResolved')}
-                                </Button>
-                                <Button
-                                  size="sm"
-                                  variant="ghost"
-                                  className="h-7 px-2 text-xs"
-                                  onClick={() => void handleIssueStatus(issue, 'intentional')}
-                                >
-                                  {t('threads.markIntentional')}
-                                </Button>
-                              </>
-                            ) : (
-                              <Button
-                                size="sm"
-                                variant="ghost"
-                                className="h-7 px-2 text-xs"
-                                onClick={() => void handleIssueStatus(issue, 'open')}
-                              >
-                                {t('threads.reopenIssue')}
-                              </Button>
-                            )}
-                          </div>
-                        </div>
-
-                        <p className="text-muted-foreground text-sm leading-relaxed">
-                          {issue.description}
-                        </p>
-
-                        {issue.locations.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5 pt-1">
-                            {issue.locations.map((loc, idx) => {
-                              const ch = chapterById.get(loc.chapterId)
-                              return (
-                                <button
-                                  key={`${loc.chapterId}-${idx}`}
-                                  type="button"
-                                  onClick={() => ch && onOpenChapter(ch.id)}
-                                  className="bg-secondary hover:bg-accent rounded-md px-2.5 py-1 text-xs transition-colors cursor-pointer"
-                                >
-                                  {ch ? ch.title : loc.chapterId}
-                                </button>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </CardContent>
-                    </Card>
+                      issue={issue}
+                      chapterById={chapterById}
+                      onOpenChapter={onOpenChapter}
+                      onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
+                    />
                   ))}
                 </div>
               )}

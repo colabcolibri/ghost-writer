@@ -719,6 +719,8 @@ export const en: TranslationDict = {
     beatDeveloped: 'Developed',
     beatTwist: 'Twist',
     beatResolved: 'Resolved',
+    showTimeline: 'Show timeline ({count})',
+    hideTimeline: 'Hide timeline',
     emptyThreads: 'No narrative threads yet. Create one manually or ask your AI via MCP to map the invisible threads of your story.',
     copyAuditPrompt: 'AI Audits',
     copiedAuditPrompt: 'Prompt copied!',
