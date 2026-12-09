@@ -56,6 +56,7 @@ import {
   listAgentProviders,
   listProviderModels,
   loginAgentProvider,
+  readRecentAgentLogs,
 } from './core/agent/agent-runner.ts'
 import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
 import {
@@ -187,6 +188,11 @@ export function booksApiPlugin(): Plugin {
             const forceRefresh = url.searchParams.get('refresh') === '1'
             const models = await listProviderModels(providerId, forceRefresh)
             return sendJson(res, 200, { models })
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'logs') {
+            const lines = await readRecentAgentLogs(80)
+            return sendJson(res, 200, { lines })
           }
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'install') {

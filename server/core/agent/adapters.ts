@@ -140,6 +140,96 @@ function parseGenericStreamJson(line: string): AgentStreamEvent[] {
     events.push({ type: 'session', sessionId })
   }
 
+  // --- Antigravity (`agy --output-format stream-json`) schema ---
+  const agyEvent = typeof obj.event === 'string' ? obj.event : ''
+  if (agyEvent) {
+    if (agyEvent === 'init') {
+      return events
+    }
+
+    if (agyEvent === 'step_update' && obj.step_update && typeof obj.step_update === 'object') {
+      const su = obj.step_update as Record<string, unknown>
+      if (typeof su.conversation_id === 'string' && su.conversation_id) {
+        events.push({ type: 'session', sessionId: su.conversation_id })
+      }
+      if (typeof su.text_delta === 'string' && su.text_delta.length > 0) {
+        events.push({ type: 'text', delta: su.text_delta })
+      }
+      const stepType = typeof su.step_type === 'string' ? su.step_type : ''
+      const state = typeof su.state === 'string' ? su.state : ''
+      const toolName: string | undefined =
+        (typeof su.tool_name === 'string' && su.tool_name) ||
+        (su.tool_call &&
+        typeof su.tool_call === 'object' &&
+        typeof (su.tool_call as Record<string, unknown>).name === 'string'
+          ? String((su.tool_call as Record<string, unknown>).name)
+          : undefined) ||
+        (su.mcp_tool &&
+        typeof su.mcp_tool === 'object' &&
+        typeof (su.mcp_tool as Record<string, unknown>).tool_name === 'string'
+          ? String((su.mcp_tool as Record<string, unknown>).tool_name)
+          : undefined)
+
+      if (toolName && state !== 'DONE') {
+        const toolInput =
+          (su.tool_call && typeof su.tool_call === 'object'
+            ? (su.tool_call as Record<string, unknown>).arguments ||
+              (su.tool_call as Record<string, unknown>).input
+            : undefined) ||
+          (su.mcp_tool && typeof su.mcp_tool === 'object'
+            ? (su.mcp_tool as Record<string, unknown>).arguments
+            : undefined) ||
+          su.arguments ||
+          su.input
+        events.push({
+          type: 'tool',
+          name: toolName,
+          detail: extractToolDetail(toolInput),
+        })
+      } else if (
+        state === 'ACTIVE' &&
+        stepType &&
+        stepType !== 'user_input' &&
+        stepType !== 'agent_response' &&
+        stepType !== 'thinking' &&
+        !su.text_delta
+      ) {
+        events.push({ type: 'tool', name: stepType })
+      }
+      return events
+    }
+
+    if (agyEvent === 'result' && obj.result && typeof obj.result === 'object') {
+      const resObj = obj.result as Record<string, unknown>
+      const resSession =
+        (typeof resObj.conversation_id === 'string' && resObj.conversation_id) || sessionId
+      if (resSession) {
+        events.push({ type: 'session', sessionId: resSession })
+      }
+      const status = typeof resObj.status === 'string' ? resObj.status : 'SUCCESS'
+      if (status !== 'SUCCESS') {
+        const errMsg =
+          (typeof resObj.error === 'string' && resObj.error) ||
+          (typeof resObj.response === 'string' && resObj.response) ||
+          `Agente finalizou com status ${status}.`
+        events.push({ type: 'error', message: errMsg })
+      }
+      events.push({ type: 'done', sessionId: resSession })
+      return events
+    }
+
+    if (agyEvent === 'error') {
+      const errMsg =
+        (typeof obj.message === 'string' && obj.message) ||
+        (typeof obj.error === 'string' && obj.error) ||
+        'Erro retornado pelo Antigravity.'
+      events.push({ type: 'error', message: errMsg })
+      return events
+    }
+
+    return events
+  }
+
   const type = typeof obj.type === 'string' ? obj.type : ''
 
   // Anthropic / Antigravity / Claude stream_event delta

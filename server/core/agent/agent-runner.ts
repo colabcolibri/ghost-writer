@@ -1,8 +1,11 @@
 import { spawn } from 'node:child_process'
+import fs from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import path from 'node:path'
 import { AGENT_ADAPTERS, AGENT_PROVIDER_ORDER } from './adapters.ts'
 import {
   ensureManagedMcpConfig,
+  getGwHomeDir,
   installManagedRuntime,
   resolveProviderBinary,
 } from './runtime-manager.ts'
@@ -17,6 +20,27 @@ import type {
 
 const MODEL_CACHE_TTL_MS = 10 * 60 * 1000
 const modelsCache = new Map<AgentProviderId, { expiresAt: number; models: AgentModelOption[] }>()
+
+async function appendAgentLog(level: 'INFO' | 'ERROR', message: string): Promise<void> {
+  try {
+    const logDir = path.join(getGwHomeDir(), 'logs')
+    await fs.mkdir(logDir, { recursive: true })
+    const line = `[${new Date().toISOString()}] [${level}] ${message}\n`
+    await fs.appendFile(path.join(logDir, 'agent.log'), line, 'utf-8')
+  } catch {
+    // never fail agent execution due to log write errors
+  }
+}
+
+export async function readRecentAgentLogs(maxLines = 80): Promise<string[]> {
+  try {
+    const raw = await fs.readFile(path.join(getGwHomeDir(), 'logs', 'agent.log'), 'utf-8')
+    const lines = raw.trim().split('\n')
+    return lines.slice(-maxLines)
+  } catch {
+    return []
+  }
+}
 
 export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
   return Promise.all(
@@ -192,6 +216,11 @@ export async function handleAgentChatStream(
   res.setHeader('X-Accel-Buffering', 'no')
   res.flushHeaders?.()
 
+  void appendAgentLog(
+    'INFO',
+    `start provider=${adapter.id} model=${payload.model || 'auto'} session=${payload.sessionId || 'new'} bin=${resolved.path}`,
+  )
+
   const child = spawn(resolved.path, spec.args, {
     cwd: spec.cwd || opts.booksRoot,
     env: { ...process.env, ...(spec.env || {}) },
@@ -202,6 +231,7 @@ export async function handleAgentChatStream(
   let stderrText = ''
   let lastSessionId = payload.sessionId
   let emittedDone = false
+  let emittedTextChars = 0
 
   const cleanup = () => {
     if (!child.killed) {
@@ -224,7 +254,11 @@ export async function handleAgentChatStream(
       const events = adapter.parseStreamLine(line)
       for (const ev of events) {
         if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'text') emittedTextChars += ev.delta.length
         if (ev.type === 'done') emittedDone = true
+        if (ev.type === 'error') {
+          void appendAgentLog('ERROR', `provider=${adapter.id} event_error=${ev.message}`)
+        }
         writeSseEvent(res, ev)
       }
     }
@@ -235,6 +269,7 @@ export async function handleAgentChatStream(
   })
 
   child.on('error', (err) => {
+    void appendAgentLog('ERROR', `provider=${adapter.id} spawn_error=${err.message}`)
     writeSseEvent(res, { type: 'error', message: err.message })
     if (!res.writableEnded) res.end()
   })
@@ -243,14 +278,27 @@ export async function handleAgentChatStream(
     if (buffer.trim()) {
       for (const ev of adapter.parseStreamLine(buffer)) {
         if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'text') emittedTextChars += ev.delta.length
         if (ev.type === 'done') emittedDone = true
         writeSseEvent(res, ev)
       }
     }
 
-    if (code !== 0 && !emittedDone) {
+    if (code !== 0) {
       const cleanErr = stderrText.trim().slice(0, 400) || `Processo encerrou com código ${code}.`
+      void appendAgentLog('ERROR', `provider=${adapter.id} exit=${code} stderr=${cleanErr}`)
+      if (!emittedDone) {
+        writeSseEvent(res, { type: 'error', message: cleanErr })
+      }
+    } else if (emittedTextChars === 0 && stderrText.trim()) {
+      const cleanErr = stderrText.trim().slice(0, 400)
+      void appendAgentLog('ERROR', `provider=${adapter.id} empty_text stderr=${cleanErr}`)
       writeSseEvent(res, { type: 'error', message: cleanErr })
+    } else {
+      void appendAgentLog(
+        'INFO',
+        `done provider=${adapter.id} exit=${code} chars=${emittedTextChars} session=${lastSessionId || 'none'}`,
+      )
     }
 
     if (!emittedDone) {
