@@ -5,6 +5,13 @@ const ROOT_DIR = process.cwd()
 const BOOKS_DIR = path.join(ROOT_DIR, 'books')
 const OUT_DIR = path.join(ROOT_DIR, 'public', 'published')
 
+/**
+ * Explicit allowlist of top-level folders inside `books/` that should be
+ * published to `public/published/` (GitHub Pages / public showcase).
+ * Any other local book stays 100% private in the local Studio.
+ */
+const PUBLIC_BOOK_FOLDERS = new Set(['a-arte-da-escuta'])
+
 function countWords(text) {
   const trimmed = text.trim()
   if (!trimmed) return 0
@@ -47,6 +54,7 @@ async function publishAll() {
   const bookSources = []
   for (const entry of bookEntries) {
     if (!entry.isDirectory() || entry.name.startsWith('.')) continue
+    if (!PUBLIC_BOOK_FOLDERS.has(entry.name)) continue
     const entryDir = path.join(BOOKS_DIR, entry.name)
     try {
       await fs.access(path.join(entryDir, 'book.json'))

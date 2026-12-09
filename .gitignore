@@ -9,3 +9,14 @@ exports
 .gw-chat-attachments
 books/.gw-chat-attachments
 books/**/.git
+
+# Livros locais ficam privados por padrão; libere explicitamente os públicos:
+books/*
+!books/a-arte-da-escuta/
+!books/a-arte-da-escuta/**
+
+# Publicação estática (GitHub Pages): apenas livros públicos liberados
+public/published/*
+!public/published/catalog.json
+!public/published/a-arte-da-escuta/
+!public/published/a-arte-da-escuta/**
