@@ -56,6 +56,30 @@ export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
 export type BookTextAlign = 'justify' | 'left'
 export type BookFontFamilyId = 'newsreader' | 'eb-garamond' | 'lora' | 'merriweather' | 'inter'
 
+export interface BookEditorialRules {
+  /** Move a heading (or stacked headings) to the next page if the following content does not fit */
+  avoidOrphanHeadings?: boolean
+  /** Suppress first-line paragraph indent right after headings, dividers, quotes, tables, lists, or images */
+  noIndentAfterHeading?: boolean
+  /** Prevent a scene divider (* * *) from sitting alone at the bottom of a page */
+  avoidOrphanDividers?: boolean
+  /** Hide the running header on the first page of every chapter (regardless of template) */
+  hideOpeningHeader?: boolean
+  /** Render a classic 2-3 line drop cap on the opening prose paragraph of each chapter */
+  dropCap?: boolean
+  /** Always start chapters on an odd (right-hand / recto) page by inserting a blank verso page when needed */
+  startChaptersOnOddPage?: boolean
+}
+
+export const DEFAULT_EDITORIAL_RULES: Required<BookEditorialRules> = {
+  avoidOrphanHeadings: true,
+  noIndentAfterHeading: true,
+  avoidOrphanDividers: true,
+  hideOpeningHeader: false,
+  dropCap: false,
+  startChaptersOnOddPage: false,
+}
+
 export interface BookLayoutConfig {
   fontFamily?: BookFontFamilyId
   fontSize: number
@@ -66,6 +90,7 @@ export interface BookLayoutConfig {
   hyphenation?: boolean
   paperColor?: string
   imageStyle?: BookImageStyleConfig
+  editorialRules?: BookEditorialRules
 }
 
 export interface BookAgentContext {

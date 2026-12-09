@@ -5,6 +5,7 @@ import {
   groupEditorialBlocks,
   renderInlineMarkdown,
   resolveBookAssetUrl,
+  stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
 } from '@/lib/markdown-utils'
@@ -19,7 +20,10 @@ import {
   getElementOuterHeight,
   paginateMeasuredBlocks,
 } from '@/lib/editorial-table-pagination'
-import { resolveParagraphTypography } from '@/lib/editorial-typography'
+import {
+  resolveEditorialRules,
+  resolveParagraphTypography,
+} from '@/lib/editorial-typography'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
@@ -28,6 +32,26 @@ import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps, PageTemplateSpec } from './types'
 
+const DROP_CAP_CLASS =
+  'first-letter:float-left first-letter:mr-2 first-letter:mt-0.5 first-letter:font-serif first-letter:text-[3.1em] first-letter:leading-[0.82] first-letter:font-semibold'
+
+function shouldSuppressParagraphIndent(
+  prevBlockType: EditorialBlock['type'] | null,
+  isFirstBlockOfChapter: boolean,
+  noIndentAfterHeading: boolean,
+): boolean {
+  if (!noIndentAfterHeading) return false
+  if (isFirstBlockOfChapter) return true
+  return prevBlockType !== null && prevBlockType !== 'paragraph'
+}
+
+function isEligibleForDropCap(block: EditorialBlock): boolean {
+  if (block.type !== 'paragraph') return false
+  if (block.align === 'center' || block.align === 'right') return false
+  const plain = stripMarkdownFormatting(block.text)
+  return plain.length >= 24 && /^\p{L}/u.test(plain)
+}
+
 function renderSingleBlock(
   block: EditorialBlock,
   idx: number,
@@ -35,6 +59,10 @@ function renderSingleBlock(
   layoutConfig: BookLayoutConfig,
   spec: PageTemplateSpec,
   bookLanguage?: string,
+  options?: {
+    suppressIndent?: boolean
+    applyDropCap?: boolean
+  },
 ) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
   const typography = resolveParagraphTypography(layoutConfig)
@@ -226,12 +254,21 @@ function renderSingleBlock(
     )
   }
 
+  const applyDropCap = Boolean(options?.applyDropCap)
   const indentPx =
-    block.align === 'center' || block.align === 'right' ? 0 : layoutConfig.firstLineIndent
+    applyDropCap ||
+    options?.suppressIndent ||
+    block.align === 'center' ||
+    block.align === 'right'
+      ? 0
+      : layoutConfig.firstLineIndent
   return (
     <p
       key={idx}
-      className={block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass}
+      className={cn(
+        block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass,
+        applyDropCap && DROP_CAP_CLASS,
+      )}
       style={{ textIndent: `${indentPx}px` }}
     >
       {renderInlineMarkdown(block.text)}
@@ -245,8 +282,17 @@ function renderProseBlocks(
   layoutConfig: BookLayoutConfig,
   spec: PageTemplateSpec,
   bookLanguage?: string,
+  options?: {
+    isFirstPageOfChapter?: boolean
+    prevPageLastBlockType?: EditorialBlock['type'] | null
+  },
 ) {
   const typography = resolveParagraphTypography(layoutConfig)
+  const rules = resolveEditorialRules(layoutConfig)
+  const isFirstPage = options?.isFirstPageOfChapter ?? true
+  const dropCapIdx =
+    rules.dropCap && isFirstPage ? blocks.findIndex((b) => isEligibleForDropCap(b)) : -1
+
   return (
     <div
       className="flex flex-col font-serif"
@@ -257,9 +303,19 @@ function renderProseBlocks(
         gap: `${layoutConfig.paragraphGap}px`,
       }}
     >
-      {blocks.map((block, idx) =>
-        renderSingleBlock(block, idx, bookId, layoutConfig, spec, bookLanguage),
-      )}
+      {blocks.map((block, idx) => {
+        const prevType =
+          idx > 0 ? blocks[idx - 1].type : (options?.prevPageLastBlockType ?? null)
+        const suppressIndent = shouldSuppressParagraphIndent(
+          prevType,
+          isFirstPage && idx === 0,
+          rules.noIndentAfterHeading,
+        )
+        return renderSingleBlock(block, idx, bookId, layoutConfig, spec, bookLanguage, {
+          suppressIndent,
+          applyDropCap: idx === dropCapIdx,
+        })
+      })}
     </div>
   )
 }
@@ -312,8 +368,17 @@ export function EditorialPageEngine({
   ])
 
   const { geometry, styles } = spec
+  const editorialRules = resolveEditorialRules(layoutConfig)
   const tocFirstReserve = geometry.tocFirstPageHeaderReservePx ?? 108
   const tocNextReserve = geometry.tocNextPageHeaderReservePx ?? 68
+
+  const renderPageHeader = (ctx: Parameters<PageTemplateSpec['renderHeader']>[0]) => {
+    const headerNode = spec.renderHeader(ctx)
+    if (editorialRules.hideOpeningHeader && ctx.pageIndex === 0 && !ctx.isToc) {
+      return <div className="invisible">{headerNode}</div>
+    }
+    return headerNode
+  }
 
   useLayoutEffect(() => {
     if (!needsTocPagination) return
@@ -360,6 +425,8 @@ export function EditorialPageEngine({
         elements: children,
         maxBodyHeight,
         paragraphGap: layoutConfig.paragraphGap,
+        avoidOrphanHeadings: editorialRules.avoidOrphanHeadings,
+        avoidOrphanDividers: editorialRules.avoidOrphanDividers,
       })
       setPaginatedPages(nextPages)
     }
@@ -545,7 +612,7 @@ export function EditorialPageEngine({
           geometry.pagePaddingClass,
         )}
       >
-        {!omitChrome ? spec.renderHeader(continuousChromeCtx) : <div />}
+        {!omitChrome ? renderPageHeader(continuousChromeCtx) : <div />}
 
         <div className="flex-1">
           {isToc ? (
@@ -587,7 +654,10 @@ export function EditorialPageEngine({
               </div>
             </div>
           ) : (
-            renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang)
+            renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang, {
+              isFirstPageOfChapter: true,
+              prevPageLastBlockType: null,
+            })
           )}
         </div>
 
@@ -633,9 +703,20 @@ export function EditorialPageEngine({
               gap: `${layoutConfig.paragraphGap}px`,
             }}
           >
-            {editorialBlocks.map((b, idx) =>
-              renderSingleBlock(b, idx, bookId, layoutConfig, spec, effectiveLang),
-            )}
+            {editorialBlocks.map((b, idx) => {
+              const prevType = idx > 0 ? editorialBlocks[idx - 1].type : null
+              const dropCapIdx = editorialRules.dropCap
+                ? editorialBlocks.findIndex((item) => isEligibleForDropCap(item))
+                : -1
+              return renderSingleBlock(b, idx, bookId, layoutConfig, spec, effectiveLang, {
+                suppressIndent: shouldSuppressParagraphIndent(
+                  prevType,
+                  idx === 0,
+                  editorialRules.noIndentAfterHeading,
+                ),
+                applyDropCap: idx === dropCapIdx,
+              })
+            })}
           </div>
         </div>
       </div>
@@ -661,10 +742,16 @@ export function EditorialPageEngine({
                 geometry.pagePaddingClass,
               )}
             >
-              {!omitChrome ? spec.renderHeader(chromeCtx) : <div />}
+              {!omitChrome ? renderPageHeader(chromeCtx) : <div />}
 
               <div className="min-h-0 flex-1 overflow-hidden">
-                {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang)}
+                {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang, {
+                  isFirstPageOfChapter: pageIdx === 0,
+                  prevPageLastBlockType:
+                    pageIdx > 0 && paginatedPages[pageIdx - 1]?.length
+                      ? paginatedPages[pageIdx - 1][paginatedPages[pageIdx - 1].length - 1].type
+                      : null,
+                })}
               </div>
 
               {!omitChrome ? spec.renderFooter(chromeCtx) : <div />}

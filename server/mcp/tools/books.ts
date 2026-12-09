@@ -264,6 +264,19 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             applyToCover: z.boolean().optional(),
           })
           .optional(),
+        editorialRules: z
+          .object({
+            avoidOrphanHeadings: z.boolean().optional(),
+            noIndentAfterHeading: z.boolean().optional(),
+            avoidOrphanDividers: z.boolean().optional(),
+            hideOpeningHeader: z.boolean().optional(),
+            dropCap: z.boolean().optional(),
+            startChaptersOnOddPage: z.boolean().optional(),
+          })
+          .optional()
+          .describe(
+            'Regras editoriais inteligentes ON/OFF (título órfão, sem recuo após título, divisor órfão, ocultar cabeçalho na abertura, capitular e capítulos em página ímpar)',
+          ),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
@@ -279,6 +292,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
       hyphenation,
       paperColor,
       imageStyle,
+      editorialRules,
     }) => {
       try {
         return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_layout', async () => {
@@ -318,6 +332,15 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             }
           }
 
+          const nextEditorialRules = editorialRules
+            ? {
+                ...((currentLayout.editorialRules as Record<string, unknown> | undefined) || {}),
+                ...Object.fromEntries(
+                  Object.entries(editorialRules).filter(([, v]) => v !== undefined),
+                ),
+              }
+            : undefined
+
           const nextLayout: Record<string, unknown> = {
             ...currentLayout,
             ...(fontFamily !== undefined ? { fontFamily } : {}),
@@ -329,6 +352,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             ...(hyphenation !== undefined ? { hyphenation } : {}),
             ...(paperColor !== undefined ? { paperColor } : {}),
             ...(nextImageStyle ? { imageStyle: nextImageStyle } : {}),
+            ...(nextEditorialRules ? { editorialRules: nextEditorialRules } : {}),
           }
 
           const updatedMeta = {

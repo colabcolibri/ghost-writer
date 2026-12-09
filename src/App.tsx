@@ -662,6 +662,7 @@ export function App() {
         }
         chaptersContent={bundle.chaptersContent}
         chapterStartPages={bookPagination.startPages}
+        blankBeforeChapters={bookPagination.blankBefore}
         title={
           pdfPreviewScope === 'chapter' && activeChapter
             ? t('app.pdfTitleChapter', { title: activeChapter.title })

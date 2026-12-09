@@ -7,7 +7,10 @@ import {
   getElementOuterHeight,
   paginateMeasuredBlocks,
 } from '@/lib/editorial-table-pagination'
-import { resolveParagraphTypography } from '@/lib/editorial-typography'
+import {
+  resolveEditorialRules,
+  resolveParagraphTypography,
+} from '@/lib/editorial-typography'
 import {
   EDITORIAL_BESIDE_WIDTH_CLASS,
   groupEditorialBlocks,
@@ -24,6 +27,7 @@ import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookMeta } from '@/types/bo
 export interface BookPaginationSummary {
   startPages: Record<string, number>
   pageCounts: Record<string, number>
+  blankBefore: Record<string, boolean>
   totalPages: number
 }
 
@@ -82,6 +86,7 @@ function measureChapterPagesInDom(
 
   const layout = meta.layoutConfig || DEFAULT_BOOK_LAYOUT
   const typography = resolveParagraphTypography(layout)
+  const rules = resolveEditorialRules(layout)
   measurerEl.innerHTML = ''
   measurerEl.style.fontFamily = typography.fontFamilyCss
   measurerEl.style.fontSize = `${layout.fontSize}px`
@@ -90,7 +95,9 @@ function measureChapterPagesInDom(
   measurerEl.style.hyphens = typography.hyphenation ? 'auto' : 'none'
 
   const blocks = groupEditorialBlocks(paragraphs)
-  for (const block of blocks) {
+  for (let bIdx = 0; bIdx < blocks.length; bIdx += 1) {
+    const block = blocks[bIdx]
+    const prevBlockType = bIdx > 0 ? blocks[bIdx - 1].type : null
     if (block.type === 'image-beside') {
       const row = document.createElement('div')
       row.dataset.fullPage = '0'
@@ -200,8 +207,12 @@ function measureChapterPagesInDom(
     }
     const el = document.createElement('p')
     el.className = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
+    const suppressIndent =
+      rules.noIndentAfterHeading && (bIdx === 0 || (prevBlockType !== null && prevBlockType !== 'paragraph'))
     const indentPx =
-      block.align === 'center' || block.align === 'right' ? 0 : layout.firstLineIndent
+      suppressIndent || block.align === 'center' || block.align === 'right'
+        ? 0
+        : layout.firstLineIndent
     el.style.textIndent = `${indentPx}px`
     el.textContent = stripMarkdownFormatting(block.text)
     measurerEl.appendChild(el)
@@ -213,6 +224,8 @@ function measureChapterPagesInDom(
     elements: children,
     maxBodyHeight: slotHeight,
     paragraphGap: layout.paragraphGap,
+    avoidOrphanHeadings: rules.avoidOrphanHeadings,
+    avoidOrphanDividers: rules.avoidOrphanDividers,
   })
   return Math.max(1, pages.length)
 }
@@ -229,6 +242,7 @@ export function useBookPagination(
   const [summary, setSummary] = useState<BookPaginationSummary>({
     startPages: {},
     pageCounts: {},
+    blankBefore: {},
     totalPages: 0,
   })
 
@@ -260,6 +274,8 @@ export function useBookPagination(
 
     const startPages: Record<string, number> = {}
     const pageCounts: Record<string, number> = {}
+    const blankBefore: Record<string, boolean> = {}
+    const rules = resolveEditorialRules(meta.layoutConfig)
     let runningPage = 1
 
     if (blocksEl) {
@@ -268,6 +284,10 @@ export function useBookPagination(
           startPages[ch.id] = 0
           pageCounts[ch.id] = 0
           continue
+        }
+        if (rules.startChaptersOnOddPage && runningPage > 1 && runningPage % 2 === 0) {
+          blankBefore[ch.id] = true
+          runningPage += 1
         }
         const count = measureChapterPagesInDom(
           ch,
@@ -287,6 +307,7 @@ export function useBookPagination(
     setSummary({
       startPages,
       pageCounts,
+      blankBefore,
       totalPages: Math.max(0, runningPage - 1),
     })
   }, [enabled, meta, orderedChapters, chaptersContent])

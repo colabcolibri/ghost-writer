@@ -94,6 +94,49 @@ function splitSequentialItems<T>(params: {
   }
 }
 
+function estimateMinBlockStartHeight(
+  block: EditorialBlock,
+  el: HTMLElement,
+  maxBodyHeight: number,
+): number {
+  const fullHeight = getElementOuterHeight(el)
+  const verticalMargin = getVerticalMargin(el)
+
+  if (block.type === 'table' && block.rows.length > 0) {
+    const theadEl = el.querySelector('thead') as HTMLElement | null
+    const rowEls = Array.from(el.querySelectorAll('tbody > tr')) as HTMLElement[]
+    if (rowEls.length > 0) {
+      const theadHeight = theadEl ? theadEl.getBoundingClientRect().height : 32
+      const minRows = Math.min(MIN_TABLE_ROWS_BEFORE_BREAK, rowEls.length)
+      const rowsHeight = rowEls
+        .slice(0, minRows)
+        .reduce((sum, tr) => sum + Math.max(20, tr.getBoundingClientRect().height), 0)
+      const footerReserve = rowEls.length > minRows ? CONTINUATION_LABEL_HEIGHT_PX : 0
+      return Math.min(fullHeight, verticalMargin + theadHeight + rowsHeight + footerReserve)
+    }
+  }
+
+  if (block.type === 'list' && block.items.length > 1) {
+    const firstLi = el.querySelector(':scope > li') as HTMLElement | null
+    if (firstLi) {
+      return Math.min(fullHeight, verticalMargin + Math.max(18, firstLi.getBoundingClientRect().height))
+    }
+  }
+
+  if (block.type === 'blockquote' && block.lines.length > 1) {
+    const firstP = el.querySelector(':scope > p') as HTMLElement | null
+    if (firstP) {
+      return Math.min(fullHeight, verticalMargin + Math.max(18, firstP.getBoundingClientRect().height))
+    }
+  }
+
+  if (block.type === 'paragraph' && block.text.includes('\n')) {
+    return Math.min(fullHeight, Math.max(36, verticalMargin + 36))
+  }
+
+  return Math.min(fullHeight, Math.max(40, Math.floor(maxBodyHeight * 0.55)))
+}
+
 /**
  * Shared DOM-measured paginator for EditorialBlocks.
  * Automatically splits oversized Markdown tables (with repeated headers + continuation labels),
@@ -105,8 +148,17 @@ export function paginateMeasuredBlocks(params: {
   elements: HTMLElement[]
   maxBodyHeight: number
   paragraphGap: number
+  avoidOrphanHeadings?: boolean
+  avoidOrphanDividers?: boolean
 }): EditorialBlock[][] {
-  const { blocks, elements, maxBodyHeight, paragraphGap } = params
+  const {
+    blocks,
+    elements,
+    maxBodyHeight,
+    paragraphGap,
+    avoidOrphanHeadings = true,
+    avoidOrphanDividers = true,
+  } = params
   if (elements.length === 0 || maxBodyHeight <= 0) {
     return [blocks]
   }
@@ -142,11 +194,55 @@ export function paginateMeasuredBlocks(params: {
     const elHeight = getElementOuterHeight(el)
     const gapBefore = currentPage.length > 0 ? paragraphGap : 0
 
+    // 0a. Keep headings (including stacked headings) together with the start of the following block
+    if (avoidOrphanHeadings && block.type === 'heading' && currentPage.length > 0) {
+      let groupHeight = elHeight
+      let lookAhead = i + 1
+      while (
+        lookAhead < blocks.length &&
+        lookAhead < elements.length &&
+        blocks[lookAhead].type === 'heading'
+      ) {
+        groupHeight += paragraphGap + getElementOuterHeight(elements[lookAhead])
+        lookAhead += 1
+      }
+      if (lookAhead < blocks.length && lookAhead < elements.length) {
+        const nextBlock = blocks[lookAhead]
+        const nextEl = elements[lookAhead]
+        if (nextEl.dataset.fullPage === '1') {
+          flushPage()
+        } else {
+          const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight)
+          if (usedHeight + gapBefore + groupHeight + paragraphGap + minFollowHeight > maxBodyHeight) {
+            flushPage()
+          }
+        }
+      }
+    }
+
+    // 0b. Keep scene dividers (* * *) from sitting stranded alone at the bottom of a page
+    if (
+      avoidOrphanDividers &&
+      block.type === 'divider' &&
+      currentPage.length > 0 &&
+      i + 1 < blocks.length &&
+      i + 1 < elements.length
+    ) {
+      const nextBlock = blocks[i + 1]
+      const nextEl = elements[i + 1]
+      const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight)
+      if (usedHeight + gapBefore + elHeight + paragraphGap + minFollowHeight > maxBodyHeight) {
+        flushPage()
+      }
+    }
+
+    const effectiveGapBefore = currentPage.length > 0 ? paragraphGap : 0
+
     // 1. Smart multi-page splitting for Markdown tables
     if (
       block.type === 'table' &&
       block.rows.length > 0 &&
-      usedHeight + gapBefore + elHeight > maxBodyHeight
+      usedHeight + effectiveGapBefore + elHeight > maxBodyHeight
     ) {
       const theadEl = el.querySelector('thead') as HTMLElement | null
       const rowEls = Array.from(el.querySelectorAll('tbody > tr')) as HTMLElement[]
@@ -313,13 +409,13 @@ export function paginateMeasuredBlocks(params: {
       }
     }
 
-    if (currentPage.length > 0 && usedHeight + gapBefore + elHeight > maxBodyHeight) {
+    if (currentPage.length > 0 && usedHeight + effectiveGapBefore + elHeight > maxBodyHeight) {
       flushPage()
       currentPage.push(block)
       usedHeight = elHeight
     } else {
       currentPage.push(block)
-      usedHeight += gapBefore + elHeight
+      usedHeight += effectiveGapBefore + elHeight
     }
   }
 

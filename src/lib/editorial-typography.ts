@@ -1,5 +1,11 @@
 import type { CSSProperties } from 'react'
-import type { BookFontFamilyId, BookLayoutConfig, BookTextAlign } from '@/types/book'
+import {
+  DEFAULT_EDITORIAL_RULES,
+  type BookEditorialRules,
+  type BookFontFamilyId,
+  type BookLayoutConfig,
+  type BookTextAlign,
+} from '@/types/book'
 
 export const DEFAULT_PAPER_COLOR = '#faf7f0'
 
@@ -67,6 +73,36 @@ export const PAPER_COLOR_PRESETS: PaperColorPreset[] = [
   { id: 'pollen', labelPt: 'Papel Pólen', labelEn: 'Pollen Cream', hex: '#f5efe2' },
   { id: 'parchment', labelPt: 'Pergaminho', labelEn: 'Parchment', hex: '#efe4ce' },
 ]
+
+export function resolveEditorialRules(
+  layoutConfig?: BookLayoutConfig | null,
+): Required<BookEditorialRules> {
+  const raw = layoutConfig?.editorialRules
+  return {
+    avoidOrphanHeadings:
+      raw?.avoidOrphanHeadings !== undefined
+        ? Boolean(raw.avoidOrphanHeadings)
+        : DEFAULT_EDITORIAL_RULES.avoidOrphanHeadings,
+    noIndentAfterHeading:
+      raw?.noIndentAfterHeading !== undefined
+        ? Boolean(raw.noIndentAfterHeading)
+        : DEFAULT_EDITORIAL_RULES.noIndentAfterHeading,
+    avoidOrphanDividers:
+      raw?.avoidOrphanDividers !== undefined
+        ? Boolean(raw.avoidOrphanDividers)
+        : DEFAULT_EDITORIAL_RULES.avoidOrphanDividers,
+    hideOpeningHeader:
+      raw?.hideOpeningHeader !== undefined
+        ? Boolean(raw.hideOpeningHeader)
+        : DEFAULT_EDITORIAL_RULES.hideOpeningHeader,
+    dropCap:
+      raw?.dropCap !== undefined ? Boolean(raw.dropCap) : DEFAULT_EDITORIAL_RULES.dropCap,
+    startChaptersOnOddPage:
+      raw?.startChaptersOnOddPage !== undefined
+        ? Boolean(raw.startChaptersOnOddPage)
+        : DEFAULT_EDITORIAL_RULES.startChaptersOnOddPage,
+  }
+}
 
 export function resolveBookPaperColor(layoutConfig?: BookLayoutConfig | null): string {
   const raw = layoutConfig?.paperColor?.trim()

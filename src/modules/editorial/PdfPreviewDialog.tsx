@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { Fragment, useRef, useState } from 'react'
 import { Printer } from 'lucide-react'
 import { AppDialog, Button, ScrollArea } from '@/components'
 import { useI18n } from '@/i18n'
@@ -16,6 +16,7 @@ interface PdfPreviewDialogProps {
   chaptersToRender: BookChapter[]
   chaptersContent: Record<string, string>
   chapterStartPages: Record<string, number>
+  blankBeforeChapters?: Record<string, boolean>
   title: string
 }
 
@@ -26,6 +27,7 @@ export function PdfPreviewDialog({
   chaptersToRender,
   chaptersContent,
   chapterStartPages,
+  blankBeforeChapters,
   title,
 }: PdfPreviewDialogProps) {
   const { t } = useI18n()
@@ -97,25 +99,33 @@ export function PdfPreviewDialog({
       <ScrollArea className="bg-muted/40 h-[65vh] rounded-lg border p-6">
         <div ref={pagesContainerRef} className="space-y-8">
           {chaptersToRender.map((ch) => (
-            <BookPageRenderer
-              key={ch.id}
-              templateId={bookMeta.pageTemplate}
-              bookId={bookMeta.id}
-              bookTitle={bookMeta.title}
-              bookSubtitle={bookMeta.subtitle}
-              bookAuthor={bookMeta.author}
-              bookLanguage={bookMeta.language}
-              parts={bookMeta.parts}
-              allChapters={bookMeta.chapters}
-              chapter={ch}
-              paragraphs={splitMarkdownParagraphs(chaptersContent[ch.id] || '')}
-              layoutMode="paginated"
-              layoutConfig={layoutConfig}
-              coverConfig={bookMeta.coverConfig}
-              startPage={chapterStartPages[ch.id] || 1}
-              chapterStartPages={chapterStartPages}
-              onSelectChapter={() => {}}
-            />
+            <Fragment key={ch.id}>
+              {chaptersToRender.length > 1 && blankBeforeChapters?.[ch.id] && (
+                <article
+                  aria-label="Página em branco (verso)"
+                  style={{ backgroundColor: resolveBookPaperColor(layoutConfig) }}
+                  className="book-page editorial-sheet bg-paper mx-auto flex h-[21cm] w-[14.8cm] max-w-full items-center justify-center rounded-sm border"
+                />
+              )}
+              <BookPageRenderer
+                templateId={bookMeta.pageTemplate}
+                bookId={bookMeta.id}
+                bookTitle={bookMeta.title}
+                bookSubtitle={bookMeta.subtitle}
+                bookAuthor={bookMeta.author}
+                bookLanguage={bookMeta.language}
+                parts={bookMeta.parts}
+                allChapters={bookMeta.chapters}
+                chapter={ch}
+                paragraphs={splitMarkdownParagraphs(chaptersContent[ch.id] || '')}
+                layoutMode="paginated"
+                layoutConfig={layoutConfig}
+                coverConfig={bookMeta.coverConfig}
+                startPage={chapterStartPages[ch.id] || 1}
+                chapterStartPages={chapterStartPages}
+                onSelectChapter={() => {}}
+              />
+            </Fragment>
           ))}
         </div>
       </ScrollArea>
