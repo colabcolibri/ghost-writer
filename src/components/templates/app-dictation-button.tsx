@@ -12,6 +12,7 @@ export interface AppDictationButtonProps {
   onErrorChange?: (error: string | null) => void
   stopSignal?: number
   disabled?: boolean
+  variant?: 'outline' | 'ghost'
   className?: string
 }
 
@@ -22,6 +23,7 @@ export function AppDictationButton({
   onErrorChange,
   stopSignal,
   disabled,
+  variant = 'outline',
   className,
 }: AppDictationButtonProps) {
   const { locale, t } = useI18n()
@@ -56,7 +58,7 @@ export function AppDictationButton({
     <Button
       type="button"
       size="icon"
-      variant={listening ? 'destructive' : 'outline'}
+      variant={listening ? 'destructive' : variant}
       disabled={disabled}
       onClick={toggle}
       title={error ? `${t('common.dictateStart')} (${error})` : listening ? t('common.dictateStop') : t('common.dictateStart')}

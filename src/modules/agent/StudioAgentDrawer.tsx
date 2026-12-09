@@ -1541,29 +1541,6 @@ export function StudioAgentDrawer({
             }}
           />
 
-          {dragOverComposer && (
-            <div className="border-primary/40 bg-primary/10 text-primary rounded-lg border border-dashed px-3 py-1.5 text-center text-xs font-medium">
-              {t('agent.dropImagesHint')}
-            </div>
-          )}
-
-          {pendingAttachments.length > 0 && (
-            <ChatAttachmentStrip
-              items={pendingAttachments.map((item) => ({
-                key: item.localId,
-                name: item.name,
-                src: item.attachment?.url || item.previewUrl,
-                status: item.status,
-                error: item.error,
-              }))}
-              onRemove={handleRemovePendingAttachment}
-              onAddMore={
-                pendingAttachments.length < 8 ? () => imageInputRef.current?.click() : undefined
-              }
-              addLabel={t('agent.attachImages')}
-              removeLabel={t('agent.removeAttachment')}
-            />
-          )}
           {context.bookTitle && (
             <div className="flex items-center justify-between gap-2">
               <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
@@ -1591,6 +1568,12 @@ export function StudioAgentDrawer({
             </div>
           )}
 
+          {dragOverComposer && (
+            <div className="border-primary/40 bg-primary/10 text-primary rounded-lg border border-dashed px-3 py-1.5 text-center text-xs font-medium">
+              {t('agent.dropImagesHint')}
+            </div>
+          )}
+
           {dictationListening && (
             <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-md border border-destructive/25 px-2.5 py-1 text-xs">
               <span className="bg-destructive size-2 animate-pulse rounded-full" />
@@ -1604,7 +1587,34 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          <div className="flex items-end gap-1.5">
+          {/* Unified full-width composer box */}
+          <div
+            className={`bg-background/95 rounded-2xl border shadow-xs transition-all focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary/15 ${
+              dictationListening ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-border/90'
+            }`}
+          >
+            {pendingAttachments.length > 0 && (
+              <div className="px-3 pt-2.5 pb-1">
+                <ChatAttachmentStrip
+                  items={pendingAttachments.map((item) => ({
+                    key: item.localId,
+                    name: item.name,
+                    src: item.attachment?.url || item.previewUrl,
+                    status: item.status,
+                    error: item.error,
+                  }))}
+                  onRemove={handleRemovePendingAttachment}
+                  onAddMore={
+                    pendingAttachments.length < 8
+                      ? () => imageInputRef.current?.click()
+                      : undefined
+                  }
+                  addLabel={t('agent.attachImages')}
+                  removeLabel={t('agent.removeAttachment')}
+                />
+              </div>
+            )}
+
             <Textarea
               ref={textareaRef}
               value={
@@ -1622,59 +1632,64 @@ export function StudioAgentDrawer({
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
-              className={`max-h-[152px] min-h-12 resize-none overflow-y-auto text-sm leading-relaxed transition-colors ${
-                dictationListening ? 'border-destructive/50 ring-destructive/25 ring-2' : ''
-              }`}
+              className="max-h-[152px] min-h-[44px] w-full resize-none overflow-y-auto border-0 bg-transparent px-3 pt-2.5 pb-1 text-sm leading-relaxed shadow-none focus-visible:ring-0"
             />
-            <Button
-              type="button"
-              size="icon"
-              variant="outline"
-              className="size-10 shrink-0"
-              title={t('agent.attachImages')}
-              aria-label={t('agent.attachImages')}
-              disabled={pendingAttachments.length >= 8}
-              onClick={() => imageInputRef.current?.click()}
-            >
-              <ImagePlus className="size-4" />
-            </Button>
-            <AppDictationButton
-              className="size-10"
-              stopSignal={dictationStopSignal}
-              onTranscript={(text) => {
-                setSpeechError(null)
-                setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
-              }}
-              onInterimChange={setInterimSpeech}
-              onListeningChange={setDictationListening}
-              onErrorChange={setSpeechError}
-            />
-            {streaming ? (
-              <Button
-                type="button"
-                size="icon"
-                variant="destructive"
-                className="size-10 shrink-0"
-                title={t('agent.stop')}
-                onClick={handleStop}
-              >
-                <Square className="size-4" />
-              </Button>
-            ) : (
-              <Button
-                type="button"
-                size="icon"
-                className="size-10 shrink-0"
-                disabled={
-                  hasUploadingAttachments ||
-                  (!draft.trim() && !interimSpeech.trim() && readyAttachments.length === 0)
-                }
-                title={t('agent.send')}
-                onClick={handleSendDraft}
-              >
-                <Send className="size-4" />
-              </Button>
-            )}
+
+            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-0.5">
+              <div className="flex items-center gap-0.5">
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg"
+                  title={t('agent.attachImages')}
+                  aria-label={t('agent.attachImages')}
+                  disabled={pendingAttachments.length >= 8}
+                  onClick={() => imageInputRef.current?.click()}
+                >
+                  <ImagePlus className="size-4" />
+                </Button>
+                <AppDictationButton
+                  variant="ghost"
+                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg"
+                  stopSignal={dictationStopSignal}
+                  onTranscript={(text) => {
+                    setSpeechError(null)
+                    setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
+                  }}
+                  onInterimChange={setInterimSpeech}
+                  onListeningChange={setDictationListening}
+                  onErrorChange={setSpeechError}
+                />
+              </div>
+
+              {streaming ? (
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="destructive"
+                  className="size-8 shrink-0 rounded-xl"
+                  title={t('agent.stop')}
+                  onClick={handleStop}
+                >
+                  <Square className="size-3.5" />
+                </Button>
+              ) : (
+                <Button
+                  type="button"
+                  size="icon"
+                  className="size-8 shrink-0 rounded-xl"
+                  disabled={
+                    hasUploadingAttachments ||
+                    (!draft.trim() && !interimSpeech.trim() && readyAttachments.length === 0)
+                  }
+                  title={t('agent.send')}
+                  onClick={handleSendDraft}
+                >
+                  <Send className="size-3.5" />
+                </Button>
+              )}
+            </div>
           </div>
           </div>
         </aside>
