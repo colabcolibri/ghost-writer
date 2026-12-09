@@ -377,7 +377,7 @@ export function BookThreadsView({
         />
 
         <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as typeof activeTab)}>
-          <TabsList className="h-9 p-0.5">
+          <TabsList className="h-auto min-h-9 flex-wrap p-0.5">
             <TabsTrigger value="threads" className="h-8 gap-1.5 px-3 text-xs">
               <GitBranch className="size-3.5" />
               {t('threads.tabThreads')} ({data.threads.length})
@@ -450,7 +450,7 @@ export function BookThreadsView({
                 value={coherenceSubTab}
                 onValueChange={(v) => setCoherenceSubTab(v as 'issues' | 'canon')}
               >
-                <TabsList className="h-9 p-1">
+                <TabsList className="h-auto min-h-9 flex-wrap p-1">
                   <TabsTrigger value="issues" className="h-7 gap-1.5 px-3 text-xs">
                     <ShieldAlert className="size-3.5" />
                     {t('threads.issuesTitle')} ({data.issues.length})

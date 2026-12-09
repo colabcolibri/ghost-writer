@@ -231,8 +231,8 @@ export function BookCharactersView({
           title={t('inspector.tabCast')}
           subtitle={`${t('inspector.totalCharactersCount', { count: characters.length })} · ${totalMentionsAll} ${t('inspector.mentionsLabel')}`}
           action={
-            <div className="flex items-center gap-2">
-              <div className="relative w-52 sm:w-64">
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative w-full min-w-0 sm:w-60">
                 <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
                 <Input
                   value={query}
@@ -325,8 +325,8 @@ export function BookCharactersView({
 
           {/* Right Detail Workspace */}
           {selectedEntry && selected && (
-            <ScrollArea className="min-h-0 flex-1">
-              <div className="mx-auto max-w-4xl space-y-6 p-6">
+            <ScrollArea className="min-h-0 min-w-0 flex-1">
+              <div className="mx-auto w-full min-w-0 max-w-4xl space-y-6 p-4 sm:p-6">
                 {/* Identity Header */}
                 <div className="bg-card space-y-4 rounded-2xl border p-5">
                   <div className="flex flex-wrap items-start justify-between gap-4">
@@ -424,17 +424,17 @@ export function BookCharactersView({
                   onValueChange={(v) => setDetailTab(v as 'dossier' | 'voice' | 'visual')}
                   className="space-y-4"
                 >
-                  <TabsList className="h-9 p-1">
-                    <TabsTrigger value="dossier" className="gap-1.5 px-3 text-xs">
-                      <BookOpen className="size-3.5" />
+                  <TabsList className="h-auto min-h-9 w-full flex-wrap p-1 sm:w-auto">
+                    <TabsTrigger value="dossier" className="min-h-7 gap-1.5 px-3 text-xs">
+                      <BookOpen className="size-3.5 shrink-0" />
                       {t('inspector.castTabDossier')}
                     </TabsTrigger>
-                    <TabsTrigger value="voice" className="gap-1.5 px-3 text-xs">
-                      <Feather className="size-3.5" />
+                    <TabsTrigger value="voice" className="min-h-7 gap-1.5 px-3 text-xs">
+                      <Feather className="size-3.5 shrink-0" />
                       {t('inspector.castTabVoice')}
                     </TabsTrigger>
-                    <TabsTrigger value="visual" className="gap-1.5 px-3 text-xs">
-                      <ImageIcon className="size-3.5" />
+                    <TabsTrigger value="visual" className="min-h-7 gap-1.5 px-3 text-xs">
+                      <ImageIcon className="size-3.5 shrink-0" />
                       {t('inspector.castTabVisual')} ({selectedEntry.totalMentions})
                     </TabsTrigger>
                   </TabsList>

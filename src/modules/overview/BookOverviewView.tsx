@@ -285,7 +285,7 @@ export function BookOverviewView({
         </div>
 
         <Tabs defaultValue="story-map" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 sm:w-auto sm:inline-grid">
+          <TabsList className="flex h-auto w-full flex-wrap sm:inline-flex sm:w-auto">
             <TabsTrigger value="story-map" className="gap-1.5">
               <BookOpen className="size-3.5" />
               {t('overview.tabStoryMap')}
