@@ -196,6 +196,10 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         'Atualiza parcialmente layoutConfig em book.json: tipografia (fontSize, lineHeight, paragraphGap, firstLineIndent) e estilo editorial global das imagens (duotone, P&B, paletas prontas, cores, intensidade, contraste, fusão com o papel, bordas, cantos, exibir/ocultar legendas e aplicar na capa).',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
+        fontFamily: z
+          .enum(['newsreader', 'eb-garamond', 'lora', 'merriweather', 'inter'])
+          .optional()
+          .describe('Família tipográfica do livro'),
         fontSize: z.number().min(12).max(20).optional(),
         lineHeight: z.number().min(1.2).max(2.2).optional(),
         paragraphGap: z.number().min(0).max(24).optional(),
@@ -252,6 +256,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
     },
     async ({
       bookId,
+      fontFamily,
       fontSize,
       lineHeight,
       paragraphGap,
@@ -301,6 +306,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
 
           const nextLayout: Record<string, unknown> = {
             ...currentLayout,
+            ...(fontFamily !== undefined ? { fontFamily } : {}),
             ...(fontSize !== undefined ? { fontSize } : {}),
             ...(lineHeight !== undefined ? { lineHeight } : {}),
             ...(paragraphGap !== undefined ? { paragraphGap } : {}),

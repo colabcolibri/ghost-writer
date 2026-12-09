@@ -38,6 +38,7 @@ function measureChapterPagesInDom(
   const layout = meta.layoutConfig || DEFAULT_BOOK_LAYOUT
   const typography = resolveParagraphTypography(layout)
   measurerEl.innerHTML = ''
+  measurerEl.style.fontFamily = typography.fontFamilyCss
   measurerEl.style.fontSize = `${layout.fontSize}px`
   measurerEl.style.lineHeight = String(layout.lineHeight)
   measurerEl.style.gap = `${layout.paragraphGap}px`

@@ -1,7 +1,8 @@
-import { AlignJustify, AlignLeft, Palette, RotateCcw } from 'lucide-react'
+import { AlignJustify, AlignLeft, Palette, RotateCcw, Type } from 'lucide-react'
 import { Input, Label } from '@/components'
 import { useI18n } from '@/i18n'
 import {
+  BOOK_FONT_OPTIONS,
   PAPER_COLOR_PRESETS,
   resolveParagraphTypography,
 } from '@/lib/editorial-typography'
@@ -84,6 +85,41 @@ export function BookTypographySettings({
           </div>
         </div>
       )}
+
+      {/* Font family picker */}
+      <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
+        <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
+          <Type className="size-3.5" />
+          {t('overview.layoutSectionFont')}
+        </p>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {BOOK_FONT_OPTIONS.map((font) => {
+            const active = typography.fontFamily === font.id
+            return (
+              <button
+                key={font.id}
+                type="button"
+                onClick={() => patch({ fontFamily: font.id })}
+                className={`flex flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors cursor-pointer ${
+                  active
+                    ? 'border-primary bg-primary/10 text-foreground'
+                    : 'bg-card text-muted-foreground hover:bg-accent/50'
+                }`}
+              >
+                <span
+                  className="text-foreground text-sm font-medium leading-snug"
+                  style={{ fontFamily: font.cssFamily }}
+                >
+                  {font.label}
+                </span>
+                <span className="text-[10px] opacity-75">
+                  {isEn ? font.categoryEn : font.categoryPt}
+                </span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
 
       {/* Typography metrics */}
       <div className="bg-surface/40 space-y-3 rounded-xl border p-4">

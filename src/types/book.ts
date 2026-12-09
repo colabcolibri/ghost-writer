@@ -48,8 +48,10 @@ export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
 }
 
 export type BookTextAlign = 'justify' | 'left'
+export type BookFontFamilyId = 'newsreader' | 'eb-garamond' | 'lora' | 'merriweather' | 'inter'
 
 export interface BookLayoutConfig {
+  fontFamily?: BookFontFamilyId
   fontSize: number
   lineHeight: number
   paragraphGap: number
@@ -69,6 +71,7 @@ export interface BookAgentContext {
 }
 
 export const DEFAULT_BOOK_LAYOUT: BookLayoutConfig = {
+  fontFamily: 'newsreader',
   fontSize: 15,
   lineHeight: 1.38,
   paragraphGap: 8,

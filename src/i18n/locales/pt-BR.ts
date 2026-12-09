@@ -350,6 +350,7 @@ export const ptBR = {
       'A diagramação editorial equilibra respiro visual, ritmo de leitura e consistência entre páginas. Quando a hifenização automática está ativa, o texto justificado distribui palavras longas sem criar espaços exagerados.',
     layoutPreviewPara2:
       'Você pode alternar livremente entre alinhamento justificado ou alinhado à esquerda, mantendo o recuo e o espaçamento ideais para o gênero da sua obra.',
+    layoutSectionFont: 'Família tipográfica',
     layoutSectionMetrics: 'Tipografia & Espaçamento',
     layoutSectionParagraphs: 'Alinhamento & Hifenização',
     layoutFontSize: 'Fonte (px)',

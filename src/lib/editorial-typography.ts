@@ -1,7 +1,58 @@
 import type { CSSProperties } from 'react'
-import type { BookLayoutConfig, BookTextAlign } from '@/types/book'
+import type { BookFontFamilyId, BookLayoutConfig, BookTextAlign } from '@/types/book'
 
 export const DEFAULT_PAPER_COLOR = '#faf7f0'
+
+export interface BookFontOption {
+  id: BookFontFamilyId
+  label: string
+  categoryPt: string
+  categoryEn: string
+  cssFamily: string
+}
+
+export const BOOK_FONT_OPTIONS: BookFontOption[] = [
+  {
+    id: 'newsreader',
+    label: 'Newsreader',
+    categoryPt: 'Editorial Clássica',
+    categoryEn: 'Classic Editorial',
+    cssFamily: "'Newsreader', Georgia, serif",
+  },
+  {
+    id: 'eb-garamond',
+    label: 'EB Garamond',
+    categoryPt: 'Literária Tradicional',
+    categoryEn: 'Traditional Literary',
+    cssFamily: "'EB Garamond', Garamond, Georgia, serif",
+  },
+  {
+    id: 'lora',
+    label: 'Lora',
+    categoryPt: 'Narrativa Contemporânea',
+    categoryEn: 'Contemporary Serif',
+    cssFamily: "'Lora', Georgia, serif",
+  },
+  {
+    id: 'merriweather',
+    label: 'Merriweather',
+    categoryPt: 'Alta Legibilidade',
+    categoryEn: 'High Legibility',
+    cssFamily: "'Merriweather', Georgia, serif",
+  },
+  {
+    id: 'inter',
+    label: 'Inter',
+    categoryPt: 'Moderna / Não-Ficção',
+    categoryEn: 'Modern / Non-Fiction',
+    cssFamily: "'Inter', system-ui, sans-serif",
+  },
+]
+
+export function resolveBookFontOption(layoutConfig?: BookLayoutConfig | null): BookFontOption {
+  const id = layoutConfig?.fontFamily
+  return BOOK_FONT_OPTIONS.find((opt) => opt.id === id) || BOOK_FONT_OPTIONS[0]
+}
 
 export interface PaperColorPreset {
   id: string
@@ -26,6 +77,8 @@ export function resolveBookPaperColor(layoutConfig?: BookLayoutConfig | null): s
 }
 
 export interface ResolvedParagraphTypography {
+  fontFamily: BookFontFamilyId
+  fontFamilyCss: string
   textAlign: BookTextAlign
   alignClass: 'text-justify' | 'text-left'
   hyphenation: boolean
@@ -36,12 +89,14 @@ export interface ResolvedParagraphTypography {
 export function resolveParagraphTypography(
   layoutConfig?: BookLayoutConfig | null,
 ): ResolvedParagraphTypography {
+  const fontOption = resolveBookFontOption(layoutConfig)
   const textAlign: BookTextAlign = layoutConfig?.textAlign === 'left' ? 'left' : 'justify'
   const hyphenation =
     layoutConfig?.hyphenation !== undefined ? Boolean(layoutConfig.hyphenation) : true
   const paperColor = resolveBookPaperColor(layoutConfig)
 
   const proseStyle: CSSProperties = {
+    fontFamily: fontOption.cssFamily,
     textWrap: 'pretty',
     ...(hyphenation
       ? ({
@@ -57,6 +112,8 @@ export function resolveParagraphTypography(
   }
 
   return {
+    fontFamily: fontOption.id,
+    fontFamilyCss: fontOption.cssFamily,
     textAlign,
     alignClass: textAlign === 'left' ? 'text-left' : 'text-justify',
     hyphenation,

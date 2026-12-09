@@ -352,6 +352,7 @@ export const en: TranslationDict = {
       'Editorial typesetting balances visual breathing room, reading rhythm, and page consistency. With automatic hyphenation enabled, justified text breaks long words cleanly without awkward rivers of whitespace.',
     layoutPreviewPara2:
       'Switch freely between justified and left-aligned paragraphs while keeping the exact indentation and spacing suited to your book.',
+    layoutSectionFont: 'Font family',
     layoutSectionMetrics: 'Typography & Spacing',
     layoutSectionParagraphs: 'Alignment & Hyphenation',
     layoutFontSize: 'Font (px)',
