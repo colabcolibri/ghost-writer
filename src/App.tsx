@@ -432,19 +432,26 @@ export function App() {
                           }
                         }}
                       >
-                        <SelectTrigger className="h-8 max-w-64 gap-1.5 border-transparent bg-transparent px-2 font-serif text-base font-semibold shadow-none hover:bg-accent/60">
+                        <SelectTrigger
+                          title={bundle.meta.title}
+                          className="h-8 max-w-[260px] gap-1.5 border-transparent bg-transparent px-2 text-left whitespace-nowrap shadow-none hover:bg-accent/60 sm:max-w-[380px] [&_[data-slot=select-value]]:flex [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:items-center [&_[data-slot=select-value]]:gap-1.5 [&_[data-slot=select-value]]:overflow-hidden"
+                        >
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
                           {collectionBooks.map((colBook, idx) => (
                             <SelectItem key={colBook.id} value={colBook.id}>
-                              <span className="text-muted-foreground mr-1.5 text-xs">
+                              <span className="text-muted-foreground shrink-0 font-sans text-xs font-medium">
                                 {t('collections.tomeBadge', {
                                   order: colBook.tomeNumber ?? idx + 1,
                                 })}
+                              </span>
+                              <span className="text-muted-foreground/50 shrink-0 font-sans text-xs">
                                 ·
                               </span>
-                              <span className="font-serif font-medium">{colBook.title}</span>
+                              <span className="truncate font-serif text-sm font-semibold">
+                                {colBook.title}
+                              </span>
                             </SelectItem>
                           ))}
                         </SelectContent>
