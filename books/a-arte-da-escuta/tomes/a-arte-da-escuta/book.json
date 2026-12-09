@@ -84,7 +84,7 @@
     "editorialGuidelines": "Edição pensada para formato impresso A5, respeitando respiro tipográfico, paginação limpa e ausência de cabeçalhos repetidos nas páginas pré-textuais de abertura (como Capa, Agradecimentos e Sumário). Toda nova cena, revisão de texto ou ilustração deve preservar a coerência filosófica da obra: os Antagonistas nunca são vencidos por força, combate ou apagamento, mas compreendidos e integrados por meio da escuta e do acolhimento; mesmo no ambiente corporativo do Distrito da Inovação, a crítica à economia da atenção acontece pela proposição de 'significado' e 'pausas significativas', sem panfletagem. Manter consistência absoluta nos nomes de lugares (Café das Folhas, Teatro dos Sussurros, Círculo da Ressonância, Ponte das Convergências), objetos simbólicos dos personagens e nas referências visuais arquivadas do livro."
   },
   "createdAt": "2026-12-08T14:25:00.000Z",
-  "updatedAt": "2026-12-09T10:09:12.200Z",
+  "updatedAt": "2026-12-09T10:44:26.885Z",
   "parts": [
     {
       "id": "pre-textuais",
@@ -269,6 +269,15 @@
       "status": "rascunho",
       "order": 19,
       "file": "chapters/19-cap-11-o-convite.md"
+    },
+    {
+      "id": "20-posfacio-partitura-da-guilda",
+      "partId": "pre-textuais",
+      "kind": "backmatter",
+      "title": "Posfácio — A Partitura da Guilda",
+      "status": "rascunho",
+      "order": 20,
+      "file": "chapters/20-posfacio-partitura-da-guilda.md"
     }
   ],
   "layoutConfig": {

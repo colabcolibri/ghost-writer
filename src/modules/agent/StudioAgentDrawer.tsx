@@ -177,6 +177,7 @@ export function StudioAgentDrawer({
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
+  const isNearBottomRef = useRef(true)
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
 
@@ -420,9 +421,27 @@ export function StudioAgentDrawer({
 
   useEffect(() => {
     if (!open || historyListOpen) return
+    const viewport = bottomRef.current?.closest('[data-slot="scroll-area-viewport"]') as
+      | HTMLElement
+      | null
+      | undefined
+    if (!viewport) return
+
+    const updateNearBottom = () => {
+      const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
+      isNearBottomRef.current = distance <= 80
+    }
+
+    viewport.addEventListener('scroll', updateNearBottom, { passive: true })
+    return () => viewport.removeEventListener('scroll', updateNearBottom)
+  }, [open, historyListOpen, activeThreadId])
+
+  useEffect(() => {
+    if (!open || historyListOpen) return
     const threadKey = activeThreadId ?? '__empty__'
     if (scrolledThreadRef.current !== threadKey) {
       scrolledThreadRef.current = threadKey
+      isNearBottomRef.current = true
       const raf = window.requestAnimationFrame(() => {
         bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
       })
@@ -434,8 +453,11 @@ export function StudioAgentDrawer({
     if (!open || historyListOpen) return
     const last = messages[messages.length - 1]
     if (!last && !streaming) return
-    // Only auto-scroll on new messages / active streaming, not merely on reopen
-    if (scrolledThreadRef.current === (activeThreadId ?? '__empty__')) {
+    // Only auto-scroll if the user is already near the bottom (sticky scroll)
+    if (
+      scrolledThreadRef.current === (activeThreadId ?? '__empty__') &&
+      isNearBottomRef.current
+    ) {
       bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -557,6 +579,7 @@ export function StudioAgentDrawer({
         },
       ])
       setDraft('')
+      isNearBottomRef.current = true
       setStreaming(true)
 
       const runId = createId('run')

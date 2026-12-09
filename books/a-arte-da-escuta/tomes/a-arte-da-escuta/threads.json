@@ -393,29 +393,13 @@
     {
       "id": "issue-1796812070988",
       "title": "Conflito de estação no Cap. 7 (\"início do outono\" 3 meses após o meio do inverno)",
-      "description": "Nilo entra na Guilda na noite do Festival das Luzes (Caps. 1-4), que segundo o Cap. 10 ocorre no meio do inverno. Após o Cap. 5 (manhã seguinte) e o Cap. 6 (dias seguintes e missão de 3 dias), o Cap. 7 afirma que se passaram 3 meses — o que cairia na primavera, e não no \"início do outono\". Além disso, um Cap. 7 no início do outono deixaria o Cap. 8 (\"seis meses\" após a chegada) no inverno e quebraria a conta de 1 ano até o próximo Festival das Luzes (Cap. 10).",
-      "severity": "inconsistency",
+      "description": "Resolvido em 15-cap-07-tecido-sendo-retecido: o Festival das Estações agora marca \"a chegada da primavera em Nexália\", alinhado aos 3 meses após o meio do inverno (Caps. 1-6) e à escala de 6 meses (Cap. 8) e 1 ano (Caps. 9-10).",
+      "severity": "warning",
       "category": "timeline",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "15-cap-07-tecido-sendo-retecido",
-          "quote": "O Festival das Estações marcava o início do outono em Nexália."
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "15-cap-07-tecido-sendo-retecido",
-          "quote": "Três meses haviam se passado desde que Nilo completara sua primeira missão."
-        },
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "18-cap-10-os-teceloes",
-          "quote": "O Festival das Luzes marcava o meio do inverno em Nexália, quando as noites eram mais longas"
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T10:27:50.988Z",
-      "updatedAt": "2026-12-09T10:27:50.988Z"
+      "updatedAt": "2026-12-09T10:44:31.651Z"
     },
     {
       "id": "issue-1796778263541",
@@ -454,19 +438,13 @@
     {
       "id": "issue-1796778263291",
       "title": "Melodia estranha que atraiu Nilo ao Teatro nunca é explicada",
-      "description": "Nilo encontra o Teatro dos Sussurros atraído por uma 'melodia estranha', e Eco reforça o mistério ao dizer 'E algo te chamou'. Nos capítulos seguintes, nunca é explicado quem produzia essa melodia (se Cadenza, a acústica do teatro ou algum fenômeno da Guilda).",
+      "description": "Resolvido em 20-posfacio-partitura-da-guilda: Cadenza menciona que a melodia que atraiu Nilo ao Teatro escapa de sua batuta e da própria acústica da sala para quem está pronto para ouvi-la.",
       "severity": "warning",
       "category": "loose_thread",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "12-cap-04-observador-observado",
-          "quote": "quando uma melodia estranha o atraiu para o prédio aparentemente abandonado."
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T01:04:23.291Z",
-      "updatedAt": "2026-12-09T01:04:23.291Z"
+      "updatedAt": "2026-12-09T10:44:31.912Z"
     },
     {
       "id": "issue-1796778263170",
@@ -493,19 +471,13 @@
     {
       "id": "issue-1796778263020",
       "title": "Promessa das 36 habilidades fundamentais sem desenvolvimento na Parte I",
-      "description": "A seção 'A Guilda' promete explicitamente o resgate de 36 habilidades fundamentais em três camadas (eu comigo, eu e o outro, eu no mundo), mas ao longo dos 11 capítulos da Parte I apenas exercícios iniciais genéricos (respiração, observação sem julgamento, contato visual) são mostrados, sem enumeração, estrutura ou progressão das 36 habilidades.",
+      "description": "Resolvido em 20-posfacio-partitura-da-guilda: Cadenza apresenta no pós-livro a partitura completa das 36 habilidades nos 3 movimentos (Eu Comigo, Eu e o Outro, Eu no Mundo), destacando as que já ecoaram neste Tomo 1 e situando as demais para os próximos livros da série.",
       "severity": "warning",
       "category": "loose_thread",
-      "status": "open",
-      "locations": [
-        {
-          "bookId": "a-arte-da-escuta",
-          "chapterId": "06-a-guilda",
-          "quote": "Através de 36 habilidades fundamentais, os membros desta guilda aprendem a escutar em suas camadas mais profundas – eu comigo, eu e o outro, eu no mundo"
-        }
-      ],
+      "status": "resolved",
+      "locations": [],
       "createdAt": "2026-12-09T01:04:23.020Z",
-      "updatedAt": "2026-12-09T01:04:23.020Z"
+      "updatedAt": "2026-12-09T10:44:31.791Z"
     }
   ]
 }
