@@ -596,7 +596,7 @@ export function BookThreadsView({
                 </Card>
               ) : (
                 <AppSplitDetail
-                  listWidthClass="lg:grid-cols-[360px_1fr]"
+                  listWidthClass="lg:grid-cols-[400px_1fr]"
                   list={
                     <>
                       {filteredThreads.map((thread) => {
@@ -606,27 +606,73 @@ export function BookThreadsView({
                             : filteredThreads[0]?.id === thread.id
                           : filteredThreads[0]?.id === thread.id
                         const statusVisual = THREAD_STATUS_VISUALS[thread.status]
+                        const sortedBeats = [...thread.beats].sort((a, b) => {
+                          const oa = chapterById.get(a.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
+                          const ob = chapterById.get(b.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
+                          return oa - ob
+                        })
+                        const firstBeat = sortedBeats[0]
+                        const lastBeat = sortedBeats[sortedBeats.length - 1]
+                        const firstCode = firstBeat
+                          ? chapterOrderById.get(firstBeat.chapterId)
+                            ? `C${chapterOrderById.get(firstBeat.chapterId)}`
+                            : chapterById.get(firstBeat.chapterId)?.title.slice(0, 8) || firstBeat.chapterId
+                          : null
+                        const lastCode = lastBeat
+                          ? chapterOrderById.get(lastBeat.chapterId)
+                            ? `C${chapterOrderById.get(lastBeat.chapterId)}`
+                            : chapterById.get(lastBeat.chapterId)?.title.slice(0, 8) || lastBeat.chapterId
+                          : null
+                        const spanLabel =
+                          firstCode && lastCode && firstCode !== lastCode
+                            ? `${firstCode} → ${lastCode}`
+                            : firstCode
+
                         return (
                           <button
                             key={thread.id}
                             type="button"
                             onClick={() => setSelectedThreadId(thread.id)}
-                            className={`flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3 text-left transition-colors ${
+                            className={`flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3.5 text-left transition-colors ${
                               active ? 'bg-primary/10' : 'hover:bg-muted/40'
                             }`}
                           >
-                            <div className="min-w-0 flex-1 space-y-1">
-                              <div className="flex items-center gap-2">
+                            <div className="min-w-0 flex-1 space-y-1.5">
+                              <div className="flex items-start gap-2">
                                 <span
-                                  className={`size-2 shrink-0 rounded-full ${statusVisual.dotClass}`}
+                                  className={`mt-2 size-2 shrink-0 rounded-full ${statusVisual.dotClass}`}
                                 />
-                                <span className="line-clamp-2 font-serif text-sm font-medium leading-snug">
+                                <span className="line-clamp-2 font-serif text-base font-semibold leading-snug">
                                   {thread.title}
                                 </span>
                               </div>
-                              <div className="text-muted-foreground flex flex-wrap items-center gap-2 pl-4 text-[11px]">
+                              {thread.description && (
+                                <p className="text-muted-foreground line-clamp-2 pl-4 text-xs leading-relaxed">
+                                  {thread.description}
+                                </p>
+                              )}
+                              <div className="text-muted-foreground flex flex-wrap items-center gap-2 pl-4 text-xs">
+                                <Badge
+                                  variant="outline"
+                                  className={`px-2 py-0 text-xs font-medium ${statusVisual.badgeClass}`}
+                                >
+                                  {thread.status === 'resolved'
+                                    ? t('threads.statusResolved')
+                                    : thread.status === 'developing'
+                                      ? t('threads.statusDeveloping')
+                                      : thread.status === 'ongoing'
+                                        ? t('threads.statusOngoing')
+                                        : thread.status === 'abandoned'
+                                          ? t('threads.statusAbandoned')
+                                          : t('threads.statusOpen')}
+                                </Badge>
+                                {spanLabel && (
+                                  <span className="font-mono text-xs tabular-nums">
+                                    {spanLabel}
+                                  </span>
+                                )}
                                 <span>
-                                  {thread.beats.length}{' '}
+                                  · {thread.beats.length}{' '}
                                   {bookKind === 'nonfiction'
                                     ? isEn
                                       ? 'steps'
@@ -748,7 +794,7 @@ export function BookThreadsView({
               </Card>
             ) : (
               <AppSplitDetail
-                listWidthClass="lg:grid-cols-[380px_1fr]"
+                listWidthClass="lg:grid-cols-[400px_1fr]"
                 list={
                   <>
                     {filteredIssues.map((issue) => {
@@ -765,6 +811,7 @@ export function BookThreadsView({
                             ? 'bg-amber-500'
                             : 'bg-sky-500'
                       const locs = issue.locations ?? []
+                      const previewText = issue.suggestion || issue.description
 
                       return (
                         <div
@@ -778,21 +825,31 @@ export function BookThreadsView({
                               setSelectedIssueId(issue.id)
                             }
                           }}
-                          className={`group flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3 text-left transition-colors ${
+                          className={`group flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3.5 text-left transition-colors ${
                             active ? 'bg-primary/10' : 'hover:bg-muted/40'
                           } ${issue.status !== 'open' ? 'opacity-65' : ''}`}
                         >
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <div className="flex items-center gap-2">
-                              <span className={`size-2 shrink-0 rounded-full ${dotColor}`} />
-                              <span className="line-clamp-2 font-serif text-sm font-medium leading-snug">
+                            <div className="flex items-start gap-2">
+                              <span className={`mt-2 size-2 shrink-0 rounded-full ${dotColor}`} />
+                              <span className="line-clamp-2 font-serif text-base font-semibold leading-snug">
                                 {issue.title}
                               </span>
                             </div>
+                            {previewText && (
+                              <p className="text-muted-foreground line-clamp-2 pl-4 text-xs leading-relaxed">
+                                {issue.suggestion ? (
+                                  <span className="text-primary font-medium">
+                                    {isEn ? 'Suggestion: ' : 'Sugestão: '}
+                                  </span>
+                                ) : null}
+                                {previewText}
+                              </p>
+                            )}
                             <div className="flex flex-wrap items-center gap-1.5 pl-4">
                               <Badge
                                 variant="outline"
-                                className={`px-1.5 py-0 text-[10px] ${sevVisual.badgeClass}`}
+                                className={`px-2 py-0 text-xs ${sevVisual.badgeClass}`}
                               >
                                 {issue.severity === 'inconsistency'
                                   ? t('threads.severityInconsistency')
@@ -806,14 +863,14 @@ export function BookThreadsView({
                                 return (
                                   <span
                                     key={`${issue.id}-loc-${idx}`}
-                                    className="bg-muted text-muted-foreground rounded px-1.5 py-0 font-mono text-[10px]"
+                                    className="bg-muted text-muted-foreground rounded px-1.5 py-0 font-mono text-xs"
                                   >
                                     {chNum ? `C${chNum}` : ch?.title.slice(0, 8) || loc.chapterId}
                                   </span>
                                 )
                               })}
                               {locs.length > 3 && (
-                                <span className="text-muted-foreground text-[10px]">
+                                <span className="text-muted-foreground text-xs">
                                   +{locs.length - 3}
                                 </span>
                               )}
