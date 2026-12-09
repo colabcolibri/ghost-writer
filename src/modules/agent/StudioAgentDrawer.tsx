@@ -85,6 +85,30 @@ function activeRunStorageKey(bookKey: string): string {
   return `atelie:agent-active-run:${bookKey}`
 }
 
+function draftStorageKey(bookKey: string): string {
+  return `atelie:agent-draft:${bookKey}`
+}
+
+function loadDraft(bookKey: string): string {
+  try {
+    return window.localStorage.getItem(draftStorageKey(bookKey)) || ''
+  } catch {
+    return ''
+  }
+}
+
+function saveDraft(bookKey: string, value: string): void {
+  try {
+    if (value) {
+      window.localStorage.setItem(draftStorageKey(bookKey), value)
+    } else {
+      window.localStorage.removeItem(draftStorageKey(bookKey))
+    }
+  } catch {
+    // ignore
+  }
+}
+
 function loadActiveThreadId(bookKey: string): string | null {
   try {
     return window.localStorage.getItem(activeThreadStorageKey(bookKey))
@@ -173,12 +197,13 @@ export function StudioAgentDrawer({
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
-  const [draft, setDraft] = useState('')
+  const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [streaming, setStreaming] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
   const isNearBottomRef = useRef(true)
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
@@ -276,6 +301,7 @@ export function StudioAgentDrawer({
 
   // Load saved threads when book changes & re-attach to any running background agent
   useEffect(() => {
+    setDraft(loadDraft(bookKey))
     abortRef.current?.abort()
     abortRef.current = null
     activeRunIdRef.current = null
@@ -367,6 +393,17 @@ export function StudioAgentDrawer({
   useEffect(() => {
     saveActiveThreadId(bookKey, activeThreadId)
   }, [bookKey, activeThreadId])
+
+  useEffect(() => {
+    saveDraft(bookKey, draft)
+  }, [bookKey, draft])
+
+  useEffect(() => {
+    const el = textareaRef.current
+    if (!el) return
+    el.style.height = 'auto'
+    el.style.height = `${Math.min(el.scrollHeight, 152)}px`
+  }, [draft, open])
 
   // Persist active thread whenever messages or sessionId change
   useEffect(() => {
@@ -1102,12 +1139,13 @@ export function StudioAgentDrawer({
 
           <div className="flex items-end gap-2">
             <Textarea
+              ref={textareaRef}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
               rows={2}
-              className="min-h-12 resize-none text-sm"
+              className="max-h-[152px] min-h-12 resize-none overflow-y-auto text-sm leading-relaxed"
             />
             {streaming ? (
               <Button
