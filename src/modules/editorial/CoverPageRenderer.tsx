@@ -1,7 +1,10 @@
+import type { ReactNode } from 'react'
 import {
   COVER_LOGO_HEIGHT_CLASS,
   COVER_OVERLAY_CLASSES,
+  resolveCoverSlots,
   resolveCoverTheme,
+  type ResolvedCoverSlot,
 } from '@/lib/editorial-cover'
 import { parseImageBlock, renderInlineMarkdown, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import { cn } from '@/lib/utils'
@@ -11,6 +14,8 @@ import type {
   BookImageStyleConfig,
   CoverFrameStyle,
   CoverLogoSize,
+  CoverSlotAlign,
+  CoverSlotZone,
 } from '@/types/book'
 
 interface CoverPageRendererProps {
@@ -22,6 +27,12 @@ interface CoverPageRendererProps {
   coverConfig?: BookCoverConfig
   imageStyle?: BookImageStyleConfig
   paperColor?: string
+}
+
+const SLOT_TEXT_ALIGN_CLASS: Record<CoverSlotAlign, string> = {
+  left: 'text-left items-start',
+  center: 'text-center items-center',
+  right: 'text-right items-end',
 }
 
 function CoverFrameOverlay({ frameStyle }: { frameStyle: CoverFrameStyle }) {
@@ -53,19 +64,22 @@ function CoverFooterStamp({
   logoSize,
   logoInvert,
   publisher,
+  align = 'center',
   compact = false,
 }: {
   logoSrc: string | null
   logoSize: CoverLogoSize
   logoInvert: boolean
   publisher: string
+  align?: CoverSlotAlign
   compact?: boolean
 }) {
   if (!logoSrc && !publisher) return null
   return (
     <div
       className={cn(
-        'flex flex-col items-center justify-center text-center',
+        'flex flex-col justify-center',
+        SLOT_TEXT_ALIGN_CLASS[align],
         compact ? 'gap-1 pt-1' : 'gap-1.5 pt-2',
       )}
     >
@@ -74,7 +88,7 @@ function CoverFooterStamp({
           src={logoSrc}
           alt={publisher || 'Logo'}
           className={cn(
-            'mx-auto w-auto max-w-[4.5cm] object-contain',
+            'w-auto max-w-[4.5cm] object-contain',
             COVER_LOGO_HEIGHT_CLASS[logoSize],
             logoInvert && 'brightness-0 invert',
           )}
@@ -83,6 +97,23 @@ function CoverFooterStamp({
       {publisher && (
         <p className="text-[10px] tracking-[0.22em] uppercase opacity-75">{publisher}</p>
       )}
+    </div>
+  )
+}
+
+function SlotWrapper({
+  slot,
+  children,
+}: {
+  slot: ResolvedCoverSlot
+  children: ReactNode
+}) {
+  return (
+    <div
+      className={cn('flex w-full flex-col', SLOT_TEXT_ALIGN_CLASS[slot.align])}
+      style={slot.offsetY ? { transform: `translateY(${slot.offsetY}px)` } : undefined}
+    >
+      {children}
     </div>
   )
 }
@@ -99,6 +130,7 @@ export function CoverPageRenderer({
 }: CoverPageRendererProps) {
   const effectiveCoverStyle = imageStyle?.applyToCover ? imageStyle : undefined
   const theme = resolveCoverTheme(coverConfig, paperColor)
+  const slots = resolveCoverSlots(coverConfig)
   const surfaceStyle = {
     ...(theme.backgroundColor ? { backgroundColor: theme.backgroundColor } : {}),
     ...(theme.textColor ? { color: theme.textColor } : {}),
@@ -131,32 +163,103 @@ export function CoverPageRenderer({
       ? resolveBookAssetUrl(bookId, fallbackImg.rawSrc)
       : null
   const logoSrc = coverConfig?.logoName ? resolveBookAssetUrl(bookId, coverConfig.logoName) : null
-  const textTone: 'light' | 'dark' = (coverConfig?.textTone || 'light') === 'dark' ? 'dark' : 'light'
+  const textTone: 'light' | 'dark' =
+    (coverConfig?.textTone || 'light') === 'dark' ? 'dark' : 'light'
 
-  // 1. Full-bleed ready artwork (Canva / Figma / AI cover with zero text overlay)
-  if (layout === 'arte-pronta' && imageSrc) {
-    return (
-      <article
-        style={surfaceStyle}
-        className="book-page editorial-sheet relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full overflow-hidden rounded-sm border"
-      >
-        {effectiveCoverStyle ? (
-          <EditorialImage
-            src={imageSrc}
-            alt={title}
-            imageStyle={effectiveCoverStyle}
-            disableFrame
-            className="size-full object-cover"
+  const isCompactLayout = layout === 'imagem-topo' || layout === 'imagem-central'
+
+  const renderBlocksForZones = (zones: CoverSlotZone[]) => {
+    const matches = (zone: CoverSlotZone) => zones.includes(zone)
+    const nodes: ReactNode[] = []
+
+    if (slots.author.visible && matches(slots.author.zone) && author) {
+      nodes.push(
+        <SlotWrapper key="author" slot={slots.author}>
+          <p className="text-xs tracking-[0.25em] uppercase opacity-85">{author}</p>
+        </SlotWrapper>,
+      )
+    }
+
+    if (slots.titleBlock.visible && matches(slots.titleBlock.zone)) {
+      nodes.push(
+        <SlotWrapper key="titleBlock" slot={slots.titleBlock}>
+          <div className={cn('flex w-full flex-col space-y-2', SLOT_TEXT_ALIGN_CLASS[slots.titleBlock.align])}>
+            {eyebrow && (
+              <p className="font-sans text-[10px] tracking-[0.26em] uppercase opacity-80">
+                {eyebrow}
+              </p>
+            )}
+            <h1
+              className={cn(
+                'font-semibold tracking-tight text-balance hyphens-none',
+                isCompactLayout ? 'text-3xl' : 'text-4xl',
+              )}
+            >
+              {title}
+            </h1>
+            {subtitle && (
+              <p
+                className={cn(
+                  'max-w-md italic opacity-85 text-balance',
+                  isCompactLayout ? 'text-base' : 'text-lg',
+                )}
+              >
+                {subtitle}
+              </p>
+            )}
+          </div>
+        </SlotWrapper>,
+      )
+    }
+
+    if (slots.tagline.visible && matches(slots.tagline.zone) && taglineParagraphs.length > 0) {
+      nodes.push(
+        <SlotWrapper key="tagline" slot={slots.tagline}>
+          <div
+            className={cn(
+              'max-w-md leading-relaxed opacity-85',
+              isCompactLayout ? 'space-y-1 text-xs' : 'space-y-1.5 text-sm',
+            )}
+          >
+            {taglineParagraphs.map((line, idx) => (
+              <p key={idx}>{renderInlineMarkdown(line)}</p>
+            ))}
+          </div>
+        </SlotWrapper>,
+      )
+    }
+
+    if (slots.footer.visible && matches(slots.footer.zone) && (logoSrc || publisher)) {
+      nodes.push(
+        <SlotWrapper key="footer" slot={slots.footer}>
+          <CoverFooterStamp
+            logoSrc={logoSrc}
+            logoSize={theme.logoSize}
+            logoInvert={theme.logoInvert}
+            publisher={publisher}
+            align={slots.footer.align}
+            compact={isCompactLayout}
           />
-        ) : (
-          <img src={imageSrc} alt={title} className="size-full object-cover" />
-        )}
-      </article>
-    )
+        </SlotWrapper>,
+      )
+    }
+
+    return nodes.length > 0 ? <div className="flex w-full flex-col gap-3">{nodes}</div> : <div />
   }
 
-  // 2. Full-bleed image with editorial text overlay
-  if (layout === 'imagem-cheia' && imageSrc) {
+  // 1. Full-bleed layouts: 'imagem-cheia' and 'arte-pronta' (with optional selective overlays)
+  if ((layout === 'imagem-cheia' || layout === 'arte-pronta') && imageSrc) {
+    const scrimClass =
+      layout === 'arte-pronta' && theme.overlayStrength === 'medium' && !coverConfig?.overlayStrength
+        ? ''
+        : COVER_OVERLAY_CLASSES[textTone][theme.overlayStrength]
+
+    const hasAnyVisibleSlot =
+      slots.author.visible ||
+      slots.titleBlock.visible ||
+      slots.tagline.visible ||
+      slots.footer.visible
+
     return (
       <article className="book-page editorial-sheet relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border">
         {effectiveCoverStyle ? (
@@ -168,61 +271,29 @@ export function CoverPageRenderer({
             className="absolute inset-0 size-full object-cover"
           />
         ) : (
-          <img
-            src={imageSrc}
-            alt={title}
-            className="absolute inset-0 size-full object-cover"
-          />
+          <img src={imageSrc} alt={title} className="absolute inset-0 size-full object-cover" />
         )}
-        <div
-          className={cn(
-            'absolute inset-0',
-            COVER_OVERLAY_CLASSES[textTone][theme.overlayStrength],
-          )}
-        />
-        <div
-          className={cn(
-            'relative z-10 flex h-full flex-col justify-between px-[1.4cm] py-[1.3cm] text-center font-serif',
-            textTone === 'light' ? 'text-white' : 'text-stone-900',
-          )}
-        >
-          <CoverFrameOverlay frameStyle={theme.frameStyle} />
-          <div className="space-y-3 pt-4">
-            {eyebrow && (
-              <p className="text-[10px] font-sans tracking-[0.26em] uppercase opacity-80">
-                {eyebrow}
-              </p>
-            )}
-            <p className="text-xs tracking-[0.25em] uppercase opacity-85">{author}</p>
-            <h1 className="text-4xl font-semibold tracking-tight text-balance hyphens-none">
-              {title}
-            </h1>
-            {subtitle && (
-              <p className="mx-auto max-w-md text-lg italic opacity-90 text-balance">{subtitle}</p>
-            )}
-          </div>
 
-          <div className="space-y-4 pb-1">
-            {taglineParagraphs.length > 0 && (
-              <div className="mx-auto max-w-md space-y-1.5 text-sm leading-relaxed opacity-90">
-                {taglineParagraphs.map((line, idx) => (
-                  <p key={idx}>{renderInlineMarkdown(line)}</p>
-                ))}
-              </div>
+        {scrimClass && <div className={cn('absolute inset-0', scrimClass)} />}
+
+        {hasAnyVisibleSlot && (
+          <div
+            className={cn(
+              'relative z-10 flex h-full flex-col justify-between px-[1.4cm] py-[1.25cm] font-serif',
+              textTone === 'light' ? 'text-white' : 'text-stone-900',
             )}
-            <CoverFooterStamp
-              logoSrc={logoSrc}
-              logoSize={theme.logoSize}
-              logoInvert={theme.logoInvert}
-              publisher={publisher}
-            />
+          >
+            <CoverFrameOverlay frameStyle={theme.frameStyle} />
+            <div className="pt-2">{renderBlocksForZones(['top'])}</div>
+            <div className="my-auto">{renderBlocksForZones(['middle'])}</div>
+            <div className="pb-1">{renderBlocksForZones(['bottom'])}</div>
           </div>
-        </div>
+        )}
       </article>
     )
   }
 
-  // 3. Top banner image + lower editorial typography
+  // 2. Top banner image + lower editorial typography
   if (layout === 'imagem-topo' && imageSrc) {
     return (
       <article
@@ -243,103 +314,38 @@ export function CoverPageRenderer({
             <img src={imageSrc} alt={title} className="size-full object-cover" />
           )}
         </div>
-        <div className="flex flex-1 flex-col items-center justify-between px-[1.4cm] py-[0.8cm] text-center font-serif">
-          <div className="space-y-1.5">
-            {eyebrow && (
-              <p className="text-[10px] font-sans tracking-[0.24em] uppercase opacity-70">
-                {eyebrow}
-              </p>
-            )}
-            <h1 className="text-3xl font-semibold tracking-tight text-balance hyphens-none">
-              {title}
-            </h1>
-            {subtitle && <p className="text-base italic opacity-80 text-balance">{subtitle}</p>}
-          </div>
-          {taglineParagraphs.length > 0 && (
-            <div className="max-w-md space-y-1 text-xs leading-relaxed opacity-75">
-              {taglineParagraphs.map((line, idx) => (
-                <p key={idx}>{renderInlineMarkdown(line)}</p>
-              ))}
-            </div>
-          )}
-          <div className="space-y-2">
-            <p className="text-xs tracking-[0.22em] uppercase opacity-80">{author}</p>
-            <CoverFooterStamp
-              logoSrc={logoSrc}
-              logoSize={theme.logoSize}
-              logoInvert={theme.logoInvert}
-              publisher={publisher}
-              compact
-            />
-          </div>
+        <div className="flex flex-1 flex-col justify-between px-[1.4cm] py-[0.75cm] font-serif">
+          <div>{renderBlocksForZones(['top'])}</div>
+          <div>{renderBlocksForZones(['middle'])}</div>
+          <div>{renderBlocksForZones(['bottom'])}</div>
         </div>
       </article>
     )
   }
 
-  // 4. Typographic cover (no image)
+  // 3. Typographic cover (no image)
   if (layout === 'tipografico' || !imageSrc) {
     return (
       <article
         style={surfaceStyle}
-        className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-between rounded-sm border px-[1.6cm] py-[1.4cm] text-center font-serif"
+        className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.6cm] py-[1.4cm] font-serif"
       >
         <CoverFrameOverlay frameStyle={theme.frameStyle} />
-        <div className="pt-2">
-          {eyebrow ? (
-            <p className="text-[10px] font-sans tracking-[0.26em] uppercase opacity-75">
-              {eyebrow}
-            </p>
-          ) : (
-            <p className="text-xs tracking-[0.25em] uppercase opacity-80">{author}</p>
-          )}
-        </div>
-
-        <div className="space-y-5">
-          {eyebrow && <p className="text-xs tracking-[0.25em] uppercase opacity-80">{author}</p>}
-          <h1 className="text-4xl font-semibold tracking-tight text-balance hyphens-none">
-            {title}
-          </h1>
-          {subtitle && (
-            <p className="mx-auto max-w-md text-lg italic opacity-80 text-balance">{subtitle}</p>
-          )}
-          <div className="mx-auto my-4 h-px w-20 bg-current/25" />
-          {taglineParagraphs.length > 0 && (
-            <div className="mx-auto max-w-md space-y-2 text-sm leading-relaxed opacity-80">
-              {taglineParagraphs.map((line, idx) => (
-                <p key={idx}>{renderInlineMarkdown(line)}</p>
-              ))}
-            </div>
-          )}
-        </div>
-
-        <CoverFooterStamp
-          logoSrc={logoSrc}
-          logoSize={theme.logoSize}
-          logoInvert={theme.logoInvert}
-          publisher={publisher}
-        />
+        <div className="pt-2">{renderBlocksForZones(['top'])}</div>
+        <div className="my-auto">{renderBlocksForZones(['middle'])}</div>
+        <div className="pb-1">{renderBlocksForZones(['bottom'])}</div>
       </article>
     )
   }
 
-  // 5. Default: 'imagem-central' (classic framed illustration)
+  // 4. Default: 'imagem-central' (classic framed illustration)
   return (
     <article
       style={surfaceStyle}
-      className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col items-center justify-between rounded-sm border px-[1.3cm] py-[1.05cm] text-center font-serif"
+      className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.3cm] py-[1.05cm] font-serif"
     >
       <CoverFrameOverlay frameStyle={theme.frameStyle} />
-      <div className="space-y-1.5 pt-2">
-        {eyebrow && (
-          <p className="text-[10px] font-sans tracking-[0.24em] uppercase opacity-70">{eyebrow}</p>
-        )}
-        <p className="text-xs tracking-[0.25em] uppercase opacity-80">{author}</p>
-        <h1 className="text-3xl font-semibold tracking-tight text-balance hyphens-none">{title}</h1>
-        {subtitle && (
-          <p className="mx-auto max-w-md text-base italic opacity-80 text-balance">{subtitle}</p>
-        )}
-      </div>
+      <div className="pt-2">{renderBlocksForZones(['top'])}</div>
 
       <div className="my-2.5 flex min-h-0 flex-1 items-center justify-center">
         {effectiveCoverStyle ? (
@@ -358,22 +364,7 @@ export function CoverPageRenderer({
         )}
       </div>
 
-      <div className="space-y-2 pb-1">
-        {taglineParagraphs.length > 0 && (
-          <div className="max-w-md space-y-1 text-xs leading-relaxed opacity-80">
-            {taglineParagraphs.map((line, idx) => (
-              <p key={idx}>{renderInlineMarkdown(line)}</p>
-            ))}
-          </div>
-        )}
-        <CoverFooterStamp
-          logoSrc={logoSrc}
-          logoSize={theme.logoSize}
-          logoInvert={theme.logoInvert}
-          publisher={publisher}
-          compact
-        />
-      </div>
+      <div className="pb-1">{renderBlocksForZones(['middle', 'bottom'])}</div>
     </article>
   )
 }

@@ -374,12 +374,19 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
     },
   )
 
+  const coverSlotSchema = z.object({
+    visible: z.boolean().optional(),
+    zone: z.enum(['top', 'middle', 'bottom']).optional(),
+    align: z.enum(['left', 'center', 'right']).optional(),
+    offsetY: z.number().min(-120).max(120).optional(),
+  })
+
   server.registerTool(
     'gw_update_book_cover',
     {
       title: 'Atualizar configuração da capa do livro',
       description:
-        'Atualiza parcialmente coverConfig em book.json: layout (imagem-central, imagem-cheia, imagem-topo, tipografico, arte-pronta), imagem principal, logo inferior da editora (logoName, logoSize, logoInvert), selo superior (eyebrow), editora (publisher), paleta própria (backgroundColor, textColor), moldura (frameStyle) e véu de contraste (overlayStrength).',
+        'Atualiza parcialmente coverConfig em book.json: layout (imagem-central, imagem-cheia, imagem-topo, tipografico, arte-pronta), imagem principal, logo inferior da editora (logoName, logoSize, logoInvert), selo superior (eyebrow), editora (publisher), paleta própria (backgroundColor, textColor), moldura (frameStyle), véu de contraste (overlayStrength: none/soft/medium/strong) e posicionamento individual de blocos (slots: titleBlock, author, tagline, footer).',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
         layout: z
@@ -398,23 +405,53 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         backgroundColor: z.string().optional().describe('Cor hex de fundo da capa (vazio = papel do miolo)'),
         textColor: z.string().optional().describe('Cor hex do texto da capa (vazio = automático)'),
         frameStyle: z.enum(['none', 'thin', 'double']).optional(),
-        overlayStrength: z.enum(['soft', 'medium', 'strong']).optional(),
+        overlayStrength: z.enum(['none', 'soft', 'medium', 'strong']).optional(),
         textTone: z.enum(['light', 'dark']).optional(),
+        slots: z
+          .object({
+            titleBlock: coverSlotSchema.optional(),
+            author: coverSlotSchema.optional(),
+            tagline: coverSlotSchema.optional(),
+            footer: coverSlotSchema.optional(),
+          })
+          .optional()
+          .describe('Visibilidade, zona (top/middle/bottom), alinhamento (left/center/right) e offsetY de cada elemento da capa'),
       },
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, ...fields }) => {
+    async ({ bookId, slots, ...fields }) => {
       try {
         return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_cover', async () => {
           const bundle = await loadBookBundle(booksRoot, bookId)
           if (!bundle) throw new Error(`Livro não encontrado: ${bookId}`)
           const currentMeta = bundle.meta as BookMetaFile & {
-            coverConfig?: Record<string, unknown>
+            coverConfig?: Record<string, unknown> & {
+              slots?: Record<string, Record<string, unknown>>
+            }
           }
+          const existingSlots = currentMeta.coverConfig?.slots || {}
+          const mergedSlots = slots
+            ? {
+                ...existingSlots,
+                ...Object.fromEntries(
+                  Object.entries(slots)
+                    .filter(([, v]) => v !== undefined)
+                    .map(([k, v]) => [
+                      k,
+                      {
+                        ...(existingSlots[k] || {}),
+                        ...Object.fromEntries(Object.entries(v!).filter(([, fv]) => fv !== undefined)),
+                      },
+                    ]),
+                ),
+              }
+            : existingSlots
+
           const nextCover = {
             layout: 'imagem-central',
             ...(currentMeta.coverConfig || {}),
             ...Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== undefined)),
+            ...(slots ? { slots: mergedSlots } : {}),
           }
           const updatedMeta = {
             ...currentMeta,

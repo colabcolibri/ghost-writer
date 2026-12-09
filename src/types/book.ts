@@ -18,7 +18,28 @@ export type CoverLayoutId =
 
 export type CoverLogoSize = 'sm' | 'md' | 'lg'
 export type CoverFrameStyle = 'none' | 'thin' | 'double'
-export type CoverOverlayStrength = 'soft' | 'medium' | 'strong'
+export type CoverOverlayStrength = 'none' | 'soft' | 'medium' | 'strong'
+export type CoverSlotZone = 'top' | 'middle' | 'bottom'
+export type CoverSlotAlign = 'left' | 'center' | 'right'
+
+export interface CoverSlotPlacement {
+  visible?: boolean
+  zone?: CoverSlotZone
+  align?: CoverSlotAlign
+  /** Fine vertical offset in px (e.g. -60 to +60) */
+  offsetY?: number
+}
+
+export interface BookCoverSlots {
+  /** Eyebrow + Title + Subtitle block */
+  titleBlock?: CoverSlotPlacement
+  /** Author name block */
+  author?: CoverSlotPlacement
+  /** Tagline / cover blurb block */
+  tagline?: CoverSlotPlacement
+  /** Bottom publisher logo + publisher text block */
+  footer?: CoverSlotPlacement
+}
 
 export interface BookCoverConfig {
   layout: CoverLayoutId
@@ -45,6 +66,8 @@ export interface BookCoverConfig {
   /** Gradient scrim strength for 'imagem-cheia' layout */
   overlayStrength?: CoverOverlayStrength
   textTone?: 'light' | 'dark'
+  /** Per-element visibility and positioning overrides */
+  slots?: BookCoverSlots
 }
 
 export type BookImageFilterMode = 'none' | 'duotone' | 'grayscale'

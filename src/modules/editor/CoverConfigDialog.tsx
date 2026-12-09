@@ -1,5 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
-import { Image as ImageIcon, Loader2, Palette, Sparkles, Type, Upload, X } from 'lucide-react'
+import {
+  AlignCenter,
+  AlignLeft,
+  AlignRight,
+  Image as ImageIcon,
+  Loader2,
+  MoveVertical,
+  Palette,
+  RotateCcw,
+  Sparkles,
+  Type,
+  Upload,
+  X,
+} from 'lucide-react'
 import {
   AppDialog,
   Button,
@@ -22,16 +35,26 @@ import {
   COVER_LAYOUT_OPTIONS,
   COVER_OVERLAY_OPTIONS,
   COVER_PALETTE_PRESETS,
+  getDefaultCoverSlots,
+  resolveCoverSlots,
+  type CoverSlotKey,
 } from '@/lib/editorial-cover'
+import { resolveBookPaperColor } from '@/lib/editorial-typography'
+import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { resolveBookAssetUrl } from '@/lib/markdown-utils'
+import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import type {
   BookAsset,
   BookCoverConfig,
+  BookCoverSlots,
   BookMeta,
   CoverFrameStyle,
   CoverLayoutId,
   CoverLogoSize,
   CoverOverlayStrength,
+  CoverSlotAlign,
+  CoverSlotPlacement,
+  CoverSlotZone,
 } from '@/types/book'
 
 interface CoverConfigDialogProps {
@@ -40,6 +63,13 @@ interface CoverConfigDialogProps {
   bookMeta: BookMeta
   onSave: (coverConfig: BookCoverConfig) => void
 }
+
+const SLOT_EDITOR_ITEMS: Array<{ key: CoverSlotKey; label: string; hint: string }> = [
+  { key: 'titleBlock', label: 'Título, Subtítulo & Selo', hint: 'Bloco principal do título' },
+  { key: 'author', label: 'Autor (quem escreveu)', hint: 'Nome do autor ou autores' },
+  { key: 'tagline', label: 'Frase / Texto extra', hint: 'Subchamada ou frase de apoio' },
+  { key: 'footer', label: 'Logo & Editora (rodapé)', hint: 'Marca da editora ou selo' },
+]
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -173,7 +203,7 @@ export function CoverConfigDialog({
   const [uploadingTarget, setUploadingTarget] = useState<'image' | 'logo' | null>(null)
   const [pickingFile, setPickingFile] = useState(false)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [activeTab, setActiveTab] = useState<'visual' | 'text'>('visual')
+  const [activeTab, setActiveTab] = useState<'visual' | 'text' | 'position'>('visual')
 
   const [layout, setLayout] = useState<CoverLayoutId>(existing?.layout || 'imagem-central')
   const [title, setTitle] = useState(existing?.title || bookMeta.title)
@@ -193,6 +223,7 @@ export function CoverConfigDialog({
     existing?.overlayStrength || 'medium',
   )
   const [textTone, setTextTone] = useState<'light' | 'dark'>(existing?.textTone || 'light')
+  const [slots, setSlots] = useState<BookCoverSlots>(existing?.slots || {})
 
   useEffect(() => {
     if (!open) {
@@ -219,6 +250,7 @@ export function CoverConfigDialog({
     setFrameStyle(existing?.frameStyle || 'none')
     setOverlayStrength(existing?.overlayStrength || 'medium')
     setTextTone(existing?.textTone || 'light')
+    setSlots(existing?.slots || {})
     void bookRepository.listAssets(bookMeta.id).then(setAssets)
   }, [open, bookMeta, existing])
 
@@ -249,9 +281,8 @@ export function CoverConfigDialog({
     }
   }
 
-  function handleSubmit(event: React.FormEvent) {
-    event.preventDefault()
-    onSave({
+  function buildCoverConfig(): BookCoverConfig {
+    return {
       layout,
       title: title.trim(),
       subtitle: subtitle.trim(),
@@ -268,11 +299,29 @@ export function CoverConfigDialog({
       frameStyle,
       overlayStrength,
       textTone,
-    })
+      slots,
+    }
+  }
+
+  function patchSlot(key: CoverSlotKey, patch: Partial<CoverSlotPlacement>) {
+    setSlots((prev) => ({
+      ...prev,
+      [key]: {
+        ...(prev[key] || {}),
+        ...patch,
+      },
+    }))
+  }
+
+  function handleSubmit(event: React.FormEvent) {
+    event.preventDefault()
+    onSave(buildCoverConfig())
     onOpenChange(false)
   }
 
-  const isReadyArt = layout === 'arte-pronta'
+  const draftCover = buildCoverConfig()
+  const resolvedSlots = resolveCoverSlots(draftCover)
+  const isFullBleed = layout === 'imagem-cheia' || layout === 'arte-pronta'
   const supportsCustomPalette =
     layout === 'tipografico' || layout === 'imagem-topo' || layout === 'imagem-central'
   const selectedLayoutMeta = COVER_LAYOUT_OPTIONS.find((opt) => opt.id === layout)
@@ -285,9 +334,9 @@ export function CoverConfigDialog({
         onOpenChange(next)
       }}
       preventOutsideDismiss={uploadingTarget !== null || pickingFile}
-      title="Configurar Capa do Livro"
-      description="Defina o layout, a arte, o logo inferior da editora, a paleta e os textos de apresentação."
-      maxWidthClass="max-w-2xl"
+      title="Estúdio da Capa"
+      description="Escolha o layout, suba a arte e o logo inferior e ajuste a posição de cada elemento ao vivo."
+      maxWidthClass="max-w-5xl"
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -306,100 +355,142 @@ export function CoverConfigDialog({
           </p>
         )}
 
-        <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'visual' | 'text')}>
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="visual" className="gap-1.5 text-xs">
-              <ImageIcon className="size-3.5" />
-              Visual, Arte & Logo
-            </TabsTrigger>
-            <TabsTrigger value="text" className="gap-1.5 text-xs" disabled={isReadyArt}>
-              <Type className="size-3.5" />
-              Textos & Selo
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="visual" className="mt-4 space-y-4">
-            {/* Layout picker */}
-            <div className="bg-surface/40 space-y-2.5 rounded-xl border p-4">
-              <Label className="text-xs font-semibold tracking-wide uppercase opacity-75">
-                Formato da Capa
-              </Label>
-              <Select value={layout} onValueChange={(v) => setLayout(v as CoverLayoutId)}>
-                <SelectTrigger className="w-full [&>span]:truncate">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {COVER_LAYOUT_OPTIONS.map((opt) => (
-                    <SelectItem key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {selectedLayoutMeta && (
-                <p className="text-muted-foreground text-[11px] leading-snug">
-                  {selectedLayoutMeta.hint}
-                </p>
-              )}
-            </div>
-
-            {/* Cover main image */}
-            {layout !== 'tipografico' && (
-              <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
-                <AssetUploadField
+        <div className="grid gap-5 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
+          {/* Live miniature A5 cover preview */}
+          <div className="bg-surface/40 flex flex-col items-center gap-2 rounded-xl border p-3 md:sticky md:top-0">
+            <span className="text-muted-foreground text-[10px] font-semibold tracking-widest uppercase">
+              Prévia A5 ao vivo
+            </span>
+            <div className="relative h-[341px] w-[240px] overflow-hidden rounded-sm shadow-md">
+              <div
+                className="pointer-events-none origin-top-left"
+                style={{ width: '14.8cm', height: '21cm', transform: 'scale(0.429)' }}
+              >
+                <CoverPageRenderer
                   bookId={bookMeta.id}
-                  label={isReadyArt ? 'Arte final da capa (A5)' : 'Imagem principal da capa'}
-                  emptyOptionLabel="Usar imagem do arquivo .md"
-                  value={imageName}
-                  assets={assets}
-                  uploading={uploadingTarget === 'image'}
-                  onChange={setImageName}
-                  onPickStart={() => setPickingFile(true)}
-                  onUploadFile={(file) => void handleUploadAsset(file, 'image')}
+                  bookTitle={bookMeta.title}
+                  bookSubtitle={bookMeta.subtitle}
+                  bookAuthor={bookMeta.author}
+                  paragraphs={[]}
+                  coverConfig={draftCover}
+                  imageStyle={resolveBookImageStyle(bookMeta.layoutConfig)}
+                  paperColor={resolveBookPaperColor(bookMeta.layoutConfig)}
                 />
+              </div>
+            </div>
+          </div>
 
-                {layout === 'imagem-cheia' && (
-                  <div className="grid grid-cols-2 gap-3 pt-1">
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Cor do texto sobre a imagem</Label>
-                      <Select
-                        value={textTone}
-                        onValueChange={(v) => setTextTone(v as 'light' | 'dark')}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="light">Claro (branco)</SelectItem>
-                          <SelectItem value="dark">Escuro (preto)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-1.5">
-                      <Label className="text-xs">Intensidade do véu de contraste</Label>
-                      <Select
-                        value={overlayStrength}
-                        onValueChange={(v) => setOverlayStrength(v as CoverOverlayStrength)}
-                      >
-                        <SelectTrigger className="w-full">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {COVER_OVERLAY_OPTIONS.map((opt) => (
-                            <SelectItem key={opt.id} value={opt.id}>
-                              {opt.label}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
+          {/* Right column: tabbed controls */}
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'visual' | 'text' | 'position')}>
+            <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="visual" className="gap-1.5 text-xs">
+                <ImageIcon className="size-3.5" />
+                Visual & Logo
+              </TabsTrigger>
+              <TabsTrigger value="text" className="gap-1.5 text-xs">
+                <Type className="size-3.5" />
+                Textos & Selo
+              </TabsTrigger>
+              <TabsTrigger value="position" className="gap-1.5 text-xs">
+                <MoveVertical className="size-3.5" />
+                Posição
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="visual" className="mt-4 space-y-4">
+              {/* Layout picker */}
+              <div className="bg-surface/40 space-y-2.5 rounded-xl border p-4">
+                <Label className="text-xs font-semibold tracking-wide uppercase opacity-75">
+                  Formato da Capa
+                </Label>
+                <Select
+                  value={layout}
+                  onValueChange={(v) => {
+                    const nextLayout = v as CoverLayoutId
+                    setLayout(nextLayout)
+                    if (nextLayout === 'arte-pronta') {
+                      setSlots(getDefaultCoverSlots('arte-pronta'))
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full [&>span]:truncate">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {COVER_LAYOUT_OPTIONS.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {selectedLayoutMeta && (
+                  <p className="text-muted-foreground text-[11px] leading-snug">
+                    {selectedLayoutMeta.hint}
+                  </p>
                 )}
               </div>
-            )}
 
-            {/* Bottom publisher/imprint logo */}
-            {!isReadyArt && (
+              {/* Cover main image */}
+              {layout !== 'tipografico' && (
+                <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
+                  <AssetUploadField
+                    bookId={bookMeta.id}
+                    label={
+                      layout === 'arte-pronta'
+                        ? 'Arte final da capa (A5)'
+                        : 'Imagem principal da capa'
+                    }
+                    emptyOptionLabel="Usar imagem do arquivo .md"
+                    value={imageName}
+                    assets={assets}
+                    uploading={uploadingTarget === 'image'}
+                    onChange={setImageName}
+                    onPickStart={() => setPickingFile(true)}
+                    onUploadFile={(file) => void handleUploadAsset(file, 'image')}
+                  />
+
+                  {isFullBleed && (
+                    <div className="grid grid-cols-2 gap-3 pt-1">
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Cor do texto sobre a imagem</Label>
+                        <Select
+                          value={textTone}
+                          onValueChange={(v) => setTextTone(v as 'light' | 'dark')}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="light">Claro (branco)</SelectItem>
+                            <SelectItem value="dark">Escuro (preto)</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label className="text-xs">Véu de contraste</Label>
+                        <Select
+                          value={overlayStrength}
+                          onValueChange={(v) => setOverlayStrength(v as CoverOverlayStrength)}
+                        >
+                          <SelectTrigger className="w-full">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {COVER_OVERLAY_OPTIONS.map((opt) => (
+                              <SelectItem key={opt.id} value={opt.id}>
+                                {opt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Bottom publisher/imprint logo */}
               <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
                 <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
                   <Sparkles className="size-3.5" />
@@ -413,7 +504,12 @@ export function CoverConfigDialog({
                   assets={assets}
                   uploading={uploadingTarget === 'logo'}
                   invertPreview={logoInvert}
-                  onChange={setLogoName}
+                  onChange={(nextLogo) => {
+                    setLogoName(nextLogo)
+                    if (nextLogo && !resolvedSlots.footer.visible) {
+                      patchSlot('footer', { visible: true })
+                    }
+                  }}
                   onPickStart={() => setPickingFile(true)}
                   onUploadFile={(file) => void handleUploadAsset(file, 'logo')}
                 />
@@ -450,10 +546,8 @@ export function CoverConfigDialog({
                   </div>
                 )}
               </div>
-            )}
 
-            {/* Palette & Editorial Frame */}
-            {!isReadyArt && (
+              {/* Palette & Editorial Frame */}
               <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
                 <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
                   <Palette className="size-3.5" />
@@ -528,82 +622,203 @@ export function CoverConfigDialog({
                   </div>
                 </div>
               </div>
-            )}
-          </TabsContent>
+            </TabsContent>
 
-          <TabsContent value="text" className="mt-4 space-y-3.5">
-            <div className="grid grid-cols-2 gap-3">
+            <TabsContent value="text" className="mt-4 space-y-3.5">
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cover-eyebrow" className="text-xs">
+                    Selo superior (Coleção / Edição)
+                  </Label>
+                  <Input
+                    id="cover-eyebrow"
+                    value={eyebrow}
+                    onChange={(e) => setEyebrow(e.target.value)}
+                    placeholder="Ex.: Coleção Escuta Viva · 1ª Edição"
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cover-publisher" className="text-xs">
+                    Editora / Selo (rodapé)
+                  </Label>
+                  <Input
+                    id="cover-publisher"
+                    value={publisher}
+                    onChange={(e) => setPublisher(e.target.value)}
+                    placeholder="Ex.: Colibri Editorial"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="cover-title" className="text-xs">
+                    Título
+                  </Label>
+                  <Input
+                    id="cover-title"
+                    value={title}
+                    onChange={(e) => setTitle(e.target.value)}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="cover-author" className="text-xs">
+                    Autor (quem escreveu)
+                  </Label>
+                  <Input
+                    id="cover-author"
+                    value={author}
+                    onChange={(e) => setAuthor(e.target.value)}
+                  />
+                </div>
+              </div>
+
               <div className="space-y-1.5">
-                <Label htmlFor="cover-eyebrow" className="text-xs">
-                  Selo superior (Coleção / Edição)
+                <Label htmlFor="cover-subtitle" className="text-xs">
+                  Subtítulo
                 </Label>
                 <Input
-                  id="cover-eyebrow"
-                  value={eyebrow}
-                  onChange={(e) => setEyebrow(e.target.value)}
-                  placeholder="Ex.: Coleção Escuta Viva · 1ª Edição"
+                  id="cover-subtitle"
+                  value={subtitle}
+                  onChange={(e) => setSubtitle(e.target.value)}
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="cover-publisher" className="text-xs">
-                  Editora / Selo (rodapé)
-                </Label>
-                <Input
-                  id="cover-publisher"
-                  value={publisher}
-                  onChange={(e) => setPublisher(e.target.value)}
-                  placeholder="Ex.: Colibri Editorial"
-                />
-              </div>
-            </div>
 
-            <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label htmlFor="cover-title" className="text-xs">
-                  Título
+                <Label htmlFor="cover-tagline" className="text-xs">
+                  Texto extra / Frase de capa
                 </Label>
-                <Input
-                  id="cover-title"
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
+                <Textarea
+                  id="cover-tagline"
+                  value={tagline}
+                  onChange={(e) => setTagline(e.target.value)}
+                  placeholder="Deixe vazio para puxar o texto do arquivo da capa"
                 />
               </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="cover-author" className="text-xs">
-                  Autor
-                </Label>
-                <Input
-                  id="cover-author"
-                  value={author}
-                  onChange={(e) => setAuthor(e.target.value)}
-                />
+            </TabsContent>
+
+            <TabsContent value="position" className="mt-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-muted-foreground text-xs">
+                  Ative só o que deseja mostrar na capa e escolha zona, alinhamento e ajuste fino.
+                </p>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="h-7 shrink-0 gap-1 text-xs"
+                  onClick={() => setSlots({})}
+                >
+                  <RotateCcw className="size-3" />
+                  Restaurar padrão
+                </Button>
               </div>
-            </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="cover-subtitle" className="text-xs">
-                Subtítulo
-              </Label>
-              <Input
-                id="cover-subtitle"
-                value={subtitle}
-                onChange={(e) => setSubtitle(e.target.value)}
-              />
-            </div>
+              <div className="space-y-2.5">
+                {SLOT_EDITOR_ITEMS.map(({ key, label, hint }) => {
+                  const slot = resolvedSlots[key]
+                  return (
+                    <div key={key} className="bg-surface/40 space-y-2.5 rounded-xl border p-3.5">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-semibold">{label}</p>
+                          <p className="text-muted-foreground text-[11px]">{hint}</p>
+                        </div>
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={slot.visible}
+                          onClick={() => patchSlot(key, { visible: !slot.visible })}
+                          className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${
+                            slot.visible ? 'bg-primary' : 'bg-muted-foreground/30'
+                          }`}
+                        >
+                          <span
+                            className={`bg-background inline-block size-3.5 transform rounded-full shadow-xs transition-transform ${
+                              slot.visible ? 'translate-x-[18px]' : 'translate-x-[3px]'
+                            }`}
+                          />
+                        </button>
+                      </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="cover-tagline" className="text-xs">
-                Texto extra / Frase de capa
-              </Label>
-              <Textarea
-                id="cover-tagline"
-                value={tagline}
-                onChange={(e) => setTagline(e.target.value)}
-                placeholder="Deixe vazio para puxar o texto do arquivo da capa"
-              />
-            </div>
-          </TabsContent>
-        </Tabs>
+                      {slot.visible && (
+                        <div className="grid grid-cols-1 gap-2.5 border-t pt-2.5 sm:grid-cols-3">
+                          <div className="space-y-1">
+                            <span className="text-muted-foreground block text-[10px] font-medium uppercase">
+                              Zona
+                            </span>
+                            <div className="grid grid-cols-3 gap-1">
+                              {(['top', 'middle', 'bottom'] as CoverSlotZone[]).map((z) => (
+                                <button
+                                  key={z}
+                                  type="button"
+                                  onClick={() => patchSlot(key, { zone: z })}
+                                  className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium transition-colors ${
+                                    slot.zone === z
+                                      ? 'border-primary bg-primary/10 text-foreground'
+                                      : 'bg-card text-muted-foreground hover:bg-accent/50'
+                                  }`}
+                                >
+                                  {z === 'top' ? 'Topo' : z === 'middle' ? 'Centro' : 'Rodapé'}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <span className="text-muted-foreground block text-[10px] font-medium uppercase">
+                              Alinhamento
+                            </span>
+                            <div className="grid grid-cols-3 gap-1">
+                              {(
+                                [
+                                  { id: 'left', Icon: AlignLeft },
+                                  { id: 'center', Icon: AlignCenter },
+                                  { id: 'right', Icon: AlignRight },
+                                ] as Array<{ id: CoverSlotAlign; Icon: typeof AlignLeft }>
+                              ).map(({ id, Icon }) => (
+                                <button
+                                  key={id}
+                                  type="button"
+                                  onClick={() => patchSlot(key, { align: id })}
+                                  className={`flex cursor-pointer items-center justify-center rounded border py-1 transition-colors ${
+                                    slot.align === id
+                                      ? 'border-primary bg-primary/10 text-foreground'
+                                      : 'bg-card text-muted-foreground hover:bg-accent/50'
+                                  }`}
+                                >
+                                  <Icon className="size-3.5" />
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="flex items-center justify-between text-[10px] font-medium uppercase">
+                              <span className="text-muted-foreground">Ajuste Y</span>
+                              <span className="font-mono">{slot.offsetY}px</span>
+                            </div>
+                            <input
+                              type="range"
+                              min={-60}
+                              max={60}
+                              step={2}
+                              value={slot.offsetY}
+                              onChange={(e) =>
+                                patchSlot(key, { offsetY: Number(e.target.value) || 0 })
+                              }
+                              className="accent-primary w-full cursor-pointer"
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </div>
+            </TabsContent>
+          </Tabs>
+        </div>
       </form>
     </AppDialog>
   )
