@@ -33,7 +33,6 @@ import {
   SelectItem,
   SelectTrigger,
   SelectValue,
-  Textarea,
 } from '@/components'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
@@ -1587,10 +1586,10 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          {/* Unified full-width composer box */}
+          {/* Unified full-width composer box (single clean border, no nested wrapper) */}
           <div
-            className={`bg-background/95 rounded-2xl border shadow-xs transition-all focus-within:border-primary/45 focus-within:ring-2 focus-within:ring-primary/15 ${
-              dictationListening ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-border/90'
+            className={`bg-background rounded-xl border transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 ${
+              dictationListening ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-input'
             }`}
           >
             {pendingAttachments.length > 0 && (
@@ -1615,7 +1614,7 @@ export function StudioAgentDrawer({
               </div>
             )}
 
-            <Textarea
+            <textarea
               ref={textareaRef}
               value={
                 interimSpeech
@@ -1631,11 +1630,11 @@ export function StudioAgentDrawer({
               onPaste={handleComposerPaste}
               onKeyDown={handleKeyDown}
               placeholder={t('agent.inputPlaceholder')}
-              rows={2}
-              className="max-h-[152px] min-h-[44px] w-full resize-none overflow-y-auto border-0 bg-transparent px-3 pt-2.5 pb-1 text-sm leading-relaxed shadow-none focus-visible:ring-0"
+              rows={1}
+              className="placeholder:text-muted-foreground block max-h-[140px] min-h-[38px] w-full resize-none overflow-y-auto bg-transparent px-3 pt-2.5 pb-1.5 text-sm leading-relaxed focus:outline-none"
             />
 
-            <div className="flex items-center justify-between gap-2 px-2 pb-2 pt-0.5">
+            <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
               <div className="flex items-center gap-0.5">
                 <Button
                   type="button"
@@ -1647,11 +1646,11 @@ export function StudioAgentDrawer({
                   disabled={pendingAttachments.length >= 8}
                   onClick={() => imageInputRef.current?.click()}
                 >
-                  <ImagePlus className="size-4" />
+                  <ImagePlus className="size-3.5" />
                 </Button>
                 <AppDictationButton
                   variant="ghost"
-                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg"
+                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg [&_svg]:size-3.5"
                   stopSignal={dictationStopSignal}
                   onTranscript={(text) => {
                     setSpeechError(null)
@@ -1668,7 +1667,7 @@ export function StudioAgentDrawer({
                   type="button"
                   size="icon"
                   variant="destructive"
-                  className="size-8 shrink-0 rounded-xl"
+                  className="size-7 shrink-0 rounded-lg"
                   title={t('agent.stop')}
                   onClick={handleStop}
                 >
@@ -1678,7 +1677,7 @@ export function StudioAgentDrawer({
                 <Button
                   type="button"
                   size="icon"
-                  className="size-8 shrink-0 rounded-xl"
+                  className="size-7 shrink-0 rounded-lg"
                   disabled={
                     hasUploadingAttachments ||
                     (!draft.trim() && !interimSpeech.trim() && readyAttachments.length === 0)
