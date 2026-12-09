@@ -545,72 +545,77 @@ export function StudioAgentDrawer({
         </div>
 
         {/* Provider + Model selector bar */}
-        <div className="bg-surface/40 flex flex-wrap items-center gap-2 border-b px-4 py-2">
-          <Select
-            value={providerId}
-            onValueChange={(v) => {
-              setProviderId(v as AgentProviderId)
-              setModel('auto')
-              setSessionId(undefined)
-            }}
-          >
-            <SelectTrigger className="h-8 w-auto min-w-36 whitespace-nowrap text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {providers.map((p) => (
-                <SelectItem key={p.id} value={p.id}>
-                  {p.name} {p.installed && p.authenticated ? '●' : '○'}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+        <div className="bg-surface/40 space-y-1.5 border-b px-4 py-2">
+          <div className="flex items-center gap-2">
+            <Select
+              value={providerId}
+              onValueChange={(v) => {
+                setProviderId(v as AgentProviderId)
+                setModel('auto')
+                setSessionId(undefined)
+              }}
+            >
+              <SelectTrigger className="h-8 w-36 shrink-0 overflow-hidden text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {providers.map((p) => (
+                  <SelectItem key={p.id} value={p.id}>
+                    {p.name} {p.installed && p.authenticated ? '●' : '○'}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Select
-            value={model}
-            onValueChange={setModel}
-            disabled={loadingModels && models.length === 0}
-          >
-            <SelectTrigger className="h-8 min-w-36 flex-1 whitespace-nowrap text-xs">
-              <SelectValue
-                placeholder={loadingModels ? t('agent.loadingModels') : t('agent.modelAuto')}
-              />
-            </SelectTrigger>
-            <SelectContent>
-              {availableModels.map((m) => (
-                <SelectItem key={m.id} value={m.id}>
-                  {m.id === 'auto'
-                    ? loadingModels
-                      ? t('agent.loadingModels')
-                      : t('agent.modelAuto')
-                    : m.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            <Select
+              value={model}
+              onValueChange={setModel}
+              disabled={loadingModels && models.length === 0}
+            >
+              <SelectTrigger className="h-8 min-w-0 flex-1 overflow-hidden text-xs">
+                <span className="truncate">
+                  <SelectValue placeholder={t('agent.modelAuto')} />
+                </span>
+              </SelectTrigger>
+              <SelectContent>
+                {availableModels.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.id === 'auto' ? t('agent.modelAuto') : m.label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            className="size-8 shrink-0"
-            disabled={loadingModels || !activeProvider?.installed}
-            onClick={() => void refreshModels(providerId, true)}
-            title={t('agent.refreshModels')}
-          >
-            <RefreshCw className={`size-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
-          </Button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon"
+              className="size-8 shrink-0"
+              disabled={loadingModels || !activeProvider?.installed}
+              onClick={() => void refreshModels(providerId, true)}
+              title={t('agent.refreshModels')}
+            >
+              <RefreshCw className={`size-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
+            </Button>
 
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 shrink-0 gap-1 px-2 text-xs"
-            onClick={() => setConnectOpen(true)}
-            title={t('agent.connectTitle')}
-          >
-            <Plug className="size-3.5" />
-          </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 shrink-0 gap-1 px-2 text-xs"
+              onClick={() => setConnectOpen(true)}
+              title={t('agent.connectTitle')}
+            >
+              <Plug className="size-3.5" />
+            </Button>
+          </div>
+
+          {loadingModels && (
+            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+              <Loader2 className="size-3 animate-spin shrink-0" />
+              <span className="truncate">{t('agent.loadingModels')}</span>
+            </div>
+          )}
         </div>
 
         {/* Inline /model picker panel */}

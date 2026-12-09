@@ -826,5 +826,8 @@ export const en: TranslationDict = {
     connectedAs: 'Account: {account}',
     deleteThreadTitle: 'Delete saved conversation?',
     deleteThreadDesc: 'The conversation "{title}" will be removed from this book’s chat history.',
+    disconnectBtn: 'Disconnect',
+    disconnectedSuccess: 'Account disconnected inside Ghost Writer only. Your global machine account remains untouched.',
+    isolatedBadge: 'Isolated GW profile',
   },
 }

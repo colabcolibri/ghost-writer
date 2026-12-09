@@ -51,6 +51,7 @@ import {
   type GwAppConfig,
 } from './core/config-store.ts'
 import {
+  disconnectAgentProvider,
   handleAgentChatStream,
   installAgentProvider,
   listAgentProviders,
@@ -205,6 +206,12 @@ export function booksApiPlugin(): Plugin {
             const body = await readBody<{ providerId: AgentProviderId }>(req)
             const result = await loginAgentProvider(body.providerId, mcpUrl)
             return sendJson(res, 200, result)
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'logout') {
+            const body = await readBody<{ providerId: AgentProviderId }>(req)
+            await disconnectAgentProvider(body.providerId)
+            return sendJson(res, 200, { ok: true })
           }
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'chat') {

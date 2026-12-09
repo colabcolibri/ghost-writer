@@ -5,11 +5,13 @@ import {
   ExternalLink,
   Loader2,
   LogIn,
+  LogOut,
   RefreshCw,
   ShieldCheck,
 } from 'lucide-react'
 import { AppDialog, Badge, Button } from '@/components'
 import { useI18n } from '@/i18n'
+import { clearCachedModels } from '@/lib/agent-chat-store'
 import {
   agentRepository,
   type AgentProviderId,
@@ -70,6 +72,7 @@ export function ProviderConnectDialog({
       if (res.authUrl) {
         window.open(res.authUrl, '_blank', 'noopener,noreferrer')
       }
+      clearCachedModels(id)
       setFeedback({
         providerId: id,
         message: res.message,
@@ -77,6 +80,28 @@ export function ProviderConnectDialog({
         isError: !res.ok,
       })
       await onRefresh()
+    } catch (err) {
+      setFeedback({
+        providerId: id,
+        message: err instanceof Error ? err.message : t('agent.loginFailed'),
+        isError: true,
+      })
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  async function handleDisconnect(id: AgentProviderId) {
+    setBusyId(id)
+    setFeedback(null)
+    try {
+      await agentRepository.logoutProvider(id)
+      clearCachedModels(id)
+      await onRefresh()
+      setFeedback({
+        providerId: id,
+        message: t('agent.disconnectedSuccess'),
+      })
     } catch (err) {
       setFeedback({
         providerId: id,
@@ -148,9 +173,9 @@ export function ProviderConnectDialog({
                         {t('agent.statusNotInstalled')}
                       </Badge>
                     )}
-                    {p.source === 'managed' && (
+                    {p.isolatedProfile && (
                       <Badge variant="secondary" className="text-xs">
-                        {t('agent.managedBadge')}
+                        {t('agent.isolatedBadge')}
                       </Badge>
                     )}
                   </div>
@@ -207,18 +232,34 @@ export function ProviderConnectDialog({
                   )}
 
                   {ready && (
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="h-8 text-xs"
-                      onClick={() => {
-                        onSelectProvider(p.id)
-                        onOpenChange(false)
-                      }}
-                    >
-                      {t('agent.useProvider')}
-                    </Button>
+                    <>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="h-8 text-xs"
+                        onClick={() => {
+                          onSelectProvider(p.id)
+                          onOpenChange(false)
+                        }}
+                      >
+                        {t('agent.useProvider')}
+                      </Button>
+                      {p.canDisconnect && (
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="ghost"
+                          className="text-muted-foreground hover:text-destructive h-8 gap-1 px-2 text-xs"
+                          disabled={Boolean(busyId)}
+                          onClick={() => void handleDisconnect(p.id)}
+                          title={t('agent.disconnectBtn')}
+                        >
+                          <LogOut className="size-3.5" />
+                          {t('agent.disconnectBtn')}
+                        </Button>
+                      )}
+                    </>
                   )}
                 </div>
               </div>

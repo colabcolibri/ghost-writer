@@ -113,3 +113,12 @@ export function saveCachedModels(
     // ignore storage quota errors
   }
 }
+
+export function clearCachedModels(providerId: AgentProviderId): void {
+  if (typeof window === 'undefined') return
+  try {
+    window.localStorage.removeItem(`${MODELS_CACHE_PREFIX}${providerId}`)
+  } catch {
+    // ignore
+  }
+}

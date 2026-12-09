@@ -20,6 +20,8 @@ export interface AgentProviderStatus {
   installed: boolean
   source: 'managed' | 'system' | 'none'
   canInstall: boolean
+  canDisconnect: boolean
+  isolatedProfile: boolean
   authenticated: boolean
   account?: AgentAccountInfo
   binaryPath?: string
@@ -96,6 +98,13 @@ export const agentRepository = {
 
   async loginProvider(providerId: AgentProviderId): Promise<AgentLoginResult> {
     return requestJson<AgentLoginResult>('/api/agent/login', {
+      method: 'POST',
+      body: JSON.stringify({ providerId }),
+    })
+  },
+
+  async logoutProvider(providerId: AgentProviderId): Promise<void> {
+    await requestJson<{ ok: boolean }>('/api/agent/logout', {
       method: 'POST',
       body: JSON.stringify({ providerId }),
     })

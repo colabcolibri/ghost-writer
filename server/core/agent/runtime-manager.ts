@@ -22,6 +22,21 @@ export function getManagedRuntimeDir(providerId: AgentProviderId): string {
   return path.join(getGwHomeDir(), 'runtimes', providerId)
 }
 
+export function getIsolatedProfileDir(providerId: AgentProviderId): string {
+  return path.join(getGwHomeDir(), 'profiles', providerId)
+}
+
+export async function ensureIsolatedProfileDir(providerId: AgentProviderId): Promise<string> {
+  const dir = getIsolatedProfileDir(providerId)
+  await fs.mkdir(dir, { recursive: true })
+  return dir
+}
+
+export async function clearIsolatedProfileDir(providerId: AgentProviderId): Promise<void> {
+  const dir = getIsolatedProfileDir(providerId)
+  await fs.rm(dir, { recursive: true, force: true })
+}
+
 export function getManagedBinPath(providerId: AgentProviderId, binName: string): string {
   const suffix = process.platform === 'win32' ? '.cmd' : ''
   return path.join(getManagedRuntimeDir(providerId), 'node_modules', '.bin', `${binName}${suffix}`)

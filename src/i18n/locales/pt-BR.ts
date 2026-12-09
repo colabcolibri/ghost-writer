@@ -825,6 +825,9 @@ export const ptBR = {
     connectedAs: 'Conta: {account}',
     deleteThreadTitle: 'Excluir conversa salva?',
     deleteThreadDesc: 'A conversa "{title}" será removida do histórico deste livro.',
+    disconnectBtn: 'Desconectar',
+    disconnectedSuccess: 'Conta desconectada apenas no Ghost Writer. Sua conta global do computador permanece intacta.',
+    isolatedBadge: 'Perfil isolado GW',
   },
 }
 

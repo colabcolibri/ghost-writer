@@ -61,6 +61,8 @@ export async function listAgentProviders(): Promise<AgentProviderStatus[]> {
         installed: Boolean(resolved),
         source: resolved ? resolved.source : 'none',
         canInstall: Boolean(adapter.npmPackage),
+        canDisconnect: Boolean(adapter.disconnect),
+        isolatedProfile: adapter.isolatedProfile,
         authenticated,
         account: authenticated ? account : undefined,
         binaryPath: resolved?.path,
@@ -120,7 +122,19 @@ export async function loginAgentProvider(
   if (!resolved) {
     throw new Error(`${adapter.name} ainda não está instalado no estúdio.`)
   }
+  modelsCache.delete(providerId)
   return adapter.startLogin(resolved.path, mcpUrl)
+}
+
+export async function disconnectAgentProvider(providerId: AgentProviderId): Promise<void> {
+  const adapter = AGENT_ADAPTERS[providerId]
+  if (!adapter) throw new Error('Provedor desconhecido.')
+  if (!adapter.disconnect) {
+    throw new Error(`${adapter.name} usa a sessão do sistema e não pode ser desconectado por aqui.`)
+  }
+  await adapter.disconnect()
+  modelsCache.delete(providerId)
+  void appendAgentLog('INFO', `disconnect provider=${adapter.id} (isolated GW profile cleared)`)
 }
 
 function buildContextEnvelope(

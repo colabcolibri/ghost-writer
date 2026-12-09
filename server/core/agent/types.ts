@@ -20,6 +20,8 @@ export interface AgentProviderStatus {
   installed: boolean
   source: 'managed' | 'system' | 'none'
   canInstall: boolean
+  canDisconnect: boolean
+  isolatedProfile: boolean
   authenticated: boolean
   account?: AgentAccountInfo
   binaryPath?: string
@@ -64,10 +66,12 @@ export interface AgentProviderAdapter {
   readonly accountHintEn: string
   readonly npmPackage?: string
   readonly binName: string
+  readonly isolatedProfile: boolean
   checkAuth(binPath: string): Promise<boolean>
   getAccountInfo(binPath?: string): Promise<AgentAccountInfo | undefined>
   listModels(binPath?: string): Promise<AgentModelOption[]>
   startLogin(binPath: string, mcpUrl: string): Promise<AgentLoginResult>
+  disconnect?(): Promise<void>
   buildTurnSpec(opts: {
     prompt: string
     sessionId?: string

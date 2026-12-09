@@ -3,6 +3,11 @@ import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import {
+  clearIsolatedProfileDir,
+  ensureIsolatedProfileDir,
+  getIsolatedProfileDir,
+} from './runtime-manager.ts'
 import type {
   AgentAccountInfo,
   AgentLoginResult,
@@ -75,21 +80,46 @@ function extractJwtEmail(token: unknown): string | undefined {
   }
 }
 
-async function readGoogleAccountInfo(method: string): Promise<AgentAccountInfo | undefined> {
-  const data = await readJsonSafe(path.join(os.homedir(), '.gemini', 'google_accounts.json'))
+async function readGoogleAccountInfoFrom(
+  geminiDir: string,
+  method: string,
+): Promise<AgentAccountInfo | undefined> {
+  const data = await readJsonSafe(path.join(geminiDir, 'google_accounts.json'))
   if (data && typeof data.active === 'string' && data.active.trim()) {
     return { label: data.active.trim(), method }
   }
   return undefined
 }
 
+async function readCodexModelsCache(codexDir: string): Promise<AgentModelOption[]> {
+  const data = await readJsonSafe(path.join(codexDir, 'models_cache.json'))
+  if (!data) return []
+  const rawList = Array.isArray(data.models) ? data.models : []
+  const items = rawList
+    .filter((m): m is Record<string, unknown> => Boolean(m && typeof m === 'object'))
+    .filter((m) => m.visibility !== 'hide')
+    .sort((a, b) => Number(a.priority ?? 999) - Number(b.priority ?? 999))
+    .map((m) => {
+      const id = typeof m.slug === 'string' ? m.slug.trim() : ''
+      const label =
+        typeof m.display_name === 'string' && m.display_name.trim()
+          ? m.display_name.trim()
+          : id
+      return id ? { id, label } : null
+    })
+    .filter((x): x is AgentModelOption => Boolean(x))
+  return items
+}
+
 function spawnLoginCapture(
   binPath: string,
   args: string[],
   fallbackMsg: string,
+  extraEnv?: Record<string, string>,
 ): Promise<AgentLoginResult> {
   return new Promise((resolve) => {
     const child = spawn(binPath, args, {
+      env: { ...process.env, ...(extraEnv || {}) },
       stdio: ['ignore', 'pipe', 'pipe'],
       detached: true,
     })
@@ -363,6 +393,7 @@ const agyAdapter: AgentProviderAdapter = {
   accountHintPt: 'Usa sua sessão conectada do Antigravity',
   accountHintEn: 'Uses your signed-in Antigravity session',
   binName: 'agy',
+  isolatedProfile: false,
   async checkAuth(binPath) {
     try {
       await execFileAsync(binPath, ['--version'], { timeout: 3000 })
@@ -372,7 +403,7 @@ const agyAdapter: AgentProviderAdapter = {
     }
   },
   async getAccountInfo() {
-    return (await readGoogleAccountInfo('Antigravity / Google')) ?? {
+    return (await readGoogleAccountInfoFrom(path.join(os.homedir(), '.gemini'), 'Antigravity (sistema)')) ?? {
       label: 'Sessão local Antigravity',
       method: 'Antigravity',
     }
@@ -418,14 +449,19 @@ const claudeAdapter: AgentProviderAdapter = {
   accountHintEn: 'Sign in with Claude account (Pro / Max)',
   npmPackage: '@anthropic-ai/claude-code',
   binName: 'claude',
+  isolatedProfile: true,
   async checkAuth() {
+    const profileDir = getIsolatedProfileDir('claude')
     return (
-      (await fileExists(path.join(os.homedir(), '.claude.json'))) ||
-      (await fileExists(path.join(os.homedir(), '.claude', '.credentials.json')))
+      (await fileExists(path.join(profileDir, '.credentials.json'))) ||
+      (await fileExists(path.join(profileDir, '.claude.json')))
     )
   },
   async getAccountInfo() {
-    const data = await readJsonSafe(path.join(os.homedir(), '.claude.json'))
+    const profileDir = getIsolatedProfileDir('claude')
+    const data =
+      (await readJsonSafe(path.join(profileDir, '.claude.json'))) ||
+      (await readJsonSafe(path.join(profileDir, '.credentials.json')))
     const oauth =
       data?.oauthAccount && typeof data.oauthAccount === 'object'
         ? (data.oauthAccount as Record<string, unknown>)
@@ -435,13 +471,12 @@ const claudeAdapter: AgentProviderAdapter = {
     if (email) {
       return {
         label: org ? `${email} (${org})` : email,
-        method: 'Claude OAuth',
+        method: 'Claude (isolado GW)',
       }
     }
-    return undefined
+    return { label: 'Conta Claude conectada', method: 'Claude (isolado GW)' }
   },
   async listModels() {
-    // Claude Code has no non-interactive list-models command; expose only its official CLI aliases
     return [
       { id: 'sonnet', label: 'Sonnet (alias oficial)' },
       { id: 'opus', label: 'Opus (alias oficial)' },
@@ -449,13 +484,19 @@ const claudeAdapter: AgentProviderAdapter = {
     ]
   },
   async startLogin(binPath) {
+    const profileDir = await ensureIsolatedProfileDir('claude')
     return spawnLoginCapture(
       binPath,
       ['auth', 'login'],
-      'Verifique a aba do navegador aberta pela Anthropic para concluir o login do Claude.',
+      'Verifique a aba do navegador aberta pela Anthropic para concluir o login do Claude (isolado no GW).',
+      { CLAUDE_CONFIG_DIR: profileDir },
     )
   },
+  async disconnect() {
+    await clearIsolatedProfileDir('claude')
+  },
   buildTurnSpec({ prompt, sessionId, model, mcpConfigPath, booksRoot }) {
+    const profileDir = getIsolatedProfileDir('claude')
     const args = [
       '-p',
       prompt,
@@ -473,7 +514,7 @@ const claudeAdapter: AgentProviderAdapter = {
     if (sessionId) {
       args.push('--resume', sessionId)
     }
-    return { args, cwd: booksRoot }
+    return { args, cwd: booksRoot, env: { CLAUDE_CONFIG_DIR: profileDir } }
   },
   parseStreamLine: parseGenericStreamJson,
 }
@@ -487,26 +528,31 @@ const geminiAdapter: AgentProviderAdapter = {
   accountHintEn: 'Sign in with Google account (free or AI Pro)',
   npmPackage: '@google/gemini-cli',
   binName: 'gemini',
+  isolatedProfile: true,
   async checkAuth() {
+    const profileDir = getIsolatedProfileDir('gemini')
     return (
-      (await fileExists(path.join(os.homedir(), '.gemini', 'oauth_creds.json'))) ||
-      (await fileExists(path.join(os.homedir(), '.gemini', 'google_accounts.json'))) ||
-      Boolean(process.env.GEMINI_API_KEY)
+      (await fileExists(path.join(profileDir, '.gemini', 'oauth_creds.json'))) ||
+      (await fileExists(path.join(profileDir, '.gemini', 'google_accounts.json')))
     )
   },
   async getAccountInfo() {
-    const google = await readGoogleAccountInfo('Google OAuth')
-    if (google) return google
-    if (process.env.GEMINI_API_KEY) {
-      return { label: 'GEMINI_API_KEY', method: 'Env' }
-    }
-    return undefined
+    const profileDir = getIsolatedProfileDir('gemini')
+    return (
+      (await readGoogleAccountInfoFrom(path.join(profileDir, '.gemini'), 'Google (isolado GW)')) ?? {
+        label: 'Conta Google conectada',
+        method: 'Google (isolado GW)',
+      }
+    )
   },
   async listModels(binPath) {
     if (!binPath) return []
+    const profileDir = await ensureIsolatedProfileDir('gemini')
+    const env = { ...process.env, GEMINI_CLI_HOME: profileDir }
     try {
       const { stdout } = await execFileAsync(binPath, ['models', 'list', '--output-format', 'json'], {
         timeout: 15_000,
+        env,
       })
       const parsed = JSON.parse(stdout) as unknown
       if (Array.isArray(parsed)) {
@@ -524,9 +570,11 @@ const geminiAdapter: AgentProviderAdapter = {
           .filter((x): x is AgentModelOption => Boolean(x))
       }
     } catch {
-      // Fallback to --list-models tabular output
       try {
-        const { stdout } = await execFileAsync(binPath, ['--list-models'], { timeout: 15_000 })
+        const { stdout } = await execFileAsync(binPath, ['--list-models'], {
+          timeout: 15_000,
+          env,
+        })
         return parseTabularModelLines(stdout)
       } catch {
         return []
@@ -535,13 +583,19 @@ const geminiAdapter: AgentProviderAdapter = {
     return []
   },
   async startLogin(binPath) {
+    const profileDir = await ensureIsolatedProfileDir('gemini')
     return spawnLoginCapture(
       binPath,
       ['-p', 'hello'],
-      'Verifique a aba do navegador aberta pelo Google para autorizar sua conta Gemini.',
+      'Verifique a aba do navegador aberta pelo Google para autorizar sua conta Gemini (isolada no GW).',
+      { GEMINI_CLI_HOME: profileDir },
     )
   },
+  async disconnect() {
+    await clearIsolatedProfileDir('gemini')
+  },
   buildTurnSpec({ prompt, sessionId, model, booksRoot }) {
+    const profileDir = getIsolatedProfileDir('gemini')
     const args = ['-p', prompt, '--output-format', 'stream-json', '--approval-mode', 'auto_edit']
     if (model && model !== 'auto') {
       args.push('--model', model)
@@ -549,7 +603,7 @@ const geminiAdapter: AgentProviderAdapter = {
     if (sessionId) {
       args.push('--resume', sessionId)
     }
-    return { args, cwd: booksRoot }
+    return { args, cwd: booksRoot, env: { GEMINI_CLI_HOME: profileDir } }
   },
   parseStreamLine: parseGenericStreamJson,
 }
@@ -563,55 +617,53 @@ const codexAdapter: AgentProviderAdapter = {
   accountHintEn: 'Sign in with ChatGPT account (Plus / Pro)',
   npmPackage: '@openai/codex',
   binName: 'codex',
+  isolatedProfile: true,
   async checkAuth() {
-    return (
-      (await fileExists(path.join(os.homedir(), '.codex', 'auth.json'))) ||
-      Boolean(process.env.OPENAI_API_KEY)
-    )
+    const profileDir = getIsolatedProfileDir('codex')
+    return fileExists(path.join(profileDir, 'auth.json'))
   },
   async getAccountInfo() {
-    const data = await readJsonSafe(path.join(os.homedir(), '.codex', 'auth.json'))
+    const profileDir = getIsolatedProfileDir('codex')
+    const data = await readJsonSafe(path.join(profileDir, 'auth.json'))
     if (data) {
       const tokens =
         data.tokens && typeof data.tokens === 'object'
           ? (data.tokens as Record<string, unknown>)
           : null
       const email = extractJwtEmail(tokens?.id_token)
-      const mode = typeof data.auth_mode === 'string' ? data.auth_mode : 'ChatGPT OAuth'
       if (email) {
-        return { label: email, method: mode }
+        return { label: email, method: 'ChatGPT (isolado GW)' }
       }
-      if (data.OPENAI_API_KEY) {
-        return { label: 'OpenAI API Key', method: 'API Key' }
-      }
-      return { label: 'ChatGPT conectado', method: mode }
-    }
-    if (process.env.OPENAI_API_KEY) {
-      return { label: 'OPENAI_API_KEY', method: 'Env' }
+      return { label: 'Conta ChatGPT conectada', method: 'ChatGPT (isolado GW)' }
     }
     return undefined
   },
   async listModels() {
-    // Codex CLI reads active model from ~/.codex/config.toml when set; avoid hardcoding stale IDs
-    try {
-      const raw = await fs.readFile(path.join(os.homedir(), '.codex', 'config.toml'), 'utf-8')
-      const match = raw.match(/^\s*model\s*=\s*"([^"]+)"/m)
-      if (match?.[1]) {
-        return [{ id: match[1], label: `${match[1]} (config)` }]
-      }
-    } catch {
-      // no local codex config yet
-    }
+    // 1. Read full real catalog from isolated GW CODEX_HOME models_cache.json
+    const profileDir = getIsolatedProfileDir('codex')
+    const isolatedModels = await readCodexModelsCache(profileDir)
+    if (isolatedModels.length > 0) return isolatedModels
+
+    // 2. Fallback to system ~/.codex/models_cache.json if isolated cache hasn't been fetched yet
+    const systemModels = await readCodexModelsCache(path.join(os.homedir(), '.codex'))
+    if (systemModels.length > 0) return systemModels
+
     return []
   },
   async startLogin(binPath) {
+    const profileDir = await ensureIsolatedProfileDir('codex')
     return spawnLoginCapture(
       binPath,
       ['login'],
-      'Verifique a aba do navegador aberta pela OpenAI para concluir o login do ChatGPT.',
+      'Verifique a aba do navegador aberta pela OpenAI para concluir o login do ChatGPT (isolado no GW).',
+      { CODEX_HOME: profileDir },
     )
   },
+  async disconnect() {
+    await clearIsolatedProfileDir('codex')
+  },
   buildTurnSpec({ prompt, sessionId, model, mcpUrl, booksRoot }) {
+    const profileDir = getIsolatedProfileDir('codex')
     const args = sessionId
       ? ['exec', 'resume', sessionId, '--json', prompt]
       : ['exec', '--json', prompt]
@@ -619,7 +671,7 @@ const codexAdapter: AgentProviderAdapter = {
     if (model && model !== 'auto') {
       args.splice(1, 0, '--model', model)
     }
-    return { args, cwd: booksRoot }
+    return { args, cwd: booksRoot, env: { CODEX_HOME: profileDir } }
   },
   parseStreamLine: parseGenericStreamJson,
 }
