@@ -1,8 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, ArrowLeft, Bookmark, Eye, Pencil, Plus, Search, Trash2, Users } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { AlertTriangle, Bookmark, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import {
   AppDialog,
-  AppImageLightbox,
   Badge,
   Button,
   Input,
@@ -20,97 +19,50 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
-import { bookRepository } from '@/lib/book-repository'
 import { searchBookContent } from '@/lib/book-search'
-import { buildCharacterMap, findCharacterMentions } from '@/lib/character-detector'
 import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
 import { createId } from '@/lib/utils'
 import type {
-  BookAsset,
   BookChapter,
   BookTagsData,
-  CharacterProfile,
   PassageMark,
   TagCategory,
 } from '@/types/book'
-import { CharacterDossierDialog } from './CharacterDossierDialog'
-import { CharacterEditorDialog } from './CharacterEditorDialog'
 
-export type InspectorTab = 'characters' | 'marks' | 'search'
+export type InspectorTab = 'marks' | 'search'
 
 interface BookInspectorPanelProps {
-  bookId: string
   chapters: BookChapter[]
   chaptersContent: Record<string, string>
   activeChapterId: string | null
-  characters: CharacterProfile[]
   tags: BookTagsData
-  focusedCharacterId: string | null
   activeTab: InspectorTab
   onTabChange: (tab: InspectorTab) => void
-  onFocusCharacter: (characterId: string | null) => void
-  onUpdateCharacters: (characters: CharacterProfile[]) => Promise<void>
   onUpdateTags: (tags: BookTagsData) => Promise<void>
   onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
 }
 
-const CHARACTER_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#db2777']
+const CATEGORY_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#db2777']
 
 export function BookInspectorPanel({
-  bookId,
   chapters,
   chaptersContent,
   activeChapterId,
-  characters,
   tags,
-  focusedCharacterId,
   activeTab,
   onTabChange,
-  onFocusCharacter,
-  onUpdateCharacters,
   onUpdateTags,
   onJumpToLocation,
 }: BookInspectorPanelProps) {
   const { t } = useI18n()
   const [searchQuery, setSearchQuery] = useState('')
-  const [charDialogOpen, setCharDialogOpen] = useState(false)
   const [catDialogOpen, setCatDialogOpen] = useState(false)
   const [selectedCategoryFilter, setSelectedCategoryFilter] = useState<string>('all')
-
-  // Character form state
-  const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null)
-  const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
-  const [availableRefs, setAvailableRefs] = useState<BookAsset[]>([])
-  const [refLightbox, setRefLightbox] = useState<BookAsset | null>(null)
-
-  useEffect(() => {
-    void bookRepository.listReferences(bookId).then(setAvailableRefs).catch(() => {})
-  }, [bookId])
 
   // Tag category form state
   const [catName, setCatName] = useState('')
   const [catColor, setCatColor] = useState('#059669')
   const [catDescription, setCatDescription] = useState('')
-
-  const ignoredMentions = tags.ignoredMentions || []
-  const activeText = activeChapterId ? chaptersContent[activeChapterId] || '' : ''
-
-  const activeMentionCounts = useMemo(() => {
-    const mentions = findCharacterMentions(activeText, characters, {
-      chapterId: activeChapterId || undefined,
-      ignoredMentions,
-    })
-    const counts = new Map<string, number>()
-    for (const m of mentions) {
-      counts.set(m.characterId, (counts.get(m.characterId) || 0) + 1)
-    }
-    return counts
-  }, [activeText, characters, activeChapterId, ignoredMentions])
-
-  const characterMap = useMemo(
-    () => buildCharacterMap(chapters, chaptersContent, characters, ignoredMentions),
-    [chapters, chaptersContent, characters, ignoredMentions],
-  )
 
   const searchResults = useMemo(
     () => searchBookContent(searchQuery, chapters, chaptersContent),
@@ -131,24 +83,6 @@ export function BookInspectorPanel({
       selectedCategoryFilter === 'all' ? true : m.categoryId === selectedCategoryFilter,
     )
   }, [tags.marks, selectedCategoryFilter])
-
-  function openNewCharacterDialog() {
-    setEditingCharacter(null)
-    setCharDialogOpen(true)
-  }
-
-  function openEditCharacterDialog(char: CharacterProfile) {
-    setEditingCharacter(char)
-    setCharDialogOpen(true)
-  }
-
-  async function handleSaveCharacter(saved: CharacterProfile, isEdit: boolean) {
-    if (isEdit) {
-      await onUpdateCharacters(characters.map((c) => (c.id === saved.id ? saved : c)))
-    } else {
-      await onUpdateCharacters([...characters, saved])
-    }
-  }
 
   async function handleSaveCategory(event: React.FormEvent) {
     event.preventDefault()
@@ -247,329 +181,27 @@ export function BookInspectorPanel({
     })
   }
 
-  const focusedEntry = focusedCharacterId
-    ? characterMap.find((e) => e.character.id === focusedCharacterId)
-    : null
-
   return (
     <div className="flex h-full flex-col">
       <Tabs
-        value={focusedEntry ? 'characters' : activeTab}
-        onValueChange={(v) => {
-          onFocusCharacter(null)
-          onTabChange(v as InspectorTab)
-        }}
+        value={activeTab}
+        onValueChange={(v) => onTabChange(v as InspectorTab)}
         className="flex h-full flex-col"
       >
         <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2">
           <TabsList className="h-8 w-full p-0.5">
-            <TabsTrigger value="characters" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabCastTitle')}>
-              <Users className="size-3.5 shrink-0" />
-              <span className="truncate">{t('inspector.tabCast')}</span>
-            </TabsTrigger>
-            <TabsTrigger value="marks" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabNotesTitle')}>
+            <TabsTrigger value="marks" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabNotesTitle')}>
               <Bookmark className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabNotes')}</span>
             </TabsTrigger>
-            <TabsTrigger value="search" className="h-7 flex-1 gap-1 px-1.5 text-xs" title={t('inspector.tabSearchTitle')}>
+            <TabsTrigger value="search" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabSearchTitle')}>
               <Search className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabSearch')}</span>
             </TabsTrigger>
           </TabsList>
         </div>
 
-        {/* TAB 1: PERSONAGENS */}
-        <TabsContent value="characters" className="mt-0 flex min-h-0 flex-1 flex-col">
-          {focusedEntry ? (
-            <>
-              <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
-                <button
-                  type="button"
-                  onClick={() => onFocusCharacter(null)}
-                  className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5 text-xs font-medium cursor-pointer"
-                >
-                  <ArrowLeft className="size-3.5" />
-                  {t('inspector.allCharacters')}
-                </button>
-                <div className="flex items-center gap-1">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-7 gap-1 px-2 text-xs"
-                    onClick={() => setDossierCharacter(focusedEntry.character)}
-                  >
-                    <Eye className="size-3" />
-                    {t('inspector.viewFullDossier')}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-7 text-xs"
-                    onClick={() => openEditCharacterDialog(focusedEntry.character)}
-                  >
-                    <Pencil className="size-3" />
-                    {t('common.edit')}
-                  </Button>
-                </div>
-              </div>
-
-              <ScrollArea className="min-h-0 flex-1 p-3.5">
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2.5">
-                    <span
-                      className="flex size-8 shrink-0 items-center justify-center rounded-full text-sm font-semibold text-white"
-                      style={{ backgroundColor: focusedEntry.character.color }}
-                    >
-                      {focusedEntry.character.name.slice(0, 1).toUpperCase()}
-                    </span>
-                    <div>
-                      <p className="text-sm font-semibold leading-none">
-                        {focusedEntry.character.name}
-                      </p>
-                      <p className="text-muted-foreground mt-1 text-xs">
-                        {focusedEntry.character.role || t('inspector.characterFallbackRole')} · {focusedEntry.totalMentions}{' '}
-                        {t('inspector.mentionsLabel')}
-                      </p>
-                    </div>
-                  </div>
-
-                  {focusedEntry.character.summary && (
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {focusedEntry.character.summary}
-                    </p>
-                  )}
-
-                      {focusedEntry.character.excludeContexts &&
-                        focusedEntry.character.excludeContexts.length > 0 && (
-                          <div className="text-muted-foreground text-xs">
-                            {t('inspector.ignoringContexts', {
-                              list: focusedEntry.character.excludeContexts.join(', '),
-                            })}
-                          </div>
-                        )}
-
-                  {(focusedEntry.character.backstory ||
-                    focusedEntry.character.motivations ||
-                    focusedEntry.character.arc ||
-                    focusedEntry.character.relationships ||
-                    focusedEntry.character.traits ||
-                    focusedEntry.character.voiceNotes ||
-                    focusedEntry.character.notes) && (
-                    <div className="bg-card space-y-2 rounded-lg border p-2.5">
-                      <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                        {t('inspector.charStoryDossier')}
-                      </p>
-                      {focusedEntry.character.backstory && (
-                        <div>
-                          <p className="text-xs font-medium">{t('inspector.charBackstoryLabel')}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.backstory}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.motivations && (
-                        <div>
-                          <p className="text-xs font-medium">
-                            {t('inspector.charMotivationsLabel')}
-                          </p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.motivations}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.arc && (
-                        <div>
-                          <p className="text-xs font-medium">{t('inspector.charArcLabel')}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.arc}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.relationships && (
-                        <div>
-                          <p className="text-xs font-medium">
-                            {t('inspector.charRelationshipsLabel')}
-                          </p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.relationships}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.traits && (
-                        <div>
-                          <p className="text-xs font-medium">{t('inspector.charTraitsLabel')}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.traits}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.voiceNotes && (
-                        <div>
-                          <p className="text-xs font-medium">{t('inspector.charVoiceLabel')}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.voiceNotes}
-                          </p>
-                        </div>
-                      )}
-                      {focusedEntry.character.notes && (
-                        <div>
-                          <p className="text-xs font-medium">{t('inspector.charNotesLabel')}</p>
-                          <p className="text-muted-foreground text-xs leading-relaxed whitespace-pre-wrap">
-                            {focusedEntry.character.notes}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {(focusedEntry.character.visualStyle ||
-                    (focusedEntry.character.referenceImages &&
-                      focusedEntry.character.referenceImages.length > 0)) && (
-                    <div className="bg-card space-y-2 rounded-lg border p-2.5">
-                      <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                        {t('inspector.visualReference')}
-                      </p>
-                      {focusedEntry.character.visualStyle && (
-                        <p className="text-muted-foreground text-xs leading-relaxed">
-                          {focusedEntry.character.visualStyle}
-                        </p>
-                      )}
-                      {focusedEntry.character.referenceImages &&
-                        focusedEntry.character.referenceImages.length > 0 && (
-                          <div className="grid grid-cols-2 gap-2 pt-1">
-                            {focusedEntry.character.referenceImages.map((fileName) => {
-                              const refUrl = `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`
-                              return (
-                                <button
-                                  key={fileName}
-                                  type="button"
-                                  onClick={() => setRefLightbox({ name: fileName, url: refUrl })}
-                                  className="bg-muted/40 overflow-hidden rounded border hover:border-primary cursor-pointer"
-                                  title={fileName}
-                                >
-                                  <img
-                                    src={refUrl}
-                                    alt={fileName}
-                                    className="h-16 w-full object-cover"
-                                  />
-                                </button>
-                              )
-                            })}
-                          </div>
-                        )}
-                    </div>
-                  )}
-
-                  <div className="space-y-3 pt-1">
-                    <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                      Onde aparece no texto
-                    </p>
-                    {focusedEntry.chapters.length === 0 ? (
-                      <p className="text-muted-foreground text-xs italic">
-                        Nenhuma citação encontrada nos capítulos.
-                      </p>
-                    ) : (
-                      focusedEntry.chapters.map((ch) => (
-                        <div key={ch.chapterId} className="space-y-1.5">
-                          <p className="text-xs font-medium">
-                            {ch.chapterTitle}{' '}
-                            <span className="text-muted-foreground font-normal">({ch.count})</span>
-                          </p>
-                          <div className="space-y-1">
-                            {ch.occurrences.map((occ) => (
-                              <button
-                                key={occ.id}
-                                type="button"
-                                onClick={() => onJumpToLocation(occ.chapterId, occ.paragraphIndex)}
-                                className="hover:bg-accent/60 block w-full rounded-md px-2.5 py-1.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
-                              >
-                                <span className="text-muted-foreground">{occ.before}</span>
-                                <mark
-                                  className="rounded px-0.5 font-medium"
-                                  style={{
-                                    backgroundColor: `${focusedEntry.character.color}22`,
-                                    color: focusedEntry.character.color,
-                                  }}
-                                >
-                                  {occ.matchedText}
-                                </mark>
-                                <span className="text-muted-foreground">{occ.after}</span>
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-              </ScrollArea>
-            </>
-          ) : (
-            <>
-              <div className="border-border/50 flex items-center justify-between border-b px-3 py-2">
-                <span className="text-muted-foreground text-xs">
-                  {activeChapterId
-                    ? t('inspector.citedInChapterCount', { count: activeMentionCounts.size })
-                    : t('inspector.totalCharactersCount', { count: characters.length })}
-                </span>
-                <Button variant="ghost" size="sm" className="h-7 text-xs" onClick={openNewCharacterDialog}>
-                  <Plus className="size-3.5" />
-                  {t('inspector.newCharacter')}
-                </Button>
-              </div>
-
-              <ScrollArea className="min-h-0 flex-1 px-2 py-2">
-                <div className="space-y-0.5">
-                  {characterMap.map(({ character, totalMentions }) => {
-                    const inCurrent = activeMentionCounts.get(character.id) || 0
-                    return (
-                      <button
-                        key={character.id}
-                        type="button"
-                        onClick={() => onFocusCharacter(character.id)}
-                        className="hover:bg-accent/60 flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-2 text-left transition-colors cursor-pointer"
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <span
-                            className="flex size-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white"
-                            style={{ backgroundColor: character.color }}
-                          >
-                            {character.name.slice(0, 1).toUpperCase()}
-                          </span>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <p className="truncate text-xs font-medium">{character.name}</p>
-                              {character.scope === 'collection' && (
-                                <Badge variant="outline" className="px-1.5 text-xs">
-                                  {t('inspector.collectionBadge')}
-                                </Badge>
-                              )}
-                            </div>
-                            {character.role && (
-                              <p className="text-muted-foreground truncate text-xs">
-                                {character.role}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <Badge
-                          variant={inCurrent > 0 ? 'secondary' : 'outline'}
-                          className="shrink-0 text-xs"
-                        >
-                          {inCurrent > 0
-                            ? t('inspector.inThisChapterCount', { count: inCurrent })
-                            : t('inspector.inBookCount', { count: totalMentions })}
-                        </Badge>
-                      </button>
-                    )
-                  })}
-                </div>
-              </ScrollArea>
-            </>
-          )}
-        </TabsContent>
-
-        {/* TAB 2: TRECHOS MARCADOS */}
+        {/* TAB 1: TRECHOS MARCADOS */}
         <TabsContent value="marks" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="border-border/50 flex items-center justify-between gap-2 border-b px-3 py-2">
             <Select value={selectedCategoryFilter} onValueChange={setSelectedCategoryFilter}>
@@ -743,64 +375,37 @@ export function BookInspectorPanel({
         </TabsContent>
       </Tabs>
 
-      <CharacterEditorDialog
-        open={charDialogOpen}
-        onOpenChange={setCharDialogOpen}
-        character={editingCharacter}
-        availableRefs={availableRefs}
-        defaultColorIndex={characters.length}
-        onSave={handleSaveCharacter}
-      />
-
-      <CharacterDossierDialog
-        open={Boolean(dossierCharacter)}
-        onOpenChange={(next) => !next && setDossierCharacter(null)}
-        bookId={bookId}
-        character={dossierCharacter}
-        onEdit={(char) => openEditCharacterDialog(char)}
-      />
-
-      {/* Character Reference Lightbox */}
-      <AppImageLightbox
-        open={Boolean(refLightbox)}
-        onClose={() => setRefLightbox(null)}
-        title={refLightbox?.name || 'Referência Visual'}
-        description="Imagem de referência associada ao personagem."
-        imageUrl={refLightbox?.url}
-        alt={refLightbox?.name}
-      />
-
       {/* Tag Category Modal */}
       <AppDialog
         open={catDialogOpen}
         onOpenChange={setCatDialogOpen}
-        title="Nova Categoria de Trecho"
+        title={t('inspector.newCategoryTitle')}
         footer={
           <>
             <Button variant="outline" onClick={() => setCatDialogOpen(false)}>
-              Cancelar
+              {t('common.cancel')}
             </Button>
             <Button type="submit" form="cat-form" disabled={!catName.trim()}>
-              Criar Categoria
+              {t('inspector.createCategoryBtn')}
             </Button>
           </>
         }
       >
         <form id="cat-form" onSubmit={handleSaveCategory} className="space-y-3.5">
           <div className="space-y-1.5">
-            <Label htmlFor="cat-name">Nome da categoria</Label>
+            <Label htmlFor="cat-name">{t('inspector.categoryNameLabel')}</Label>
             <Input
               id="cat-name"
               value={catName}
               onChange={(e) => setCatName(e.target.value)}
-              placeholder="Ex: Habilidade #12 — Escuta Empática"
+              placeholder={t('inspector.categoryNamePh')}
               required
             />
           </div>
           <div className="space-y-1.5">
-            <Label>Cor</Label>
+            <Label>{t('inspector.categoryColorLabel')}</Label>
             <div className="flex gap-2">
-              {CHARACTER_COLORS.map((color) => (
+              {CATEGORY_COLORS.map((color) => (
                 <button
                   key={color}
                   type="button"
@@ -815,12 +420,12 @@ export function BookInspectorPanel({
             </div>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="cat-desc">Descrição</Label>
+            <Label htmlFor="cat-desc">{t('inspector.categoryDescLabel')}</Label>
             <Textarea
               id="cat-desc"
               value={catDescription}
               onChange={(e) => setCatDescription(e.target.value)}
-              placeholder="Quando usar esta etiqueta?"
+              placeholder={t('inspector.categoryDescPh')}
             />
           </div>
         </form>

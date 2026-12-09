@@ -123,6 +123,7 @@ export interface CharacterProfile {
   traits: string
   notes: string
   visualStyle?: string
+  avatarImage?: string
   referenceImages?: string[]
   scope?: 'book' | 'collection'
 }

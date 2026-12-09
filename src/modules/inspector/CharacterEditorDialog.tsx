@@ -61,6 +61,7 @@ export function CharacterEditorDialog({
   const [voiceNotes, setVoiceNotes] = useState('')
   const [visualStyle, setVisualStyle] = useState('')
   const [notes, setNotes] = useState('')
+  const [avatarImage, setAvatarImage] = useState('')
   const [refImages, setRefImages] = useState<string[]>([])
 
   useEffect(() => {
@@ -81,6 +82,7 @@ export function CharacterEditorDialog({
       setVoiceNotes(character.voiceNotes || '')
       setVisualStyle(character.visualStyle || '')
       setNotes(character.notes || '')
+      setAvatarImage(character.avatarImage || '')
       setRefImages(character.referenceImages || [])
     } else {
       setName('')
@@ -97,6 +99,7 @@ export function CharacterEditorDialog({
       setVoiceNotes('')
       setVisualStyle('')
       setNotes('')
+      setAvatarImage('')
       setRefImages([])
     }
   }, [open, character, defaultColorIndex])
@@ -133,6 +136,7 @@ export function CharacterEditorDialog({
       voiceNotes: voiceNotes.trim(),
       visualStyle: visualStyle.trim(),
       notes: notes.trim(),
+      avatarImage: avatarImage || undefined,
       referenceImages: refImages,
     }
 
@@ -342,13 +346,61 @@ export function CharacterEditorDialog({
             </div>
 
             {availableRefs.length > 0 && (
-              <div className="space-y-1.5 border-t pt-3">
-                <Label>{t('inspector.charRefsLabel')}</Label>
-                <AppReferencePicker
-                  references={availableRefs}
-                  selectedNames={refImages}
-                  onChange={setRefImages}
-                />
+              <div className="space-y-4 border-t pt-3">
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <Label>{t('inspector.charAvatarLabel')}</Label>
+                      <p className="text-muted-foreground text-xs">
+                        {t('inspector.charAvatarHint')}
+                      </p>
+                    </div>
+                    {avatarImage && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 text-xs"
+                        onClick={() => setAvatarImage('')}
+                      >
+                        {t('inspector.charAvatarClear')}
+                      </Button>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {availableRefs.map((ref) => {
+                      const selected = avatarImage === ref.name
+                      return (
+                        <button
+                          key={ref.name}
+                          type="button"
+                          onClick={() => setAvatarImage(selected ? '' : ref.name)}
+                          className={`group relative overflow-hidden rounded-lg border transition-all cursor-pointer ${
+                            selected
+                              ? 'border-primary ring-2 ring-primary/30'
+                              : 'border-border hover:border-primary/50'
+                          }`}
+                          title={ref.name}
+                        >
+                          <img
+                            src={ref.url}
+                            alt={ref.name}
+                            className="aspect-[3/4] h-16 w-12 object-cover"
+                          />
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5 border-t pt-3">
+                  <Label>{t('inspector.charRefsLabel')}</Label>
+                  <AppReferencePicker
+                    references={availableRefs}
+                    selectedNames={refImages}
+                    onChange={setRefImages}
+                  />
+                </div>
               </div>
             )}
           </TabsContent>

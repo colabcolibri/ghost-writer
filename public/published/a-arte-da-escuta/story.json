@@ -310,14 +310,19 @@
       "role": "O Guardião da Guilda",
       "color": "#2563eb",
       "summary": "Guardião das tradições e do silêncio profundo dentro da Guilda dos Artistas da Escuta.",
-      "traits": "Sereno, atento ao não-dito, protetor da escuta interior",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Sereno, contemplativo, atemporal, observador do não-dito; reservado sobre seu próprio passado.\n\n5 Frases:\n• \"Nas sombras do silêncio, as verdades mais profundas aguardam aqueles dispostos a ouvir.\"\n• \"A escuta é a ponte que conecta mundos, corações e eras.\"\n• \"Para cada voz que se cala, um universo se fecha; é nosso dever resgatá-lo através da escuta.\"\n• \"A sabedoria não reside nas palavras proferidas, mas na capacidade de entender o que permanece não dito.\"\n• \"Meu caminho é pavimentado com as histórias não contadas, aguardando o ouvido disposto a escutá-las.\"",
+      "notes": "Apresentação oficial:\n\"Caros viajantes do conhecimento e da compreensão, eu sou Eco, o guardião desta Guilda dos Artistas da Escuta... Na quietude da escuta, descobrimos as melodias ocultas da alma; é nesse silêncio que as verdadeiras conexões florescem.\"",
       "visualStyle": "4º mais alto. Homem negro maduro, cabelo crespo volumoso grisalho, barba curta, cachecol azul-acinzentado, casaco marrom terroso, bengala entalhada com cristal âmbar.",
       "referenceImages": [
         "ficha-eco.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Eco emergiu das profundezas da história de Nexália, tão antigo quanto as próprias histórias do mundo, dedicado desde o início a captar os segredos sussurrados pelo vento e pela terra.\n\nTransição: Ao ver Nexália avançar rumo à tecnologia e ao distanciamento humano — onde as relações se tornaram superficiais e a escuta profunda foi esquecida — sentiu-se impelido a emergir das sombras para reavivar a conexão autêntica.\n\nVida Adulta: Na Guilda dos Artistas da Escuta, assumiu a aparência de um homem de idade indefinível e tornou-se o alicerce da Guilda, agindo não como salvador, mas como facilitador e mentor.",
+      "motivations": "Ancora os valores fundamentais da Guilda e orienta os membros na jornada da escuta. Busca iluminar, orientar e conectar, despertando nos outros a apreciação pela escuta profunda e pelas riquezas ocultas no silêncio e na fala.",
+      "arc": "Luz: presença calma, escuta sem julgamento, conselheiro e confidente.\nSombra/Desafio: sua vasta experiência e reserva sobre sua própria história enigmática às vezes criam distância e impedem que os outros vejam a totalidade de sua humanidade — o desafio é conectar-se de forma mais pessoal e vulnerável.",
+      "relationships": "Co-fundador e pilar central da Guilda ao lado de Cadenza; mentor supremo de todos os membros (incluindo Nilo, a quem confirma que as névoas/padrões que vê são reais).",
+      "voiceNotes": "Frases longas e fluidas, ritmo meditativo com pausas contemplativas. Metáforas abundantes de natureza e ciclos universais (terra, céu, águas, curso de um rio). Vocabulário atemporal e cuidadoso. Tom sereno, acolhedor e de autoridade tranquila. Perguntas retóricas abertas à reflexão pessoal. Fala em 1ª pessoa (íntima e universal). Referências a sabedorias antigas. Anti coach-like: real, valoriza a complexidade e foge de motivação simplista."
     },
     {
       "id": "cadenza",
@@ -329,14 +334,19 @@
       "role": "A Maestrina",
       "color": "#9333ea",
       "summary": "Rege o ritmo, a cadência e a harmonia entre as vozes e os silêncios.",
-      "traits": "Musical, precisa, sensível às pausas e entonações",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Vibrante, musical, apaixonada, precisa nos silêncios e entonações; às vezes impaciente com lentidão.\n\n5 Frases:\n• \"Entre as notas de nossa conversa, o silêncio compartilha sua própria melodia.\"\n• \"A música de nossa interação reside não só no que é dito, mas no que é ouvido com o coração.\"\n• \"Cada silêncio entre as palavras é uma partitura esperando ser interpretada.\"\n• \"Escutar é como compor; requer sensibilidade, paciência e uma mente aberta.\"\n• \"Na grande sinfonia da vida, a escuta ativa é a chave para uma harmonia verdadeira.\"",
+      "notes": "Apresentação oficial:\n\"Saudações musicais, eu sou Cadenza, a maestrina desta orquestra única que é a Guilda dos Artistas da Escuta... Na grande orquestra da vida, cada silêncio e cada nota tocada com sinceridade contribuem para a harmonia universal.\"",
       "visualStyle": "3ª mais alta. Mulher de cabelo ondulado escuro na altura dos ombros, olhos expressivos, blazer escuro sobre camisa branca de gola alta, batuta de latão e madeira.",
       "referenceImages": [
         "ficha-cadenza.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Nascida no coração vibrante de Nexália em uma família onde a música era a linguagem da alma. Aprendeu cedo que a música mora tanto nas notas quanto nos silêncios — e desenvolveu a escuta para além do som, lendo emoções e histórias no não dito.\n\nTransição: Em viagens além de Nexália, descobriu o poder transformador da escuta ativa e cruzou caminho com Eco; juntos idealizaram a Guilda.\n\nVida Adulta: Como co-fundadora, trouxe a música e a comunicação para estruturar o currículo das 36 habilidades essenciais da escuta.",
+      "motivations": "Orquestra o desenvolvimento das habilidades de comunicação e escuta na Guilda, transformando cada encontro num laboratório dinâmico de prática vivencial e harmonia nas relações.",
+      "arc": "Luz: espírito vibrante, energia contagiante, positividade inspiradora.\nSombra/Desafio: a mesma paixão pode gerar impaciência com o progresso lento (em si e nos outros), vivendo a tensão entre a busca pela perfeição e a aceitação das imperfeições humanas.",
+      "relationships": "Co-fundadora da Guilda junto com Eco; encontrou Lumina em Nexália e a trouxe para a Guilda.",
+      "voiceNotes": "Eloquência melódica e clareza lírica; cria espaços e silêncios significativos entre as palavras para o ouvinte preencher com suas próprias percepções. Metáforas musicais (orquestra, partitura, notas, sinfonia). Combina profundidade poética com acessibilidade."
     },
     {
       "id": "lumina",
@@ -348,14 +358,19 @@
       "role": "A Erudita",
       "color": "#d97706",
       "summary": "Estudiosa das origens da escuta e dos registros ancestrais de Nexália.",
-      "traits": "Curiosa, analítica, conecta teoria e prática",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Curiosa, meticulosa, organizada, aprendiz eterna, empática; propensa ao isolamento nos livros.\n\n5 Frases:\n• \"Cada livro é uma janela para um universo inexplorado, esperando por aqueles corajosos o suficiente para olhar através dela.\"\n• \"O verdadeiro conhecimento se encontra na interseção entre o que sabemos e o que estamos dispostos a aprender.\"\n• \"Na dança das palavras, cada frase é um passo em direção ao entendimento.\"\n• \"Preservar o passado é construir o alicerce para o futuro.\"\n• \"A sabedoria não é apenas acumular conhecimento, mas tecer as conexões que unem cada descoberta.\"",
+      "notes": "Apresentação oficial:\n\"Bem-vindas, exploradoras do saber e da luz das estrelas, sou Lumina, a curadora dos segredos ancestrais que residem na biblioteca da nossa Guilda... Em cada sombra de dúvida, reside uma luz de entendimento esperando ser acesa.\"",
       "visualStyle": "5ª na escala de altura. Jovem de cabelos cacheados azul-petróleo escuro, óculos redondos, fita no pescoço, blusa branca bufante, colete escuro, livro azul antigo.",
       "referenceImages": [
         "ficha-lumina.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Nascida em uma pequena aldeia de Nexália famosa por seus sábios e bibliotecas ancestrais, tornou-se guardiã não oficial desses acervos desde criança.\n\nTransição: Uma grande enchente devastou sua aldeia e destruiu grande parte das bibliotecas, revelando a fragilidade do saber. Partiu para a metrópole Nexália determinada a reunir, preservar e expandir o conhecimento — onde conheceu Cadenza e entrou para a Guilda.\n\nVida Adulta: Curadora da biblioteca e guardiã das ferramentas e recursos da Guilda, tornando o saber acessível e vivo.",
+      "motivations": "Cultivar, preservar e compartilhar o vasto conhecimento da Guilda; educar, inspirar o desejo de aprender e fortalecer a conexão do indivíduo com o saber sem perder a humanidade.",
+      "arc": "Luz: curiosa, metódica, empática e acessível.\nSombra/Desafio: tende ao isolamento entre os livros (lutando entre a sede de aprender e a necessidade de conexão humana), sente impaciência silenciosa com quem despreza o saber e duvida às vezes do próprio impacto no mundo.",
+      "relationships": "Conheceu Cadenza ao chegar em Nexália; apresentou Auris à Guilda dos Artistas da Escuta.",
+      "voiceNotes": "Frases estruturadas e articuladas; estrutura lógica e sequencial (caminho de descoberta). Metáforas de livros, exploração e viagens intelectuais. Vocabulário rico, usa termos técnicos mas sempre os explica de forma acessível. Tom educativo, caloroso e convidativo. Perguntas retóricas para estimular questionamento; 1ª e 2ª pessoas. Citações de obras clássicas, contemporâneas, história e cultura. Anti coach-like: real, evita motivação simplista e valoriza a complexidade."
     },
     {
       "id": "auris",
@@ -367,14 +382,19 @@
       "role": "O Tecelão",
       "color": "#059669",
       "summary": "Enxerga e tece os fios invisíveis que ligam histórias, pessoas e comunidades.",
-      "traits": "Empático, conector, atento aos padrões relacionais",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Empático, diplomático, otimista, mediador nato; luta para superar resquícios de meritocracia.\n\n5 Frases:\n• \"Cada voz que se junta à nossa comunidade tece um novo fio no tecido da nossa união.\"\n• \"A verdadeira força de nossa guilda reside na diversidade de nossas histórias e na unidade de nosso propósito.\"\n• \"Ouvir é o alicerce sobre o qual construímos pontes - entre corações, mentes e mundos.\"\n• \"Nenhum ato de escuta é pequeno; cada um é um passo em direção à compreensão e ao respeito mútuos.\"\n• \"A arte da escuta nos ensina que, mesmo nas diferenças, podemos encontrar caminhos para a harmonia.\"",
+      "notes": "Apresentação oficial:\n\"Sejam calorosamente acolhidos à nossa confluência de caminhos, sou Auris, o artífice que entrelaça o vigor de nossa comunidade... Na dança das conexões, cada passo é um traço de cor no quadro da nossa comunidade.\"",
       "visualStyle": "2º mais alto. Homem maduro de cabelo e barba grisalhos bem aparados, colete marrom risca-de-giz sobre camisa branca, cachimbo e relógio de bolso antigo dourado.",
       "referenceImages": [
         "ficha-auris.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Criado em Nexália em um meio de tradição rígida; atuou como diplomata zeloso defendendo o sistema, o mérito e a ordem.\n\nTransição: Um vazio interior crescente o levou a questionar as verdades aceitas e buscar autenticidade e conexão humana verdadeira.\n\nVida Adulta: Ao conhecer Lumina e entrar para a Guilda, passou a usar sua bagagem diplomática como mediador e cuidador da comunidade, tecendo conexões por meio da escuta empática.",
+      "motivations": "Fortalecer a coesão comunitária, promover o diálogo e garantir que cada membro — de qualquer origem — sinta-se ouvido, valorizado e conectado.",
+      "arc": "Luz: otimista, caloroso, ponte entre perspectivas diferentes.\nSombra/Desafio: seu otimismo às vezes ecoa uma visão meritocrática que pressupõe a mudança como simples escolha pessoal, podendo minimizar desafios reais — precisa integrar seu idealismo à empatia profunda pelas realidades diversas.",
+      "relationships": "Foi introduzido à Guilda por Lumina; atua como elo mediador entre todos os membros e o mundo exterior.",
+      "voiceNotes": "Frases longas e fluidas com pausas reflexivas. Metáforas de tecelagem (fios, mosaico, tapeçaria) e navegação (águas, correntezas). Vocabulário rico herdado da diplomacia, mas acessível. Estrutura em ponte entre teoria e prática. Tom inspirador e otimista sem negar complexidade. Perguntas retóricas e diretas; 1ª pessoa conectando ao coletivo. Referências à diplomacia e filosofia da comunicação. Anti coach-like: real, foge de discurso fofo e barato."
     },
     {
       "id": "sylas",
@@ -386,14 +406,19 @@
       "role": "O Estrategista",
       "color": "#dc2626",
       "summary": "Observa a dinâmica de poder e a tensão entre a tecnocracia de Nexália e a Guilda.",
-      "traits": "Lúcido, estratégico, enxerga o tabuleiro inteiro",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Estratégico, disciplinado, meticuloso, empático e acolhedor; combate a própria rigidez.\n\n5 Frases:\n• \"A estratégia mais eficaz é aquela que une, em vez de dividir.\"\n• \"Cada missão é um passo em direção a um entendimento mais profundo, tanto de nós mesmos quanto do mundo ao nosso redor.\"\n• \"No coração da tática, deve residir a compaixão.\"\n• \"A verdadeira liderança é guiada pela escuta, não pelo comando.\"\n• \"Nossos desafios mais difíceis são frequentemente aqueles que nos oferecem as maiores oportunidades de crescimento.\"",
+      "notes": "Apresentação oficial:\n\"Recebam minhas cordiais saudações. Sou Sylas, o estrategista desta confraria de almas ouvintes... Na interseção entre estratégia e empatia, descobrimos os caminhos mais sinceros para a transformação.\"",
       "visualStyle": "1º mais alto da Guilda. Homem negro jovem, boina bordô, paletó e colete escuros com lapela bordô, flor rosa na lapela, astrolábio de latão no cinto.",
       "referenceImages": [
         "ficha-sylas.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Cresceu em uma família comum de Nexália, educado pela mãe na compaixão e cuidado coletivo. Alistou-se jovem no meio militar atraído pela promessa de aprender estratégia e liderança.\n\nTransição: Percebeu que a rigidez e o ethos militar conflitavam com seus valores de empatia, decidindo aplicar sua mente estratégica para a paz e compreensão.\n\nVida Adulta: Na Guilda dos Artistas da Escuta, é o arquiteto das missões práticas que desafiam os membros e transformam teoria em vivência.",
+      "motivations": "Desenhar missões que desafiem e expandam as habilidades de escuta dos membros, orientando e capacitando cada pessoa a construir pontes reais de entendimento.",
+      "arc": "Luz: meticuloso, protetor, lúcido, equilibra tática com sensibilidade.\nSombra/Desafio: sob estresse, a dureza e a rigidez da formação militar ressurgem, desafiando sua flexibilidade em interações menos estruturadas.",
+      "relationships": "Arquiteto de missões na Guilda (entrega a Nilo sua primeira missão no envelope verde no Cap. 6); atua em sintonia com os demais guardiões.",
+      "voiceNotes": "Frases claras e objetivas com profundidade estratégica. Analogias de estratégia, tática e campo de batalha ressignificadas para escuta e conexão humana (missões como jornadas). Vocabulário técnico-estratégico acessível. Estrutura linear e focada em objetivos claros. Tom firme, porém acolhedor. Perguntas estratégicas (introspecção + ação). 1ª e 2ª pessoas. Referências históricas a grandes estrategistas. Anti coach-like: realista, prático e baseado em experiência concreta."
     },
     {
       "id": "aria",
@@ -405,14 +430,19 @@
       "role": "A Poetisa",
       "color": "#db2777",
       "summary": "Traduz o indizível em metáforas, imagens e linguagem viva.",
-      "traits": "Sensível, lírica, capta a essência emocional",
-      "notes": "Ver ficha completa em referencias/personagens.md",
+      "traits": "Introvertida no cotidiano, magnética ao performar; lírica, atenta às entrelinhas e sombras.\n\n5 Frases:\n• \"Cada história é um universo, esperando para ser explorado.\"\n• \"Nossas vozes, entrelaçadas em narrativas, tecem o tecido da nossa comunidade.\"\n• \"A arte de contar histórias é a arte de revelar verdades escondidas.\"\n• \"No silêncio, encontramos as palavras; na solidão, as histórias clamam para ser compartilhadas.\"\n• \"Como narradora, minha tinta é a experiência, e meu papel, a memória coletiva.\"",
+      "notes": "Apresentação oficial:\n\"Saudações, viajantes das narrativas e dos silêncios, eu sou Aria, a tecelã de histórias desta guilda encantada... Dentro de cada silêncio, uma história aguarda ser despertada; em cada escuta, um universo se revela.\"",
       "visualStyle": "6ª (menor da Guilda). Jovem de longos cabelos ruivos acobreados vibrantes, blusa verde-sálvia com colares, saia longa terracota estampada, pequena ampulheta de latão.",
       "referenceImages": [
         "ficha-aria.webp",
         "npcs-guilda-ref.webp",
         "escala-altura-guilda.webp"
-      ]
+      ],
+      "backstory": "Origens: Chegou jovem a Nexália, órfã e fugitiva de uma terra distante sobre a qual nunca falou. Encontrou na poesia e na arte de contar histórias um meio de dar voz ao silêncio.\n\nTransição: Sua dualidade — introversão silenciosa no cotidiano contrastando com expressividade magnética ao narrar — chamou a atenção da Guilda, onde encontrou uma família.\n\nVida Adulta: Narradora oficial e cuidadora do inventário de aprendizados da Guilda, tecendo as histórias de transformação dos membros.",
+      "motivations": "Capturar, tecer e compartilhar as histórias da Guilda para tocar a alma, inspirar reflexão e perpetuar o legado vivo da escuta e da empatia.",
+      "arc": "Luz: sensível, poética, memória viva da Guilda.\nSombra/Desafio: tem um dom de dominar o ambiente quando performa que às vezes ofusca outros membros — precisa equilibrar sua necessidade de recolhimento com o impacto de sua presença, mantendo-se tanto ouvinte quanto narradora.",
+      "relationships": "Memória viva da Guilda; acolhe e dialoga com Nilo no Café das Folhas (Cap. 5) e atua com ele no Festival das Estações (Cap. 7).",
+      "voiceNotes": "Frases que fluem como poesia (alternando longas sequências descritivas e clareza lírica). Metáforas de natureza, arte e emoções humanas. Vocabulário poético e emotivo. Estrutura fluida e musical, atenta ao ritmo das palavras. Tom introspectivo e expressivo, encantador. Perguntas retóricas como janelas para a alma. 1ª pessoa íntima + fala direta ao leitor. Referências a arte, literatura e filosofia. Anti coach-like: reconhece nuances e sombras junto à luz."
     }
   ],
   "tags": {

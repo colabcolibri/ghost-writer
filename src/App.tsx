@@ -35,6 +35,7 @@ import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/e
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
+import { BookCharactersView } from '@/modules/characters/BookCharactersView'
 import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
 import { PublicHomeView } from '@/modules/home/PublicHomeView'
@@ -55,8 +56,11 @@ function readInitialUrlState() {
   const book = params.get('book')
   const studio = params.get('studio') === '1' || Boolean(book)
   const rawView = params.get('view')
-  const view: 'overview' | 'illustrations' | 'threads' | 'chapter' =
-    rawView === 'overview' || rawView === 'illustrations' || rawView === 'threads'
+  const view: 'overview' | 'characters' | 'illustrations' | 'threads' | 'chapter' =
+    rawView === 'overview' ||
+    rawView === 'characters' ||
+    rawView === 'illustrations' ||
+    rawView === 'threads'
       ? rawView
       : 'chapter'
   const chapter = params.get('chapter')
@@ -66,8 +70,7 @@ function readInitialUrlState() {
   const layoutMode: PreviewLayoutMode =
     params.get('layout') === 'continuous' ? 'continuous' : 'paginated'
   const rawPanel = params.get('panel')
-  const panel: InspectorTab =
-    rawPanel === 'marks' || rawPanel === 'search' ? rawPanel : 'characters'
+  const panel: InspectorTab = rawPanel === 'search' ? 'search' : 'marks'
   const assetsTab: AssetSection =
     params.get('assetsTab') === 'references' ? 'references' : 'assets'
   const focusedChar = params.get('char')
@@ -117,7 +120,7 @@ export function App() {
 
   const [publicStoryId, setPublicStoryId] = useState<string | null>(initialUrl.story)
   const [studioMode, setStudioMode] = useState<boolean>(initialUrl.studio)
-  const [activeView, setActiveView] = useState<'overview' | 'illustrations' | 'threads' | 'chapter'>(initialUrl.view)
+  const [activeView, setActiveView] = useState<'overview' | 'characters' | 'illustrations' | 'threads' | 'chapter'>(initialUrl.view)
   const [activeChapterId, setActiveChapterId] = useState<string | null>(initialUrl.chapter)
   const [editorMode, setEditorMode] = useState<EditorMode>(initialUrl.mode)
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
@@ -125,7 +128,13 @@ export function App() {
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
-  const [agentChatOpen, setAgentChatOpen] = useState(false)
+  const [agentChatOpen, setAgentChatOpen] = useState<boolean>(() => {
+    try {
+      return window.localStorage.getItem('atelie:agent-chat-open') === '1'
+    } catch {
+      return false
+    }
+  })
   const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
@@ -139,6 +148,14 @@ export function App() {
     bundle?.chaptersContent || {},
     editorMode === 'editorial' || Boolean(pdfPreviewScope),
   )
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('atelie:agent-chat-open', agentChatOpen ? '1' : '0')
+    } catch {
+      // ignore
+    }
+  }, [agentChatOpen])
 
   useEffect(() => {
     if (initialUrl.book && !activeBookId) {
@@ -510,12 +527,14 @@ export function App() {
           <BookStructureSidebar
             meta={bundle.meta}
             chaptersContent={bundle.chaptersContent}
+            charactersCount={bundle.characters.length}
             illustrationsCount={bundle.illustrations.length}
             activeView={activeView}
             activeChapterId={
               editorMode === 'mapped' && scrollSpyChapterId ? scrollSpyChapterId : activeChapterId
             }
             onSelectOverview={() => setActiveView('overview')}
+            onSelectCharacters={() => setActiveView('characters')}
             onSelectIllustrations={() => setActiveView('illustrations')}
             onSelectThreads={() => setActiveView('threads')}
             onSelectChapter={handleSelectChapter}
@@ -526,17 +545,12 @@ export function App() {
         }
         inspector={
           <BookInspectorPanel
-            bookId={bundle.meta.id}
             chapters={bundle.meta.chapters}
             chaptersContent={bundle.chaptersContent}
             activeChapterId={activeView === 'chapter' ? activeChapterId : null}
-            characters={bundle.characters}
             tags={bundle.tags}
-            focusedCharacterId={focusedCharacterId}
             activeTab={inspectorTab}
             onTabChange={setInspectorTab}
-            onFocusCharacter={setFocusedCharacterId}
-            onUpdateCharacters={updateCharacters}
             onUpdateTags={updateTags}
             onJumpToLocation={handleJumpToLocation}
           />
@@ -548,6 +562,14 @@ export function App() {
             onOpenChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
             onOpenPdfPreview={() => setPdfPreviewScope('book')}
+          />
+        ) : activeView === 'characters' ? (
+          <BookCharactersView
+            bundle={bundle}
+            focusedCharacterId={focusedCharacterId}
+            onFocusCharacter={setFocusedCharacterId}
+            onUpdateCharacters={updateCharacters}
+            onJumpToLocation={handleJumpToLocation}
           />
         ) : activeView === 'illustrations' ? (
           <BookIllustrationsView
@@ -664,11 +686,13 @@ export function App() {
           activeViewLabel:
             activeView === 'threads'
               ? t('sidebar.threads')
-              : activeView === 'illustrations'
-                ? t('sidebar.illustrations')
-                : activeView === 'overview'
-                  ? t('sidebar.overview')
-                  : undefined,
+              : activeView === 'characters'
+                ? t('inspector.tabCast')
+                : activeView === 'illustrations'
+                  ? t('sidebar.illustrations')
+                  : activeView === 'overview'
+                    ? t('sidebar.overview')
+                    : undefined,
         }}
         queuedPrompt={queuedAgentPrompt}
         onConsumeQueuedPrompt={() => setQueuedAgentPrompt(null)}

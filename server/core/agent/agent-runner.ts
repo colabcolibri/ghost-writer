@@ -1,4 +1,5 @@
-import { spawn } from 'node:child_process'
+import { type ChildProcess, spawn } from 'node:child_process'
+import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
@@ -19,7 +20,47 @@ import type {
 } from './types.ts'
 
 const MODEL_CACHE_TTL_MS = 10 * 60 * 1000
+const RUN_RETENTION_MS = 10 * 60 * 1000
 const modelsCache = new Map<AgentProviderId, { expiresAt: number; models: AgentModelOption[] }>()
+
+interface ActiveAgentRun {
+  runId: string
+  status: 'running' | 'done' | 'error'
+  events: AgentStreamEvent[]
+  subscribers: Set<ServerResponse>
+  child: ChildProcess
+  lastSessionId?: string
+}
+
+const activeRuns = new Map<string, ActiveAgentRun>()
+
+function emitRunEvent(run: ActiveAgentRun, event: AgentStreamEvent): void {
+  run.events.push(event)
+  for (const sub of run.subscribers) {
+    writeSseEvent(sub, event)
+  }
+}
+
+function finalizeRun(run: ActiveAgentRun, status: 'done' | 'error'): void {
+  if (run.status !== 'running') return
+  run.status = status
+  for (const sub of run.subscribers) {
+    if (!sub.writableEnded) sub.end()
+  }
+  run.subscribers.clear()
+  setTimeout(() => {
+    activeRuns.delete(run.runId)
+  }, RUN_RETENTION_MS)
+}
+
+function initSseHeaders(res: ServerResponse): void {
+  res.statusCode = 200
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
+  res.setHeader('Cache-Control', 'no-cache, no-transform')
+  res.setHeader('Connection', 'keep-alive')
+  res.setHeader('X-Accel-Buffering', 'no')
+  res.flushHeaders?.()
+}
 
 async function appendAgentLog(level: 'INFO' | 'ERROR', message: string): Promise<void> {
   try {
@@ -184,6 +225,7 @@ export async function handleAgentChatStream(
   req: IncomingMessage,
   res: ServerResponse,
   payload: {
+    runId?: string
     providerId: AgentProviderId
     model?: string
     prompt: string
@@ -228,16 +270,13 @@ export async function handleAgentChatStream(
     booksRoot: opts.booksRoot,
   })
 
-  res.statusCode = 200
-  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8')
-  res.setHeader('Cache-Control', 'no-cache, no-transform')
-  res.setHeader('Connection', 'keep-alive')
-  res.setHeader('X-Accel-Buffering', 'no')
-  res.flushHeaders?.()
+  initSseHeaders(res)
+
+  const runId = payload.runId || crypto.randomUUID()
 
   void appendAgentLog(
     'INFO',
-    `start provider=${adapter.id} model=${payload.model || 'auto'} session=${payload.sessionId || 'new'} bin=${resolved.path}`,
+    `start run=${runId} provider=${adapter.id} model=${payload.model || 'auto'} session=${payload.sessionId || 'new'} bin=${resolved.path}`,
   )
 
   const child = spawn(resolved.path, spec.args, {
@@ -246,23 +285,25 @@ export async function handleAgentChatStream(
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 
+  const run: ActiveAgentRun = {
+    runId,
+    status: 'running',
+    events: [],
+    subscribers: new Set([res]),
+    child,
+    lastSessionId: payload.sessionId,
+  }
+  activeRuns.set(runId, run)
+
   let buffer = ''
   let stderrText = ''
-  let lastSessionId = payload.sessionId
   let emittedDone = false
   let emittedTextChars = 0
 
-  const cleanup = () => {
-    if (!child.killed) {
-      try {
-        child.kill('SIGTERM')
-      } catch {
-        // ignore
-      }
-    }
-  }
-
-  req.on('close', cleanup)
+  // Detach only this HTTP response on refresh/close; keep the agent process alive!
+  req.on('close', () => {
+    run.subscribers.delete(res)
+  })
 
   child.stdout?.on('data', (chunk: Buffer) => {
     buffer += chunk.toString('utf-8')
@@ -272,13 +313,13 @@ export async function handleAgentChatStream(
     for (const line of lines) {
       const events = adapter.parseStreamLine(line)
       for (const ev of events) {
-        if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'session') run.lastSessionId = ev.sessionId
         if (ev.type === 'text') emittedTextChars += ev.delta.length
         if (ev.type === 'done') emittedDone = true
         if (ev.type === 'error') {
           void appendAgentLog('ERROR', `provider=${adapter.id} event_error=${ev.message}`)
         }
-        writeSseEvent(res, ev)
+        emitRunEvent(run, ev)
       }
     }
   })
@@ -289,40 +330,91 @@ export async function handleAgentChatStream(
 
   child.on('error', (err) => {
     void appendAgentLog('ERROR', `provider=${adapter.id} spawn_error=${err.message}`)
-    writeSseEvent(res, { type: 'error', message: err.message })
-    if (!res.writableEnded) res.end()
+    emitRunEvent(run, { type: 'error', message: err.message })
+    finalizeRun(run, 'error')
   })
 
   child.on('close', (code) => {
+    if (run.status !== 'running') return
+
     if (buffer.trim()) {
       for (const ev of adapter.parseStreamLine(buffer)) {
-        if (ev.type === 'session') lastSessionId = ev.sessionId
+        if (ev.type === 'session') run.lastSessionId = ev.sessionId
         if (ev.type === 'text') emittedTextChars += ev.delta.length
         if (ev.type === 'done') emittedDone = true
-        writeSseEvent(res, ev)
+        emitRunEvent(run, ev)
       }
     }
 
+    let finalStatus: 'done' | 'error' = 'done'
     if (code !== 0) {
+      finalStatus = 'error'
       const cleanErr = stderrText.trim().slice(0, 400) || `Processo encerrou com código ${code}.`
       void appendAgentLog('ERROR', `provider=${adapter.id} exit=${code} stderr=${cleanErr}`)
       if (!emittedDone) {
-        writeSseEvent(res, { type: 'error', message: cleanErr })
+        emitRunEvent(run, { type: 'error', message: cleanErr })
       }
     } else if (emittedTextChars === 0 && stderrText.trim()) {
+      finalStatus = 'error'
       const cleanErr = stderrText.trim().slice(0, 400)
       void appendAgentLog('ERROR', `provider=${adapter.id} empty_text stderr=${cleanErr}`)
-      writeSseEvent(res, { type: 'error', message: cleanErr })
+      emitRunEvent(run, { type: 'error', message: cleanErr })
     } else {
       void appendAgentLog(
         'INFO',
-        `done provider=${adapter.id} exit=${code} chars=${emittedTextChars} session=${lastSessionId || 'none'}`,
+        `done run=${runId} provider=${adapter.id} exit=${code} chars=${emittedTextChars} session=${run.lastSessionId || 'none'}`,
       )
     }
 
     if (!emittedDone) {
-      writeSseEvent(res, { type: 'done', sessionId: lastSessionId })
+      emitRunEvent(run, { type: 'done', sessionId: run.lastSessionId })
     }
-    if (!res.writableEnded) res.end()
+    finalizeRun(run, finalStatus)
   })
+}
+
+export function handleAttachAgentRunStream(
+  req: IncomingMessage,
+  res: ServerResponse,
+  runId: string,
+): void {
+  const run = activeRuns.get(runId)
+  if (!run) {
+    res.statusCode = 404
+    res.setHeader('Content-Type', 'application/json; charset=utf-8')
+    res.end(JSON.stringify({ error: 'Execução não encontrada ou expirada.' }))
+    return
+  }
+
+  initSseHeaders(res)
+  for (const ev of run.events) {
+    writeSseEvent(res, ev)
+  }
+
+  if (run.status !== 'running') {
+    if (!res.writableEnded) res.end()
+    return
+  }
+
+  run.subscribers.add(res)
+  req.on('close', () => {
+    run.subscribers.delete(res)
+  })
+}
+
+export function stopAgentRun(runId: string): boolean {
+  const run = activeRuns.get(runId)
+  if (!run) return false
+  if (run.status === 'running') {
+    if (!run.child.killed) {
+      try {
+        run.child.kill('SIGTERM')
+      } catch {
+        // ignore
+      }
+    }
+    emitRunEvent(run, { type: 'done', sessionId: run.lastSessionId })
+    finalizeRun(run, 'done')
+  }
+  return true
 }

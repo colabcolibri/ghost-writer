@@ -59,11 +59,13 @@ import {
 import {
   disconnectAgentProvider,
   handleAgentChatStream,
+  handleAttachAgentRunStream,
   installAgentProvider,
   listAgentProviders,
   listProviderModels,
   loginAgentProvider,
   readRecentAgentLogs,
+  stopAgentRun,
 } from './core/agent/agent-runner.ts'
 import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
 import {
@@ -222,6 +224,7 @@ export function booksApiPlugin(): Plugin {
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'chat') {
             const body = await readBody<{
+              runId?: string
               providerId: AgentProviderId
               model?: string
               prompt: string
@@ -231,6 +234,16 @@ export function booksApiPlugin(): Plugin {
             const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
             await handleAgentChatStream(req, res, body, { booksRoot, mcpUrl })
             return
+          }
+
+          if (method === 'GET' && parts.length === 3 && parts[0] === 'runs' && parts[2] === 'stream') {
+            handleAttachAgentRunStream(req, res, parts[1])
+            return
+          }
+
+          if (method === 'POST' && parts.length === 3 && parts[0] === 'runs' && parts[2] === 'stop') {
+            const stopped = stopAgentRun(parts[1])
+            return sendJson(res, stopped ? 200 : 404, { ok: stopped })
           }
 
           return sendJson(res, 404, { error: 'Rota de agente não encontrada' })

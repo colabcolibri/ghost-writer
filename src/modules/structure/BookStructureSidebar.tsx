@@ -11,6 +11,7 @@ import {
   Pencil,
   Plus,
   Trash2,
+  Users,
 } from 'lucide-react'
 import {
   AppDialog,
@@ -39,10 +40,12 @@ import type { BookChapter, BookMeta, BookPart, ChapterKind } from '@/types/book'
 interface BookStructureSidebarProps {
   meta: BookMeta
   chaptersContent: Record<string, string>
+  charactersCount: number
   illustrationsCount: number
-  activeView: 'overview' | 'illustrations' | 'threads' | 'chapter'
+  activeView: 'overview' | 'characters' | 'illustrations' | 'threads' | 'chapter'
   activeChapterId: string | null
   onSelectOverview: () => void
+  onSelectCharacters: () => void
   onSelectIllustrations: () => void
   onSelectThreads: () => void
   onSelectChapter: (chapterId: string) => void
@@ -65,10 +68,12 @@ function readCollapsedParts(bookId: string): string[] {
 export function BookStructureSidebar({
   meta,
   chaptersContent,
+  charactersCount,
   illustrationsCount,
   activeView,
   activeChapterId,
   onSelectOverview,
+  onSelectCharacters,
   onSelectIllustrations,
   onSelectThreads,
   onSelectChapter,
@@ -414,6 +419,22 @@ export function BookStructureSidebar({
           <span className="text-xs tabular-nums opacity-80">
             {formatNumber(totalWords)} {t('common.words')}
           </span>
+        </button>
+        <button
+          type="button"
+          onClick={onSelectCharacters}
+          className={cn(
+            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
+            activeView === 'characters'
+              ? 'bg-accent text-accent-foreground'
+              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+          )}
+        >
+          <span className="flex items-center gap-2">
+            <Users className="size-3.5" />
+            {t('inspector.tabCast')}
+          </span>
+          <span className="text-xs tabular-nums opacity-80">{charactersCount}</span>
         </button>
         <button
           type="button"

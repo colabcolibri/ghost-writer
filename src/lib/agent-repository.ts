@@ -79,6 +79,52 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return JSON.parse(text) as T
 }
 
+async function consumeAgentSseResponse(
+  res: Response,
+  onEvent: (event: AgentStreamEvent) => void,
+): Promise<void> {
+  if (!res.ok) {
+    const text = await res.text().catch(() => '')
+    let message = text || `HTTP ${res.status}`
+    try {
+      const parsed = JSON.parse(text) as { error?: string }
+      if (parsed.error) message = parsed.error
+    } catch {
+      // ignore
+    }
+    throw new Error(message)
+  }
+
+  if (!res.body) {
+    throw new Error('Stream indisponível.')
+  }
+
+  const reader = res.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+
+  while (true) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += decoder.decode(value, { stream: true })
+    const frames = buffer.split('\n\n')
+    buffer = frames.pop() ?? ''
+
+    for (const frame of frames) {
+      const dataLine = frame.split('\n').find((l) => l.startsWith('data:'))
+      if (!dataLine) continue
+      const jsonStr = dataLine.slice('data:'.length).trim()
+      if (!jsonStr) continue
+      try {
+        const event = JSON.parse(jsonStr) as AgentStreamEvent
+        onEvent(event)
+      } catch {
+        // ignore malformed frames
+      }
+    }
+  }
+}
+
 export const agentRepository = {
   async listProviders(): Promise<AgentProviderStatus[]> {
     const res = await requestJson<{ providers: AgentProviderStatus[] }>('/api/agent/providers')
@@ -121,6 +167,7 @@ export const agentRepository = {
 
   async streamChat(
     payload: {
+      runId?: string
       providerId: AgentProviderId
       model?: string
       prompt: string
@@ -136,48 +183,28 @@ export const agentRepository = {
       body: JSON.stringify(payload),
       signal,
     })
+    await consumeAgentSseResponse(res, onEvent)
+  },
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      let message = text || `HTTP ${res.status}`
-      try {
-        const parsed = JSON.parse(text) as { error?: string }
-        if (parsed.error) message = parsed.error
-      } catch {
-        // ignore
-      }
-      throw new Error(message)
+  async attachRunStream(
+    runId: string,
+    onEvent: (event: AgentStreamEvent) => void,
+    signal?: AbortSignal,
+  ): Promise<'attached' | 'not_found'> {
+    const res = await fetch(`/api/agent/runs/${encodeURIComponent(runId)}/stream`, {
+      method: 'GET',
+      signal,
+    })
+    if (res.status === 404) {
+      return 'not_found'
     }
+    await consumeAgentSseResponse(res, onEvent)
+    return 'attached'
+  },
 
-    if (!res.body) {
-      throw new Error('Stream indisponível.')
-    }
-
-    const reader = res.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-
-    while (true) {
-      const { value, done } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      const frames = buffer.split('\n\n')
-      buffer = frames.pop() ?? ''
-
-      for (const frame of frames) {
-        const dataLine = frame
-          .split('\n')
-          .find((l) => l.startsWith('data:'))
-        if (!dataLine) continue
-        const jsonStr = dataLine.slice('data:'.length).trim()
-        if (!jsonStr) continue
-        try {
-          const event = JSON.parse(jsonStr) as AgentStreamEvent
-          onEvent(event)
-        } catch {
-          // ignore malformed frames
-        }
-      }
-    }
+  async stopRun(runId: string): Promise<void> {
+    await fetch(`/api/agent/runs/${encodeURIComponent(runId)}/stop`, {
+      method: 'POST',
+    }).catch(() => {})
   },
 }

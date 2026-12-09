@@ -342,6 +342,82 @@
   "canon": [],
   "issues": [
     {
+      "id": "issue-1796812071276",
+      "title": "Mudança brusca de ritmo entre os Caps. 1-6 (dias) e Caps. 7-10 (saltos de meses)",
+      "description": "Os Caps. 1 a 6 transcorrem em tempo quase contínuo (cerca de 1 semana entre a noite do Festival das Luzes, o café da manhã seguinte, os dias iniciais e a missão de 3 dias). A partir do Cap. 7, o ritmo muda bruscamente para saltos de 3 meses, 6 meses e 1 ano, resumindo em retrospecto a evolução de Nilo e as missões seguintes de Sylas.",
+      "severity": "suggestion",
+      "category": "timeline",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "14-cap-06-primeiro-limiar",
+          "quote": "Nos dias que se seguiram, Nilo encontrou-se dividido entre dois mundos."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "quote": "Três meses haviam se passado desde que Nilo completara sua primeira missão."
+        }
+      ],
+      "createdAt": "2026-12-09T10:27:51.276Z",
+      "updatedAt": "2026-12-09T10:27:51.276Z"
+    },
+    {
+      "id": "issue-1796812071147",
+      "title": "Sobreposição entre \"Um ano\" + \"semanas seguintes\" (Cap. 9) e o Festival das Luzes (Cap. 10)",
+      "description": "O Cap. 9 já abre marcando \"Um ano havia se passado\" desde a entrada de Nilo no Teatro (ocorrida no Festival das Luzes) e ainda inclui \"Nas semanas seguintes\" de frequência de Maya e desenvolvimento do protótipo até o anúncio de lançamento na semana seguinte no Cap. 10 — que volta a ocorrer no Festival das Luzes (\"Um ano atrás\"). A menos que o marco do Cap. 9 seja aproximado (~10-11 meses), há leve sobreposição cronológica.",
+      "severity": "warning",
+      "category": "timeline",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "quote": "Um ano havia se passado desde que Nilo entrara acidentalmente no Teatro dos Sussurros."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "quote": "Nas semanas seguintes, Maya tornou-se uma visitante frequente do Teatro"
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "18-cap-10-os-teceloes",
+          "quote": "O Festival das Luzes marcava o meio do inverno em Nexália"
+        }
+      ],
+      "createdAt": "2026-12-09T10:27:51.147Z",
+      "updatedAt": "2026-12-09T10:27:51.147Z"
+    },
+    {
+      "id": "issue-1796812070988",
+      "title": "Conflito de estação no Cap. 7 (\"início do outono\" 3 meses após o meio do inverno)",
+      "description": "Nilo entra na Guilda na noite do Festival das Luzes (Caps. 1-4), que segundo o Cap. 10 ocorre no meio do inverno. Após o Cap. 5 (manhã seguinte) e o Cap. 6 (dias seguintes e missão de 3 dias), o Cap. 7 afirma que se passaram 3 meses — o que cairia na primavera, e não no \"início do outono\". Além disso, um Cap. 7 no início do outono deixaria o Cap. 8 (\"seis meses\" após a chegada) no inverno e quebraria a conta de 1 ano até o próximo Festival das Luzes (Cap. 10).",
+      "severity": "inconsistency",
+      "category": "timeline",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "quote": "O Festival das Estações marcava o início do outono em Nexália."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "15-cap-07-tecido-sendo-retecido",
+          "quote": "Três meses haviam se passado desde que Nilo completara sua primeira missão."
+        },
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "18-cap-10-os-teceloes",
+          "quote": "O Festival das Luzes marcava o meio do inverno em Nexália, quando as noites eram mais longas"
+        }
+      ],
+      "createdAt": "2026-12-09T10:27:50.988Z",
+      "updatedAt": "2026-12-09T10:27:50.988Z"
+    },
+    {
       "id": "issue-1796778263541",
       "title": "Objetos de foco dos veteranos (rosa de Sylas, batuta, relógio) abandonados após o Cap. 3",
       "description": "Objetos apresentados como marcas ou focos dos veteranos da Guilda — a rosa de Sylas (Cap. 3), a batuta de Cadenza (Caps. 1-2) e o relógio de bolso de Auris (Caps. 2-3) — desaparecem da narrativa após os capítulos iniciais sem retorno simbólico ou funcional.",

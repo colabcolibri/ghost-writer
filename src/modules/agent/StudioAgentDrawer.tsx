@@ -44,6 +44,7 @@ import {
 import {
   agentRepository,
   type AgentModelOption,
+  type AgentStreamEvent,
   type AgentProviderId,
   type AgentProviderStatus,
   type StudioContextPayload,
@@ -67,6 +68,70 @@ interface StudioAgentDrawerProps {
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
   onConsumeQueuedPrompt: () => void
+}
+
+interface PersistedActiveRun {
+  runId: string
+  threadId: string
+  assistantMsgId: string
+}
+
+function activeThreadStorageKey(bookKey: string): string {
+  return `atelie:agent-active-thread:${bookKey}`
+}
+
+function activeRunStorageKey(bookKey: string): string {
+  return `atelie:agent-active-run:${bookKey}`
+}
+
+function loadActiveThreadId(bookKey: string): string | null {
+  try {
+    return window.localStorage.getItem(activeThreadStorageKey(bookKey))
+  } catch {
+    return null
+  }
+}
+
+function saveActiveThreadId(bookKey: string, threadId: string | null): void {
+  try {
+    if (threadId) {
+      window.localStorage.setItem(activeThreadStorageKey(bookKey), threadId)
+    } else {
+      window.localStorage.removeItem(activeThreadStorageKey(bookKey))
+    }
+  } catch {
+    // ignore
+  }
+}
+
+function loadActiveRun(bookKey: string): PersistedActiveRun | null {
+  try {
+    const raw = window.localStorage.getItem(activeRunStorageKey(bookKey))
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as Partial<PersistedActiveRun>
+    if (parsed.runId && parsed.threadId && parsed.assistantMsgId) {
+      return parsed as PersistedActiveRun
+    }
+    return null
+  } catch {
+    return null
+  }
+}
+
+function saveActiveRun(bookKey: string, run: PersistedActiveRun): void {
+  try {
+    window.localStorage.setItem(activeRunStorageKey(bookKey), JSON.stringify(run))
+  } catch {
+    // ignore
+  }
+}
+
+function clearActiveRun(bookKey: string): void {
+  try {
+    window.localStorage.removeItem(activeRunStorageKey(bookKey))
+  } catch {
+    // ignore
+  }
 }
 
 export function StudioAgentDrawer({
@@ -110,6 +175,7 @@ export function StudioAgentDrawer({
   const [streaming, setStreaming] = useState(false)
 
   const abortRef = useRef<AbortController | null>(null)
+  const activeRunIdRef = useRef<string | null>(null)
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
@@ -133,21 +199,171 @@ export function StudioAgentDrawer({
     [providerId],
   )
 
-  // Load saved threads when book changes (keep user's persisted provider & model preference!)
+  const applyStreamEvent = useCallback((assistantMsgId: string, event: AgentStreamEvent) => {
+    if (event.type === 'session') {
+      setSessionId(event.sessionId)
+      return
+    }
+    if (event.type === 'tool') {
+      setMessages((prev) =>
+        prev.map((m) => {
+          if (m.id !== assistantMsgId) return m
+          const existing = m.tools || []
+          if (event.stepId) {
+            const idx = existing.findIndex((tItem) => tItem.stepId === event.stepId)
+            if (idx >= 0) {
+              const nextTools = [...existing]
+              nextTools[idx] = {
+                ...nextTools[idx],
+                name: event.name || nextTools[idx].name,
+                detail: event.detail ?? nextTools[idx].detail,
+                status: event.status ?? nextTools[idx].status,
+                input: event.input ?? nextTools[idx].input,
+                output: event.output ?? nextTools[idx].output,
+                durationMs: event.durationMs ?? nextTools[idx].durationMs,
+              }
+              return { ...m, tools: nextTools }
+            }
+          }
+          return {
+            ...m,
+            tools: [
+              ...existing,
+              {
+                id: createId('tool'),
+                stepId: event.stepId,
+                name: event.name,
+                detail: event.detail,
+                status: event.status,
+                input: event.input,
+                output: event.output,
+                durationMs: event.durationMs,
+              },
+            ],
+          }
+        }),
+      )
+      return
+    }
+    if (event.type === 'text') {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantMsgId ? { ...m, content: `${m.content}${event.delta}` } : m,
+        ),
+      )
+      return
+    }
+    if (event.type === 'error') {
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === assistantMsgId
+            ? { ...m, error: event.message, streaming: false }
+            : m,
+        ),
+      )
+      return
+    }
+    if (event.type === 'done') {
+      if (event.sessionId) setSessionId(event.sessionId)
+      setMessages((prev) =>
+        prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
+      )
+    }
+  }, [])
+
+  // Load saved threads when book changes & re-attach to any running background agent
   useEffect(() => {
+    abortRef.current?.abort()
+    abortRef.current = null
+    activeRunIdRef.current = null
+
     const loaded = loadAgentThreads(bookKey)
     setSavedThreads(loaded)
-    if (loaded.length > 0) {
-      const latest = loaded[0]
-      setActiveThreadId(latest.id)
-      setSessionId(latest.sessionId)
-      setMessages(latest.messages)
-    } else {
+
+    const pendingRun = loadActiveRun(bookKey)
+    const savedThreadId = loadActiveThreadId(bookKey)
+    const targetThread =
+      (pendingRun && loaded.find((tr) => tr.id === pendingRun.threadId)) ||
+      (savedThreadId && loaded.find((tr) => tr.id === savedThreadId)) ||
+      loaded[0] ||
+      null
+
+    if (!targetThread) {
       setActiveThreadId(null)
       setSessionId(undefined)
       setMessages([])
+      setStreaming(false)
+      if (pendingRun) clearActiveRun(bookKey)
+      return
     }
-  }, [bookKey])
+
+    setActiveThreadId(targetThread.id)
+    setSessionId(targetThread.sessionId)
+
+    const hasMatchingRun =
+      pendingRun &&
+      pendingRun.threadId === targetThread.id &&
+      targetThread.messages.some((m) => m.id === pendingRun.assistantMsgId)
+
+    if (!hasMatchingRun) {
+      setMessages(targetThread.messages.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
+      setStreaming(false)
+      if (pendingRun) clearActiveRun(bookKey)
+      return
+    }
+
+    // Reset the target assistant message before replaying buffered SSE events
+    setMessages(
+      targetThread.messages.map((m) =>
+        m.id === pendingRun.assistantMsgId
+          ? { ...m, content: '', tools: [], error: undefined, streaming: true }
+          : m.streaming
+            ? { ...m, streaming: false }
+            : m,
+      ),
+    )
+    setStreaming(true)
+    activeRunIdRef.current = pendingRun.runId
+
+    const controller = new AbortController()
+    abortRef.current = controller
+
+    void (async () => {
+      try {
+        const result = await agentRepository.attachRunStream(
+          pendingRun.runId,
+          (event) => applyStreamEvent(pendingRun.assistantMsgId, event),
+          controller.signal,
+        )
+        if (result === 'not_found') {
+          clearActiveRun(bookKey)
+        } else {
+          clearActiveRun(bookKey)
+        }
+      } catch (err) {
+        if ((err as Error).name !== 'AbortError') {
+          clearActiveRun(bookKey)
+        }
+      } finally {
+        if (abortRef.current === controller) {
+          abortRef.current = null
+          activeRunIdRef.current = null
+          setStreaming(false)
+          setMessages((prev) =>
+            prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+          )
+        }
+      }
+    })()
+
+    return () => {
+      controller.abort()
+    }
+  }, [bookKey, applyStreamEvent])
+
+  useEffect(() => {
+    saveActiveThreadId(bookKey, activeThreadId)
+  }, [bookKey, activeThreadId])
 
   // Persist active thread whenever messages or sessionId change
   useEffect(() => {
@@ -277,11 +493,16 @@ export function StudioAgentDrawer({
   const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
 
   const handleStop = useCallback(() => {
+    if (activeRunIdRef.current) {
+      void agentRepository.stopRun(activeRunIdRef.current)
+      activeRunIdRef.current = null
+    }
+    clearActiveRun(bookKey)
     abortRef.current?.abort()
     abortRef.current = null
     setStreaming(false)
     setMessages((prev) => prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
-  }, [])
+  }, [bookKey])
 
   const sendMessage = useCallback(
     async (promptText: string, displayLabel?: string) => {
@@ -338,93 +559,30 @@ export function StudioAgentDrawer({
       setDraft('')
       setStreaming(true)
 
+      const runId = createId('run')
+      activeRunIdRef.current = runId
+      saveActiveRun(bookKey, { runId, threadId, assistantMsgId })
+
       const controller = new AbortController()
       abortRef.current = controller
 
       try {
         await agentRepository.streamChat(
           {
+            runId,
             providerId,
             model: model !== 'auto' ? model : undefined,
             prompt: clean,
             sessionId,
             context: includeContext ? { ...context, locale } : undefined,
           },
-          (event) => {
-            if (event.type === 'session') {
-              setSessionId(event.sessionId)
-              return
-            }
-            if (event.type === 'tool') {
-              setMessages((prev) =>
-                prev.map((m) => {
-                  if (m.id !== assistantMsgId) return m
-                  const existing = m.tools || []
-                  if (event.stepId) {
-                    const idx = existing.findIndex((tItem) => tItem.stepId === event.stepId)
-                    if (idx >= 0) {
-                      const nextTools = [...existing]
-                      nextTools[idx] = {
-                        ...nextTools[idx],
-                        name: event.name || nextTools[idx].name,
-                        detail: event.detail ?? nextTools[idx].detail,
-                        status: event.status ?? nextTools[idx].status,
-                        input: event.input ?? nextTools[idx].input,
-                        output: event.output ?? nextTools[idx].output,
-                        durationMs: event.durationMs ?? nextTools[idx].durationMs,
-                      }
-                      return { ...m, tools: nextTools }
-                    }
-                  }
-                  return {
-                    ...m,
-                    tools: [
-                      ...existing,
-                      {
-                        id: createId('tool'),
-                        stepId: event.stepId,
-                        name: event.name,
-                        detail: event.detail,
-                        status: event.status,
-                        input: event.input,
-                        output: event.output,
-                        durationMs: event.durationMs,
-                      },
-                    ],
-                  }
-                }),
-              )
-              return
-            }
-            if (event.type === 'text') {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsgId ? { ...m, content: `${m.content}${event.delta}` } : m,
-                ),
-              )
-              return
-            }
-            if (event.type === 'error') {
-              setMessages((prev) =>
-                prev.map((m) =>
-                  m.id === assistantMsgId
-                    ? { ...m, error: event.message, streaming: false }
-                    : m,
-                ),
-              )
-              return
-            }
-            if (event.type === 'done') {
-              if (event.sessionId) setSessionId(event.sessionId)
-              setMessages((prev) =>
-                prev.map((m) => (m.id === assistantMsgId ? { ...m, streaming: false } : m)),
-              )
-            }
-          },
+          (event) => applyStreamEvent(assistantMsgId, event),
           controller.signal,
         )
+        clearActiveRun(bookKey)
       } catch (err) {
         if ((err as Error).name !== 'AbortError') {
+          clearActiveRun(bookKey)
           const message = err instanceof Error ? err.message : t('agent.streamError')
           setMessages((prev) =>
             prev.map((m) =>
@@ -433,11 +591,14 @@ export function StudioAgentDrawer({
           )
         }
       } finally {
-        abortRef.current = null
-        setStreaming(false)
-        setMessages((prev) =>
-          prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
-        )
+        if (abortRef.current === controller) {
+          abortRef.current = null
+          activeRunIdRef.current = null
+          setStreaming(false)
+          setMessages((prev) =>
+            prev.map((m) => (m.streaming ? { ...m, streaming: false } : m)),
+          )
+        }
       }
     },
     [
@@ -463,13 +624,11 @@ export function StudioAgentDrawer({
     if (loadingProviders) return
     consumedPromptIdRef.current = queuedPrompt.id
     onConsumeQueuedPrompt()
-    if (isProviderReady) {
-      void sendMessage(queuedPrompt.prompt, queuedPrompt.displayLabel)
-    } else {
-      setDraft(queuedPrompt.prompt)
+    setDraft(queuedPrompt.prompt)
+    if (!isProviderReady) {
       setConnectOpen(true)
     }
-  }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt, sendMessage])
+  }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt])
 
   function handleNewConversation() {
     handleStop()
