@@ -97,6 +97,11 @@ export interface AgentLoginResult {
   message: string
 }
 
+export interface AgentPersistedPrefs {
+  providerId?: AgentProviderId
+  modelByProvider: Partial<Record<AgentProviderId, string>>
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -178,6 +183,22 @@ export const agentRepository = {
       `/api/agent/models?${qs.toString()}`,
     )
     return res.models
+  },
+
+  async getPrefs(): Promise<AgentPersistedPrefs> {
+    const res = await requestJson<{ prefs: AgentPersistedPrefs }>('/api/agent/prefs')
+    return res.prefs
+  },
+
+  async savePrefs(patch: {
+    providerId?: AgentProviderId
+    modelForProvider?: { providerId: AgentProviderId; model: string }
+  }): Promise<AgentPersistedPrefs> {
+    const res = await requestJson<{ prefs: AgentPersistedPrefs }>('/api/agent/prefs', {
+      method: 'PUT',
+      body: JSON.stringify(patch),
+    })
+    return res.prefs
   },
 
   async installProvider(providerId: AgentProviderId): Promise<AgentProviderStatus> {

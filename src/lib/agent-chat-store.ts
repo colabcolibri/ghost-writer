@@ -57,6 +57,23 @@ export function loadAgentThreads(bookId: string): SavedAgentThread[] {
   }
 }
 
+const MAX_TOOL_INPUT_PERSIST_CHARS = 400
+const MAX_TOOL_OUTPUT_PERSIST_CHARS = 800
+
+function compactToolForStorage(tool: ChatToolActivity): ChatToolActivity {
+  return {
+    ...tool,
+    input:
+      tool.input && tool.input.length > MAX_TOOL_INPUT_PERSIST_CHARS
+        ? `${tool.input.slice(0, MAX_TOOL_INPUT_PERSIST_CHARS)}…`
+        : tool.input,
+    output:
+      tool.output && tool.output.length > MAX_TOOL_OUTPUT_PERSIST_CHARS
+        ? `${tool.output.slice(0, MAX_TOOL_OUTPUT_PERSIST_CHARS)}…`
+        : tool.output,
+  }
+}
+
 export function saveAgentThreads(bookId: string, threads: SavedAgentThread[]): void {
   if (typeof window === 'undefined') return
   try {
@@ -64,7 +81,11 @@ export function saveAgentThreads(bookId: string, threads: SavedAgentThread[]): v
       .slice(0, MAX_THREADS_PER_BOOK)
       .map((t) => ({
         ...t,
-        messages: t.messages.map((m) => ({ ...m, streaming: false })),
+        messages: t.messages.slice(-80).map((m) => ({
+          ...m,
+          streaming: false,
+          tools: m.tools ? m.tools.map(compactToolForStorage) : undefined,
+        })),
       }))
     window.localStorage.setItem(keyForBook(bookId), JSON.stringify(trimmed))
   } catch {
@@ -168,10 +189,23 @@ export function saveAgentPrefs(patch: {
     },
   }
   if (typeof window !== 'undefined') {
+    const serialized = JSON.stringify(next)
     try {
-      window.localStorage.setItem(AGENT_PREFS_KEY, JSON.stringify(next))
+      window.localStorage.setItem(AGENT_PREFS_KEY, serialized)
     } catch {
-      // ignore storage errors
+      // Free space from bulky thread history caches and retry once
+      try {
+        for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
+          const k = window.localStorage.key(i)
+          if (k && k.startsWith(STORAGE_PREFIX)) {
+            window.localStorage.removeItem(k)
+            break
+          }
+        }
+        window.localStorage.setItem(AGENT_PREFS_KEY, serialized)
+      } catch {
+        // ignore storage errors (server-side ~/.gw/agent-prefs.json still persists it)
+      }
     }
   }
   return next

@@ -63,6 +63,10 @@ import {
   type GwAppConfig,
 } from './core/config-store.ts'
 import {
+  readPersistedAgentPrefs,
+  writePersistedAgentPrefs,
+} from './core/agent/agent-prefs-store.ts'
+import {
   disconnectAgentProvider,
   handleAgentChatStream,
   handleAttachAgentRunStream,
@@ -242,6 +246,20 @@ export function booksApiPlugin(): Plugin {
           if (method === 'GET' && parts.length === 1 && parts[0] === 'logs') {
             const lines = await readRecentAgentLogs(80)
             return sendJson(res, 200, { lines })
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'prefs') {
+            const prefs = await readPersistedAgentPrefs()
+            return sendJson(res, 200, { prefs })
+          }
+
+          if (method === 'PUT' && parts.length === 1 && parts[0] === 'prefs') {
+            const body = await readBody<{
+              providerId?: AgentProviderId
+              modelForProvider?: { providerId: AgentProviderId; model: string }
+            }>(req)
+            const prefs = await writePersistedAgentPrefs(body)
+            return sendJson(res, 200, { prefs })
           }
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'install') {

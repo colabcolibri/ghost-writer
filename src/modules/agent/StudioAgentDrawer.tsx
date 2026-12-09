@@ -227,9 +227,43 @@ export function StudioAgentDrawer({
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
 
-  // Persist user's chosen provider & model explicitly
+  const userTouchedPrefsRef = useRef(false)
+
+  // Hydrate durable server-side preferences (~/.gw/agent-prefs.json) on mount
+  useEffect(() => {
+    let cancelled = false
+    void agentRepository
+      .getPrefs()
+      .then((serverPrefs) => {
+        if (cancelled || userTouchedPrefsRef.current) return
+        const localPrefs = loadAgentPrefs()
+        const resolvedProvider = serverPrefs.providerId || localPrefs.providerId || 'agy'
+        const mergedModels = {
+          ...localPrefs.modelByProvider,
+          ...serverPrefs.modelByProvider,
+        }
+        const resolvedModel = mergedModels[resolvedProvider] || 'auto'
+
+        saveAgentPrefs({
+          providerId: resolvedProvider,
+          modelForProvider: { providerId: resolvedProvider, model: resolvedModel },
+        })
+        setProviderId(resolvedProvider)
+        setModel(resolvedModel)
+      })
+      .catch(() => {
+        // fallback silently to localStorage prefs
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  // Persist user's chosen provider & model explicitly (localStorage + ~/.gw/agent-prefs.json)
   const handleSelectProvider = useCallback((nextProvider: AgentProviderId) => {
+    userTouchedPrefsRef.current = true
     const prefs = saveAgentPrefs({ providerId: nextProvider })
+    void agentRepository.savePrefs({ providerId: nextProvider }).catch(() => undefined)
     setProviderId(nextProvider)
     const savedModel = prefs.modelByProvider[nextProvider] || 'auto'
     setModel(savedModel)
@@ -240,8 +274,12 @@ export function StudioAgentDrawer({
 
   const handleSelectModel = useCallback(
     (nextModel: string) => {
+      userTouchedPrefsRef.current = true
       setModel(nextModel)
       saveAgentPrefs({ modelForProvider: { providerId, model: nextModel } })
+      void agentRepository
+        .savePrefs({ modelForProvider: { providerId, model: nextModel } })
+        .catch(() => undefined)
     },
     [providerId],
   )
@@ -458,11 +496,20 @@ export function StudioAgentDrawer({
       setProviders(list)
       setProviderId((prev) => {
         const current = list.find((p) => p.id === prev)
-        if (current?.installed && current.authenticated) return prev
-        const ready = list.find((p) => p.installed && p.authenticated)
-        if (ready) return ready.id
-        const installed = list.find((p) => p.installed)
-        return installed?.id ?? prev
+        let next = prev
+        if (!(current?.installed && current.authenticated)) {
+          const ready = list.find((p) => p.installed && p.authenticated)
+          if (ready) next = ready.id
+          else {
+            const installed = list.find((p) => p.installed)
+            if (installed) next = installed.id
+          }
+        }
+        if (next !== prev) {
+          const savedModel = loadAgentPrefs().modelByProvider[next] || 'auto'
+          setModel(savedModel)
+        }
+        return next
       })
     } catch {
       // keep UI resilient
