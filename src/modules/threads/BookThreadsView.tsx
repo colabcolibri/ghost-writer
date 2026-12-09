@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   BookMarked,
+  CheckCircle2,
   Clock,
   GitBranch,
   Lightbulb,
@@ -15,7 +16,9 @@ import {
   AppDialog,
   AppMultiSelect,
   AppSectionHeader,
+  AppSplitDetail,
   AppStatCard,
+  Badge,
   Button,
   Card,
   CardContent,
@@ -61,8 +64,9 @@ import {
 } from './AnalysisFilters'
 import { AuditPassCard } from './AuditPassCard'
 import { CanonFactCard } from './CanonFactCard'
-import { CoherenceIssueCard } from './CoherenceIssueCard'
+import { CoherenceIssueInspector } from './CoherenceIssueInspector'
 import { ThreadCard } from './ThreadCard'
+import { ISSUE_SEVERITY_VISUALS } from './thread-visuals'
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@/lib/utils'
 import type {
@@ -104,6 +108,7 @@ export function BookThreadsView({
   const [copiedWorkId, setCopiedWorkId] = useState<string | null>(null)
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
 
   // Thread editor dialog
@@ -726,20 +731,115 @@ export function BookThreadsView({
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid gap-4 lg:grid-cols-2">
-                {filteredIssues.map((issue) => (
-                  <CoherenceIssueCard
-                    key={issue.id}
-                    issue={issue}
-                    chapterById={chapterById}
-                    chapterOrderById={chapterOrderById}
-                    copied={copiedWorkId === issue.id}
-                    onOpenChapter={onOpenChapter}
-                    onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
-                    onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
-                  />
-                ))}
-              </div>
+              <AppSplitDetail
+                listWidthClass="lg:grid-cols-[380px_1fr]"
+                list={
+                  <>
+                    {filteredIssues.map((issue) => {
+                      const active = (selectedIssueId
+                        ? filteredIssues.some((i) => i.id === selectedIssueId)
+                          ? selectedIssueId === issue.id
+                          : filteredIssues[0]?.id === issue.id
+                        : filteredIssues[0]?.id === issue.id)
+                      const sevVisual = ISSUE_SEVERITY_VISUALS[issue.severity]
+                      const dotColor =
+                        issue.severity === 'inconsistency'
+                          ? 'bg-rose-500'
+                          : issue.severity === 'warning'
+                            ? 'bg-amber-500'
+                            : 'bg-sky-500'
+                      const locs = issue.locations ?? []
+
+                      return (
+                        <div
+                          key={issue.id}
+                          onClick={() => setSelectedIssueId(issue.id)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault()
+                              setSelectedIssueId(issue.id)
+                            }
+                          }}
+                          className={`group flex w-full cursor-pointer items-start justify-between gap-2.5 rounded-lg p-3 text-left transition-colors ${
+                            active ? 'bg-primary/10' : 'hover:bg-muted/40'
+                          } ${issue.status !== 'open' ? 'opacity-65' : ''}`}
+                        >
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <div className="flex items-center gap-2">
+                              <span className={`size-2 shrink-0 rounded-full ${dotColor}`} />
+                              <span className="line-clamp-2 font-serif text-sm font-medium leading-snug">
+                                {issue.title}
+                              </span>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-1.5 pl-4">
+                              <Badge
+                                variant="outline"
+                                className={`px-1.5 py-0 text-[10px] ${sevVisual.badgeClass}`}
+                              >
+                                {issue.severity === 'inconsistency'
+                                  ? t('threads.severityInconsistency')
+                                  : issue.severity === 'warning'
+                                    ? t('threads.severityWarning')
+                                    : t('threads.severitySuggestion')}
+                              </Badge>
+                              {locs.slice(0, 3).map((loc, idx) => {
+                                const chNum = chapterOrderById.get(loc.chapterId)
+                                const ch = chapterById.get(loc.chapterId)
+                                return (
+                                  <span
+                                    key={`${issue.id}-loc-${idx}`}
+                                    className="bg-muted text-muted-foreground rounded px-1.5 py-0 font-mono text-[10px]"
+                                  >
+                                    {chNum ? `C${chNum}` : ch?.title.slice(0, 8) || loc.chapterId}
+                                  </span>
+                                )
+                              })}
+                              {locs.length > 3 && (
+                                <span className="text-muted-foreground text-[10px]">
+                                  +{locs.length - 3}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+
+                          {issue.status === 'open' && (
+                            <button
+                              type="button"
+                              title={t('threads.markResolved')}
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                void handleIssueStatus(issue, 'resolved')
+                              }}
+                              className="text-muted-foreground hover:bg-emerald-500/15 hover:text-emerald-600 mt-0.5 shrink-0 cursor-pointer rounded p-1 opacity-70 transition-all group-hover:opacity-100"
+                            >
+                              <CheckCircle2 className="size-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </>
+                }
+                detail={(() => {
+                  const selectedIssue =
+                    (selectedIssueId
+                      ? filteredIssues.find((i) => i.id === selectedIssueId)
+                      : undefined) || filteredIssues[0]
+                  if (!selectedIssue) return null
+                  return (
+                    <CoherenceIssueInspector
+                      issue={selectedIssue}
+                      chapterById={chapterById}
+                      copied={copiedWorkId === selectedIssue.id}
+                      onOpenChapter={onOpenChapter}
+                      onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
+                      onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
+                    />
+                  )
+                })()}
+              />
             )}
           </div>
         ) : (

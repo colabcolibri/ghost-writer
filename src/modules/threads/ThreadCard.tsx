@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
@@ -8,7 +9,7 @@ import {
   Sparkles,
   Trash2,
 } from 'lucide-react'
-import { Badge, Button, Card, CardContent } from '@/components'
+import { AppPopover, Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
 import type {
   BookChapter,
@@ -197,7 +198,7 @@ export function ThreadCard({
         {orderedBeats.length > 0 && (
           <div className="space-y-3 border-t pt-3">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              {/* Compact Clickable Beat Track */}
+              {/* Compact Clickable Beat Track with Popover details */}
               <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
                 {orderedBeats.map((beat, idx) => {
                   const ch = chapterById.get(beat.chapterId)
@@ -207,15 +208,48 @@ export function ThreadCard({
                   return (
                     <div key={beat.id} className="flex items-center gap-1.5">
                       {idx > 0 && <span className="bg-border h-px w-3 shrink-0" />}
-                      <button
-                        type="button"
-                        onClick={() => ch && onOpenChapter(ch.id)}
-                        title={`${beatLabel(beat.kind)} — ${ch ? ch.title : beat.chapterId}: ${beat.summary}`}
-                        className="hover:bg-accent/60 bg-muted/35 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px] font-medium transition-colors"
+                      <AppPopover
+                        title={
+                          <div className="flex items-center justify-between gap-2">
+                            <span
+                              className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${beatVisual.badgeClass}`}
+                            >
+                              {beatLabel(beat.kind)}
+                            </span>
+                            <span className="text-muted-foreground truncate text-[11px] font-normal">
+                              {ch ? ch.title : beat.chapterId}
+                            </span>
+                          </div>
+                        }
+                        className="w-80"
+                        trigger={
+                          <button
+                            type="button"
+                            className="hover:bg-accent/60 bg-muted/35 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                          >
+                            <span className={`size-2 rounded-full border ${beatVisual.nodeClass}`} />
+                            <span className="font-mono tabular-nums">{shortCode}</span>
+                          </button>
+                        }
                       >
-                        <span className={`size-2 rounded-full border ${beatVisual.nodeClass}`} />
-                        <span className="font-mono tabular-nums">{shortCode}</span>
-                      </button>
+                        <p className="text-foreground/90 text-xs leading-relaxed">
+                          {beat.summary}
+                        </p>
+                        {ch && (
+                          <div className="pt-1">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              className="h-7 w-full gap-1.5 text-xs"
+                              onClick={() => onOpenChapter(ch.id)}
+                            >
+                              <BookOpen className="size-3" />
+                              {isEn ? 'Open chapter' : 'Abrir capítulo'}
+                            </Button>
+                          </div>
+                        )}
+                      </AppPopover>
                     </div>
                   )
                 })}

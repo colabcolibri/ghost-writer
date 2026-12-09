@@ -29,6 +29,7 @@ export * from './templates/app-presence-matrix'
 export * from './templates/app-reference-picker'
 export * from './templates/app-section-header'
 export * from './templates/app-shell'
+export * from './templates/app-split-detail'
 export * from './templates/app-stat-card'
 export * from './templates/app-theme-toggle'
 
