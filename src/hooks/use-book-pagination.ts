@@ -176,14 +176,17 @@ function measureChapterPagesInDom(
       continue
     }
     if (block.type === 'heading') {
-      const tag = block.level === 1 ? 'h1' : block.level === 2 ? 'h2' : 'h3'
+      const tag =
+        block.level === 1 ? 'h1' : block.level === 2 ? 'h2' : block.level === 3 ? 'h3' : 'h4'
       const el = document.createElement(tag)
       el.className =
         block.level === 1
           ? 'mt-1 mb-3 text-center text-2xl font-semibold text-balance hyphens-none'
           : block.level === 2
             ? 'mt-2 mb-1.5 text-center text-lg font-medium italic text-balance hyphens-none'
-            : 'mt-1.5 mb-1 text-center text-base font-medium text-balance hyphens-none'
+            : block.level === 3
+              ? 'mt-1.5 mb-1 text-center text-base font-medium text-balance hyphens-none'
+              : 'mt-2 mb-1 text-left text-sm font-semibold tracking-wide text-balance hyphens-none'
       el.textContent = stripMarkdownFormatting(block.text)
       measurerEl.appendChild(el)
       continue

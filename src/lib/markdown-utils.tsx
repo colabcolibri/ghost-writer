@@ -13,7 +13,7 @@ export interface ParsedImageBlock {
 
 export type EditorialBlock =
   | { type: 'divider' }
-  | { type: 'heading'; level: 1 | 2 | 3; text: string; align?: TextAlign }
+  | { type: 'heading'; level: 1 | 2 | 3 | 4; text: string; align?: TextAlign }
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
   | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
   | {
@@ -229,7 +229,7 @@ function isSimpleProseParagraph(raw: string): boolean {
   const { content: t } = extractTextAlign(raw.trim())
   if (!t) return false
   if (t === '---' || t === '***') return false
-  if (t.startsWith('# ') || t.startsWith('## ') || t.startsWith('### ')) return false
+  if (/^#{1,6}\s+/.test(t)) return false
   if (t.startsWith('> ') || t.startsWith('- ') || t.startsWith('* ')) return false
   if (parseImageBlock(t)) return false
   if (parseMarkdownTable(t)) return false
@@ -283,16 +283,10 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
       continue
     }
 
-    if (trimmed.startsWith('# ')) {
-      blocks.push({ type: 'heading', level: 1, text: trimmed.slice(2), align })
-      continue
-    }
-    if (trimmed.startsWith('## ')) {
-      blocks.push({ type: 'heading', level: 2, text: trimmed.slice(3), align })
-      continue
-    }
-    if (trimmed.startsWith('### ')) {
-      blocks.push({ type: 'heading', level: 3, text: trimmed.slice(4), align })
+    const headingMatch = trimmed.match(/^(#{1,6})\s+(.+)$/)
+    if (headingMatch) {
+      const level = Math.min(headingMatch[1].length, 4) as 1 | 2 | 3 | 4
+      blocks.push({ type: 'heading', level, text: headingMatch[2], align })
       continue
     }
 

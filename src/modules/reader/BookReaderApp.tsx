@@ -1450,6 +1450,20 @@ export function BookReaderApp({
                     )
                   }
 
+                  if (block.type === 'heading' && block.level === 4) {
+                    return (
+                      <h4
+                        key={idx}
+                        className={cn(
+                          'mt-6 mb-2 font-serif text-base font-semibold tracking-wide text-balance hyphens-none sm:text-lg',
+                          block.align && TEXT_ALIGN_CLASS[block.align],
+                        )}
+                      >
+                        {renderInlineMarkdown(block.text)}
+                      </h4>
+                    )
+                  }
+
                   if (block.type === 'blockquote') {
                     return (
                       <blockquote

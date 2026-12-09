@@ -166,6 +166,19 @@ function renderSingleBlock(
       </h3>
     )
   }
+  if (block.type === 'heading' && block.level === 4) {
+    return (
+      <h4
+        key={idx}
+        className={cn(
+          'mt-2 mb-1 text-sm font-semibold tracking-wide text-balance hyphens-none',
+          block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-left',
+        )}
+      >
+        {renderInlineMarkdown(block.text)}
+      </h4>
+    )
+  }
 
   if (block.type === 'blockquote') {
     const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass
