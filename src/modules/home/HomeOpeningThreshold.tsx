@@ -54,13 +54,20 @@ export function HomeOpeningThreshold({
       <section className="mx-auto max-w-3xl space-y-5 text-center">
         <h1 className="animate-gw-fade-up font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.02] font-normal tracking-[-0.025em]">
           <span className="block">{t('home.heroTitle')}</span>
-          <span className="from-primary via-amber-300 to-primary block bg-gradient-to-r bg-clip-text italic text-transparent">
+          <span className="from-primary via-amber-300/95 to-rose-400 block bg-gradient-to-r bg-clip-text italic text-transparent">
             {t('home.heroTitleAccent')}
           </span>
         </h1>
 
-        <p className="animate-gw-fade-up gw-delay-1 text-muted-foreground mx-auto max-w-xl text-base leading-relaxed text-pretty sm:text-lg">
-          {t('home.heroSubtitle')}
+        <p className="animate-gw-fade-up gw-delay-1 text-muted-foreground mx-auto max-w-xl text-base leading-relaxed sm:text-lg">
+          <span className="block">
+            {isEn ? 'A local-first editorial atelier' : 'Um ateliê editorial local-first'}
+          </span>
+          <span className="block">
+            {isEn
+              ? 'for writing fiction or non-fiction books alongside your AI.'
+              : 'para escrever livros de ficção ou não-ficção ao lado da sua IA.'}
+          </span>
         </p>
       </section>
 
