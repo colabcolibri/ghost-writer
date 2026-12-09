@@ -36,10 +36,12 @@ export function HomeEditorialChapters({
               <h3 className="font-serif text-2xl font-normal tracking-tight sm:text-3xl">
                 {item.title}
               </h3>
-              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed">
+              <p className="text-muted-foreground max-w-2xl text-base leading-relaxed sm:text-lg">
                 {item.desc}
               </p>
-              <p className="text-primary/85 font-serif pt-1 text-base italic">{item.note}</p>
+              <p className="text-primary/90 font-serif pt-1 text-lg italic sm:text-xl">
+                {item.note}
+              </p>
             </div>
           </div>
         ))}
