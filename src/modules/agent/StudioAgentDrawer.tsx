@@ -30,6 +30,7 @@ import {
   SelectValue,
   Textarea,
 } from '@/components'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
 import {
   deriveThreadTitle,
@@ -48,12 +49,14 @@ import {
   type AgentStreamEvent,
   type AgentProviderId,
   type AgentProviderStatus,
+  type AgentSubtaskRecord,
   type StudioContextPayload,
 } from '@/lib/agent-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@/lib/utils'
 import { ChatMarkdown } from './ChatMarkdown'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
+import { SubtaskActivityBar } from './SubtaskActivityBar'
 import { ToolActivityList } from './ToolActivityList'
 
 export interface QueuedAgentPrompt {
@@ -195,6 +198,8 @@ export function StudioAgentDrawer({
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
+  const [subtasks, setSubtasks] = useState<AgentSubtaskRecord[]>([])
+  const wokenSubtasksRef = useRef<Set<string>>(new Set())
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -641,7 +646,9 @@ export function StudioAgentDrawer({
             model: model !== 'auto' ? model : undefined,
             prompt: clean,
             sessionId,
-            context: includeContext ? { ...context, locale } : undefined,
+            context: includeContext
+              ? { ...context, threadId, locale }
+              : { threadId, locale },
           },
           (event) => applyStreamEvent(assistantMsgId, event),
           controller.signal,
@@ -696,6 +703,47 @@ export function StudioAgentDrawer({
       setConnectOpen(true)
     }
   }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt])
+
+  const refreshSubtasks = useCallback(async () => {
+    try {
+      const list = await agentRepository.listSubtasks(
+        activeThreadId ? { threadId: activeThreadId } : { bookId: context.bookId },
+      )
+      setSubtasks(list)
+    } catch {
+      // Keep chat resilient if subtasks endpoint is unavailable
+    }
+  }, [activeThreadId, context.bookId])
+
+  useEffect(() => {
+    void refreshSubtasks()
+  }, [refreshSubtasks])
+
+  useLiveSync(['subtasks'], () => {
+    void refreshSubtasks()
+  })
+
+  // Reactive wakeup: when a background subtask finishes while the main thread is idle,
+  // wake the parent agent automatically so it processes the delivered inbox result.
+  useEffect(() => {
+    if (!activeThreadId || streaming || !isProviderReady || !open) return
+    const newlyDone = subtasks.find(
+      (st) =>
+        st.threadId === activeThreadId &&
+        st.status === 'done' &&
+        !st.deliveredToParent &&
+        !wokenSubtasksRef.current.has(st.id),
+    )
+    if (!newlyDone) return
+    wokenSubtasksRef.current.add(newlyDone.id)
+    void sendMessage(
+      t('agent.subtaskAutoWakePrompt', {
+        title: newlyDone.title,
+        role: newlyDone.role,
+      }),
+      `✓ ${newlyDone.role}: ${newlyDone.title}`,
+    )
+  }, [subtasks, activeThreadId, streaming, isProviderReady, open, sendMessage, t])
 
   function handleNewConversation() {
     handleStop()
@@ -1036,8 +1084,26 @@ export function StudioAgentDrawer({
             </div>
           </ScrollArea>
         ) : (
-          /* Messages stream */
-          <ScrollArea className="min-h-0 flex-1">
+          <>
+            <SubtaskActivityBar
+              subtasks={subtasks}
+              onCancel={(taskId) => {
+                void agentRepository.cancelSubtask(taskId).then(refreshSubtasks)
+              }}
+              onDelete={(taskId) => {
+                void agentRepository.deleteSubtask(taskId).then(refreshSubtasks)
+              }}
+              onNotifyAgent={(task) => {
+                wokenSubtasksRef.current.add(task.id)
+                void sendMessage(
+                  t('agent.subtaskAutoWakePrompt', { title: task.title, role: task.role }),
+                  `✓ ${task.role}: ${task.title}`,
+                )
+              }}
+              onOpenGwLink={onNavigateGwLink}
+            />
+            {/* Messages stream */}
+            <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-4 p-4">
               {!loadingProviders && !isProviderReady && messages.length === 0 ? (
                 <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
@@ -1125,6 +1191,7 @@ export function StudioAgentDrawer({
               <div ref={bottomRef} />
             </div>
           </ScrollArea>
+          </>
         )}
 
         {/* Live Context Pill + Composer */}

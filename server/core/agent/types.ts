@@ -28,6 +28,7 @@ export interface AgentProviderStatus {
 }
 
 export interface StudioContextPayload {
+  threadId?: string
   bookId?: string
   bookTitle?: string
   bookKind?: 'fiction' | 'nonfiction'
@@ -37,6 +38,35 @@ export interface StudioContextPayload {
   activeViewLabel?: string
   selectedText?: string
   locale?: 'pt-BR' | 'en'
+}
+
+export type AgentSubtaskStatus = 'running' | 'done' | 'error' | 'cancelled'
+
+export interface AgentSubtaskStep {
+  id: string
+  name: string
+  detail?: string
+  status: 'running' | 'done'
+  at: string
+}
+
+export interface AgentSubtaskRecord {
+  id: string
+  threadId: string
+  bookId?: string
+  title: string
+  role: string
+  prompt: string
+  providerId: AgentProviderId
+  model?: string
+  status: AgentSubtaskStatus
+  createdAt: string
+  finishedAt?: string
+  durationMs?: number
+  steps: AgentSubtaskStep[]
+  result?: string
+  error?: string
+  deliveredToParent?: boolean
 }
 
 export type AgentStreamEvent =

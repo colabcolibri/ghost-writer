@@ -34,6 +34,8 @@ Eco voltou os olhos para a xícara, um meio sorriso guardando mais do que revela
 
 Do outro lado do café, a porta se abriu e uma jovem entrou hesitantemente. Olhou ao redor, como se procurasse algo que não sabia exatamente como identificar. Aria notou imediatamente a névoa sutil que a envolvia – não particularmente densa, mas presente. Um tipo comum de Distorção do Interior.
 
+![Aria e Eco acolhem Elis na manhã de primavera no Café das Folhas|abertura](assets/cap11-convite-elis.jpg)
+
 "Parece que temos companhia," observou Eco tranquilamente.
 
 Aria sorriu, fechando seu caderno.

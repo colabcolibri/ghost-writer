@@ -10,6 +10,7 @@ import {
   installManagedRuntime,
   resolveProviderBinary,
 } from './runtime-manager.ts'
+import { consumePendingInboxForThread } from './subtask-manager.ts'
 import type {
   AgentLoginResult,
   AgentModelOption,
@@ -182,8 +183,19 @@ function buildContextEnvelope(
   prompt: string,
   context: StudioContextPayload | undefined,
   hasSession: boolean,
+  pendingSubtasks: Array<{
+    id: string
+    title: string
+    role: string
+    status: string
+    result?: string
+    error?: string
+  }> = [],
 ): string {
-  if (!context || (!context.bookId && !context.chapterId && !context.selectedText)) {
+  if (
+    (!context || (!context.bookId && !context.chapterId && !context.selectedText && !context.threadId)) &&
+    pendingSubtasks.length === 0
+  ) {
     return prompt
   }
 
@@ -193,6 +205,8 @@ function buildContextEnvelope(
       '[Ghost Writer Studio — Contexto Vivo]',
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
       'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_replace_in_chapter.',
+      'Formatação & Imagens (leia gw://guide/formatting): use sempre 2 Enters (\\n\\n) entre parágrafos normais e 1 Enter (\\n) apenas para estrofes/cartas/listas curtas. Para imagens: centralizada padrão ![Legenda](assets/arq.webp); lateral ao lado do parágrafo seguinte ![Legenda|esquerda,pequena](assets/arq.webp) ou ![Legenda|direita,media](assets/arq.webp); abertura ![Legenda|abertura](assets/arq.webp); página inteira ![Legenda|pagina-inteira](assets/arq.webp).',
+      'Sub-tasks paralelas em background: quando uma tarefa for longa ou independente (ex: gerar imagens, rodar múltiplas auditorias ou pesquisar vários capítulos), você pode disparar sub-agentes em paralelo com gw_spawn_subtask (passando o threadId atual) para NÃO travar a conversa principal. A tool retorna na hora e os resultados chegam automaticamente quando concluírem.',
       'Links clicáveis no Studio: sempre que mencionar um item específico do livro, prefira criar links Markdown internos `gw://` para que o autor clique e abra direto na tela:',
       '  - Capítulo: [Nome do Capítulo](gw://chapter/<chapterId>)',
       '  - Personagem: [Nome](gw://character/<characterId>)',
@@ -203,10 +217,13 @@ function buildContextEnvelope(
     lines.push('[Contexto atual da tela do autor]')
   }
 
-  if (context.bookTitle || context.bookId) {
+  if (context?.threadId) {
+    lines.push(`- Thread ativa (threadId): "${context.threadId}"`)
+  }
+  if (context?.bookTitle || context?.bookId) {
     lines.push(`- Livro aberto: "${context.bookTitle || context.bookId}" (bookId: "${context.bookId || ''}")`)
   }
-  const kind = context.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
+  const kind = context?.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
   if (kind === 'nonfiction') {
     lines.push(
       '- Modo do livro: NÃO-FICÇÃO (Guia / Técnico / Ensaio). Aqui: Cânone = Princípios & Definições imutáveis; Fios = Pilares, Argumentos & Casos; Elenco = Personas/Casos (opcional); Conhecimento = Pesquisa, fontes e frameworks.',
@@ -216,15 +233,22 @@ function buildContextEnvelope(
       '- Modo do livro: FICÇÃO (História / Narrativa). Aqui: Cânone = Fatos do Universo; Fios = Tramas, Arcos & Mistérios; Elenco = Personagens; Conhecimento = Bíblia do mundo e referências.',
     )
   }
-  if (context.chapterTitle || context.chapterId) {
+  if (context?.chapterTitle || context?.chapterId) {
     lines.push(
       `- Capítulo em foco: "${context.chapterTitle || context.chapterId}" (chapterId: "${context.chapterId || ''}")`,
     )
   }
-  if (context.activeView) {
+  if (context?.activeView) {
     lines.push(`- Tela atual: ${context.activeView}`)
   }
-  if (context.selectedText?.trim()) {
+  if (pendingSubtasks.length > 0) {
+    lines.push('', '[Sub-tasks concluídas recentemente nesta thread — incorpore os resultados se relevante]')
+    for (const st of pendingSubtasks) {
+      const summary = st.status === 'done' ? st.result || 'Concluída sem texto.' : `Erro: ${st.error || 'falha desconhecida'}`
+      lines.push(`- [${st.status.toUpperCase()}] (${st.role}) "${st.title}" [id=${st.id}]: ${summary.slice(0, 1200)}`)
+    }
+  }
+  if (context?.selectedText?.trim()) {
     lines.push(`- Trecho selecionado pelo autor:\n"""\n${context.selectedText.trim().slice(0, 1500)}\n"""`)
   }
 
@@ -270,10 +294,12 @@ export async function handleAgentChatStream(
   }
 
   const mcpConfigPath = await ensureManagedMcpConfig(opts.mcpUrl)
+  const pendingSubtasks = await consumePendingInboxForThread(payload.context?.threadId)
   const finalPrompt = buildContextEnvelope(
     payload.prompt,
     payload.context,
     Boolean(payload.sessionId),
+    pendingSubtasks,
   )
 
   const spec = adapter.buildTurnSpec({

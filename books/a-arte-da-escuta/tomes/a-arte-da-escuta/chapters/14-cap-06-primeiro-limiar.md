@@ -22,6 +22,8 @@ Depois da sessão, enquanto os participantes se dispersavam, Sylas aproximou-se 
 
 Ele entregou a Nilo um pequeno envelope selado com cera verde.
 
+![Sylas entrega a Nilo o envelope selado com cera verde](assets/cap06-envelope-cera-verde.jpg)
+
 "Cada missão é personalizada para o praticante," continuou. "Esta foi desenhada especificamente para você, considerando suas habilidades atuais e desafios pessoais."
 
 Nilo aceitou o envelope com uma mistura de curiosidade e apreensão.

@@ -9,6 +9,7 @@ export type LiveEventTopic =
   | 'assets'
   | 'collections'
   | 'history'
+  | 'subtasks'
 
 export interface LiveChangeEvent {
   topics: LiveEventTopic[]

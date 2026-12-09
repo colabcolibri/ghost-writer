@@ -67,6 +67,11 @@ import {
   readRecentAgentLogs,
   stopAgentRun,
 } from './core/agent/agent-runner.ts'
+import {
+  cancelSubtask,
+  deleteSubtask,
+  listSubtasks,
+} from './core/agent/subtask-manager.ts'
 import type { AgentProviderId, StudioContextPayload } from './core/agent/types.ts'
 import {
   emitLiveTopics,
@@ -273,6 +278,23 @@ export function booksApiPlugin(): Plugin {
           if (method === 'POST' && parts.length === 3 && parts[0] === 'runs' && parts[2] === 'stop') {
             const stopped = stopAgentRun(parts[1])
             return sendJson(res, stopped ? 200 : 404, { ok: stopped })
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'subtasks') {
+            const threadId = url.searchParams.get('threadId') || undefined
+            const bookId = url.searchParams.get('bookId') || undefined
+            const subtasks = await listSubtasks({ threadId, bookId })
+            return sendJson(res, 200, { subtasks })
+          }
+
+          if (method === 'POST' && parts.length === 3 && parts[0] === 'subtasks' && parts[2] === 'cancel') {
+            const task = await cancelSubtask(parts[1])
+            return sendJson(res, task ? 200 : 404, { ok: Boolean(task), task })
+          }
+
+          if (method === 'DELETE' && parts.length === 2 && parts[0] === 'subtasks') {
+            const removed = await deleteSubtask(parts[1])
+            return sendJson(res, removed ? 200 : 404, { ok: removed })
           }
 
           return sendJson(res, 404, { error: 'Rota de agente não encontrada' })

@@ -1,5 +1,7 @@
 ## **O TECIDO SENDO RETECIDO**
 
+![Eco e Nilo diante do vitral restaurado no Teatro dos Sussurros|abertura](assets/cap07-vitral-tecido.jpg)
+
 O Festival das Estações marcava a chegada da primavera em Nexália. Por toda a cidade, preparativos estavam em andamento para a grande celebração que combinava tradições ancestrais com inovações modernas – uma síntese que refletia a própria identidade da cidade.
 
 No Teatro dos Sussurros, os membros da Guilda também se preparavam, mas por razões adicionais. Os grandes festivais sempre traziam um aumento nas manifestações dos Antagonistas, especialmente os Véus Coletivos, que se alimentavam da energia intensificada de grandes grupos.

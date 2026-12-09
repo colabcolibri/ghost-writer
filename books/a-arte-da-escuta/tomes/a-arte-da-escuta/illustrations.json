@@ -90,7 +90,7 @@
     "title": "Capítulo 2 — O Primeiro Antagonista na Praça",
     "chapterId": "10-cap-02-paradoxo-de-nexalia",
     "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Auris (relógio de bolso), Lumina (pilha de livros e óculos), Aria e Cadenza à mesa observam um grupo de dançarinos na praça; entre dois jovens tentando conversar surge uma névoa escura indistinta — um Abismo Entre Seres — distorcendo as palavras no ar.",
     "characterIds": [
@@ -105,7 +105,8 @@
       "local-02-praca-festival.webp"
     ],
     "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme com fios dourados suaves contrastando com a névoa do Antagonista.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap02-paradoxo-nexalia.jpg"
   },
   {
     "id": "ilu-cap03-teatro-sussurros",
@@ -158,7 +159,7 @@
     "title": "Capítulo 5 — O Véu da Dúvida no Café das Folhas",
     "chapterId": "13-cap-05-ecos-do-presente",
     "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Manhã tranquila no Café das Folhas junto à janela do jardim interno: Aria com seu caderno de texto, desenhos e símbolos conversa com Nilo diante de xícaras de chá, enquanto uma névoa sutil (o Véu da Dúvida Constante) paira discretamente ao redor dele.",
     "characterIds": [
@@ -170,14 +171,15 @@
       "ficha-nilo.webp"
     ],
     "promptNotes": "Traço Fino / Nanquim Sépia sobre Papel Creme; névoa translúcida em volta de Nilo e brilho âmbar discreto na mesa.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap05-ecos-presente.jpg"
   },
   {
     "id": "ilu-cap06-primeiro-limiar",
     "title": "Capítulo 6 — O Envelope de Cera Verde",
     "chapterId": "14-cap-06-primeiro-limiar",
     "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Após a sessão conduzida por Lumina no Círculo da Ressonância, Sylas entrega a Nilo um pequeno envelope selado com cera verde — sua primeira missão no mundo real.",
     "characterIds": [
@@ -191,14 +193,15 @@
       "local-03-teatro-sussurros.webp"
     ],
     "promptNotes": "Destacar o selo de cera verde/dourado e a postura firme e acolhedora de Sylas.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap06-envelope-cera-verde.jpg"
   },
   {
     "id": "ilu-cap07-vitral-tecido",
     "title": "Capítulo 7 — Os Vitrais e o Tecido Restaurado",
     "chapterId": "15-cap-07-tecido-sendo-retecido",
     "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Nilo e Eco contemplando um dos vitrais restaurados do teatro onde o chumbo une fragmentos únicos de vidro — e, em segundo plano ou cena paralela na Ponte das Convergências, Nilo e Aria observam nós de luz dourada do Tecido Restaurado florescendo pela cidade.",
     "characterIds": [
@@ -213,14 +216,15 @@
       "local-03-teatro-sussurros.webp"
     ],
     "promptNotes": "Vitral iluminado em âmbar e azul-petróleo; linhas de chumbo como metáfora visual de conexão.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap07-vitral-tecido.jpg"
   },
   {
     "id": "ilu-cap08-orquestra",
     "title": "Capítulo 8 — Significado na Sala de Reuniões",
     "chapterId": "16-cap-08-orquestra-invisivel",
     "placement": "Cena interna (Nanquim Sépia + Fios Dourados)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Sala de reuniões corporativa envidraçada com vista para os três rios de Nexália: executivos cercados por Véus Coletivos de névoa reagem quando Nilo propõe otimizar o aplicativo para 'significado e pausas significativas' em vez de engajamento.",
     "characterIds": [
@@ -231,14 +235,15 @@
       "local-01-nexalia-vista.webp"
     ],
     "promptNotes": "Traço Fino / Nanquim Sépia; névoa densa nos jargões corporativos se abrindo em fios dourados ao redor de Nilo.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap08-orquestra-invisivel.jpg"
   },
   {
     "id": "ilu-cap09-encontro-aguas",
     "title": "Capítulo 9 — O Encontro das Águas",
     "chapterId": "17-cap-09-encontro-das-aguas",
     "placement": "Abertura do capítulo (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "No Círculo da Ressonância, durante um exercício em pares entre Maya e o idoso Theon, forma-se no ar uma dança luminosa de luz e sombra entrelaçadas ao ritmo da respiração — o Encontro das Águas — observada com reverência por Nilo, Aria e Eco.",
     "characterIds": [
@@ -253,14 +258,15 @@
       "ficha-eco.webp"
     ],
     "promptNotes": "Luz dourada e sombra azul-petróleo formando uma terceira realidade luminosa entre duas pessoas.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap09-encontro-aguas.jpg"
   },
   {
     "id": "ilu-cap11-convite",
     "title": "Capítulo 11 — O Convite a Elis",
     "chapterId": "19-cap-11-o-convite",
     "placement": "Encerramento do livro (Pintura Editorial Clássica)",
-    "status": "planejada",
+    "status": "gerada",
     "aspectRatio": "3:4",
     "description": "Manhã de primavera no Café das Folhas: Eco com sua xícara de chá fumegante e Aria levantando-se da mesa com o caderno aberto para acolher Elis, uma jovem hesitante que acaba de entrar pela porta envolta em uma névoa leve.",
     "characterIds": [
@@ -272,6 +278,7 @@
       "ficha-eco.webp"
     ],
     "promptNotes": "Luz matinal quente entrando pelas janelas sobre mesas de madeira; clima de ciclo que recomeça.",
-    "updatedAt": "2026-12-08T17:24:00.000Z"
+    "updatedAt": "2026-12-08T17:24:00.000Z",
+    "assetName": "cap11-convite-elis.jpg"
   }
 ]

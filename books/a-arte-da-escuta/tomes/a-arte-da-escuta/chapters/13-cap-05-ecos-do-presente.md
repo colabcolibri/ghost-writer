@@ -20,6 +20,8 @@ Aria sorriu levemente. "Você o mencionou ontem."
 
 "Ou talvez o Eco tenha deixado escapar antes de sumir," disse Aria, semi-brincando. "A acústica do Teatro tem esse efeito nas pessoas. Você gostaria de um chá? A proprietária daqui faz misturas incríveis."
 
+![Aria e Nilo no Café das Folhas diante do Véu da Dúvida Constante](assets/cap05-ecos-presente.jpg)
+
 Enquanto conversavam sobre temas aparentemente mundanos – a adaptação de Nilo à cidade, seu trabalho como programador, as peculiaridades de Nexália – Aria observava atentamente. Não apenas suas palavras, mas os padrões energéticos sutis que revelavam muito mais do que qualquer discurso.
 
 "Então," disse Nilo finalmente, após um silêncio confortável, "vocês são algum tipo de... grupo de meditação? Ou terapia coletiva?"

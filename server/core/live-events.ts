@@ -13,6 +13,7 @@ export type LiveEventTopic =
   | 'assets'
   | 'collections'
   | 'history'
+  | 'subtasks'
 
 export interface LiveChangeEvent {
   topics: LiveEventTopic[]
@@ -60,6 +61,11 @@ function broadcast(event: LiveChangeEvent): void {
       clients.delete(res)
     }
   }
+}
+
+export function publishLiveTopics(topics: LiveEventTopic[]): void {
+  if (topics.length === 0) return
+  broadcast({ topics, timestamp: Date.now() })
 }
 
 function scheduleBroadcast(topic: LiveEventTopic): void {

@@ -28,6 +28,7 @@ export interface AgentProviderStatus {
 }
 
 export interface StudioContextPayload {
+  threadId?: string
   bookId?: string
   bookTitle?: string
   bookKind?: 'fiction' | 'nonfiction'
@@ -37,6 +38,35 @@ export interface StudioContextPayload {
   activeViewLabel?: string
   selectedText?: string
   locale?: 'pt-BR' | 'en'
+}
+
+export type AgentSubtaskStatus = 'running' | 'done' | 'error' | 'cancelled'
+
+export interface AgentSubtaskStep {
+  id: string
+  name: string
+  detail?: string
+  status: 'running' | 'done'
+  at: string
+}
+
+export interface AgentSubtaskRecord {
+  id: string
+  threadId: string
+  bookId?: string
+  title: string
+  role: string
+  prompt: string
+  providerId: AgentProviderId
+  model?: string
+  status: AgentSubtaskStatus
+  createdAt: string
+  finishedAt?: string
+  durationMs?: number
+  steps: AgentSubtaskStep[]
+  result?: string
+  error?: string
+  deliveredToParent?: boolean
 }
 
 export type AgentStreamEvent =
@@ -207,5 +237,31 @@ export const agentRepository = {
     await fetch(`/api/agent/runs/${encodeURIComponent(runId)}/stop`, {
       method: 'POST',
     }).catch(() => {})
+  },
+
+  async listSubtasks(filter?: {
+    threadId?: string
+    bookId?: string
+  }): Promise<AgentSubtaskRecord[]> {
+    const params = new URLSearchParams()
+    if (filter?.threadId) params.set('threadId', filter.threadId)
+    if (filter?.bookId) params.set('bookId', filter.bookId)
+    const qs = params.toString()
+    const data = await requestJson<{ subtasks: AgentSubtaskRecord[] }>(
+      `/api/agent/subtasks${qs ? `?${qs}` : ''}`,
+    )
+    return data.subtasks || []
+  },
+
+  async cancelSubtask(taskId: string): Promise<void> {
+    await requestJson(`/api/agent/subtasks/${encodeURIComponent(taskId)}/cancel`, {
+      method: 'POST',
+    })
+  },
+
+  async deleteSubtask(taskId: string): Promise<void> {
+    await requestJson(`/api/agent/subtasks/${encodeURIComponent(taskId)}`, {
+      method: 'DELETE',
+    })
   },
 }

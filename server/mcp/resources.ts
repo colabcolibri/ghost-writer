@@ -28,15 +28,15 @@ Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados
 - Lista: \`- Item\` ou \`* Item\`
 - Alinhamento de texto no início do bloco: \`[left]\`, \`[center]\`, \`[right]\` (ou \`[esquerda]\`, \`[centralizado]\`, \`[direita]\`)
 
-## Sintaxe de imagens
-- Padrão centralizado: \`![Legenda](assets/arquivo.webp)\`
-- Ao lado do texto (agrupado com o parágrafo seguinte):
+## Sintaxe de imagens (e quando usar cada modo)
+- **Centralizada / linha inteira (padrão):** \`![Legenda](assets/arquivo.webp)\` (ou \`|media\`, \`|grande\`) — ideal para cenas panorâmicas, mapas ou momentos-chave que merecem destaque sozinhos.
+- **Lateral ao lado do texto (agrupada automaticamente com o parágrafo seguinte):**
   - \`![Legenda|esquerda,pequena](assets/arquivo.webp)\`
   - \`![Legenda|direita,media](assets/arquivo.webp)\`
-- Abertura ou página inteira:
-  - \`![Legenda|abertura](assets/arquivo.webp)\`
-  - \`![Legenda|pagina-inteira](assets/arquivo.webp)\`
-- Tamanhos finitos aceitos: \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`).
+  - *Regra:* coloque a linha da imagem separada por \`\\n\\n\` **imediatamente antes** de um parágrafo de prosa. Use para retratos, detalhes, objetos ou diagramas que dialogam com o parágrafo ao lado.
+- **Abertura de capítulo:** \`![Legenda|abertura](assets/arquivo.webp)\` — cabeçalho visual no início do capítulo.
+- **Página inteira dedicada:** \`![Legenda|pagina-inteira](assets/arquivo.webp)\` — ocupa uma folha A5 inteira sem texto ao lado.
+- **Tamanhos aceitos:** \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`).
 
 ## Consistência Visual (Obrigatório antes de gerar imagens)
 1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.
