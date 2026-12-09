@@ -42,8 +42,8 @@ export function EditorialImage({
   if (imageStyle.mode !== 'none' && imageStyle.contrast !== 100) {
     filterParts.push(`contrast(${imageStyle.contrast}%)`)
   }
-  if (isDark && imageStyle.mode === 'none') {
-    filterParts.push('brightness(0.92)')
+  if (isDark && imageStyle.mode !== 'duotone') {
+    filterParts.push('brightness(0.9)')
   }
   const filterStyle: CSSProperties | undefined =
     filterParts.length > 0 ? { filter: filterParts.join(' ') } : undefined
