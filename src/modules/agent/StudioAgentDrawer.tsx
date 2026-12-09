@@ -510,8 +510,8 @@ export function StudioAgentDrawer({
         <aside
           className={`bg-background fixed right-5 bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
             expandedWindow
-              ? 'h-[calc(100vh-7rem)] w-[min(720px,calc(100vw-2.5rem))]'
-              : 'h-[min(650px,calc(100vh-7.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
+              ? 'h-[calc(100vh-6rem)] w-[min(720px,calc(100vw-2.5rem))]'
+              : 'h-[min(780px,calc(100vh-6.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
           }`}
         >
           {/* Top bar */}
