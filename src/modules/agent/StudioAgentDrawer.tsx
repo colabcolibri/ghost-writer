@@ -7,7 +7,9 @@ import {
   EyeOff,
   History,
   Loader2,
+  Maximize2,
   MessageSquarePlus,
+  Minimize2,
   Plug,
   RefreshCw,
   Send,
@@ -31,8 +33,10 @@ import {
 import { useI18n } from '@/i18n'
 import {
   deriveThreadTitle,
+  loadAgentPrefs,
   loadAgentThreads,
   loadCachedModels,
+  saveAgentPrefs,
   saveAgentThreads,
   saveCachedModels,
   type ChatMessage,
@@ -59,6 +63,7 @@ export interface QueuedAgentPrompt {
 
 interface StudioAgentDrawerProps {
   open: boolean
+  onToggle: () => void
   onClose: () => void
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
@@ -67,6 +72,7 @@ interface StudioAgentDrawerProps {
 
 export function StudioAgentDrawer({
   open,
+  onToggle,
   onClose,
   context,
   queuedPrompt,
@@ -76,13 +82,22 @@ export function StudioAgentDrawer({
   const isEn = locale === 'en'
   const bookKey = context.bookId || '__global__'
 
+  const initialPrefs = useMemo(() => loadAgentPrefs(), [])
   const [providers, setProviders] = useState<AgentProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
-  const [providerId, setProviderId] = useState<AgentProviderId>('agy')
-  const [models, setModels] = useState<AgentModelOption[]>([])
+  const [providerId, setProviderId] = useState<AgentProviderId>(
+    initialPrefs.providerId || 'agy',
+  )
+  const [models, setModels] = useState<AgentModelOption[]>(() => {
+    const cached = loadCachedModels(initialPrefs.providerId || 'agy')
+    return cached?.models ?? []
+  })
   const [loadingModels, setLoadingModels] = useState(false)
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
-  const [model, setModel] = useState<string>('auto')
+  const [expandedWindow, setExpandedWindow] = useState(false)
+  const [model, setModel] = useState<string>(
+    initialPrefs.modelByProvider[initialPrefs.providerId || 'agy'] || 'auto',
+  )
   const [connectOpen, setConnectOpen] = useState(false)
   const [historyListOpen, setHistoryListOpen] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
@@ -99,15 +114,32 @@ export function StudioAgentDrawer({
   const bottomRef = useRef<HTMLDivElement | null>(null)
   const consumedPromptIdRef = useRef<number | null>(null)
 
-  // Load saved threads when book changes
+  // Persist user's chosen provider & model explicitly
+  const handleSelectProvider = useCallback((nextProvider: AgentProviderId) => {
+    const prefs = saveAgentPrefs({ providerId: nextProvider })
+    setProviderId(nextProvider)
+    const savedModel = prefs.modelByProvider[nextProvider] || 'auto'
+    setModel(savedModel)
+    const cached = loadCachedModels(nextProvider)
+    setModels(cached?.models ?? [])
+    setSessionId(undefined)
+  }, [])
+
+  const handleSelectModel = useCallback(
+    (nextModel: string) => {
+      setModel(nextModel)
+      saveAgentPrefs({ modelForProvider: { providerId, model: nextModel } })
+    },
+    [providerId],
+  )
+
+  // Load saved threads when book changes (keep user's persisted provider & model preference!)
   useEffect(() => {
     const loaded = loadAgentThreads(bookKey)
     setSavedThreads(loaded)
     if (loaded.length > 0) {
       const latest = loaded[0]
       setActiveThreadId(latest.id)
-      setProviderId(latest.providerId)
-      setModel(latest.model || 'auto')
       setSessionId(latest.sessionId)
       setMessages(latest.messages)
     } else {
@@ -214,16 +246,14 @@ export function StudioAgentDrawer({
     void refreshModels(providerId, false, false)
   }, [open, providerId, activeProvider?.installed, refreshModels])
 
-  const availableModels = useMemo(
-    () => [{ id: 'auto', label: t('agent.modelAuto') }, ...models],
-    [models, t],
-  )
-
-  useEffect(() => {
-    if (!loadingModels && model !== 'auto' && models.length > 0 && !models.some((m) => m.id === model)) {
-      setModel('auto')
+  const availableModels = useMemo(() => {
+    const base = [{ id: 'auto', label: t('agent.modelAuto') }, ...models]
+    // Always preserve user's persisted model option even before full list finishes refreshing
+    if (model !== 'auto' && !base.some((m) => m.id === model)) {
+      base.push({ id: model, label: model })
     }
-  }, [loadingModels, models, model])
+    return base
+  }, [models, model, t])
 
   const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
 
@@ -252,7 +282,7 @@ export function StudioAgentDrawer({
       if (clean.startsWith('/model ')) {
         const requested = clean.slice('/model '.length).trim()
         if (requested) {
-          setModel(requested)
+          handleSelectModel(requested)
           setDraft('')
           setModelPickerOpen(false)
         }
@@ -399,6 +429,7 @@ export function StudioAgentDrawer({
       models.length,
       loadingModels,
       refreshModels,
+      handleSelectModel,
       sessionId,
       includeContext,
       context,
@@ -432,8 +463,6 @@ export function StudioAgentDrawer({
   function handleSelectSavedThread(thread: SavedAgentThread) {
     handleStop()
     setActiveThreadId(thread.id)
-    setProviderId(thread.providerId)
-    setModel(thread.model || 'auto')
     setSessionId(thread.sessionId)
     setMessages(thread.messages)
     setHistoryListOpen(false)
@@ -463,8 +492,6 @@ export function StudioAgentDrawer({
     }
   }
 
-  if (!open) return null
-
   const starters = isEn
     ? [
         'Review the pacing and rhythm of this chapter without editing yet',
@@ -479,198 +506,206 @@ export function StudioAgentDrawer({
 
   return (
     <>
-      <aside className="bg-background fixed top-0 right-0 z-50 flex h-screen w-full max-w-md flex-col border-l shadow-2xl">
-        {/* Top bar */}
-        <div className="bg-surface/80 flex items-center justify-between gap-2 border-b px-4 py-3">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <Sparkles className="text-primary size-4 shrink-0" />
-              <span className="truncate font-serif text-base font-semibold">
-                {t('agent.drawerTitle')}
-              </span>
-            </div>
-            {activeProvider?.account && (
-              <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
-                <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span className="truncate">
-                  {t('agent.connectedAs', { account: activeProvider.account.label })}
+      {/* Floating Chat Panel */}
+      {open && (
+        <aside
+          className={`bg-background fixed right-5 bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
+            expandedWindow
+              ? 'h-[calc(100vh-7rem)] w-[min(680px,calc(100vw-2.5rem))]'
+              : 'h-[min(640px,calc(100vh-7.5rem))] w-[min(430px,calc(100vw-2.5rem))]'
+          }`}
+        >
+          {/* Top bar */}
+          <div className="bg-surface/85 flex items-center justify-between gap-2 border-b px-4 py-3">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <Sparkles className="text-primary size-4 shrink-0" />
+                <span className="truncate font-serif text-base font-semibold">
+                  {t('agent.drawerTitle')}
                 </span>
-              </p>
+              </div>
+              {activeProvider?.account && (
+                <p className="text-muted-foreground mt-0.5 flex items-center gap-1 truncate text-xs">
+                  <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span className="truncate">
+                    {t('agent.connectedAs', { account: activeProvider.account.label })}
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant={historyListOpen ? 'secondary' : 'ghost'}
+                size="icon"
+                className="size-8"
+                title={t('agent.savedThreads')}
+                onClick={() => setHistoryListOpen((v) => !v)}
+              >
+                <History className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                title={t('agent.newChat')}
+                onClick={handleNewConversation}
+              >
+                <MessageSquarePlus className="size-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                title={expandedWindow ? t('common.close') : t('agent.drawerTitle')}
+                onClick={() => setExpandedWindow((v) => !v)}
+              >
+                {expandedWindow ? (
+                  <Minimize2 className="size-4" />
+                ) : (
+                  <Maximize2 className="size-4" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8"
+                title={t('common.close')}
+                onClick={onClose}
+              >
+                <X className="size-4" />
+              </Button>
+            </div>
+          </div>
+
+          {/* Provider + Model selector bar */}
+          <div className="bg-surface/40 space-y-1.5 border-b px-4 py-2">
+            <div className="flex items-center gap-2">
+              <Select
+                value={providerId}
+                onValueChange={(v) => handleSelectProvider(v as AgentProviderId)}
+              >
+                <SelectTrigger className="h-8 w-36 shrink-0 overflow-hidden text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {providers.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.name} {p.installed && p.authenticated ? '●' : '○'}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Select
+                value={model}
+                onValueChange={handleSelectModel}
+                disabled={loadingModels && models.length === 0}
+              >
+                <SelectTrigger className="h-8 min-w-0 flex-1 overflow-hidden text-xs">
+                  <span className="truncate">
+                    <SelectValue placeholder={t('agent.modelAuto')} />
+                  </span>
+                </SelectTrigger>
+                <SelectContent>
+                  {availableModels.map((m) => (
+                    <SelectItem key={m.id} value={m.id}>
+                      {m.id === 'auto' ? t('agent.modelAuto') : m.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                className="size-8 shrink-0"
+                disabled={loadingModels || !activeProvider?.installed}
+                onClick={() => void refreshModels(providerId, true)}
+                title={t('agent.refreshModels')}
+              >
+                <RefreshCw className={`size-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="h-8 shrink-0 gap-1 px-2 text-xs"
+                onClick={() => setConnectOpen(true)}
+                title={t('agent.connectTitle')}
+              >
+                <Plug className="size-3.5" />
+              </Button>
+            </div>
+
+            {loadingModels && (
+              <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
+                <Loader2 className="size-3 shrink-0 animate-spin" />
+                <span className="truncate">{t('agent.loadingModels')}</span>
+              </div>
             )}
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
-            <Button
-              type="button"
-              variant={historyListOpen ? 'secondary' : 'ghost'}
-              size="icon"
-              className="size-8"
-              title={t('agent.savedThreads')}
-              onClick={() => setHistoryListOpen((v) => !v)}
-            >
-              <History className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              title={t('agent.newChat')}
-              onClick={handleNewConversation}
-            >
-              <MessageSquarePlus className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              title={t('agent.connectTitle')}
-              onClick={() => setConnectOpen(true)}
-            >
-              <Plug className="size-4" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8"
-              title={t('common.close')}
-              onClick={onClose}
-            >
-              <X className="size-4" />
-            </Button>
-          </div>
-        </div>
-
-        {/* Provider + Model selector bar */}
-        <div className="bg-surface/40 space-y-1.5 border-b px-4 py-2">
-          <div className="flex items-center gap-2">
-            <Select
-              value={providerId}
-              onValueChange={(v) => {
-                setProviderId(v as AgentProviderId)
-                setModel('auto')
-                setSessionId(undefined)
-              }}
-            >
-              <SelectTrigger className="h-8 w-36 shrink-0 overflow-hidden text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {providers.map((p) => (
-                  <SelectItem key={p.id} value={p.id}>
-                    {p.name} {p.installed && p.authenticated ? '●' : '○'}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Select
-              value={model}
-              onValueChange={setModel}
-              disabled={loadingModels && models.length === 0}
-            >
-              <SelectTrigger className="h-8 min-w-0 flex-1 overflow-hidden text-xs">
-                <span className="truncate">
-                  <SelectValue placeholder={t('agent.modelAuto')} />
-                </span>
-              </SelectTrigger>
-              <SelectContent>
-                {availableModels.map((m) => (
-                  <SelectItem key={m.id} value={m.id}>
-                    {m.id === 'auto' ? t('agent.modelAuto') : m.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="size-8 shrink-0"
-              disabled={loadingModels || !activeProvider?.installed}
-              onClick={() => void refreshModels(providerId, true)}
-              title={t('agent.refreshModels')}
-            >
-              <RefreshCw className={`size-3.5 ${loadingModels ? 'animate-spin' : ''}`} />
-            </Button>
-
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              className="h-8 shrink-0 gap-1 px-2 text-xs"
-              onClick={() => setConnectOpen(true)}
-              title={t('agent.connectTitle')}
-            >
-              <Plug className="size-3.5" />
-            </Button>
-          </div>
-
-          {loadingModels && (
-            <div className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <Loader2 className="size-3 animate-spin shrink-0" />
-              <span className="truncate">{t('agent.loadingModels')}</span>
+          {/* Inline /model picker panel */}
+          {modelPickerOpen && (
+            <div className="bg-surface/90 max-h-60 space-y-2 overflow-y-auto border-b p-3">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-xs font-semibold">{t('agent.modelPickerTitle')}</span>
+                <button
+                  type="button"
+                  onClick={() => setModelPickerOpen(false)}
+                  className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </div>
+              {loadingModels ? (
+                <div className="text-muted-foreground flex items-center gap-2 py-4 text-xs">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  {t('agent.loadingModels')}
+                </div>
+              ) : availableModels.length <= 1 ? (
+                <p className="text-muted-foreground py-2 text-xs">{t('agent.modelPickerEmpty')}</p>
+              ) : (
+                <div className="space-y-1">
+                  {availableModels.map((m) => {
+                    const selected = m.id === model
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          handleSelectModel(m.id)
+                          setModelPickerOpen(false)
+                        }}
+                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                          selected
+                            ? 'border-primary/40 bg-primary/10 font-medium'
+                            : 'bg-card hover:bg-accent/50 border-transparent'
+                        }`}
+                      >
+                        <span className="truncate">{m.label}</span>
+                        <span className="flex shrink-0 items-center gap-1.5">
+                          {m.id !== 'auto' && (
+                            <span className="text-muted-foreground font-mono text-xs opacity-75">
+                              {m.id}
+                            </span>
+                          )}
+                          {selected && <Check className="text-primary size-3.5" />}
+                        </span>
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
             </div>
           )}
-        </div>
-
-        {/* Inline /model picker panel */}
-        {modelPickerOpen && (
-          <div className="bg-surface/90 max-h-64 overflow-y-auto border-b p-3 space-y-2">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold">{t('agent.modelPickerTitle')}</span>
-              <button
-                type="button"
-                onClick={() => setModelPickerOpen(false)}
-                className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-              >
-                <X className="size-3.5" />
-              </button>
-            </div>
-            {loadingModels ? (
-              <div className="text-muted-foreground flex items-center gap-2 py-4 text-xs">
-                <Loader2 className="size-3.5 animate-spin" />
-                {t('agent.loadingModels')}
-              </div>
-            ) : availableModels.length <= 1 ? (
-              <p className="text-muted-foreground py-2 text-xs">{t('agent.modelPickerEmpty')}</p>
-            ) : (
-              <div className="space-y-1">
-                {availableModels.map((m) => {
-                  const selected = m.id === model
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => {
-                        setModel(m.id)
-                        setModelPickerOpen(false)
-                      }}
-                      className={`flex w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors cursor-pointer ${
-                        selected
-                          ? 'border-primary/40 bg-primary/10 font-medium'
-                          : 'bg-card hover:bg-accent/50 border-transparent'
-                      }`}
-                    >
-                      <span className="truncate">{m.label}</span>
-                      <span className="flex shrink-0 items-center gap-1.5">
-                        {m.id !== 'auto' && (
-                          <span className="text-muted-foreground font-mono text-xs opacity-75">
-                            {m.id}
-                          </span>
-                        )}
-                        {selected && <Check className="text-primary size-3.5" />}
-                      </span>
-                    </button>
-                  )
-                })}
-              </div>
-            )}
-          </div>
-        )}
 
         {/* Saved threads list (when toggled) */}
         {historyListOpen ? (
@@ -885,19 +920,37 @@ export function StudioAgentDrawer({
               </Button>
             )}
           </div>
-        </div>
-      </aside>
+          </div>
+        </aside>
+      )}
+
+      {/* Floating Launcher Pill (bottom-right) */}
+      <button
+        type="button"
+        onClick={onToggle}
+        title={t('agent.drawerTitle')}
+        className={`fixed right-5 bottom-5 z-50 inline-flex h-11 cursor-pointer items-center gap-2 rounded-full border px-4 text-sm font-medium shadow-lg transition-all hover:scale-[1.02] active:scale-[0.98] ${
+          open
+            ? 'bg-primary text-primary-foreground border-primary'
+            : 'bg-card text-foreground hover:bg-accent border-border'
+        }`}
+      >
+        {streaming ? (
+          <Loader2 className="size-4 animate-spin" />
+        ) : open ? (
+          <X className="size-4" />
+        ) : (
+          <Sparkles className="text-primary size-4" />
+        )}
+        <span>{t('agent.headerButton')}</span>
+      </button>
 
       <ProviderConnectDialog
         open={connectOpen}
         onOpenChange={setConnectOpen}
         providers={providers}
         onRefresh={refreshProviders}
-        onSelectProvider={(id) => {
-          setProviderId(id)
-          setModel('auto')
-          setSessionId(undefined)
-        }}
+        onSelectProvider={(id) => handleSelectProvider(id)}
       />
 
       <AppConfirmDialog

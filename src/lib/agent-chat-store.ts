@@ -127,3 +127,52 @@ export function clearCachedModels(providerId: AgentProviderId): void {
     // ignore
   }
 }
+
+const AGENT_PREFS_KEY = 'gw:agent-prefs:v1'
+
+export interface AgentUserPrefs {
+  providerId?: AgentProviderId
+  modelByProvider: Partial<Record<AgentProviderId, string>>
+}
+
+export function loadAgentPrefs(): AgentUserPrefs {
+  if (typeof window === 'undefined') return { modelByProvider: {} }
+  try {
+    const raw = window.localStorage.getItem(AGENT_PREFS_KEY)
+    if (!raw) return { modelByProvider: {} }
+    const parsed = JSON.parse(raw) as Partial<AgentUserPrefs>
+    return {
+      providerId: parsed.providerId,
+      modelByProvider:
+        parsed.modelByProvider && typeof parsed.modelByProvider === 'object'
+          ? parsed.modelByProvider
+          : {},
+    }
+  } catch {
+    return { modelByProvider: {} }
+  }
+}
+
+export function saveAgentPrefs(patch: {
+  providerId?: AgentProviderId
+  modelForProvider?: { providerId: AgentProviderId; model: string }
+}): AgentUserPrefs {
+  const current = loadAgentPrefs()
+  const next: AgentUserPrefs = {
+    providerId: patch.providerId ?? current.providerId,
+    modelByProvider: {
+      ...current.modelByProvider,
+      ...(patch.modelForProvider
+        ? { [patch.modelForProvider.providerId]: patch.modelForProvider.model }
+        : {}),
+    },
+  }
+  if (typeof window !== 'undefined') {
+    try {
+      window.localStorage.setItem(AGENT_PREFS_KEY, JSON.stringify(next))
+    } catch {
+      // ignore storage errors
+    }
+  }
+  return next
+}

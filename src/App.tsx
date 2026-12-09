@@ -11,7 +11,6 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
-  Sparkles,
 } from 'lucide-react'
 import {
   AppDialog,
@@ -466,16 +465,6 @@ export function App() {
                 )}
               </span>
               <Button
-                variant={agentChatOpen ? 'default' : 'ghost'}
-                size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs"
-                onClick={() => setAgentChatOpen((v) => !v)}
-                title={t('agent.drawerTitle')}
-              >
-                <Sparkles className="size-3.5" />
-                <span className="hidden sm:inline">{t('agent.headerButton')}</span>
-              </Button>
-              <Button
                 variant="ghost"
                 size="sm"
                 className="h-8 gap-1.5 px-2.5 text-xs"
@@ -664,6 +653,7 @@ export function App() {
 
       <StudioAgentDrawer
         open={agentChatOpen}
+        onToggle={() => setAgentChatOpen((v) => !v)}
         onClose={() => setAgentChatOpen(false)}
         context={{
           bookId: bundle.meta.id,
