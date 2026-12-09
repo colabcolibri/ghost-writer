@@ -510,8 +510,8 @@ export function StudioAgentDrawer({
         <aside
           className={`bg-background fixed right-5 bottom-20 z-50 flex flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
             expandedWindow
-              ? 'h-[calc(100vh-7rem)] w-[min(780px,calc(100vw-2.5rem))]'
-              : 'h-[min(660px,calc(100vh-7.5rem))] w-[min(540px,calc(100vw-2.5rem))]'
+              ? 'h-[calc(100vh-7rem)] w-[min(720px,calc(100vw-2.5rem))]'
+              : 'h-[min(650px,calc(100vh-7.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
           }`}
         >
           {/* Top bar */}
@@ -592,8 +592,10 @@ export function StudioAgentDrawer({
                 value={providerId}
                 onValueChange={(v) => handleSelectProvider(v as AgentProviderId)}
               >
-                <SelectTrigger className="h-8 w-36 shrink-0 overflow-hidden text-xs">
-                  <SelectValue />
+                <SelectTrigger className="h-8 w-44 shrink-0 overflow-hidden text-xs">
+                  <span className="truncate">
+                    <SelectValue />
+                  </span>
                 </SelectTrigger>
                 <SelectContent>
                   {providers.map((p) => (
@@ -932,30 +934,28 @@ export function StudioAgentDrawer({
         </aside>
       )}
 
-      {/* Floating Mascot Launcher Pill (bottom-right) */}
+      {/* Floating Mascot Launcher Button (bottom-right, icon-only) */}
       <button
         type="button"
         onClick={onToggle}
         title={t('agent.drawerTitle')}
-        className={`fixed right-5 bottom-5 z-50 inline-flex h-12 cursor-pointer items-center gap-2.5 rounded-full border pr-4 pl-1.5 text-sm font-medium shadow-xl transition-all hover:scale-[1.03] active:scale-[0.98] ${
+        aria-label={t('agent.drawerTitle')}
+        className={`fixed right-5 bottom-5 z-50 flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 shadow-xl transition-all hover:scale-105 active:scale-95 ${
           open
-            ? 'bg-primary text-primary-foreground border-primary'
-            : 'bg-card text-foreground hover:bg-accent border-border'
+            ? 'border-primary ring-primary/25 ring-4'
+            : 'border-border/80 hover:border-primary/60'
         }`}
       >
-        <span className="relative flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border/60">
-          <img
-            src="./gw-mascot.jpg"
-            alt="GW Mascot"
-            className="size-full object-cover"
-          />
-          {streaming && (
-            <span className="bg-background/75 absolute inset-0 flex items-center justify-center">
-              <Loader2 className="text-primary size-4 animate-spin" />
-            </span>
-          )}
-        </span>
-        <span>{t('agent.headerButton')}</span>
+        <img
+          src="./gw-mascot.jpg"
+          alt={t('agent.drawerTitle')}
+          className="size-full object-cover"
+        />
+        {streaming && (
+          <span className="bg-background/75 absolute inset-0 flex items-center justify-center">
+            <Loader2 className="text-primary size-5 animate-spin" />
+          </span>
+        )}
       </button>
 
       <ProviderConnectDialog
