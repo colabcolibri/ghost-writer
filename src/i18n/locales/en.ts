@@ -724,6 +724,8 @@ export const en: TranslationDict = {
     emptyThreads: 'No narrative threads yet. Create one manually or ask your AI via MCP to map the invisible threads of your story.',
     copyAuditPrompt: 'AI Audits',
     copiedAuditPrompt: 'Prompt copied!',
+    workWithAi: 'Work with AI',
+    copiedWorkPrompt: 'Copied!',
     auditDialogTitle: 'Specialized Audit Passes (MCP)',
     auditDialogDesc: 'Pick a focused editorial lens, copy the prompt, and paste it into your MCP-connected AI. Each pass records findings right here.',
     copyPassPrompt: 'Copy prompt',

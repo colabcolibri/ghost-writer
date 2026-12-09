@@ -1,4 +1,4 @@
-import { BookOpen, CheckCircle2, Layers } from 'lucide-react'
+import { BookOpen, Check, CheckCircle2, Layers, Sparkles } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
 import type {
@@ -11,14 +11,18 @@ import { ISSUE_SEVERITY_VISUALS, ISSUE_STATUS_VISUALS } from './thread-visuals'
 interface CoherenceIssueCardProps {
   issue: CoherenceIssue
   chapterById: Map<string, BookChapter>
+  copied?: boolean
   onOpenChapter: (chapterId: string) => void
+  onWorkWithAi: (issue: CoherenceIssue) => void
   onChangeStatus: (issue: CoherenceIssue, status: CoherenceIssueStatus) => void
 }
 
 export function CoherenceIssueCard({
   issue,
   chapterById,
+  copied = false,
   onOpenChapter,
+  onWorkWithAi,
   onChangeStatus,
 }: CoherenceIssueCardProps) {
   const { t } = useI18n()
@@ -82,9 +86,19 @@ export function CoherenceIssueCard({
             <h4 className="text-base leading-snug font-semibold">{issue.title}</h4>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-1">
             {issue.status === 'open' ? (
               <>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant={copied ? 'default' : 'outline'}
+                  className="h-7 gap-1 px-2 text-xs"
+                  onClick={() => onWorkWithAi(issue)}
+                >
+                  {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+                  {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
+                </Button>
                 <Button
                   size="sm"
                   variant="ghost"

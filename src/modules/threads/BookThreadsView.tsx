@@ -35,7 +35,9 @@ import {
 import { useI18n } from '@/i18n'
 import {
   AUDIT_PASSES,
+  buildIssueWorkPrompt,
   buildSpecificAuditPrompt,
+  buildThreadWorkPrompt,
   type AuditPassId,
 } from '@/lib/audit-prompts'
 import {
@@ -87,6 +89,7 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
   const [copiedPassId, setCopiedPassId] = useState<AuditPassId | null>(null)
+  const [copiedWorkId, setCopiedWorkId] = useState<string | null>(null)
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
@@ -271,6 +274,20 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
     window.setTimeout(() => setCopiedPassId((prev) => (prev === passId ? null : prev)), 2000)
   }
 
+  async function handleCopyIssueWorkPrompt(issue: CoherenceIssue) {
+    const prompt = buildIssueWorkPrompt(issue, { bookId: meta.id, title: meta.title }, locale)
+    await navigator.clipboard.writeText(prompt)
+    setCopiedWorkId(issue.id)
+    window.setTimeout(() => setCopiedWorkId((prev) => (prev === issue.id ? null : prev)), 2000)
+  }
+
+  async function handleCopyThreadWorkPrompt(thread: NarrativeThread) {
+    const prompt = buildThreadWorkPrompt(thread, { bookId: meta.id, title: meta.title }, locale)
+    await navigator.clipboard.writeText(prompt)
+    setCopiedWorkId(thread.id)
+    window.setTimeout(() => setCopiedWorkId((prev) => (prev === thread.id ? null : prev)), 2000)
+  }
+
   const availableAuditPasses = useMemo(
     () => AUDIT_PASSES.filter((p) => !p.collectionOnly || data.hasCollection),
     [data.hasCollection],
@@ -388,7 +405,9 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
                     key={thread.id}
                     thread={thread}
                     chapterById={chapterById}
+                    copied={copiedWorkId === thread.id}
                     onOpenChapter={onOpenChapter}
+                    onWorkWithAi={(item) => void handleCopyThreadWorkPrompt(item)}
                     onEdit={openEditThreadDialog}
                     onDelete={(id) => void handleDeleteThread(id)}
                   />
@@ -447,7 +466,9 @@ export function BookThreadsView({ bundle, onOpenChapter }: BookThreadsViewProps)
                       key={issue.id}
                       issue={issue}
                       chapterById={chapterById}
+                      copied={copiedWorkId === issue.id}
                       onOpenChapter={onOpenChapter}
+                      onWorkWithAi={(item) => void handleCopyIssueWorkPrompt(item)}
                       onChangeStatus={(item, status) => void handleIssueStatus(item, status)}
                     />
                   ))}

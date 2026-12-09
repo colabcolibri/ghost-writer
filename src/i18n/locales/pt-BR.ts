@@ -723,6 +723,8 @@ export const ptBR = {
     emptyThreads: 'Nenhum fio narrativo cadastrado ainda. Crie o primeiro ou peça à sua IA via MCP para mapear os fios da obra.',
     copyAuditPrompt: 'Auditorias IA',
     copiedAuditPrompt: 'Prompt copiado!',
+    workWithAi: 'Trabalhar com IA',
+    copiedWorkPrompt: 'Copiado!',
     auditDialogTitle: 'Passes de Auditoria Especializados (MCP)',
     auditDialogDesc: 'Escolha uma lente específica, copie o prompt e cole na sua IA conectada via MCP. Cada passe grava os achados direto aqui.',
     copyPassPrompt: 'Copiar prompt',

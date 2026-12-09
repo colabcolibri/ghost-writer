@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
 import {
   ArrowRight,
+  Check,
   ChevronDown,
   ChevronUp,
   Layers,
   Pencil,
+  Sparkles,
   Trash2,
 } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components'
@@ -25,7 +27,9 @@ import {
 interface ThreadCardProps {
   thread: NarrativeThread
   chapterById: Map<string, BookChapter>
+  copied?: boolean
   onOpenChapter: (chapterId: string) => void
+  onWorkWithAi: (thread: NarrativeThread) => void
   onEdit: (thread: NarrativeThread) => void
   onDelete: (threadId: string) => void
 }
@@ -38,7 +42,9 @@ function shortChapterLabel(chapter: BookChapter | undefined, fallbackId: string)
 export function ThreadCard({
   thread,
   chapterById,
+  copied = false,
   onOpenChapter,
+  onWorkWithAi,
   onEdit,
   onDelete,
 }: ThreadCardProps) {
@@ -129,6 +135,16 @@ export function ThreadCard({
           </div>
 
           <div className="flex shrink-0 items-center gap-1">
+            <Button
+              type="button"
+              variant={copied ? 'default' : 'outline'}
+              size="sm"
+              className="h-8 gap-1.5 px-2.5 text-xs"
+              onClick={() => onWorkWithAi(thread)}
+            >
+              {copied ? <Check className="size-3.5" /> : <Sparkles className="size-3.5" />}
+              {copied ? t('threads.copiedWorkPrompt') : t('threads.workWithAi')}
+            </Button>
             <Button
               variant="ghost"
               size="icon"

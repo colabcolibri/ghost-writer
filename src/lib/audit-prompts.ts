@@ -1,3 +1,5 @@
+import type { CoherenceIssue, NarrativeThread } from '@/types/book'
+
 export type AuditPassId =
   | 'loose_threads'
   | 'continuity'
@@ -102,4 +104,106 @@ export function buildSpecificAuditPrompt(
     case 'collection':
       return `${header}1. Consulte gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters e gw_get_threads.\n2. Use gw_search_collection e gw_get_chapter para cruzar fatos, personagens compartilhados e fios entre "${title}" e os demais livros da coleção.\n3. Salve fios que atravessam livros via gw_upsert_thread com scope="collection" e fatos do universo via gw_upsert_canon_fact com scope="collection".\n4. Reporte contradições entre livros via gw_report_coherence_issue com scope="collection".`
   }
+}
+
+export function buildIssueWorkPrompt(
+  issue: CoherenceIssue,
+  params: { bookId: string; title: string },
+  locale: 'pt-BR' | 'en',
+): string {
+  const { bookId, title } = params
+  const locationsText =
+    issue.locations.length > 0
+      ? issue.locations
+          .map((loc) =>
+            loc.quote
+              ? `- chapterId: "${loc.chapterId}" — "${loc.quote.replace(/^[“"]|[”"]$/g, '')}"`
+              : `- chapterId: "${loc.chapterId}"`,
+          )
+          .join('\n')
+      : '- (none specified)'
+
+  if (locale === 'en') {
+    return [
+      `Let's work together on this specific coherence alert in "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
+      ``,
+      `**Alert (${issue.id}):** ${issue.title}`,
+      `**Details:** ${issue.description}`,
+      `**Locations:**`,
+      locationsText,
+      ``,
+      `Follow this workflow strictly:`,
+      `1. Read \`gw_get_book_overview\` (to honor my narrative voice and style) and read the cited chapters with \`gw_get_chapter\`.`,
+      `2. **Do NOT edit any .md chapter yet.** Propose 2 to 3 distinct editorial options to resolve this (including leaving it intentional if it serves a sequel or mystery), explaining the narrative impact of each.`,
+      `3. Wait for me to choose or blend an option.`,
+      `4. Only after I approve: apply surgical edits via \`gw_replace_in_chapter\` and update this alert's status via \`gw_update_coherence_issue_status\` ("resolved" or "intentional").`,
+    ].join('\n')
+  }
+
+  return [
+    `Vamos trabalhar juntos neste alerta de coerência específico em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
+    ``,
+    `**Alerta (${issue.id}):** ${issue.title}`,
+    `**Detalhes:** ${issue.description}`,
+    `**Trechos envolvidos:**`,
+    locationsText,
+    ``,
+    `Siga este fluxo rigorosamente:`,
+    `1. Leia \`gw_get_book_overview\` (para respeitar minha voz narrativa e estilo) e leia os capítulos citados com \`gw_get_chapter\`.`,
+    `2. **NÃO edite nenhum capítulo .md ainda.** Me proponha de 2 a 3 caminhos editoriais distintos para resolver isso (incluindo deixar intencional se fizer sentido para a obra ou continuação), explicando o efeito narrativo de cada opção.`,
+    `3. Aguarde eu escolher ou combinar uma ideia.`,
+    `4. Só depois da minha aprovação: faça a edição cirúrgica via \`gw_replace_in_chapter\` e atualize o status deste alerta via \`gw_update_coherence_issue_status\` ("resolved" ou "intentional").`,
+  ].join('\n')
+}
+
+export function buildThreadWorkPrompt(
+  thread: NarrativeThread,
+  params: { bookId: string; title: string },
+  locale: 'pt-BR' | 'en',
+): string {
+  const { bookId, title } = params
+  const beatsText =
+    thread.beats.length > 0
+      ? thread.beats
+          .map((b) => `- [${b.kind}] chapterId: "${b.chapterId}" — ${b.summary}`)
+          .join('\n')
+      : '- (no beats yet)'
+
+  if (locale === 'en') {
+    return [
+      `Let's work together on this narrative thread in "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
+      ``,
+      `**Thread (${thread.id}):** ${thread.title}`,
+      `**Kind / Status:** ${thread.kind} / ${thread.status}`,
+      thread.description ? `**Intent:** ${thread.description}` : '',
+      `**Current beats:**`,
+      beatsText,
+      ``,
+      `Follow this workflow strictly:`,
+      `1. Read \`gw_get_book_overview\` (to preserve my voice) and read the relevant chapters via \`gw_get_chapter\`.`,
+      `2. **Do NOT edit any .md chapter yet.** Propose 2 to 3 concrete creative ways to develop, deepen, or resolve this thread in harmony with the manuscript.`,
+      `3. Wait for me to pick or refine a direction.`,
+      `4. Only after I approve: apply surgical edits via \`gw_replace_in_chapter\` and update this thread via \`gw_upsert_thread\`.`,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  }
+
+  return [
+    `Vamos trabalhar juntos neste fio narrativo em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
+    ``,
+    `**Fio (${thread.id}):** ${thread.title}`,
+    `**Tipo / Status:** ${thread.kind} / ${thread.status}`,
+    thread.description ? `**Intenção:** ${thread.description}` : '',
+    `**Pontos atuais (beats):**`,
+    beatsText,
+    ``,
+    `Siga este fluxo rigorosamente:`,
+    `1. Leia \`gw_get_book_overview\` (para preservar minha voz narrativa) e leia os capítulos relevantes com \`gw_get_chapter\`.`,
+    `2. **NÃO edite nenhum capítulo .md ainda.** Me proponha de 2 a 3 caminhos criativos concretos para desenvolver, aprofundar ou amarrar este fio em harmonia com o manuscrito.`,
+    `3. Aguarde eu escolher ou ajustar a direção.`,
+    `4. Só depois da minha aprovação: faça a edição cirúrgica via \`gw_replace_in_chapter\` e atualize o fio via \`gw_upsert_thread\`.`,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }
