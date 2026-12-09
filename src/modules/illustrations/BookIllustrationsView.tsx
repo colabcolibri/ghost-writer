@@ -21,6 +21,7 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components'
+import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
 import { cn, createId } from '@/lib/utils'
@@ -82,6 +83,10 @@ export function BookIllustrationsView({
   useEffect(() => {
     void refreshMedia()
   }, [refreshMedia])
+
+  useLiveSync(['assets'], () => {
+    void refreshMedia()
+  })
 
   const assetByName = useMemo(() => new Map(assets.map((a) => [a.name, a])), [assets])
   const refByName = useMemo(() => new Map(references.map((r) => [r.name, r])), [references])

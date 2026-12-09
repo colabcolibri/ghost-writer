@@ -68,26 +68,29 @@ export function BookAssetsTab({
 
   const fileInputRef = useRef<HTMLInputElement>(null)
 
-  const refreshAll = useCallback(async () => {
-    setLoading(true)
-    try {
-      const [assetList, refList] = await Promise.all([
-        bookRepository.listAssets(bookId),
-        bookRepository.listReferences(bookId),
-      ])
-      setAssets(assetList)
-      setReferences(refList)
-    } finally {
-      setLoading(false)
-    }
-  }, [bookId])
+  const refreshAll = useCallback(
+    async (silent = false) => {
+      if (!silent) setLoading(true)
+      try {
+        const [assetList, refList] = await Promise.all([
+          bookRepository.listAssets(bookId),
+          bookRepository.listReferences(bookId),
+        ])
+        setAssets(assetList)
+        setReferences(refList)
+      } finally {
+        if (!silent) setLoading(false)
+      }
+    },
+    [bookId],
+  )
 
   useEffect(() => {
     void refreshAll()
   }, [refreshAll])
 
   useLiveSync(['assets'], () => {
-    void refreshAll()
+    void refreshAll(true)
   })
 
   const assetsWithUsage = useMemo(
@@ -135,7 +138,7 @@ export function BookAssetsTab({
       } else {
         await bookRepository.uploadReference(bookId, file.name, dataUrl)
       }
-      await refreshAll()
+      await refreshAll(true)
     } finally {
       setUploading(false)
     }
@@ -147,7 +150,7 @@ export function BookAssetsTab({
     } else {
       await bookRepository.deleteReference(bookId, item.name)
     }
-    await refreshAll()
+    await refreshAll(true)
   }
 
   function openInsertDialog(asset: BookAsset) {

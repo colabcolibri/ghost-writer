@@ -864,28 +864,83 @@ export function StudioAgentDrawer({
     void refreshSubtasks()
   })
 
-  // Reactive wakeup: when a background GW subtask finishes while the main thread is idle,
-  // wake the parent agent automatically so it processes the delivered inbox result.
+  const pendingInboxSubtasks = useMemo(
+    () =>
+      activeThreadId
+        ? subtasks.filter(
+            (st) =>
+              st.threadId === activeThreadId &&
+              st.source !== 'native' &&
+              st.status === 'done' &&
+              !st.deliveredToParent,
+          )
+        : [],
+    [subtasks, activeThreadId],
+  )
+
+  const runningThreadSubtasksCount = useMemo(
+    () =>
+      activeThreadId
+        ? subtasks.filter((st) => st.threadId === activeThreadId && st.status === 'running').length
+        : 0,
+    [subtasks, activeThreadId],
+  )
+
+  const deliverQueuedSubtasks = useCallback(
+    (batch: AgentSubtaskRecord[]) => {
+      if (batch.length === 0 || streaming || !isProviderReady) return
+      for (const st of batch) {
+        wokenSubtasksRef.current.add(st.id)
+      }
+      if (batch.length === 1) {
+        const only = batch[0]
+        void sendMessage(
+          t('agent.subtaskAutoWakePrompt', {
+            title: only.title,
+            role: only.role,
+          }),
+          `✓ ${only.role}: ${only.title}`,
+        )
+        return
+      }
+      const listSummary = batch.map((st) => `- ${st.role}: ${st.title}`).join('\n')
+      const prompt = isEn
+        ? `${batch.length} background subtasks finished and were delivered to this thread's inbox:\n${listSummary}\n\nPlease review all delivered results together and summarize the outcome cleanly.`
+        : `${batch.length} sub-tasks em background foram concluídas e entregues acumuladas na fila desta conversa:\n${listSummary}\n\nPor favor, consolide todos os resultados entregues e apresente um resumo claro.`
+      const displayLabel = isEn
+        ? `✓ ${batch.length} subtasks ready from queue`
+        : `✓ ${batch.length} sub-tasks entregues da fila`
+      void sendMessage(prompt, displayLabel)
+    },
+    [streaming, isProviderReady, sendMessage, t, isEn],
+  )
+
+  // Batch inbox auto-delivery: never interrupts while the user is typing/dictating or while
+  // other parallel subtasks are still running. Once idle, delivers the accumulated batch together.
   useEffect(() => {
     if (!activeThreadId || streaming || !isProviderReady || !open) return
-    const newlyDone = subtasks.find(
-      (st) =>
-        st.threadId === activeThreadId &&
-        st.source !== 'native' &&
-        st.status === 'done' &&
-        !st.deliveredToParent &&
-        !wokenSubtasksRef.current.has(st.id),
-    )
-    if (!newlyDone) return
-    wokenSubtasksRef.current.add(newlyDone.id)
-    void sendMessage(
-      t('agent.subtaskAutoWakePrompt', {
-        title: newlyDone.title,
-        role: newlyDone.role,
-      }),
-      `✓ ${newlyDone.role}: ${newlyDone.title}`,
-    )
-  }, [subtasks, activeThreadId, streaming, isProviderReady, open, sendMessage, t])
+    if (draft.trim() || interimSpeech.trim() || dictationListening) return
+    if (runningThreadSubtasksCount > 0) return
+
+    const unwoken = pendingInboxSubtasks.filter((st) => !wokenSubtasksRef.current.has(st.id))
+    if (unwoken.length === 0) return
+
+    const timer = window.setTimeout(() => {
+      deliverQueuedSubtasks(unwoken)
+    }, 2200)
+    return () => window.clearTimeout(timer)
+  }, [
+    activeThreadId,
+    streaming,
+    isProviderReady,
+    open,
+    draft,
+    interimSpeech,
+    dictationListening,
+    runningThreadSubtasksCount,
+    pendingInboxSubtasks,
+    deliverQueuedSubtasks,
+  ])
 
   function handleNewConversation() {
     handleStop()
@@ -1564,6 +1619,32 @@ export function StudioAgentDrawer({
               >
                 {includeContext ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
               </button>
+            </div>
+          )}
+
+          {pendingInboxSubtasks.length > 0 && (
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200">
+              <span className="truncate font-medium">
+                {isEn
+                  ? `${pendingInboxSubtasks.length} completed subtask(s) queued`
+                  : `${pendingInboxSubtasks.length} sub-task(s) pronta(s) na fila`}
+                {runningThreadSubtasksCount > 0
+                  ? isEn
+                    ? ` · ${runningThreadSubtasksCount} still running`
+                    : ` · ${runningThreadSubtasksCount} ainda rodando`
+                  : ''}
+              </span>
+              {!streaming && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="h-6 shrink-0 border-amber-500/40 bg-background/80 px-2 text-[11px]"
+                  onClick={() => deliverQueuedSubtasks(pendingInboxSubtasks)}
+                >
+                  {isEn ? 'Deliver now' : 'Entregar agora'}
+                </Button>
+              )}
             </div>
           )}
 

@@ -13,6 +13,7 @@ import {
 import {
   isNativeSubagentTool,
   normalizeNativeSubagentTool,
+  resolveNativeSubagentPhase,
 } from './subagent-normalizer.ts'
 import {
   consumePendingInboxForThread,
@@ -40,6 +41,8 @@ interface ActiveAgentRun {
   subscribers: Set<ServerResponse>
   child: ChildProcess
   lastSessionId?: string
+  hasNativeSubagent?: boolean
+  hadPostLaunchActivity?: boolean
 }
 
 const activeRuns = new Map<string, ActiveAgentRun>()
@@ -62,7 +65,9 @@ function emitRunEvent(run: ActiveAgentRun, event: AgentStreamEvent): void {
 function finalizeRun(run: ActiveAgentRun, status: 'done' | 'error'): void {
   if (run.status !== 'running') return
   run.status = status
-  void finalizeNativeSubagentsForRun(run.runId, status)
+  void finalizeNativeSubagentsForRun(run.runId, status, {
+    hadPostLaunchActivity: Boolean(run.hadPostLaunchActivity),
+  })
   for (const sub of run.subscribers) {
     if (!sub.writableEnded) sub.end()
   }
@@ -226,7 +231,7 @@ function buildContextEnvelope(
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
       'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_replace_in_chapter.',
       'Formatação & Imagens (leia gw://guide/formatting): use sempre 2 Enters (\\n\\n) entre parágrafos normais e 1 Enter (\\n) apenas para estrofes/cartas/listas curtas. Para imagens: centralizada padrão ![Legenda](assets/arq.webp); lateral ao lado do parágrafo seguinte ![Legenda|esquerda,pequena](assets/arq.webp) ou ![Legenda|direita,media](assets/arq.webp); abertura ![Legenda|abertura](assets/arq.webp); página inteira ![Legenda|pagina-inteira](assets/arq.webp).',
-      'Sub-tasks paralelas em background: quando uma tarefa for longa ou independente (ex: gerar imagens, rodar múltiplas auditorias ou pesquisar vários capítulos), você pode disparar sub-agentes em paralelo com gw_spawn_subtask (passando o threadId atual) para NÃO travar a conversa principal. A tool retorna na hora e os resultados chegam automaticamente quando concluírem.',
+      'Sub-tasks paralelas em background (OBRIGATÓRIO para tarefas longas): para geração de imagens, auditorias longas ou pesquisa em vários capítulos, SEMPRE delegue via `gw_spawn_subtask` (passando o `threadId` atual) em vez de chamar `invoke_subagent` diretamente no turno principal — assim a conversa principal fica livre na hora para o autor continuar falando enquanto os sub-agentes trabalham em paralelo e devolvem os resultados acumulados na fila da thread.',
       'Links clicáveis no Studio: sempre que mencionar um item específico do livro, prefira criar links Markdown internos `gw://` para que o autor clique e abra direto na tela:',
       '  - Capítulo: [Nome do Capítulo](gw://chapter/<chapterId>)',
       '  - Personagem: [Nome](gw://character/<characterId>)',
@@ -378,29 +383,43 @@ export async function handleAgentChatStream(
   })
 
   const trackIfNativeSubagent = (ev: AgentStreamEvent) => {
-    if (ev.type !== 'tool' || !isNativeSubagentTool(ev.name)) return
-    const normalized = normalizeNativeSubagentTool({
-      toolName: ev.name,
-      detail: ev.detail,
-      input: ev.input,
-      output: ev.output,
-    })
-    void recordNativeSubagentEvent({
-      parentRunId: runId,
-      stepKey: ev.stepId || ev.detail || ev.name,
-      threadId: payload.context?.threadId || 'default',
-      bookId: payload.context?.bookId,
-      providerId: adapter.id,
-      model: payload.model,
-      title: normalized.title,
-      role: normalized.role,
-      subagentType: normalized.subagentType,
-      prompt: normalized.prompt,
-      status: ev.status === 'done' ? 'done' : 'running',
-      durationMs: ev.durationMs,
-      externalId: normalized.externalId,
-      resultSummary: normalized.resultSummary,
-    })
+    if (ev.type === 'tool' && isNativeSubagentTool(ev.name)) {
+      const normalized = normalizeNativeSubagentTool({
+        toolName: ev.name,
+        detail: ev.detail,
+        input: ev.input,
+        output: ev.output,
+      })
+      const phase = resolveNativeSubagentPhase({
+        toolName: ev.name,
+        toolStatus: ev.status,
+        output: ev.output,
+      })
+      run.hasNativeSubagent = true
+      void recordNativeSubagentEvent({
+        parentRunId: runId,
+        stepKey: ev.stepId || ev.detail || ev.name,
+        threadId: payload.context?.threadId || 'default',
+        bookId: payload.context?.bookId,
+        providerId: adapter.id,
+        model: payload.model,
+        title: normalized.title,
+        role: normalized.role,
+        subagentType: normalized.subagentType,
+        prompt: normalized.prompt,
+        status: phase,
+        durationMs: phase === 'done' ? ev.durationMs : undefined,
+        externalId: normalized.externalId,
+        resultSummary: normalized.resultSummary,
+      })
+      return
+    }
+
+    // Any subsequent non-subagent tool call after launching a native subagent indicates the
+    // parent received its result and continued working (e.g. saving/updating book files).
+    if (run.hasNativeSubagent && ev.type === 'tool') {
+      run.hadPostLaunchActivity = true
+    }
   }
 
   child.stdout?.on('data', (chunk: Buffer) => {

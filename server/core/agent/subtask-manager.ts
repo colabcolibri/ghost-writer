@@ -320,7 +320,6 @@ export async function consumePendingInboxForThread(
   const pending = list.filter(
     (item) =>
       item.threadId === threadId &&
-      item.source !== 'native' &&
       item.status !== 'running' &&
       !item.deliveredToParent,
   )
@@ -330,7 +329,7 @@ export async function consumePendingInboxForThread(
   }
   await persistSubtasks()
   publishLiveTopics(['subtasks'])
-  return pending
+  return pending.filter((item) => item.source !== 'native')
 }
 
 export interface NativeSubagentEventInput {
@@ -383,7 +382,7 @@ export async function recordNativeSubagentEvent(
       durationMs: input.durationMs,
       steps: [],
       result: input.resultSummary,
-      deliveredToParent: true,
+      deliveredToParent: input.status === 'done',
     }
     list.unshift(record)
     if (list.length > MAX_PERSISTED_SUBTASKS) list.length = MAX_PERSISTED_SUBTASKS
@@ -394,13 +393,14 @@ export async function recordNativeSubagentEvent(
     if (input.externalId && !record.externalId) record.externalId = input.externalId
     if (input.prompt && !record.prompt) record.prompt = input.prompt
     if (input.resultSummary) record.result = input.resultSummary
-    if (input.durationMs !== undefined) record.durationMs = input.durationMs
     if (input.status === 'done' && record.status === 'running') {
       record.status = 'done'
+      record.deliveredToParent = true
       record.finishedAt = nowIso
-      if (record.durationMs === undefined) {
-        record.durationMs = Math.max(0, Date.now() - new Date(record.createdAt).getTime())
-      }
+      record.durationMs =
+        input.durationMs !== undefined
+          ? input.durationMs
+          : Math.max(0, Date.now() - new Date(record.createdAt).getTime())
     }
   }
 
@@ -412,6 +412,7 @@ export async function recordNativeSubagentEvent(
 export async function finalizeNativeSubagentsForRun(
   parentRunId: string,
   finalStatus: 'done' | 'error',
+  options?: { hadPostLaunchActivity?: boolean },
 ): Promise<void> {
   const list = await loadSubtasks()
   let dirty = false
@@ -420,9 +421,11 @@ export async function finalizeNativeSubagentsForRun(
     if (item.source === 'native' && item.parentRunId === parentRunId && item.status === 'running') {
       item.status = finalStatus
       item.finishedAt = nowIso
-      if (item.durationMs === undefined) {
-        item.durationMs = Math.max(0, Date.now() - new Date(item.createdAt).getTime())
-      }
+      item.durationMs = Math.max(0, Date.now() - new Date(item.createdAt).getTime())
+      // If the parent turn ended right after launching an async subagent without post-launch
+      // continuation/result, mark as pending delivery rather than falsely "done & delivered".
+      item.deliveredToParent =
+        finalStatus === 'error' ? true : Boolean(options?.hadPostLaunchActivity)
       dirty = true
     }
   }

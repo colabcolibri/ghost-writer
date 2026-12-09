@@ -15,7 +15,7 @@ export function computeSubtaskDisplayStatus(task: AgentSubtaskRecord): SubtaskDi
   if (task.status === 'running') return 'running'
   if (task.status === 'error') return 'error'
   if (task.status === 'cancelled') return 'cancelled'
-  if (task.source !== 'native' && !task.deliveredToParent) return 'pending'
+  if (!task.deliveredToParent) return 'pending'
   return 'done'
 }
 
@@ -27,7 +27,7 @@ export function computeThreadWorkStatus(params: {
   const { isStreaming = false, messages, subtasks } = params
   const runningSubtasks = subtasks.filter((st) => st.status === 'running').length
   const pendingSubtasks = subtasks.filter(
-    (st) => st.source !== 'native' && st.status === 'done' && !st.deliveredToParent,
+    (st) => st.status === 'done' && !st.deliveredToParent,
   ).length
 
   if (isStreaming || runningSubtasks > 0) {
