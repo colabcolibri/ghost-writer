@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { BookOpen, Bookmark, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
+import { Activity, BookOpen, Bookmark, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppPresenceMatrix,
   AppSectionHeader,
@@ -34,6 +34,7 @@ import {
   type BookSettingsTab,
 } from './BookSettingsDialog'
 import { ExportWebReaderDialog } from './ExportWebReaderDialog'
+import { BookPacingSection } from './BookPacingSection'
 import { StoryMapSection } from './StoryMapSection'
 import type {
   BookBundle,
@@ -201,13 +202,23 @@ export function BookOverviewView({
               <BookOpen className="size-3.5" />
               {kindLabels.storyMapTab}
             </TabsTrigger>
-            <TabsTrigger value="agents" className="gap-1.5">
-              <Sparkles className="size-3.5" />
-              {t('overview.tabAgents')}
+            <TabsTrigger value="pacing" className="gap-1.5">
+              <Activity className="size-3.5" />
+              {bookKind === 'nonfiction'
+                ? locale === 'en'
+                  ? 'Pacing & Density'
+                  : 'Ritmo & Densidade'
+                : locale === 'en'
+                  ? 'Narrative Pacing'
+                  : 'Ritmo Narrativo'}
             </TabsTrigger>
             <TabsTrigger value="characters" className="gap-1.5">
               <Users className="size-3.5" />
               {kindLabels.charactersTab}
+            </TabsTrigger>
+            <TabsTrigger value="agents" className="gap-1.5">
+              <Sparkles className="size-3.5" />
+              {t('overview.tabAgents')}
             </TabsTrigger>
             <TabsTrigger value="knowledge" className="gap-1.5">
               <FolderOpen className="size-3.5" />
@@ -222,6 +233,16 @@ export function BookOverviewView({
               orderedChapters={orderedChapters}
               chaptersContent={chaptersContent}
               tags={tags}
+              presenceRows={presenceRows}
+              onOpenChapter={onOpenChapter}
+            />
+          </TabsContent>
+
+          <TabsContent value="pacing" className="space-y-6">
+            <BookPacingSection
+              bookKind={bookKind}
+              bodyChapters={bodyChapters}
+              chaptersContent={chaptersContent}
               presenceRows={presenceRows}
               onOpenChapter={onOpenChapter}
             />

@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  Activity,
   BookMarked,
   Clock,
   GitBranch,
@@ -58,14 +57,9 @@ import {
   type ThreadFilterState,
 } from './AnalysisFilters'
 import { AuditPassCard } from './AuditPassCard'
-import { BookXRaySection } from './BookXRaySection'
 import { CanonFactCard } from './CanonFactCard'
 import { CoherenceIssueCard } from './CoherenceIssueCard'
 import { ThreadCard } from './ThreadCard'
-import { buildCharacterMap } from '@/lib/character-detector'
-import { buildEntityPresenceRows } from '@/lib/editorial-metrics'
-import { resolveMarkAnchor } from '@/lib/mark-anchoring'
-import { countWords } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@/lib/utils'
 import type {
@@ -95,11 +89,11 @@ export function BookThreadsView({
 }: BookThreadsViewProps) {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
-  const { meta, characters, chaptersContent, tags } = bundle
+  const { meta, characters } = bundle
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
 
-  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon' | 'xray'>('threads')
+  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon'>('threads')
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
@@ -180,42 +174,7 @@ export function BookThreadsView({
     [data.threads],
   )
 
-  // X-Ray metrics (100% deterministic local computation)
-  const bodyChapters = useMemo(
-    () => orderedChapters.filter((c) => !c.kind || c.kind === 'chapter'),
-    [orderedChapters],
-  )
-
-  const pacingStats = useMemo(() => {
-    const rows = bodyChapters.map((ch) => ({
-      chapter: ch,
-      words: countWords(chaptersContent[ch.id] || ''),
-    }))
-    const maxWords = Math.max(1, ...rows.map((r) => r.words))
-    const total = rows.reduce((acc, r) => acc + r.words, 0)
-    const avg = rows.length > 0 ? Math.round(total / rows.length) : 0
-    return { rows, maxWords, avg }
-  }, [bodyChapters, chaptersContent])
-
-  const presenceRows = useMemo(() => {
-    const charMap = buildCharacterMap(bodyChapters, chaptersContent, characters, tags.ignoredMentions || [])
-    return buildEntityPresenceRows(bodyChapters, charMap, bookKind)
-  }, [characters, bodyChapters, chaptersContent, tags.ignoredMentions, bookKind])
-
-  const unanchoredNotesCount = useMemo(
-    () =>
-      tags.marks.filter(
-        (m) =>
-          resolveMarkAnchor(m, chaptersContent[m.chapterId] || '', chaptersContent).status ===
-          'unanchored',
-      ).length,
-    [tags.marks, chaptersContent],
-  )
-
   const openIssuesCount = data.issues.filter((i) => i.status === 'open').length
-  const openThreadsCount = data.threads.filter(
-    (tr) => tr.status === 'open' || tr.status === 'developing',
-  ).length
 
   function openNewThreadDialog() {
     setEditingThreadId(null)
@@ -484,10 +443,6 @@ export function BookThreadsView({
               <BookMarked className="size-3.5" />
               {kindLabels.canonTitle} ({data.canon.length})
             </TabsTrigger>
-            <TabsTrigger value="xray" className="h-8 gap-1.5 px-3 text-xs">
-              <Activity className="size-3.5" />
-              {t('threads.tabXray')}
-            </TabsTrigger>
           </TabsList>
         </Tabs>
 
@@ -637,7 +592,7 @@ export function BookThreadsView({
               </div>
             )}
           </div>
-        ) : activeTab === 'canon' ? (
+        ) : (
           <div className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               {data.canon.length > 0 ? (
@@ -723,28 +678,6 @@ export function BookThreadsView({
               </div>
             )}
           </div>
-        ) : (
-          /* TAB 3: MODULAR X-RAY (Fiction Cast Presence vs Non-Fiction Concept Coverage) */
-          <BookXRaySection
-            bookId={meta.id}
-            bookKind={bookKind}
-            bodyChapters={bodyChapters}
-            chaptersContent={chaptersContent}
-            pacingStats={pacingStats}
-            presenceRows={presenceRows}
-            openThreadsCount={openThreadsCount}
-            openIssuesCount={openIssuesCount}
-            unanchoredNotesCount={unanchoredNotesCount}
-            onOpenChapter={onOpenChapter}
-            onFilterOpenThreads={() => {
-              setThreadFilters({ ...DEFAULT_THREAD_FILTERS, statuses: ['open', 'developing'] })
-              setActiveTab('threads')
-            }}
-            onFilterOpenIssues={() => {
-              setIssueFilters({ ...DEFAULT_ISSUE_FILTERS, statuses: ['open'] })
-              setActiveTab('coherence')
-            }}
-          />
         )}
       </div>
 
