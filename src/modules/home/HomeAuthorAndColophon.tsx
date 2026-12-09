@@ -25,7 +25,7 @@ export function HomeAuthorAndColophon({
   return (
     <>
       {/* AUTHOR'S NOTE */}
-      <section className="border-border/60 border-t py-20 md:py-24">
+      <section className="border-border/60 border-t py-14 md:py-18">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           <div className="space-y-4 md:col-span-5">
             <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
@@ -71,7 +71,7 @@ export function HomeAuthorAndColophon({
       </section>
 
       {/* COLOPHON — FINAL INVITATION + PORTAL CROSSOVER */}
-      <section className="border-border/60 border-t py-20 text-center md:py-28">
+      <section className="border-border/60 border-t py-16 text-center md:py-20">
         <div className="mx-auto flex max-w-xl flex-col items-center space-y-6">
           <img
             src="./gw-logo.jpg"

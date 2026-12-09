@@ -10,6 +10,7 @@ import { HomeHeader } from '@/modules/home/HomeHeader'
 import { HomeMcpSection } from '@/modules/home/HomeMcpSection'
 import { HomeNonFictionShowcase } from '@/modules/home/HomeNonFictionShowcase'
 import { HomeOpeningThreshold } from '@/modules/home/HomeOpeningThreshold'
+import { HomeProviderStrip } from '@/modules/home/HomeProviderStrip'
 import { HomeStudioShowcase } from '@/modules/home/HomeStudioShowcase'
 import { getHomeTrackContent, type HomeTrack } from '@/modules/home/home-tracks'
 
@@ -91,7 +92,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
             }
           >
             {/* PORTAL OPENING HEADER */}
-            <section className="border-border/60 border-b py-16 text-center md:py-24">
+            <section className="pt-14 pb-10 text-center md:pt-20 md:pb-12">
               <div className="mx-auto max-w-3xl space-y-5">
                 <div className="inline-flex items-center gap-3">
                   <span className="font-serif text-primary text-2xl italic">
@@ -111,7 +112,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
                   {portalContent!.studioSubtitle}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
                   <Button size="lg" className="h-12 rounded-full px-7" onClick={onOpenStudio}>
                     <PenTool className="size-4" />
                     {t('home.openStudioLocal')}
@@ -131,9 +132,10 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
               </div>
             </section>
 
-            {/* THE ATELIER — LIVE INTERACTIVE STUDIO STAGE */}
-            <section id="atelie" className="py-16 md:py-24">
+            {/* THE ATELIER — LIVE INTERACTIVE STUDIO STAGE + AI LOGOS */}
+            <section id="atelie" className="pb-12 md:pb-18">
               <HomeStudioShowcase track={activePortal} />
+              <HomeProviderStrip isEn={isEn} compact />
             </section>
 
             {/* TRACK-SPECIFIC SHOWCASE */}
