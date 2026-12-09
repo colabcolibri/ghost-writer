@@ -12,7 +12,7 @@ import {
   readCharacters,
   readIllustrations,
   readTagsWithAnchorStatus,
-  resolveBookDir,
+  resolveBookLocation,
   saveCharacters,
   saveIllustrations,
   saveTags,
@@ -386,7 +386,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId, kind }) => {
       try {
-        const bookDir = resolveBookDir(booksRoot, bookId)
+        const { bookDir, gitRoot } = await resolveBookLocation(booksRoot, bookId)
         const targetKind = kind || 'all'
         const assets =
           targetKind === 'all' || targetKind === 'assets'
@@ -397,7 +397,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
                 'assets',
               )
             : []
-        const references =
+        let references =
           targetKind === 'all' || targetKind === 'references'
             ? await collectImagesRecursive(
                 path.join(bookDir, 'referencias', 'imagens'),
@@ -406,6 +406,16 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
                 'references',
               )
             : []
+        if ((targetKind === 'all' || targetKind === 'references') && gitRoot !== bookDir) {
+          const collectionRefs = await collectImagesRecursive(
+            path.join(gitRoot, 'referencias', 'imagens'),
+            path.join(gitRoot, 'referencias', 'imagens'),
+            bookId,
+            'references',
+          )
+          const seen = new Set(references.map((r) => r.name))
+          references = [...references, ...collectionRefs.filter((r) => !seen.has(r.name))]
+        }
         return jsonResult({ assets, references })
       } catch (err) {
         return errorResult(err)
@@ -444,7 +454,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
           bookId,
           `[mcp] save_image (${kind}): ${safeName}`,
           async () => {
-            const bookDir = resolveBookDir(booksRoot, bookId)
+            const { bookDir } = await resolveBookLocation(booksRoot, bookId)
             const targetDir =
               kind === 'assets'
                 ? path.join(bookDir, 'assets')
