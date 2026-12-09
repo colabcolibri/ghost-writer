@@ -309,6 +309,7 @@ export function App() {
   const activeChapter = bundle.meta.chapters.find((c) => c.id === activeChapterId) || null
 
   function handleSelectChapter(chapterId: string) {
+    setJumpTarget(null)
     setActiveChapterId(chapterId)
     setActiveView('chapter')
   }

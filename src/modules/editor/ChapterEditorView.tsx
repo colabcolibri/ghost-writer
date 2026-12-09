@@ -317,9 +317,16 @@ export function ChapterEditorView({
     }
   }, [draftContent, mode, chapter.id])
 
+  const onChangeModeRef = useRef(onChangeMode)
+  onChangeModeRef.current = onChangeMode
+  const lastJumpTokenRef = useRef<number | null>(null)
+
   useEffect(() => {
     if (!jumpTarget || jumpTarget.chapterId !== chapter.id) return
-    onChangeMode('mapped')
+    if (lastJumpTokenRef.current === jumpTarget.token) return
+    lastJumpTokenRef.current = jumpTarget.token
+
+    onChangeModeRef.current('mapped')
     setHighlightedParagraph(jumpTarget.paragraphIndex)
 
     const timer = window.setTimeout(() => {
@@ -334,7 +341,7 @@ export function ChapterEditorView({
       window.clearTimeout(timer)
       window.clearTimeout(clearTimer)
     }
-  }, [jumpTarget, chapter.id, onChangeMode])
+  }, [jumpTarget, chapter.id])
 
   const onSyncActiveChapterRef = useRef(onSyncActiveChapter)
   onSyncActiveChapterRef.current = onSyncActiveChapter
