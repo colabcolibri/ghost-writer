@@ -488,9 +488,17 @@ export function BookReaderApp({
   })
   const showCaptions = effectiveImageStyle.showCaptions !== false
 
+  const populatedBodyPartCount = useMemo(() => {
+    const body = readableChapters.filter((c) => !c.kind || c.kind === 'chapter')
+    const partIds = new Set(body.map((c) => c.partId))
+    return meta.parts.filter((p) => partIds.has(p.id)).length
+  }, [readableChapters, meta.parts])
+
   const activeChapter = readableChapters.find((c) => c.id === activeChapterId) || readableChapters[0]
   const activePart =
-    activeChapter && (!activeChapter.kind || activeChapter.kind === 'chapter')
+    populatedBodyPartCount > 1 &&
+    activeChapter &&
+    (!activeChapter.kind || activeChapter.kind === 'chapter')
       ? meta.parts.find((p) => p.id === activeChapter.partId)
       : undefined
 

@@ -220,18 +220,23 @@ export function buildEditorialTocGroups<
   const bodyChapters = ordered.filter((c) => !c.kind || c.kind === 'chapter')
   const assignedIds = new Set<string>()
   const sortedParts = [...parts].sort((a, b) => a.order - b.order)
+  const populatedParts = sortedParts
+    .map((part) => ({
+      part,
+      chapters: bodyChapters.filter((c) => c.partId === part.id),
+    }))
+    .filter((entry) => entry.chapters.length > 0)
 
-  for (const part of sortedParts) {
-    const partChs = bodyChapters.filter((c) => c.partId === part.id)
-    if (partChs.length > 0) {
-      partChs.forEach((c) => assignedIds.add(c.id))
-      groups.push({
-        id: part.id,
-        label: part.title,
-        section: 'text',
-        chapters: partChs,
-      })
-    }
+  const showPartLabels = populatedParts.length > 1
+
+  for (const { part, chapters: partChs } of populatedParts) {
+    partChs.forEach((c) => assignedIds.add(c.id))
+    groups.push({
+      id: part.id,
+      label: showPartLabels ? part.title : null,
+      section: 'text',
+      chapters: partChs,
+    })
   }
 
   const unassignedBody = bodyChapters.filter((c) => !assignedIds.has(c.id))
