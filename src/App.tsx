@@ -169,7 +169,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (route === '/stylesheet' || route === '/mcp') return
+    if (route === '/stylesheet' || route === '/mcp-guide') return
     const params = new URLSearchParams()
     if (bundle) {
       params.set('book', bundle.meta.id)
@@ -255,7 +255,7 @@ export function App() {
     )
   }
 
-  if (route === '/mcp') {
+  if (route === '/mcp-guide') {
     return (
       <TooltipProvider>
         <McpDocsView
@@ -323,7 +323,7 @@ export function App() {
             setPublicStoryId(null)
           }}
           onOpenStylesheet={() => navigate('/stylesheet')}
-          onOpenMcpDocs={() => navigate('/mcp')}
+          onOpenMcpDocs={() => navigate('/mcp-guide')}
           onOpenBook={openBook}
           onCreateBook={createBook}
           onRefreshBooks={refreshBooks}
@@ -544,7 +544,7 @@ export function App() {
                 onToggleTheme={toggleTheme}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenStylesheet={() => navigate('/stylesheet')}
-                onOpenMcpDocs={() => navigate('/mcp')}
+                onOpenMcpDocs={() => navigate('/mcp-guide')}
               />
               <Button
                 variant="ghost"
