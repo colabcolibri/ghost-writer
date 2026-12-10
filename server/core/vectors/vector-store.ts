@@ -61,28 +61,33 @@ function splitLongParagraphBySentences(paragraph: string, maxChars: number): str
 
 function extractTrailingOverlap(text: string, targetChars: number): string {
   if (targetChars <= 0 || text.length <= targetChars) return ''
-  const tail = text.slice(-targetChars * 1.5)
+  const tail = text.slice(-targetChars * 1.6)
   const sentences = tail.split(/(?<=[.!?…])\s+/).filter(Boolean)
-  if (sentences.length <= 1) return tail.slice(-targetChars).trim()
-  let acc = ''
-  for (let i = sentences.length - 1; i >= 0; i -= 1) {
-    const candidate = acc ? `${sentences[i]} ${acc}` : sentences[i]
-    if (candidate.length > targetChars && acc) break
-    acc = candidate
+  if (sentences.length > 1) {
+    let acc = ''
+    for (let i = sentences.length - 1; i >= 0; i -= 1) {
+      const candidate = acc ? `${sentences[i]} ${acc}` : sentences[i]
+      if (candidate.length > targetChars && acc) break
+      acc = candidate
+    }
+    return acc.trim()
   }
-  return acc.trim()
+  // Fallback: snap to word boundary so we never cut a word in half
+  const rawSlice = tail.slice(-targetChars)
+  const firstSpace = rawSlice.indexOf(' ')
+  return (firstSpace > 0 ? rawSlice.slice(firstSpace + 1) : rawSlice).trim()
 }
 
 /**
  * Splits markdown content into section-, paragraph-, and sentence-aware chunks
- * (~1100 chars) with ~200-char sentence overlap inside each section.
+ * (~800 chars) with ~200-char sentence overlap inside each section.
  */
 export function chunkMarkdownBySection(
   bookId: string,
   sourceType: VectorSourceType,
   sourceId: string,
   content: string,
-  maxChars = 1100,
+  maxChars = 800,
   overlapChars = 200,
 ): VectorChunk[] {
   const lines = content.split(/\r?\n/)
