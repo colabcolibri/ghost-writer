@@ -2,16 +2,22 @@ import { useEffect, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  BookMarked,
+  BookOpen,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  FileText,
   FolderPlus,
   GitBranch,
   Image as ImageIcon,
   LayoutDashboard,
+  ListTree,
+  Megaphone,
   Pencil,
   Plus,
+  ScrollText,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -74,6 +80,25 @@ function readCollapsedParts(bookId: string): string[] {
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
   } catch {
     return []
+  }
+}
+
+function renderChapterKindIcon(kind?: ChapterKind, className = 'size-3.5 shrink-0 opacity-75') {
+  switch (kind) {
+    case 'cover':
+      return <ImageIcon className={className} />
+    case 'toc':
+      return <ListTree className={className} />
+    case 'catalog':
+      return <BookMarked className={className} />
+    case 'frontmatter':
+      return <ScrollText className={className} />
+    case 'backmatter':
+      return <FileText className={className} />
+    case 'promo':
+      return <Megaphone className={className} />
+    default:
+      return <BookOpen className={className} />
   }
 }
 
@@ -504,6 +529,7 @@ export function BookStructureSidebar({
             className={cn('size-1.5 shrink-0 rounded-full', status.dotClass)}
             title={t(`status.${chapter.status}`)}
           />
+          {renderChapterKindIcon(chapter.kind, 'size-3.5 shrink-0 text-muted-foreground/80')}
           <span className="truncate">{chapter.title}</span>
         </button>
 
@@ -962,7 +988,10 @@ export function BookStructureSidebar({
               <SelectContent>
                 {getPresetsByGroup(newChapterGroup).map((preset) => (
                   <SelectItem key={preset.id} value={preset.id}>
-                    {t(`presets.${preset.id}`)}
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon(preset.kind)}
+                      <span>{t(`presets.${preset.id}`)}</span>
+                    </span>
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -1083,13 +1112,48 @@ export function BookStructureSidebar({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cover">{t('sidebar.kindCover')}</SelectItem>
-                  <SelectItem value="toc">{t('sidebar.kindToc')}</SelectItem>
-                  <SelectItem value="catalog">Ficha Catalográfica</SelectItem>
-                  <SelectItem value="frontmatter">{t('sidebar.kindFrontmatter')}</SelectItem>
-                  <SelectItem value="chapter">{t('sidebar.kindChapter')}</SelectItem>
-                  <SelectItem value="backmatter">{t('sidebar.kindBackmatter')}</SelectItem>
-                  <SelectItem value="promo">{t('sidebar.groupPromo')}</SelectItem>
+                  <SelectItem value="cover">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('cover')}
+                      <span>{t('sidebar.kindCover')}</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="toc">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('toc')}
+                      <span>{t('sidebar.kindToc')}</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="catalog">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('catalog')}
+                      <span>Ficha Catalográfica</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="frontmatter">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('frontmatter')}
+                      <span>{t('sidebar.kindFrontmatter')}</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="chapter">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('chapter')}
+                      <span>{t('sidebar.kindChapter')}</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="backmatter">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('backmatter')}
+                      <span>{t('sidebar.kindBackmatter')}</span>
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="promo">
+                    <span className="inline-flex items-center gap-2">
+                      {renderChapterKindIcon('promo')}
+                      <span>{t('sidebar.groupPromo')}</span>
+                    </span>
+                  </SelectItem>
                 </SelectContent>
               </Select>
             </div>
