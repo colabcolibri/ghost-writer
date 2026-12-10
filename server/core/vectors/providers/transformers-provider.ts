@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises'
+import os from 'node:os'
+import path from 'node:path'
 import type { EmbeddingProvider } from '../types.ts'
 
 export type VectorModelPresetId = 'bge-m3' | 'multilingual-e5-base' | 'multilingual-e5-small'
@@ -50,6 +53,39 @@ async function getExtractor(model: string): Promise<FeatureExtractionExtractor> 
     extractorPromises.set(model, pending)
   }
   return pending
+}
+
+export async function isVectorModelCached(
+  presetId: VectorModelPresetId = DEFAULT_VECTOR_MODEL_PRESET,
+): Promise<boolean> {
+  const preset = VECTOR_MODEL_PRESETS[presetId] || VECTOR_MODEL_PRESETS[DEFAULT_VECTOR_MODEL_PRESET]
+  if (extractorPromises.has(preset.model)) return true
+  const cacheCandidates = [
+    path.join(process.cwd(), 'node_modules', '@huggingface', 'transformers', '.cache', preset.model),
+    path.join(os.homedir(), '.cache', 'huggingface', 'hub', `models--${preset.model.replace('/', '--')}`),
+  ]
+  for (const dir of cacheCandidates) {
+    try {
+      await fs.access(dir)
+      return true
+    } catch {
+      // check next candidate
+    }
+  }
+  return false
+}
+
+export async function prepareVectorModel(
+  presetId: VectorModelPresetId = DEFAULT_VECTOR_MODEL_PRESET,
+): Promise<{ ok: true; presetId: VectorModelPresetId; model: string; dimensions: number }> {
+  const preset = VECTOR_MODEL_PRESETS[presetId] || VECTOR_MODEL_PRESETS[DEFAULT_VECTOR_MODEL_PRESET]
+  await getExtractor(preset.model)
+  return {
+    ok: true,
+    presetId: preset.id,
+    model: preset.model,
+    dimensions: preset.dimensions,
+  }
 }
 
 export class TransformersEmbeddingProvider implements EmbeddingProvider {

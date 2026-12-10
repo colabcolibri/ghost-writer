@@ -1,3 +1,12 @@
+export type VectorModelPresetId = 'bge-m3' | 'multilingual-e5-base' | 'multilingual-e5-small'
+
+export interface VectorModelStatus {
+  id: VectorModelPresetId
+  model: string
+  dimensions: number
+  cached: boolean
+}
+
 export interface VectorConceptCoverageHit {
   conceptId: string
   conceptName: string
@@ -55,13 +64,27 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
 }
 
 export const vectorRepository = {
+  getModelsStatus(): Promise<{ activePreset: VectorModelPresetId; models: VectorModelStatus[] }> {
+    return requestJson('/api/vectors/models')
+  },
+  prepareModel(presetId: VectorModelPresetId): Promise<{
+    ok: true
+    presetId: VectorModelPresetId
+    model: string
+    dimensions: number
+  }> {
+    return requestJson('/api/vectors/prepare', {
+      method: 'POST',
+      body: JSON.stringify({ presetId }),
+    })
+  },
   getAnalysis(bookId: string): Promise<VectorAnalysisReport> {
     return requestJson<VectorAnalysisReport>(`/api/books/${encodeURIComponent(bookId)}/vectors`)
   },
-  syncIndex(bookId: string): Promise<VectorAnalysisReport> {
+  syncIndex(bookId: string, presetId?: VectorModelPresetId): Promise<VectorAnalysisReport> {
     return requestJson<VectorAnalysisReport>(
       `/api/books/${encodeURIComponent(bookId)}/vectors/sync`,
-      { method: 'POST', body: JSON.stringify({ presetId: 'bge-m3' }) },
+      { method: 'POST', body: JSON.stringify(presetId ? { presetId } : {}) },
     )
   },
   search(bookId: string, query: string, topK = 8): Promise<{ hits: VectorSearchHit[] }> {

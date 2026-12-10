@@ -5,6 +5,7 @@ export interface GwAppConfig {
   booksDir?: string
   defaultAuthor?: string
   defaultTargetWords?: number
+  vectorModelPreset?: 'bge-m3' | 'multilingual-e5-base' | 'multilingual-e5-small'
 }
 
 const CONFIG_FILENAME = '.gw-config.json'
@@ -40,6 +41,13 @@ export async function writeAppConfig(
   }
   if (typeof next.defaultTargetWords === 'number' && next.defaultTargetWords > 0) {
     cleaned.defaultTargetWords = Math.round(next.defaultTargetWords)
+  }
+  if (
+    next.vectorModelPreset === 'bge-m3' ||
+    next.vectorModelPreset === 'multilingual-e5-base' ||
+    next.vectorModelPreset === 'multilingual-e5-small'
+  ) {
+    cleaned.vectorModelPreset = next.vectorModelPreset
   }
 
   const filePath = getConfigFilePath(projectRoot)

@@ -34,7 +34,13 @@ import {
   searchBookVectors,
   syncBookVectorIndex,
 } from './core/vectors/vector-index-service.ts'
-import type { VectorModelPresetId } from './core/vectors/providers/transformers-provider.ts'
+import {
+  DEFAULT_VECTOR_MODEL_PRESET,
+  isVectorModelCached,
+  prepareVectorModel,
+  VECTOR_MODEL_PRESETS,
+  type VectorModelPresetId,
+} from './core/vectors/providers/transformers-provider.ts'
 import {
   deleteKnowledgeFile,
   listKnowledgeFiles,
@@ -402,6 +408,42 @@ export function booksApiPlugin(): Plugin {
           await handleMcpHttpRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
         } catch (error) {
           const message = error instanceof Error ? error.message : 'Erro interno no MCP'
+          if (!res.headersSent) {
+            sendJson(res, 500, { error: message })
+          }
+        }
+      })
+
+      server.middlewares.use('/api/vectors', async (req, res) => {
+        try {
+          const url = new URL(req.url || '/', 'http://localhost')
+          const parts = url.pathname.split('/').filter(Boolean)
+          const method = req.method || 'GET'
+          const cfg = await readAppConfig(projectRoot)
+          const activePreset = cfg.vectorModelPreset || DEFAULT_VECTOR_MODEL_PRESET
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'models') {
+            const models = await Promise.all(
+              Object.values(VECTOR_MODEL_PRESETS).map(async (preset) => ({
+                ...preset,
+                cached: await isVectorModelCached(preset.id),
+              })),
+            )
+            return sendJson(res, 200, { activePreset, models })
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'prepare') {
+            const body = await readBody<{ presetId?: VectorModelPresetId }>(req).catch(
+              () => ({}) as { presetId?: VectorModelPresetId },
+            )
+            const presetId = body.presetId || activePreset
+            const prepared = await prepareVectorModel(presetId)
+            return sendJson(res, 200, prepared)
+          }
+
+          return sendJson(res, 404, { error: 'Rota de vetores não encontrada' })
+        } catch (error) {
+          const message = error instanceof Error ? error.message : 'Erro interno nos vetores'
           if (!res.headersSent) {
             sendJson(res, 500, { error: message })
           }
@@ -792,7 +834,9 @@ export function booksApiPlugin(): Plugin {
             const body = await readBody<{ presetId?: VectorModelPresetId }>(req).catch(
               () => ({}) as { presetId?: VectorModelPresetId },
             )
-            const report = await syncBookVectorIndex(booksRoot, bookId, body.presetId)
+            const cfg = await readAppConfig(projectRoot)
+            const presetId = body.presetId || cfg.vectorModelPreset || DEFAULT_VECTOR_MODEL_PRESET
+            const report = await syncBookVectorIndex(booksRoot, bookId, presetId)
             return sendJson(res, 200, report)
           }
 
@@ -808,9 +852,11 @@ export function booksApiPlugin(): Plugin {
               topK?: number
               sourceTypes?: Array<'chapter' | 'concept' | 'knowledge'>
             }>(req)
+            const cfg = await readAppConfig(projectRoot)
             const hits = await searchBookVectors(booksRoot, bookId, body.query, {
               topK: body.topK,
               sourceTypes: body.sourceTypes,
+              presetId: cfg.vectorModelPreset || DEFAULT_VECTOR_MODEL_PRESET,
             })
             return sendJson(res, 200, { hits })
           }

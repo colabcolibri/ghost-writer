@@ -1,9 +1,25 @@
 import { useEffect, useState } from 'react'
-import { Check, Copy, FolderOpen, RotateCcw, Sparkles } from 'lucide-react'
-import { AppDialog, Button, Input, Label } from '@/components'
+import { Check, Copy, Cpu, Download, FolderOpen, Loader2, RotateCcw, Sparkles } from 'lucide-react'
+import {
+  AppDialog,
+  Badge,
+  Button,
+  Input,
+  Label,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components'
 import { useI18n } from '@/i18n'
 import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
 import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
+import {
+  vectorRepository,
+  type VectorModelPresetId,
+  type VectorModelStatus,
+} from '@/lib/vector-repository'
 import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
 
 interface SettingsDialogProps {
@@ -26,6 +42,9 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   const [envOverride, setEnvOverride] = useState(false)
   const [defaultAuthor, setDefaultAuthor] = useState('')
   const [defaultTargetWords, setDefaultTargetWords] = useState('45000')
+  const [vectorPreset, setVectorPreset] = useState<VectorModelPresetId>('bge-m3')
+  const [vectorModels, setVectorModels] = useState<VectorModelStatus[]>([])
+  const [downloadingModel, setDownloadingModel] = useState(false)
 
   const mcpUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'http://127.0.0.1:6010/mcp'
@@ -42,9 +61,31 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
         setEnvOverride(Boolean(res.envOverride))
         setDefaultAuthor(res.config.defaultAuthor || '')
         setDefaultTargetWords(String(res.config.defaultTargetWords || 45000))
+        setVectorPreset(res.config.vectorModelPreset || 'bge-m3')
       })
       .finally(() => setLoading(false))
+    void vectorRepository
+      .getModelsStatus()
+      .then((res) => {
+        setVectorModels(res.models)
+        if (res.activePreset) setVectorPreset(res.activePreset)
+      })
+      .catch(() => undefined)
   }, [open])
+
+  async function handlePrepareVectorModel() {
+    setDownloadingModel(true)
+    setError(null)
+    try {
+      await vectorRepository.prepareModel(vectorPreset)
+      const refreshed = await vectorRepository.getModelsStatus()
+      setVectorModels(refreshed.models)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setDownloadingModel(false)
+    }
+  }
 
   async function handlePickFolder() {
     setPicking(true)
@@ -72,6 +113,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
         booksDir: cleanedDir,
         defaultAuthor: defaultAuthor.trim() || undefined,
         defaultTargetWords: Number(defaultTargetWords) || undefined,
+        vectorModelPreset: vectorPreset,
       })
       onSaved?.(saved)
       onOpenChange(false)
@@ -217,6 +259,84 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               </Button>
             </div>
           </div>
+        </div>
+
+        {/* Vector Embeddings Master Config (Non-Fiction) */}
+        <div className="bg-muted/40 space-y-2.5 rounded-lg border p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-1.5">
+              <Cpu className="size-3.5 text-muted-foreground" />
+              <Label className="text-xs">
+                {locale === 'en'
+                  ? 'Local Vector Model (Non-Fiction)'
+                  : 'Modelo Vetorial Local (Não-Ficção)'}
+              </Label>
+            </div>
+            {(() => {
+              const current = vectorModels.find((m) => m.id === vectorPreset)
+              return current ? (
+                <Badge variant="outline" className="text-[11px]">
+                  {current.cached
+                    ? locale === 'en'
+                      ? 'Cached locally'
+                      : 'Pronto no cache'
+                    : locale === 'en'
+                      ? 'Not downloaded'
+                      : 'Não baixado'}
+                </Badge>
+              ) : null
+            })()}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Select
+              value={vectorPreset}
+              onValueChange={(v) => setVectorPreset(v as VectorModelPresetId)}
+              disabled={loading || downloadingModel}
+            >
+              <SelectTrigger className="h-8 flex-1 text-xs">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="bge-m3">
+                  Xenova/bge-m3 · 1024d (Recomendado PT-BR)
+                </SelectItem>
+                <SelectItem value="multilingual-e5-base">
+                  Xenova/multilingual-e5-base · 768d (Médio)
+                </SelectItem>
+                <SelectItem value="multilingual-e5-small">
+                  Xenova/multilingual-e5-small · 384d (Leve)
+                </SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              className="h-8 shrink-0 gap-1.5 text-xs"
+              disabled={downloadingModel || loading}
+              onClick={() => void handlePrepareVectorModel()}
+            >
+              {downloadingModel ? (
+                <Loader2 className="size-3.5 animate-spin" />
+              ) : (
+                <Download className="size-3.5" />
+              )}
+              {downloadingModel
+                ? locale === 'en'
+                  ? 'Downloading...'
+                  : 'Baixando...'
+                : locale === 'en'
+                  ? 'Download model'
+                  : 'Baixar modelo'}
+            </Button>
+          </div>
+          <p className="text-muted-foreground text-[11px]">
+            {locale === 'en'
+              ? 'Used to index chapters, concepts, and knowledge locally on disk (.index/vectors.json).'
+              : 'Usado para indexar capítulos, conceitos e conhecimento localmente (.index/vectors.json).'}
+          </p>
         </div>
 
         <UpdateCheckerControl variant="panel" />

@@ -22,6 +22,7 @@ export interface GwAppConfig {
   booksDir?: string
   defaultAuthor?: string
   defaultTargetWords?: number
+  vectorModelPreset?: 'bge-m3' | 'multilingual-e5-base' | 'multilingual-e5-small'
 }
 
 export interface StudioRuntimeConfig {
