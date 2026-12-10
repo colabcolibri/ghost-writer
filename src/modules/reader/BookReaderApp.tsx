@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Circle,
   Clock,
   Globe,
   List,
@@ -272,6 +273,21 @@ export function BookReaderApp({
     [updateProgress],
   )
 
+  const toggleChapterCompleted = useCallback(
+    (chapterId: string) => {
+      updateProgress((prev) => {
+        const isDone = prev.completedChapters.includes(chapterId)
+        return {
+          ...prev,
+          completedChapters: isDone
+            ? prev.completedChapters.filter((id) => id !== chapterId)
+            : [...prev.completedChapters, chapterId],
+        }
+      })
+    },
+    [updateProgress],
+  )
+
   const navigateToChapter = useCallback(
     (chapterId: string, markCurrentDone = false) => {
       if (markCurrentDone && activeChapterId) {
@@ -403,7 +419,7 @@ export function BookReaderApp({
                 {lockedInfo.bookAuthor}
               </p>
             )}
-            <h1 className="font-serif text-2xl font-semibold">
+            <h1 className="font-serif text-2xl font-semibold text-balance">
               {lockedInfo.bookTitle || (isEn ? 'Protected Edition' : 'Edição Protegida')}
             </h1>
             <p className="text-xs text-stone-500">
@@ -513,6 +529,9 @@ export function BookReaderApp({
 
   const isBookmarked = Boolean(
     activeChapter && progress.bookmarks.some((b) => b.chapterId === activeChapter.id),
+  )
+  const isActiveChapterRead = Boolean(
+    activeChapter && progress.completedChapters.includes(activeChapter.id),
   )
 
   function toggleBookmark() {
@@ -1018,40 +1037,66 @@ export function BookReaderApp({
                         const isActive = !showCoverLanding && ch.id === activeChapterId
                         const isDone = progress.completedChapters.includes(ch.id)
                         const mins = estimateReadingMinutes(manifest.chapterWordCounts[ch.id] || 0)
+                        const toggleLabel = isDone
+                          ? isEn
+                            ? 'Mark as unread'
+                            : 'Marcar como não lida'
+                          : isEn
+                            ? 'Mark as read'
+                            : 'Marcar como lida'
                         return (
-                          <button
+                          <div
                             key={ch.id}
-                            type="button"
-                            onClick={() => navigateToChapter(ch.id)}
-                            className="flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left transition-colors"
+                            className="flex w-full items-center gap-1 rounded-xl pr-2 transition-colors"
                             style={{
                               backgroundColor: isActive ? palette.surface : 'transparent',
-                              fontWeight: isActive ? 600 : 400,
                             }}
                           >
-                            <div className="flex min-w-0 items-center gap-2.5">
+                            <button
+                              type="button"
+                              onClick={() => toggleChapterCompleted(ch.id)}
+                              title={toggleLabel}
+                              aria-label={`${toggleLabel}: ${ch.title}`}
+                              className="flex shrink-0 cursor-pointer items-center justify-center rounded-lg p-2 transition-opacity hover:opacity-80"
+                            >
                               {isDone ? (
-                                <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600" />
+                                <CheckCircle2 className="size-3.5 text-emerald-600" />
                               ) : (
-                                <span
-                                  className="size-1.5 shrink-0 rounded-full"
+                                <Circle
+                                  className="size-3.5"
                                   style={{
-                                    backgroundColor: isActive ? palette.accent : palette.muted,
-                                    opacity: isActive ? 1 : 0.35,
+                                    color: isActive ? palette.accent : palette.muted,
+                                    opacity: isActive ? 0.85 : 0.4,
                                   }}
                                 />
                               )}
-                              <span className="truncate font-serif text-sm">{ch.title}</span>
-                            </div>
-                            {mins > 0 && (
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => navigateToChapter(ch.id)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center justify-between gap-2 py-2.5 text-left"
+                              style={{
+                                fontWeight: isActive ? 600 : 400,
+                              }}
+                            >
                               <span
-                                className="shrink-0 font-mono text-[10px]"
-                                style={{ color: palette.muted }}
+                                className={cn(
+                                  'truncate font-serif text-sm',
+                                  isDone && !isActive && 'opacity-75',
+                                )}
                               >
-                                {mins}m
+                                {ch.title}
                               </span>
-                            )}
-                          </button>
+                              {mins > 0 && (
+                                <span
+                                  className="shrink-0 font-mono text-[10px]"
+                                  style={{ color: palette.muted }}
+                                >
+                                  {mins}m
+                                </span>
+                              )}
+                            </button>
+                          </div>
                         )
                       })}
                     </div>
@@ -1154,7 +1199,7 @@ export function BookReaderApp({
                     >
                       {meta.author}
                     </p>
-                    <h2 className="mt-4 text-2xl font-semibold">{displayBookTitle}</h2>
+                    <h2 className="mt-4 text-2xl font-semibold text-balance">{displayBookTitle}</h2>
                   </div>
                 )}
               </div>
@@ -1171,7 +1216,7 @@ export function BookReaderApp({
                 )}
 
                 <div className="space-y-2">
-                  <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-5xl">
+                  <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance sm:text-5xl">
                     {displayBookTitle}
                   </h1>
                   {displayBookSubtitle && (
@@ -1278,11 +1323,11 @@ export function BookReaderApp({
                     {activePart.title}
                   </p>
                 )}
-                <h1 className="font-serif text-3xl font-semibold tracking-tight sm:text-4xl">
+                <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
                   {chapterPayload?.title || activeChapter.title}
                 </h1>
                 <div
-                  className="flex items-center justify-center gap-2 text-xs"
+                  className="flex flex-wrap items-center justify-center gap-2.5 text-xs"
                   style={{ color: palette.muted }}
                 >
                   {chapterReadingMin > 0 && (
@@ -1290,6 +1335,45 @@ export function BookReaderApp({
                       ~{chapterReadingMin} {isEn ? 'min read' : 'min de leitura'}
                     </span>
                   )}
+                  {chapterReadingMin > 0 && <span aria-hidden="true">·</span>}
+                  <button
+                    type="button"
+                    onClick={() => toggleChapterCompleted(activeChapter.id)}
+                    title={
+                      isActiveChapterRead
+                        ? isEn
+                          ? 'Click to mark as unread'
+                          : 'Clique para marcar como não lida'
+                        : isEn
+                          ? 'Click to mark as read'
+                          : 'Clique para marcar como lida'
+                    }
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80"
+                    style={{
+                      backgroundColor: isActiveChapterRead
+                        ? 'rgba(16, 185, 129, 0.12)'
+                        : palette.surface,
+                      color: isActiveChapterRead ? '#059669' : palette.muted,
+                      border: `1px solid ${
+                        isActiveChapterRead ? 'rgba(16, 185, 129, 0.3)' : palette.border
+                      }`,
+                    }}
+                  >
+                    {isActiveChapterRead ? (
+                      <CheckCircle2 className="size-3" />
+                    ) : (
+                      <Circle className="size-3" />
+                    )}
+                    <span>
+                      {isActiveChapterRead
+                        ? isEn
+                          ? 'Read'
+                          : 'Lida'
+                        : isEn
+                          ? 'Mark as read'
+                          : 'Marcar como lida'}
+                    </span>
+                  </button>
                 </div>
                 <div
                   className="mx-auto mt-5 h-px w-16"
@@ -1655,7 +1739,38 @@ export function BookReaderApp({
                   </span>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  {activeChapter && (
+                    <button
+                      type="button"
+                      onClick={() => toggleChapterCompleted(activeChapter.id)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      style={{
+                        backgroundColor: isActiveChapterRead
+                          ? 'rgba(16, 185, 129, 0.12)'
+                          : palette.bg,
+                        color: isActiveChapterRead ? '#059669' : undefined,
+                        border: `1px solid ${
+                          isActiveChapterRead ? 'rgba(16, 185, 129, 0.3)' : palette.border
+                        }`,
+                      }}
+                    >
+                      {isActiveChapterRead ? (
+                        <CheckCircle2 className="size-3.5" />
+                      ) : (
+                        <Circle className="size-3.5 opacity-60" />
+                      )}
+                      <span>
+                        {isActiveChapterRead
+                          ? isEn
+                            ? 'Read (unmark)'
+                            : 'Lida (desmarcar)'
+                          : isEn
+                            ? 'Mark as read'
+                            : 'Marcar como lida'}
+                      </span>
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
