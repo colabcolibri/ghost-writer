@@ -534,6 +534,18 @@ export function StudioAgentDrawer({
     el.style.height = `${Math.min(el.scrollHeight, 152)}px`
   }, [draft, open])
 
+  useEffect(() => {
+    if (!open) return
+    const raf = window.requestAnimationFrame(() => {
+      const el = textareaRef.current
+      if (!el) return
+      el.focus()
+      const len = el.value.length
+      el.setSelectionRange(len, len)
+    })
+    return () => window.cancelAnimationFrame(raf)
+  }, [open])
+
   // Persist active thread whenever messages or sessionId change
   useEffect(() => {
     if (!activeThreadId || messages.length === 0) return
