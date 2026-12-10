@@ -255,14 +255,19 @@ export function paginateMeasuredBlocks(params: {
         const theadHeight = theadEl ? theadEl.getBoundingClientRect().height : 32
         const rowHeights = rowEls.map((tr) => Math.max(20, tr.getBoundingClientRect().height))
 
-        const minRowsCount = Math.min(MIN_TABLE_ROWS_BEFORE_BREAK, rowHeights.length)
+        const firstRowHeight = rowHeights[0] || 0
+        // Tall multi-line rows (e.g. comparison tables on A5) should start on the current page
+        // even if only 1 row fits; only require 2 rows when rows are compact single-line rows.
+        const minRowsCount =
+          firstRowHeight >= 80 ? 1 : Math.min(MIN_TABLE_ROWS_BEFORE_BREAK, rowHeights.length)
+        const hasMoreAfterMin = rowHeights.length > minRowsCount
         const minFirstChunkHeight =
           verticalMargin +
           theadHeight +
-          CONTINUATION_LABEL_HEIGHT_PX +
+          (hasMoreAfterMin ? CONTINUATION_LABEL_HEIGHT_PX : 0) +
           rowHeights.slice(0, minRowsCount).reduce((sum, h) => sum + h, 0)
 
-        if (currentPage.length > 0 && usedHeight + gapBefore + minFirstChunkHeight > maxBodyHeight) {
+        if (currentPage.length > 0 && usedHeight + effectiveGapBefore + minFirstChunkHeight > maxBodyHeight) {
           flushPage()
         }
 
