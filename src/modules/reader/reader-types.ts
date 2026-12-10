@@ -51,6 +51,7 @@ export interface ReaderProgressState {
   chapterId: string | null
   scrollRatio: number
   completedChapters: string[]
+  completedPages?: string[]
   bookmarks: ReaderBookmark[]
   theme: ReaderThemeId
   fontFamily: ReaderFontChoice

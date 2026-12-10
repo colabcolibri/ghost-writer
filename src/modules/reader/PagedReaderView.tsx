@@ -16,7 +16,10 @@ interface PagedReaderViewProps {
   content: string
   loading: boolean
   isRead: boolean
+  completedPages: string[]
   onToggleRead: () => void
+  onMarkPageRead: (chapterId: string, pageIndex: number) => void
+  onTogglePageRead: (chapterId: string, pageIndex: number) => void
   hasPrevChapter: boolean
   hasNextChapter: boolean
   onPrevChapter: () => void
@@ -39,7 +42,10 @@ export function PagedReaderView({
   content,
   loading,
   isRead,
+  completedPages,
   onToggleRead,
+  onMarkPageRead,
+  onTogglePageRead,
   hasPrevChapter,
   hasNextChapter,
   onPrevChapter,
@@ -59,15 +65,17 @@ export function PagedReaderView({
   const [scale, setScale] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [pageIndex, setPageIndex] = useState(0)
+  const [trackedChapterId, setTrackedChapterId] = useState(chapter.id)
   const appliedInitialRef = useRef<string | null>(null)
 
   const paragraphs = useMemo(() => splitMarkdownParagraphs(content), [content])
 
-  // Reset page index when switching chapters
-  useEffect(() => {
-    appliedInitialRef.current = null
+  // Synchronously reset pageIndex when chapter changes to prevent flicker
+  if (trackedChapterId !== chapter.id) {
+    setTrackedChapterId(chapter.id)
     setPageIndex(0)
-  }, [chapter.id])
+    appliedInitialRef.current = null
+  }
 
   const handlePageCountChange = useCallback(
     (count: number) => {
@@ -122,12 +130,25 @@ export function PagedReaderView({
   }, [pageIndex, hasPrevChapter, onPrevChapter])
 
   const goNextPage = useCallback(() => {
+    onMarkPageRead(chapter.id, pageIndex)
     if (pageIndex < totalPages - 1) {
       setPageIndex((p) => Math.min(totalPages - 1, p + 1))
     } else if (hasNextChapter) {
       onNextChapter()
+    } else {
+      // Last page of the last chapter: mark chapter as read too
+      if (!isRead) onToggleRead()
     }
-  }, [pageIndex, totalPages, hasNextChapter, onNextChapter])
+  }, [
+    chapter.id,
+    pageIndex,
+    totalPages,
+    hasNextChapter,
+    isRead,
+    onMarkPageRead,
+    onNextChapter,
+    onToggleRead,
+  ])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -145,6 +166,8 @@ export function PagedReaderView({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [goNextPage, goPrevPage])
 
+  const isCurrentPageRead =
+    isRead || completedPages.includes(`${chapter.id}:${pageIndex}`)
   const canGoPrev = pageIndex > 0 || hasPrevChapter
   const canGoNext = pageIndex < totalPages - 1 || hasNextChapter
 
@@ -268,17 +291,34 @@ export function PagedReaderView({
             </span>
             <button
               type="button"
-              onClick={onToggleRead}
+              onClick={() => onTogglePageRead(chapter.id, pageIndex)}
+              title={
+                isCurrentPageRead
+                  ? isEn
+                    ? 'Click to mark page as unread'
+                    : 'Clique para marcar página como não lida'
+                  : isEn
+                    ? 'Click to mark page as read'
+                    : 'Clique para marcar página como lida'
+              }
               className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-80"
               style={{
-                backgroundColor: isRead ? 'rgba(16, 185, 129, 0.12)' : palette.surface,
-                color: isRead ? '#059669' : palette.muted,
-                border: `1px solid ${isRead ? 'rgba(16, 185, 129, 0.3)' : palette.border}`,
+                backgroundColor: isCurrentPageRead ? 'rgba(16, 185, 129, 0.12)' : palette.surface,
+                color: isCurrentPageRead ? '#059669' : palette.muted,
+                border: `1px solid ${
+                  isCurrentPageRead ? 'rgba(16, 185, 129, 0.3)' : palette.border
+                }`,
               }}
             >
-              {isRead ? <CheckCircle2 className="size-3" /> : <Circle className="size-3" />}
+              {isCurrentPageRead ? <CheckCircle2 className="size-3" /> : <Circle className="size-3" />}
               <span className="hidden sm:inline">
-                {isRead ? (isEn ? 'Read' : 'Lida') : isEn ? 'Mark read' : 'Marcar lida'}
+                {isCurrentPageRead
+                  ? isEn
+                    ? 'Read'
+                    : 'Lida'
+                  : isEn
+                    ? 'Mark read'
+                    : 'Marcar lida'}
               </span>
             </button>
           </div>

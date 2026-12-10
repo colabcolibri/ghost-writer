@@ -220,28 +220,44 @@ export function BookReaderApp({
   // Fetch active chapter on demand (chapter & paged modes)
   useEffect(() => {
     if (!manifest || !activeChapterId || readingMode === 'continuous') return
+    const langKey = progress?.lang || manifest.meta.language || 'pt-BR'
+    const cacheKey = `${langKey}:${activeChapterId}`
+    const cached = chapterCache[cacheKey]
+
+    const restoreScroll = () => {
+      requestAnimationFrame(() => {
+        const el = scrollRef.current
+        if (!el) return
+        const targetRatio = pendingRestoreRatioRef.current
+        pendingRestoreRatioRef.current = null
+        if (targetRatio && targetRatio > 0.02) {
+          const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight)
+          el.scrollTop = Math.round(maxScroll * targetRatio)
+          setScrollRatio(targetRatio)
+        } else {
+          el.scrollTop = 0
+        }
+      })
+    }
+
+    if (cached) {
+      setChapterPayload(cached)
+      setLoadingChapter(false)
+      setScrollRatio(0)
+      restoreScroll()
+      return
+    }
+
     let cancelled = false
     setLoadingChapter(true)
     dataSource
       .loadChapter(activeChapterId, progress?.lang)
       .then((payload) => {
         if (cancelled) return
+        setChapterCache((prev) => ({ ...prev, [cacheKey]: payload }))
         setChapterPayload(payload)
         setScrollRatio(0)
-        // Restore saved scroll position if resuming
-        requestAnimationFrame(() => {
-          const el = scrollRef.current
-          if (!el) return
-          const targetRatio = pendingRestoreRatioRef.current
-          pendingRestoreRatioRef.current = null
-          if (targetRatio && targetRatio > 0.02) {
-            const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight)
-            el.scrollTop = Math.round(maxScroll * targetRatio)
-            setScrollRatio(targetRatio)
-          } else {
-            el.scrollTop = 0
-          }
-        })
+        restoreScroll()
       })
       .catch(() => {
         if (!cancelled) setChapterPayload(null)
@@ -252,7 +268,7 @@ export function BookReaderApp({
     return () => {
       cancelled = true
     }
-  }, [manifest, activeChapterId, progress?.lang, readingMode, dataSource])
+  }, [manifest, activeChapterId, progress?.lang, readingMode, chapterCache, dataSource])
 
   const markChapterCompleted = useCallback(
     (chapterId: string) => {
@@ -271,11 +287,50 @@ export function BookReaderApp({
     (chapterId: string) => {
       updateProgress((prev) => {
         const isDone = prev.completedChapters.includes(chapterId)
+        const existingPages = prev.completedPages || []
         return {
           ...prev,
           completedChapters: isDone
             ? prev.completedChapters.filter((id) => id !== chapterId)
             : [...prev.completedChapters, chapterId],
+          completedPages: isDone
+            ? existingPages.filter((p) => !p.startsWith(`${chapterId}:`))
+            : existingPages,
+        }
+      })
+    },
+    [updateProgress],
+  )
+
+  const markPageCompleted = useCallback(
+    (chapterId: string, pageIdx: number) => {
+      const key = `${chapterId}:${pageIdx}`
+      updateProgress((prev) => {
+        const existing = prev.completedPages || []
+        if (existing.includes(key)) return prev
+        return {
+          ...prev,
+          completedPages: [...existing, key],
+        }
+      })
+    },
+    [updateProgress],
+  )
+
+  const togglePageCompleted = useCallback(
+    (chapterId: string, pageIdx: number) => {
+      const key = `${chapterId}:${pageIdx}`
+      updateProgress((prev) => {
+        const existing = prev.completedPages || []
+        const isDone = existing.includes(key)
+        return {
+          ...prev,
+          completedPages: isDone
+            ? existing.filter((p) => p !== key)
+            : [...existing, key],
+          completedChapters: isDone
+            ? prev.completedChapters.filter((id) => id !== chapterId)
+            : prev.completedChapters,
         }
       })
     },
@@ -695,7 +750,15 @@ export function BookReaderApp({
     })
   }
 
-  const displayBookTitle = chapterPayload?.bookTitle || meta.title
+  const activeCacheKey =
+    manifest && activeChapterId
+      ? `${progress?.lang || manifest.meta.language || 'pt-BR'}:${activeChapterId}`
+      : null
+  const activeCachedPayload = activeCacheKey ? chapterCache[activeCacheKey] : undefined
+  const activeDisplayPayload = activeCachedPayload || chapterPayload
+  const isActiveChapterLoading = Boolean(loadingChapter && !activeCachedPayload)
+
+  const displayBookTitle = activeDisplayPayload?.bookTitle || meta.title
   const displayBookSubtitle = chapterPayload?.bookSubtitle || meta.subtitle
   const displayBookDescription = chapterPayload?.bookDescription || meta.description
   const totalReadingMin = estimateReadingMinutes(manifest.totalWords)
@@ -1393,10 +1456,13 @@ export function BookReaderApp({
           <PagedReaderView
             meta={meta}
             chapter={activeChapter}
-            content={chapterPayload?.content || ''}
-            loading={loadingChapter}
+            content={activeDisplayPayload?.content || ''}
+            loading={isActiveChapterLoading}
             isRead={isActiveChapterRead}
+            completedPages={progress.completedPages || []}
             onToggleRead={() => toggleChapterCompleted(activeChapter.id)}
+            onMarkPageRead={markPageCompleted}
+            onTogglePageRead={togglePageCompleted}
             hasPrevChapter={Boolean(prevChapter)}
             hasNextChapter={Boolean(nextChapter)}
             onPrevChapter={() => prevChapter && navigateToChapter(prevChapter.id, false)}
@@ -1808,14 +1874,14 @@ export function BookReaderApp({
             )}
 
             {/* Chapter Prose */}
-            {loadingChapter ? (
+            {isActiveChapterLoading ? (
               <div className="flex items-center justify-center py-24">
                 <Loader2 className="size-5 animate-spin opacity-50" />
               </div>
             ) : (
               <ChapterProse
-                content={chapterPayload?.content || ''}
-                chapterTitle={chapterPayload?.title || activeChapter?.title || ''}
+                content={activeDisplayPayload?.content || ''}
+                chapterTitle={activeDisplayPayload?.title || activeChapter?.title || ''}
                 dataSource={dataSource}
                 alignClass={typography.alignClass}
                 proseStyle={typography.proseStyle}

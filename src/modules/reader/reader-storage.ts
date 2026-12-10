@@ -12,6 +12,7 @@ const DEFAULT_PROGRESS: ReaderProgressState = {
   chapterId: null,
   scrollRatio: 0,
   completedChapters: [],
+  completedPages: [],
   bookmarks: [],
   theme: 'book',
   fontFamily: 'book',
@@ -67,6 +68,9 @@ export function loadReaderProgress(bookId: string): ReaderProgressState {
           : 0,
       completedChapters: Array.isArray(parsed.completedChapters)
         ? parsed.completedChapters.filter((x): x is string => typeof x === 'string')
+        : [],
+      completedPages: Array.isArray(parsed.completedPages)
+        ? parsed.completedPages.filter((x): x is string => typeof x === 'string')
         : [],
       bookmarks: Array.isArray(parsed.bookmarks)
         ? parsed.bookmarks.filter(
