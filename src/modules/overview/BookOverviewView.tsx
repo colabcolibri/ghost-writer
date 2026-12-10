@@ -1,9 +1,8 @@
 import { useMemo, useState } from 'react'
-import { Activity, BookOpen, Bookmark, ChevronDown, Cpu, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
+import { Activity, BookOpen, ChevronDown, Cpu, FileDown, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppPresenceMatrix,
   AppSectionHeader,
-  AppStatCard,
   Button,
   Card,
   CardContent,
@@ -176,9 +175,39 @@ export function BookOverviewView({
               </Button>
             </div>
           </div>
+          <div className="text-muted-foreground flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs tabular-nums">
+            <span>
+              <strong className="text-foreground font-medium">{formatNumber(totalWords)}</strong>{' '}
+              {t('common.words')}
+            </span>
+            <span>·</span>
+            <span>{t('overview.statReadMin', { min: estimateReadingMinutes(totalWords) })}</span>
+            <span>·</span>
+            <span>
+              <strong className="text-foreground font-medium">{bodyChapters.length}</strong>{' '}
+              {locale === 'en' ? 'chapters' : 'capítulos'}
+              {sideMatterCount > 0 ? ` (+${sideMatterCount})` : ''}
+            </span>
+            <span>·</span>
+            <span>
+              <strong className="text-foreground font-medium">{characters.length}</strong>{' '}
+              {bookKind === 'nonfiction'
+                ? kindLabels.castNav.toLowerCase()
+                : t('overview.statCharacters').toLowerCase()}
+            </span>
+            {tags.marks.length > 0 && (
+              <>
+                <span>·</span>
+                <span>
+                  <strong className="text-foreground font-medium">{tags.marks.length}</strong>{' '}
+                  {t('overview.statMarks').toLowerCase()}
+                </span>
+              </>
+            )}
+          </div>
           {hasTarget && (
-            <div className="max-w-md space-y-1.5">
-              <Progress value={progress} className="h-2" />
+            <div className="max-w-md space-y-1.5 pt-1">
+              <Progress value={progress} className="h-1.5" />
               <p className="text-muted-foreground text-xs">
                 {t('overview.goalProgress', {
                   progress,
@@ -188,43 +217,6 @@ export function BookOverviewView({
               </p>
             </div>
           )}
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <AppStatCard
-            label={t('overview.statWords')}
-            value={formatNumber(totalWords)}
-            hint={
-              hasTarget
-                ? t('overview.statGoalPct', { progress })
-                : t('overview.statNoGoal')
-            }
-            icon={<FileText className="size-4" />}
-          />
-          <AppStatCard
-            label={t('overview.statChapters')}
-            value={bodyChapters.length}
-            hint={
-              sideMatterCount > 0
-                ? `${t('overview.statReadMin', { min: estimateReadingMinutes(totalWords) })} · +${sideMatterCount} ${locale === 'en' ? 'front/back' : 'pré/pós'}`
-                : t('overview.statReadMin', { min: estimateReadingMinutes(totalWords) })
-            }
-            icon={<BookOpen className="size-4" />}
-          />
-          <AppStatCard
-            label={bookKind === 'nonfiction' ? kindLabels.castNav : t('overview.statCharacters')}
-            value={characters.length}
-            hint={t('overview.statCited', {
-              count: presenceRows.filter((r) => r.bodyTotalMentions > 0).length,
-            })}
-            icon={<Users className="size-4" />}
-          />
-          <AppStatCard
-            label={t('overview.statMarks')}
-            value={tags.marks.length}
-            hint={t('overview.statCategories', { count: tags.categories.length })}
-            icon={<Bookmark className="size-4" />}
-          />
         </div>
 
         <Tabs defaultValue="story-map" className="space-y-6">

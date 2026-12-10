@@ -17,13 +17,6 @@ interface StoryMapSectionProps {
   onOpenChapter: (chapterId: string) => void
 }
 
-const STATUS_DOT_CLASS: Record<string, string> = {
-  pronto: 'bg-emerald-500',
-  revisao: 'bg-amber-500',
-  rascunho: 'bg-sky-500',
-  ideia: 'bg-muted-foreground/40',
-}
-
 export function StoryMapSection({
   meta,
   bookKind,
@@ -113,9 +106,9 @@ export function StoryMapSection({
   }, [sortedParts, visibleChapters])
 
   return (
-    <div className="space-y-5">
-      {/* Quiet Editorial Summary Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card/50 px-4 py-3">
+    <div className="space-y-4">
+      {/* Quiet Editorial Summary Line (no extra box) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-1">
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs tabular-nums">
           <span className="text-foreground font-medium">
             {visibleChapters.length}{' '}
@@ -182,7 +175,6 @@ export function StoryMapSection({
             {items.map((item) => {
               const { chapter, group, bodyNumber, words: chWords, marksCount } = item
               const status = CHAPTER_STATUS_META[chapter.status]
-              const dotClass = STATUS_DOT_CLASS[chapter.status] || STATUS_DOT_CLASS.ideia
 
               // Build a single quiet editorial subtitle line
               let metaLine = ''
@@ -227,15 +219,12 @@ export function StoryMapSection({
 
                   {/* Main Title + Single Quiet Line */}
                   <div className="min-w-0 flex-1 space-y-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className={`size-2 shrink-0 rounded-full ${dotClass}`} />
-                      <span className="truncate font-serif text-sm font-medium group-hover:underline sm:text-base">
-                        {chapter.title}
-                      </span>
-                    </div>
+                    <span className="block truncate font-serif text-sm font-medium group-hover:underline sm:text-base">
+                      {chapter.title}
+                    </span>
 
                     {(metaLine || (isNonFiction && item.introducedConcepts.length > 0)) && (
-                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 pl-4 text-xs">
+                      <div className="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs">
                         {isNonFiction && item.introducedConcepts.length > 0 && (
                           <span className="text-foreground/80 inline-flex items-center gap-1">
                             <Star className="size-2.5 shrink-0 fill-amber-400 text-amber-500" />
