@@ -1,6 +1,15 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, BookOpen, Lightbulb, Search, Sparkles, Wrench } from 'lucide-react'
-import { Badge, Button, Input } from '@/components'
+import {
+  Badge,
+  Button,
+  Input,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
 import {
   findNonfictionEntityType,
@@ -129,7 +138,7 @@ export function HybridConceptCoverageSection({
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
           <Input
@@ -140,7 +149,29 @@ export function HybridConceptCoverageSection({
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <Select
+          value={kindFilter}
+          onValueChange={(v) => setKindFilter(v as 'all' | EntityKind)}
+        >
+          <SelectTrigger className="h-8 w-[200px] text-xs">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">
+              {isEn ? `All types (${items.length})` : `Todos os tipos (${items.length})`}
+            </SelectItem>
+            {activeTaxonomy.entityTypes.map((typeSpec) => {
+              const count = items.filter((i) => i.row.entityKind === typeSpec.id).length
+              return (
+                <SelectItem key={typeSpec.id} value={typeSpec.id}>
+                  {typeSpec.label} ({count})
+                </SelectItem>
+              )
+            })}
+          </SelectContent>
+        </Select>
+
+        <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
           {(
             [
               { id: 'all' as const, label: isEn ? `All (${items.length})` : `Todos (${items.length})` },
@@ -161,34 +192,10 @@ export function HybridConceptCoverageSection({
               type="button"
               size="sm"
               variant={coverageFilter === f.id ? 'default' : 'outline'}
-              className="h-7 px-2.5 text-xs"
+              className="h-8 px-2.5 text-xs"
               onClick={() => setCoverageFilter(f.id)}
             >
               {f.label}
-            </Button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            type="button"
-            size="sm"
-            variant={kindFilter === 'all' ? 'secondary' : 'ghost'}
-            className="h-7 px-2 text-xs"
-            onClick={() => setKindFilter('all')}
-          >
-            {isEn ? 'All types' : 'Todos os tipos'}
-          </Button>
-          {activeTaxonomy.entityTypes.map((typeSpec) => (
-            <Button
-              key={typeSpec.id}
-              type="button"
-              size="sm"
-              variant={kindFilter === typeSpec.id ? 'secondary' : 'ghost'}
-              className="h-7 px-2 text-xs"
-              onClick={() => setKindFilter(typeSpec.id)}
-            >
-              {typeSpec.label}
             </Button>
           ))}
         </div>

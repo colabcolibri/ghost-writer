@@ -23,6 +23,11 @@ import {
   CardHeader,
   Input,
   ScrollArea,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
 } from '@/components'
 import { useI18n } from '@/i18n'
 import {
@@ -208,31 +213,9 @@ export function BookConceptsView({
           }
         />
 
-        {/* Compact Summary Strip */}
+        {/* Compact Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
-          <Button
-            type="button"
-            size="sm"
-            variant={kindFilter === 'all' ? 'default' : 'outline'}
-            className="h-8 text-xs"
-            onClick={() => setKindFilter('all')}
-          >
-            {isEn ? `All (${concepts.length})` : `Todos (${concepts.length})`}
-          </Button>
-          {activeTaxonomy.entityTypes.map((typeSpec) => (
-            <Button
-              key={typeSpec.id}
-              type="button"
-              size="sm"
-              variant={kindFilter === typeSpec.id ? 'default' : 'outline'}
-              className="h-8 text-xs"
-              onClick={() => setKindFilter(typeSpec.id)}
-            >
-              {typeSpec.label} ({countsByType.get(typeSpec.id) || 0})
-            </Button>
-          ))}
-
-          <div className="relative ml-auto min-w-52 flex-1 max-w-xs">
+          <div className="relative min-w-52 flex-1 sm:max-w-xs">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
             <Input
               value={query}
@@ -241,6 +224,25 @@ export function BookConceptsView({
               className="h-8 pl-8 text-xs"
             />
           </div>
+
+          <Select
+            value={kindFilter}
+            onValueChange={(v) => setKindFilter(v as 'all' | EntityKind)}
+          >
+            <SelectTrigger className="h-8 w-[220px] text-xs">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">
+                {isEn ? `All types (${concepts.length})` : `Todos os tipos (${concepts.length})`}
+              </SelectItem>
+              {activeTaxonomy.entityTypes.map((typeSpec) => (
+                <SelectItem key={typeSpec.id} value={typeSpec.id}>
+                  {typeSpec.label} ({countsByType.get(typeSpec.id) || 0})
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
         </div>
 
         {concepts.length === 0 ? (
