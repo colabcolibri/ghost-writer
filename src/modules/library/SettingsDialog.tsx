@@ -84,6 +84,9 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
       await vectorRepository.prepareModelStream(vectorPreset, (evt) => {
         setDownloadProgress(evt)
       })
+      setVectorModels((prev) =>
+        prev.map((m) => (m.id === vectorPreset ? { ...m, cached: true } : m)),
+      )
       const refreshed = await vectorRepository.getModelsStatus()
       setVectorModels(refreshed.models)
     } catch (err) {

@@ -56,6 +56,7 @@ async function getExtractor(
 ): Promise<FeatureExtractionExtractor> {
   let pending = extractorPromises.get(model)
   if (!pending) {
+    console.log(`[vectors] Loading local embedding model: ${model}`)
     pending = (async () => {
       const { pipeline } = await import('@huggingface/transformers')
       const pipe = await pipeline('feature-extraction', model, {
@@ -74,10 +75,12 @@ async function getExtractor(
             }
           : {}),
       })
+      console.log(`[vectors] Model ready: ${model}`)
       return pipe as unknown as FeatureExtractionExtractor
     })()
     extractorPromises.set(model, pending)
-    pending.catch(() => {
+    pending.catch((err) => {
+      console.error(`[vectors] Failed to load model ${model}:`, err)
       extractorPromises.delete(model)
     })
   }
@@ -90,12 +93,27 @@ export async function isVectorModelCached(
   const preset = VECTOR_MODEL_PRESETS[presetId] || VECTOR_MODEL_PRESETS[DEFAULT_VECTOR_MODEL_PRESET]
   if (extractorPromises.has(preset.model)) return true
   const cacheCandidates = [
-    path.join(process.cwd(), 'node_modules', '@huggingface', 'transformers', '.cache', preset.model),
-    path.join(os.homedir(), '.cache', 'huggingface', 'hub', `models--${preset.model.replace('/', '--')}`),
+    path.join(
+      process.cwd(),
+      'node_modules',
+      '@huggingface',
+      'transformers',
+      '.cache',
+      preset.model,
+      'onnx',
+      'model_quantized.onnx',
+    ),
+    path.join(
+      os.homedir(),
+      '.cache',
+      'huggingface',
+      'hub',
+      `models--${preset.model.replace('/', '--')}`,
+    ),
   ]
-  for (const dir of cacheCandidates) {
+  for (const target of cacheCandidates) {
     try {
-      await fs.access(dir)
+      await fs.access(target)
       return true
     } catch {
       // check next candidate
