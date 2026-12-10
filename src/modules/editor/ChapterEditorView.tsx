@@ -69,6 +69,41 @@ import {
 export type EditorMode = 'write' | 'mapped' | 'editorial'
 export type MappedScope = 'chapter' | 'book'
 
+interface SegmentedOption<T extends string> {
+  value: T
+  label: string
+}
+
+function SegmentedControl<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T
+  options: SegmentedOption<T>[]
+  onChange: (next: T) => void
+}) {
+  return (
+    <div className="bg-muted inline-flex h-8 items-center rounded-md p-0.5">
+      {options.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          onClick={() => onChange(opt.value)}
+          className={cn(
+            'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+            value === opt.value
+              ? 'bg-background text-foreground shadow-2xs'
+              : 'text-muted-foreground hover:text-foreground',
+          )}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 export interface JumpTarget {
   chapterId: string
   paragraphIndex: number
@@ -617,88 +652,18 @@ export function ChapterEditorView({
             )}
 
             {mode === 'mapped' && (
-              <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
-                <button
-                  type="button"
-                  onClick={() => setMappedScope('chapter')}
-                  className={cn(
-                    'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                    mappedScope === 'chapter'
-                      ? 'bg-background text-foreground shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {t('editor.mappedScopeChapter')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setMappedScope('book')}
-                  className={cn(
-                    'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                    mappedScope === 'book'
-                      ? 'bg-background text-foreground shadow-2xs'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {t('editor.mappedScopeBook')}
-                </button>
-              </div>
+              <SegmentedControl
+                value={mappedScope}
+                onChange={setMappedScope}
+                options={[
+                  { value: 'chapter', label: t('editor.mappedScopeChapter') },
+                  { value: 'book', label: t('editor.mappedScopeBook') },
+                ]}
+              />
             )}
 
             {mode === 'editorial' && (
               <>
-                <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => setEditorialScope('chapter')}
-                    className={cn(
-                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                      editorialScope === 'chapter'
-                        ? 'bg-background text-foreground shadow-2xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {t('editor.mappedScopeChapter')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditorialScope('book')}
-                    className={cn(
-                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                      editorialScope === 'book'
-                        ? 'bg-background text-foreground shadow-2xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {t('editor.mappedScopeBook')}
-                  </button>
-                </div>
-                <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
-                  <button
-                    type="button"
-                    onClick={() => onChangeLayoutMode('paginated')}
-                    className={cn(
-                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                      layoutMode === 'paginated'
-                        ? 'bg-background text-foreground shadow-2xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {t('editor.layoutPaginated')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onChangeLayoutMode('continuous')}
-                    className={cn(
-                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
-                      layoutMode === 'continuous'
-                        ? 'bg-background text-foreground shadow-2xs'
-                        : 'text-muted-foreground hover:text-foreground',
-                    )}
-                  >
-                    {t('editor.layoutContinuous')}
-                  </button>
-                </div>
                 {chapter.kind === 'cover' && (
                   <Button
                     variant="outline"
@@ -749,6 +714,34 @@ export function ChapterEditorView({
             )}
           </div>
         </div>
+
+        {mode === 'editorial' && (
+          <div className="border-border/40 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <SegmentedControl
+                value={editorialScope}
+                onChange={setEditorialScope}
+                options={[
+                  { value: 'chapter', label: t('editor.mappedScopeChapter') },
+                  { value: 'book', label: t('editor.mappedScopeBook') },
+                ]}
+              />
+              <SegmentedControl
+                value={layoutMode}
+                onChange={onChangeLayoutMode}
+                options={[
+                  { value: 'paginated', label: t('editor.layoutPaginated') },
+                  { value: 'continuous', label: t('editor.layoutContinuous') },
+                ]}
+              />
+            </div>
+            <span className="text-muted-foreground text-xs">
+              {editorialScope === 'book'
+                ? `${bookMeta.chapters.length} seções`
+                : chapter.title}
+            </span>
+          </div>
+        )}
       </div>
 
       {/* Main Canvas */}
