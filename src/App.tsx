@@ -323,7 +323,7 @@ export function App() {
             setPublicStoryId(null)
           }}
           onOpenStylesheet={() => navigate('/stylesheet')}
-          onOpenMcpDocs={() => navigate('/mcp-guide')}
+          onOpenMcpDocs={() => window.open('/mcp-guide', '_blank', 'noopener,noreferrer')}
           onOpenBook={openBook}
           onCreateBook={createBook}
           onRefreshBooks={refreshBooks}
@@ -544,7 +544,7 @@ export function App() {
                 onToggleTheme={toggleTheme}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenStylesheet={() => navigate('/stylesheet')}
-                onOpenMcpDocs={() => navigate('/mcp-guide')}
+                onOpenMcpDocs={() => window.open('/mcp-guide', '_blank', 'noopener,noreferrer')}
               />
               <Button
                 variant="ghost"
