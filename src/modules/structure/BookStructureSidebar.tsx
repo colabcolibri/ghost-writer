@@ -32,6 +32,7 @@ import {
   getChapterSectionGroup,
   getPresetsByGroup,
   getSectionPreset,
+  normalizeBookChapterOrders,
   type SectionGroup,
   type SectionPresetId,
 } from '@/lib/editorial-sections'
@@ -199,12 +200,11 @@ export function BookStructureSidebar({
           : newChapterPartId || bodyParts[0]?.id || 'textual'
     const idPrefix = newChapterGroup === 'pre' ? 'pre' : newChapterGroup === 'post' ? 'pos' : 'cap'
     const id = createId(idPrefix)
-    const order = meta.chapters.length + 1
     const cleanTitle = newChapterTitle.trim()
 
     const nextMeta: BookMeta = {
       ...meta,
-      chapters: [
+      chapters: normalizeBookChapterOrders(meta.parts, [
         ...meta.chapters,
         {
           id,
@@ -213,10 +213,10 @@ export function BookStructureSidebar({
           hideChrome: newChapterHideChrome || undefined,
           title: cleanTitle,
           status: 'rascunho',
-          order,
+          order: Number.MAX_SAFE_INTEGER,
           file: `chapters/${id}.md`,
         },
-      ],
+      ]),
     }
 
     onCreateChapterContent(id, preset ? preset.template(cleanTitle) : `# ${cleanTitle}\n\n`)
@@ -258,16 +258,19 @@ export function BookStructureSidebar({
           ? 'pos-textuais'
           : editChPartId || bodyParts[0]?.id || 'textual'
 
-    const nextChapters = meta.chapters.map((ch) =>
-      ch.id === editingChapter.id
-        ? {
-            ...ch,
-            title: editChTitle.trim(),
-            partId: resolvedPartId,
-            kind: editChKind,
-            hideChrome: editChHideChrome || undefined,
-          }
-        : ch,
+    const nextChapters = normalizeBookChapterOrders(
+      meta.parts,
+      meta.chapters.map((ch) =>
+        ch.id === editingChapter.id
+          ? {
+              ...ch,
+              title: editChTitle.trim(),
+              partId: resolvedPartId,
+              kind: editChKind,
+              hideChrome: editChHideChrome || undefined,
+            }
+          : ch,
+      ),
     )
     await onUpdateMeta({ ...meta, chapters: nextChapters })
     setEditingChapter(null)
@@ -293,8 +296,11 @@ export function BookStructureSidebar({
     const existingOrders = list.map((c) => c.order).sort((a, b) => a - b)
     swapped.forEach((ch, i) => orderById.set(ch.id, existingOrders[i] ?? i + 1))
 
-    const nextChapters = meta.chapters.map((ch) =>
-      orderById.has(ch.id) ? { ...ch, order: orderById.get(ch.id)! } : ch,
+    const nextChapters = normalizeBookChapterOrders(
+      meta.parts,
+      meta.chapters.map((ch) =>
+        orderById.has(ch.id) ? { ...ch, order: orderById.get(ch.id)! } : ch,
+      ),
     )
     await onUpdateMeta({ ...meta, chapters: nextChapters })
   }
@@ -315,7 +321,11 @@ export function BookStructureSidebar({
     const nextParts = meta.parts.map((p) =>
       orderById.has(p.id) ? { ...p, order: orderById.get(p.id)! } : p,
     )
-    await onUpdateMeta({ ...meta, parts: nextParts })
+    await onUpdateMeta({
+      ...meta,
+      parts: nextParts,
+      chapters: normalizeBookChapterOrders(nextParts, meta.chapters),
+    })
   }
 
   async function handleSavePartEdit(event: React.FormEvent) {

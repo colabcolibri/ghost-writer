@@ -389,3 +389,50 @@ export function paginateMeasuredTocEntries<
   flush()
   return pages.length > 0 ? pages : [entries]
 }
+
+const SECTION_GROUP_RANK: Record<SectionGroup, number> = {
+  pre: 0,
+  text: 1,
+  post: 2,
+}
+
+/**
+ * Single source of truth for global chapter `order` (1..N):
+ * - Ensures Cover is always first within `pre`, followed by other frontmatter & TOC
+ *   in their relative order.
+ * - Ensures textual chapters follow their Part order and relative order within each Part.
+ * - Ensures backmatter always follows at the end.
+ * Newly added items (or items moved across sections) with a high `order` naturally land
+ * at the end of their target section instead of at the end of the entire book.
+ */
+export function normalizeBookChapterOrders<
+  TPart extends { id: string; order: number },
+  TChapter extends { id: string; partId: string; kind?: ChapterKind; order: number },
+>(parts: TPart[], chapters: TChapter[]): TChapter[] {
+  const partRank = new Map<string, number>()
+  ;[...parts]
+    .sort((a, b) => a.order - b.order)
+    .forEach((part, idx) => partRank.set(part.id, idx))
+
+  const sorted = [...chapters].sort((a, b) => {
+    const groupA = SECTION_GROUP_RANK[getChapterSectionGroup(a.kind)]
+    const groupB = SECTION_GROUP_RANK[getChapterSectionGroup(b.kind)]
+    if (groupA !== groupB) return groupA - groupB
+
+    if (groupA === SECTION_GROUP_RANK.pre) {
+      const coverA = a.kind === 'cover' ? 0 : 1
+      const coverB = b.kind === 'cover' ? 0 : 1
+      if (coverA !== coverB) return coverA - coverB
+    }
+
+    if (groupA === SECTION_GROUP_RANK.text) {
+      const pA = partRank.get(a.partId) ?? Number.MAX_SAFE_INTEGER
+      const pB = partRank.get(b.partId) ?? Number.MAX_SAFE_INTEGER
+      if (pA !== pB) return pA - pB
+    }
+
+    return a.order - b.order
+  })
+
+  return sorted.map((ch, idx) => ({ ...ch, order: idx + 1 }))
+}

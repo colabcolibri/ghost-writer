@@ -1,6 +1,7 @@
 import { useLayoutEffect, useMemo, useState } from 'react'
 import {
   flattenEditorialTocEntries,
+  normalizeBookChapterOrders,
   paginateMeasuredTocEntries,
 } from '@/lib/editorial-sections'
 import {
@@ -244,7 +245,7 @@ export function useBookPagination(
 
   const orderedChapters = useMemo(() => {
     if (!meta) return []
-    return [...meta.chapters].sort((a, b) => a.order - b.order)
+    return normalizeBookChapterOrders(meta.parts || [], meta.chapters || [])
   }, [meta])
 
   useLayoutEffect(() => {

@@ -1,6 +1,10 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { getSectionPreset, type ChapterKind } from '../../src/lib/editorial-sections.ts'
+import {
+  getSectionPreset,
+  normalizeBookChapterOrders,
+  type ChapterKind,
+} from '../../src/lib/editorial-sections.ts'
 
 export interface BookChapterMeta {
   id: string
@@ -540,6 +544,7 @@ export async function updateBookMeta(
   meta: BookMetaFile,
 ): Promise<{ updatedAt: string }> {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+  meta.chapters = normalizeBookChapterOrders(meta.parts || [], meta.chapters || [])
   meta.updatedAt = new Date().toISOString()
   await writeJson(path.join(bookDir, 'book.json'), meta)
   return { updatedAt: meta.updatedAt }
@@ -637,6 +642,7 @@ export async function saveChapter(
         ...(cleanedRefs?.length ? { knowledgeRefs: cleanedRefs } : {}),
       })
     }
+    meta.chapters = normalizeBookChapterOrders(meta.parts || [], meta.chapters || [])
     meta.updatedAt = updatedAt
     await writeJson(metaPath, meta)
   }
@@ -709,7 +715,10 @@ export async function deleteChapter(
     const metaPath = path.join(bookDir, 'book.json')
     const meta = await readJson<BookMetaFile | null>(metaPath, null)
     if (meta) {
-      meta.chapters = meta.chapters.filter((c) => c.id !== safeChapterId)
+      meta.chapters = normalizeBookChapterOrders(
+        meta.parts || [],
+        meta.chapters.filter((c) => c.id !== safeChapterId),
+      )
       meta.updatedAt = new Date().toISOString()
       await writeJson(metaPath, meta)
     }
