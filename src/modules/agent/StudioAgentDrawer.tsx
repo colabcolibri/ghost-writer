@@ -878,10 +878,7 @@ export function StudioAgentDrawer({
   }, [context.bookId])
 
   const subtasks = useMemo(
-    () =>
-      activeThreadId
-        ? bookSubtasks.filter((st) => st.threadId === activeThreadId)
-        : bookSubtasks,
+    () => (activeThreadId ? bookSubtasks.filter((st) => st.threadId === activeThreadId) : []),
     [bookSubtasks, activeThreadId],
   )
 
