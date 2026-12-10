@@ -1,4 +1,4 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, type CSSProperties, type ReactNode } from 'react'
 
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
 export type IllustrationSize = 'sm' | 'md' | 'lg'
@@ -8,6 +8,8 @@ export interface ParsedImageBlock {
   caption: string
   mode: IllustrationMode
   size: IllustrationSize
+  /** Optional explicit CSS dimension token (e.g. "45%", "4.2cm", "280px") */
+  customSize?: string
   rawSrc: string
 }
 
@@ -58,6 +60,54 @@ export const WEB_BESIDE_WIDTH_CLASS: Record<IllustrationSize, string> = {
   lg: 'sm:w-72',
 }
 
+export function normalizeCustomImageSize(raw: string): string | null {
+  const match = raw.trim().toLowerCase().match(/^(\d+(?:[.,]\d+)?)(%|cm|px)$/)
+  if (!match) return null
+  const num = Number(match[1].replace(',', '.'))
+  if (!Number.isFinite(num) || num <= 0) return null
+  const unit = match[2]
+  if (unit === '%') {
+    const clamped = Math.min(100, Math.max(10, num))
+    return `${clamped}%`
+  }
+  if (unit === 'cm') {
+    const clamped = Math.min(15.5, Math.max(1.5, num))
+    return `${clamped}cm`
+  }
+  const clamped = Math.min(600, Math.max(60, Math.round(num)))
+  return `${clamped}px`
+}
+
+export function resolveImageSizePresentation(
+  image: Pick<ParsedImageBlock, 'mode' | 'size' | 'customSize'>,
+  target: 'editorial' | 'web',
+): { className: string; style?: CSSProperties } {
+  const isBeside = image.mode === 'left' || image.mode === 'right'
+  if (image.customSize) {
+    if (isBeside) {
+      return { className: '', style: { width: image.customSize } }
+    }
+    if (image.customSize.endsWith('%')) {
+      return { className: '', style: { width: image.customSize } }
+    }
+    return { className: '', style: { maxHeight: image.customSize } }
+  }
+  if (isBeside) {
+    return {
+      className:
+        target === 'editorial'
+          ? EDITORIAL_BESIDE_WIDTH_CLASS[image.size]
+          : WEB_BESIDE_WIDTH_CLASS[image.size],
+    }
+  }
+  return {
+    className:
+      target === 'editorial'
+        ? EDITORIAL_IMAGE_HEIGHT_CLASS[image.size]
+        : WEB_IMAGE_HEIGHT_CLASS[image.size],
+  }
+}
+
 export function splitMarkdownParagraphs(content: string): string[] {
   return content.split(/\n{2,}/).filter((p) => p.trim().length > 0)
 }
@@ -88,6 +138,7 @@ export function parseImageBlock(paragraph: string): ParsedImageBlock | null {
 
   let mode: IllustrationMode = 'inline'
   let explicitSize: IllustrationSize | null = null
+  let customSize: string | undefined
 
   for (const token of tokens) {
     if (token === 'abertura' || token === 'opening') {
@@ -100,10 +151,16 @@ export function parseImageBlock(paragraph: string): ParsedImageBlock | null {
       mode = 'right'
     } else if (token === 'pequena' || token === 'pequeno' || token === 'sm') {
       explicitSize = 'sm'
+      customSize = undefined
     } else if (token === 'media' || token === 'medio' || token === 'md') {
       explicitSize = 'md'
+      customSize = undefined
     } else if (token === 'grande' || token === 'lg') {
       explicitSize = 'lg'
+      customSize = undefined
+    } else {
+      const normalized = normalizeCustomImageSize(token)
+      if (normalized) customSize = normalized
     }
   }
 
@@ -113,6 +170,7 @@ export function parseImageBlock(paragraph: string): ParsedImageBlock | null {
     caption: captionPart || '',
     mode,
     size,
+    ...(customSize ? { customSize } : {}),
     rawSrc,
   }
 }
@@ -121,7 +179,7 @@ export function formatImageMarkdown(
   fileName: string,
   caption: string,
   mode: IllustrationMode,
-  size: IllustrationSize = 'md',
+  size: IllustrationSize | string = 'md',
 ): string {
   const cleanCaption = caption.replace(/[|\[\]]/g, '').trim()
   const options: string[] = []
@@ -132,9 +190,14 @@ export function formatImageMarkdown(
   else if (mode === 'right') options.push('direita')
 
   if (mode !== 'full-page') {
-    const defaultSize: IllustrationSize = mode === 'opening' ? 'lg' : 'md'
-    if (size !== defaultSize) {
-      options.push(size === 'sm' ? 'pequena' : size === 'lg' ? 'grande' : 'media')
+    const custom = normalizeCustomImageSize(size)
+    if (custom) {
+      options.push(custom)
+    } else {
+      const defaultSize: IllustrationSize = mode === 'opening' ? 'lg' : 'md'
+      if (size !== defaultSize) {
+        options.push(size === 'sm' ? 'pequena' : size === 'lg' ? 'grande' : 'media')
+      }
     }
   }
 

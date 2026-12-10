@@ -13,6 +13,7 @@ interface EditorialImageProps {
   isDark?: boolean
   className?: string
   frameClassName?: string
+  style?: CSSProperties
   disableFrame?: boolean
   loading?: 'eager' | 'lazy'
 }
@@ -29,6 +30,7 @@ export function EditorialImage({
   isDark = false,
   className,
   frameClassName,
+  style,
   disableFrame = false,
   loading = 'eager',
 }: EditorialImageProps) {
@@ -47,6 +49,9 @@ export function EditorialImage({
   }
   const filterStyle: CSSProperties | undefined =
     filterParts.length > 0 ? { filter: filterParts.join(' ') } : undefined
+
+  const combinedStyle: CSSProperties | undefined =
+    filterStyle || style ? { ...filterStyle, ...style } : undefined
 
   const svgFilter = matrix ? (
     <svg
@@ -73,7 +78,7 @@ export function EditorialImage({
           src={src}
           alt={alt}
           loading={loading}
-          style={filterStyle}
+          style={combinedStyle}
           data-gw-image-style={filterDataAttr}
           className={cn(
             imageStyle.blendWithPaper && (isDark ? 'mix-blend-screen' : 'mix-blend-multiply'),
@@ -91,7 +96,7 @@ export function EditorialImage({
         src={src}
         alt={alt}
         loading={loading}
-        style={filterStyle}
+        style={combinedStyle}
         data-gw-image-style={filterDataAttr}
         className={cn('block', imgClass, className)}
       />

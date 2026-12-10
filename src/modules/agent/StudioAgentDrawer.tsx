@@ -1871,7 +1871,7 @@ export function StudioAgentDrawer({
       <button
         type="button"
         onClick={onToggle}
-        title={t('agent.drawerTitle')}
+        title={`${t('agent.drawerTitle')} (⌘. / Ctrl+.)`}
         aria-label={t('agent.drawerTitle')}
         className={`fixed right-5 bottom-5 z-50 flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 shadow-xl transition-all hover:scale-105 active:scale-95 ${
           open

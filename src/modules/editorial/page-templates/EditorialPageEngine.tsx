@@ -1,10 +1,9 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
-  EDITORIAL_BESIDE_WIDTH_CLASS,
-  EDITORIAL_IMAGE_HEIGHT_CLASS,
   groupEditorialBlocks,
   renderInlineMarkdown,
   resolveBookAssetUrl,
+  resolveImageSizePresentation,
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
   type EditorialBlock,
@@ -73,13 +72,15 @@ function renderSingleBlock(
     const { image, paragraphs } = block
     const src = resolveBookAssetUrl(bookId, image.rawSrc)
     const isRight = image.mode === 'right'
+    const sizePres = resolveImageSizePresentation(image, 'editorial')
     return (
       <div key={idx} data-full-page="0" className="my-3 flow-root">
         <figure
+          style={sizePres.style}
           className={cn(
             'mb-2 text-center',
             isRight ? 'float-right ml-4' : 'float-left mr-4',
-            EDITORIAL_BESIDE_WIDTH_CLASS[image.size],
+            sizePres.className,
           )}
         >
           <EditorialImage
@@ -116,6 +117,7 @@ function renderSingleBlock(
     const src = resolveBookAssetUrl(bookId, image.rawSrc)
     const isFull = image.mode === 'full-page'
     const isOpening = image.mode === 'opening'
+    const sizePres = resolveImageSizePresentation(image, 'editorial')
     return (
       <figure
         key={idx}
@@ -130,9 +132,10 @@ function renderSingleBlock(
           alt={image.caption}
           imageStyle={imageStyle}
           disableFrame={isFull}
+          style={!isFull ? sizePres.style : undefined}
           className={cn(
             'mx-auto object-contain',
-            isFull ? 'max-h-[15.5cm] w-full' : EDITORIAL_IMAGE_HEIGHT_CLASS[image.size],
+            isFull ? 'max-h-[15.5cm] w-full' : sizePres.className,
           )}
         />
         {showCaptions && image.caption && (

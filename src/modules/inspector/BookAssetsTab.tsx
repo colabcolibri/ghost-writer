@@ -62,7 +62,8 @@ export function BookAssetsTab({
   const [insertTarget, setInsertTarget] = useState<BookAsset | null>(null)
   const [caption, setCaption] = useState('')
   const [mode, setMode] = useState<IllustrationMode>('inline')
-  const [size, setSize] = useState<IllustrationSize>('md')
+  const [size, setSize] = useState<IllustrationSize | 'custom'>('md')
+  const [customSizeInput, setCustomSizeInput] = useState('45%')
   const [lightboxAsset, setLightboxAsset] = useState<BookAsset | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<BookAsset | null>(null)
 
@@ -163,7 +164,8 @@ export function BookAssetsTab({
   function handleConfirmInsert(event: React.FormEvent) {
     event.preventDefault()
     if (!insertTarget) return
-    const markdown = formatImageMarkdown(insertTarget.name, caption, mode, size)
+    const chosenSize = size === 'custom' ? customSizeInput : size
+    const markdown = formatImageMarkdown(insertTarget.name, caption, mode, chosenSize)
     onInsertMarkdown(markdown)
     setInsertTarget(null)
   }
@@ -460,9 +462,12 @@ export function BookAssetsTab({
             </Select>
           </div>
           {mode !== 'full-page' && (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <Label>{t('assets.sizeLabel')}</Label>
-              <Select value={size} onValueChange={(v) => setSize(v as IllustrationSize)}>
+              <Select
+                value={size}
+                onValueChange={(v) => setSize(v as IllustrationSize | 'custom')}
+              >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -470,8 +475,17 @@ export function BookAssetsTab({
                   <SelectItem value="sm">{t('assets.sizeSm')}</SelectItem>
                   <SelectItem value="md">{t('assets.sizeMd')}</SelectItem>
                   <SelectItem value="lg">{t('assets.sizeLg')}</SelectItem>
+                  <SelectItem value="custom">Personalizado (ex.: 45%, 4.2cm, 260px)</SelectItem>
                 </SelectContent>
               </Select>
+              {size === 'custom' && (
+                <Input
+                  value={customSizeInput}
+                  onChange={(e) => setCustomSizeInput(e.target.value)}
+                  placeholder="Ex.: 45%, 4.2cm ou 260px"
+                  className="text-xs"
+                />
+              )}
             </div>
           )}
           <div className="space-y-1.5">

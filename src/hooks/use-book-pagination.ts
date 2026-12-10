@@ -13,8 +13,8 @@ import {
   resolveParagraphTypography,
 } from '@/lib/editorial-typography'
 import {
-  EDITORIAL_BESIDE_WIDTH_CLASS,
   groupEditorialBlocks,
+  resolveImageSizePresentation,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
@@ -101,7 +101,9 @@ function measureChapterPagesInDom(
       row.className = 'my-3 flow-root'
       const imgBox = document.createElement('div')
       const isRight = block.image.mode === 'right'
-      imgBox.className = `${isRight ? 'float-right ml-4' : 'float-left mr-4'} mb-2 ${EDITORIAL_BESIDE_WIDTH_CLASS[block.image.size]}`
+      const sizePres = resolveImageSizePresentation(block.image, 'editorial')
+      imgBox.className = `${isRight ? 'float-right ml-4' : 'float-left mr-4'} mb-2 ${sizePres.className}`
+      if (sizePres.style?.width) imgBox.style.width = String(sizePres.style.width)
       imgBox.style.height = block.image.size === 'sm' ? '130px' : block.image.size === 'lg' ? '210px' : '170px'
       row.appendChild(imgBox)
       block.paragraphs.forEach((pText, pIdx) => {

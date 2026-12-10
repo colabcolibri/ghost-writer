@@ -31,11 +31,10 @@ import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filt
 import {
   groupEditorialBlocks,
   renderInlineMarkdown,
+  resolveImageSizePresentation,
   splitMarkdownParagraphs,
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
-  WEB_BESIDE_WIDTH_CLASS,
-  WEB_IMAGE_HEIGHT_CLASS,
 } from '@/lib/markdown-utils'
 import { estimateReadingMinutes } from '@/lib/text-metrics'
 import { cn } from '@/lib/utils'
@@ -1330,13 +1329,15 @@ export function BookReaderApp({
                     const { image, paragraphs } = block
                     const src = dataSource.resolveAssetUrl(image.rawSrc)
                     const isRight = image.mode === 'right'
+                    const sizePres = resolveImageSizePresentation(image, 'web')
                     return (
                       <div key={idx} className="my-7 flow-root sm:my-9">
                         <figure
+                          style={sizePres.style}
                           className={cn(
                             'mb-4 space-y-2 text-center sm:mb-3',
                             isRight ? 'sm:float-right sm:ml-6' : 'sm:float-left sm:mr-6',
-                            WEB_BESIDE_WIDTH_CLASS[image.size],
+                            sizePres.className,
                           )}
                         >
                           <EditorialImage
@@ -1375,6 +1376,7 @@ export function BookReaderApp({
                     const { image } = block
                     const src = dataSource.resolveAssetUrl(image.rawSrc)
                     const isFull = image.mode === 'full-page'
+                    const sizePres = resolveImageSizePresentation(image, 'web')
                     return (
                       <figure key={idx} className="my-8 space-y-2.5 text-center sm:my-10">
                         <EditorialImage
@@ -1383,9 +1385,10 @@ export function BookReaderApp({
                           imageStyle={effectiveImageStyle}
                           isDark={palette.isDark}
                           disableFrame={isFull}
+                          style={!isFull ? sizePres.style : undefined}
                           className={cn(
                             'mx-auto w-auto max-w-full object-contain',
-                            !isFull && WEB_IMAGE_HEIGHT_CLASS[image.size],
+                            !isFull && sizePres.className,
                           )}
                         />
                         {showCaptions && image.caption && (
