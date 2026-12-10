@@ -5,7 +5,7 @@ import { createPublishedStoryDataSource } from '@/modules/reader/reader-datasour
 
 interface StoryViewerViewProps {
   storyId: string
-  onBackHome: () => void
+  onBackHome?: () => void
   onOpenStudio?: (bookId: string) => void
 }
 

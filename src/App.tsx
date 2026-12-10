@@ -284,14 +284,7 @@ export function App() {
   if (publicStoryId && !bundle) {
     return (
       <TooltipProvider>
-        <StoryViewerView
-          storyId={publicStoryId}
-          onBackHome={() => {
-            setPublicStoryId(null)
-            setStudioMode(false)
-          }}
-          onOpenStudio={import.meta.env.DEV ? (id) => openStudioInNewTab(id) : undefined}
-        />
+        <StoryViewerView storyId={publicStoryId} />
       </TooltipProvider>
     )
   }

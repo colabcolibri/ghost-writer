@@ -35,6 +35,8 @@ interface ChapterProseProps {
   imageStyle: BookImageStyleConfig
   showCaptions: boolean
   palette: ReaderThemePalette
+  /** Optional section-level text alignment override (e.g., frontmatter/backmatter) */
+  overrideTextAlign?: 'left' | 'center' | 'right'
   /** When true, prevents awkward mid-element splits across CSS multi-columns */
   isPaged?: boolean
 }
@@ -51,15 +53,18 @@ export function ChapterProse({
   imageStyle,
   showCaptions,
   palette,
+  overrideTextAlign,
   isPaged = false,
 }: ChapterProseProps) {
   const blocks = groupEditorialBlocks(splitMarkdownParagraphs(content))
+  const effectiveAlignClass = overrideTextAlign ? TEXT_ALIGN_CLASS[overrideTextAlign] : alignClass
 
   return (
     <article
-      className={cn('leading-[1.82]', alignClass)}
+      className={cn('leading-[1.82]', effectiveAlignClass)}
       style={{
         ...proseStyle,
+        textAlign: overrideTextAlign || proseStyle.textAlign,
         fontFamily,
         fontSize: `${fontSize}px`,
       }}
@@ -167,13 +172,14 @@ export function ChapterProse({
           ) {
             return null
           }
+          const h1Align = block.align || overrideTextAlign
           return (
             <h2
               key={idx}
               className={cn(
                 'mt-10 mb-5 font-serif text-2xl font-semibold tracking-tight text-balance hyphens-none sm:text-3xl',
                 isPaged && 'break-after-avoid',
-                block.align && TEXT_ALIGN_CLASS[block.align],
+                h1Align && TEXT_ALIGN_CLASS[h1Align],
               )}
             >
               {renderInlineMarkdown(block.text)}
@@ -182,13 +188,14 @@ export function ChapterProse({
         }
 
         if (block.type === 'heading' && block.level === 2) {
+          const h2Align = block.align || overrideTextAlign
           return (
             <h2
               key={idx}
               className={cn(
                 'mt-9 mb-4 font-serif text-xl font-semibold tracking-tight text-balance hyphens-none sm:text-2xl',
                 isPaged && 'break-after-avoid',
-                block.align && TEXT_ALIGN_CLASS[block.align],
+                h2Align && TEXT_ALIGN_CLASS[h2Align],
               )}
             >
               {renderInlineMarkdown(block.text)}
@@ -197,13 +204,14 @@ export function ChapterProse({
         }
 
         if (block.type === 'heading' && block.level === 3) {
+          const h3Align = block.align || overrideTextAlign
           return (
             <h3
               key={idx}
               className={cn(
                 'mt-7 mb-3 font-serif text-lg font-semibold text-balance hyphens-none sm:text-xl',
                 isPaged && 'break-after-avoid',
-                block.align && TEXT_ALIGN_CLASS[block.align],
+                h3Align && TEXT_ALIGN_CLASS[h3Align],
               )}
             >
               {renderInlineMarkdown(block.text)}
@@ -212,13 +220,14 @@ export function ChapterProse({
         }
 
         if (block.type === 'heading' && block.level === 4) {
+          const h4Align = block.align || overrideTextAlign
           return (
             <h4
               key={idx}
               className={cn(
                 'mt-6 mb-2 font-serif text-base font-semibold tracking-wide text-balance hyphens-none sm:text-lg',
                 isPaged && 'break-after-avoid',
-                block.align && TEXT_ALIGN_CLASS[block.align],
+                h4Align && TEXT_ALIGN_CLASS[h4Align],
               )}
             >
               {renderInlineMarkdown(block.text)}
@@ -227,13 +236,14 @@ export function ChapterProse({
         }
 
         if (block.type === 'blockquote') {
+          const bqAlign = block.align || overrideTextAlign
           return (
             <blockquote
               key={idx}
               className={cn(
                 'my-7 space-y-2 border-l-2 pl-5 italic',
                 isPaged && 'break-inside-avoid',
-                block.align && TEXT_ALIGN_CLASS[block.align],
+                bqAlign && TEXT_ALIGN_CLASS[bqAlign],
               )}
               style={{
                 borderColor: palette.accent,
@@ -283,13 +293,16 @@ export function ChapterProse({
           )
         }
 
+        const effectiveBlockAlign = block.align || overrideTextAlign
         const indentPx =
-          block.align === 'center' || block.align === 'right' ? 0 : firstLineIndent
+          effectiveBlockAlign === 'center' || effectiveBlockAlign === 'right'
+            ? 0
+            : firstLineIndent
 
         return (
           <p
             key={idx}
-            className={cn('mb-4', block.align && TEXT_ALIGN_CLASS[block.align])}
+            className={cn('mb-4', effectiveBlockAlign && TEXT_ALIGN_CLASS[effectiveBlockAlign])}
             style={{ textIndent: `${indentPx}px` }}
           >
             {renderInlineMarkdown(block.text)}

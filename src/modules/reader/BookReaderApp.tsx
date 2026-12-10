@@ -22,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
-import { buildEditorialTocGroups } from '@/lib/editorial-sections'
+import { buildEditorialTocGroups, resolveChapterPageAlignment } from '@/lib/editorial-sections'
 import {
   BOOK_FONT_OPTIONS,
   resolveBookFontOption,
@@ -670,6 +670,9 @@ export function BookReaderApp({
   )
 
   const groupedToc = buildEditorialTocGroups(meta.parts, readableChapters)
+  const activeAlignment = activeChapter
+    ? resolveChapterPageAlignment(activeChapter)
+    : { verticalClass: 'justify-start', textAlign: undefined }
 
   return (
     <div
@@ -1370,6 +1373,7 @@ export function BookReaderApp({
             imageStyle={effectiveImageStyle}
             showCaptions={showCaptions}
             palette={palette}
+            overrideTextAlign={activeAlignment.textAlign}
             isEn={isEn}
           />
         </main>
@@ -1549,6 +1553,7 @@ export function BookReaderApp({
                   )
                   const isChRead = progress.completedChapters.includes(ch.id)
                   const chTitle = payload?.title || ch.title
+                  const chAlignment = resolveChapterPageAlignment(ch)
                   return (
                     <section
                       key={ch.id}
@@ -1634,6 +1639,7 @@ export function BookReaderApp({
                           imageStyle={effectiveImageStyle}
                           showCaptions={showCaptions}
                           palette={palette}
+                          overrideTextAlign={chAlignment.textAlign}
                         />
                       ) : (
                         <div className="flex items-center justify-center py-12">
@@ -1689,7 +1695,13 @@ export function BookReaderApp({
           </div>
         ) : (
           /* Editorial Chapter Reading Canvas */
-          <div className={cn('mx-auto px-5 py-10 sm:px-8 sm:py-16', MEASURE_CLASS[progress.measure])}>
+          <div
+            className={cn(
+              'mx-auto flex min-h-full flex-col px-5 py-10 sm:px-8 sm:py-16',
+              MEASURE_CLASS[progress.measure],
+            )}
+          >
+            <div className={cn('flex flex-1 flex-col', activeAlignment.verticalClass)}>
             {/* Chapter Header */}
             {activeChapter && (
               <header className="mb-10 space-y-3 text-center sm:mb-12">
@@ -1778,8 +1790,10 @@ export function BookReaderApp({
                 imageStyle={effectiveImageStyle}
                 showCaptions={showCaptions}
                 palette={palette}
+                overrideTextAlign={activeAlignment.textAlign}
               />
             )}
+            </div>
 
             {/* Bottom Editorial Chapter Transition */}
             <footer

@@ -32,6 +32,7 @@ interface PagedReaderViewProps {
   imageStyle: BookImageStyleConfig
   showCaptions: boolean
   palette: ReaderThemePalette
+  overrideTextAlign?: 'left' | 'center' | 'right'
   isEn: boolean
 }
 
@@ -60,6 +61,7 @@ export function PagedReaderView({
   imageStyle,
   showCaptions,
   palette,
+  overrideTextAlign,
   isEn,
 }: PagedReaderViewProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null)
@@ -247,6 +249,7 @@ export function PagedReaderView({
                   imageStyle={imageStyle}
                   showCaptions={showCaptions}
                   palette={palette}
+                  overrideTextAlign={overrideTextAlign}
                   isPaged
                 />
               </div>
