@@ -2,12 +2,19 @@ import { useMemo, useState } from 'react'
 import { AlertTriangle, BookOpen, Lightbulb, Search, Sparkles, Wrench } from 'lucide-react'
 import { Badge, Button, Input } from '@/components'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
+import {
+  findNonfictionEntityType,
+  getEntityTypeBadgeClass,
+  resolveNonfictionTaxonomy,
+  type NonfictionTaxonomyConfig,
+} from '@/lib/nonfiction-taxonomy'
 import type { VectorConceptCoverageHit } from '@/lib/vector-repository'
 import type { CharacterProfile, EntityKind } from '@/types/book'
 
 interface HybridConceptCoverageSectionProps {
   presenceRows: EntityPresenceRow[]
   semanticCoverage: VectorConceptCoverageHit[]
+  taxonomy?: NonfictionTaxonomyConfig
   indexed: boolean
   totalBodyChapters: number
   chapterLabel: (chapterId: string) => string
@@ -22,6 +29,7 @@ type CoverageFilter = 'all' | 'covered' | 'uncovered'
 export function HybridConceptCoverageSection({
   presenceRows,
   semanticCoverage,
+  taxonomy,
   indexed,
   totalBodyChapters,
   chapterLabel,
@@ -33,6 +41,16 @@ export function HybridConceptCoverageSection({
   const [query, setQuery] = useState('')
   const [kindFilter, setKindFilter] = useState<'all' | EntityKind>('all')
   const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>('all')
+
+  const activeTaxonomy = useMemo(
+    () =>
+      taxonomy ||
+      resolveNonfictionTaxonomy(
+        undefined,
+        presenceRows.map((r) => r.entry.character),
+      ),
+    [taxonomy, presenceRows],
+  )
 
   const semanticByConcept = useMemo(() => {
     const map = new Map<string, VectorConceptCoverageHit[]>()
@@ -83,21 +101,19 @@ export function HybridConceptCoverageSection({
   }, [items, kindFilter, coverageFilter, query])
 
   const kindMeta = (kind: EntityKind) => {
-    if (kind === 'practice') {
-      return {
-        label: isEn ? 'Practice' : 'Prática',
-        icon: <Wrench className="size-3" />,
-      }
-    }
-    if (kind === 'case_study') {
-      return {
-        label: isEn ? 'Case' : 'Caso',
-        icon: <BookOpen className="size-3" />,
-      }
-    }
+    const spec = findNonfictionEntityType(activeTaxonomy, kind)
+    const icon =
+      kind === 'practice' ? (
+        <Wrench className="size-3" />
+      ) : kind === 'case_study' ? (
+        <BookOpen className="size-3" />
+      ) : (
+        <Lightbulb className="size-3" />
+      )
     return {
-      label: isEn ? 'Concept' : 'Conceito',
-      icon: <Lightbulb className="size-3" />,
+      label: spec.label,
+      badgeClass: getEntityTypeBadgeClass(spec.id),
+      icon,
     }
   }
 
@@ -154,23 +170,25 @@ export function HybridConceptCoverageSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-1">
-          {(
-            [
-              { id: 'all' as const, label: isEn ? 'All types' : 'Todos os tipos' },
-              { id: 'concept' as const, label: isEn ? 'Concepts' : 'Conceitos' },
-              { id: 'practice' as const, label: isEn ? 'Practices' : 'Práticas' },
-              { id: 'case_study' as const, label: isEn ? 'Cases' : 'Casos' },
-            ]
-          ).map((k) => (
+          <Button
+            type="button"
+            size="sm"
+            variant={kindFilter === 'all' ? 'secondary' : 'ghost'}
+            className="h-7 px-2 text-xs"
+            onClick={() => setKindFilter('all')}
+          >
+            {isEn ? 'All types' : 'Todos os tipos'}
+          </Button>
+          {activeTaxonomy.entityTypes.map((typeSpec) => (
             <Button
-              key={k.id}
+              key={typeSpec.id}
               type="button"
               size="sm"
-              variant={kindFilter === k.id ? 'secondary' : 'ghost'}
+              variant={kindFilter === typeSpec.id ? 'secondary' : 'ghost'}
               className="h-7 px-2 text-xs"
-              onClick={() => setKindFilter(k.id)}
+              onClick={() => setKindFilter(typeSpec.id)}
             >
-              {k.label}
+              {typeSpec.label}
             </Button>
           ))}
         </div>
@@ -201,7 +219,7 @@ export function HybridConceptCoverageSection({
                       ) : (
                         <span className="font-serif text-base font-semibold">{entity.name}</span>
                       )}
-                      <Badge variant="outline" className="gap-1 text-[11px]">
+                      <Badge variant="outline" className={`gap-1 text-[11px] ${meta.badgeClass}`}>
                         {meta.icon}
                         {meta.label}
                       </Badge>

@@ -11,7 +11,7 @@ export interface EntityKindOption {
   badgeClass: string
 }
 
-export const ENTITY_KIND_OPTIONS: Record<EntityKind, EntityKindOption> = {
+export const ENTITY_KIND_OPTIONS: Record<string, EntityKindOption> = {
   character: {
     id: 'character',
     labelPt: 'Personagem',
@@ -30,19 +30,43 @@ export const ENTITY_KIND_OPTIONS: Record<EntityKind, EntityKindOption> = {
   },
   practice: {
     id: 'practice',
-    labelPt: 'Prática / Ferramenta',
-    labelEn: 'Practice / Tool',
+    labelPt: 'Prática / Exercício',
+    labelEn: 'Practice / Exercise',
     shortPt: 'Prática',
     shortEn: 'Practice',
     badgeClass: 'border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
   },
   case_study: {
     id: 'case_study',
-    labelPt: 'Estudo de Caso / Persona',
-    labelEn: 'Case Study / Persona',
+    labelPt: 'Estudo de Caso / Cenário',
+    labelEn: 'Case Study / Scenario',
     shortPt: 'Caso',
     shortEn: 'Case',
+    badgeClass: 'border-sky-500/35 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+  },
+  framework: {
+    id: 'framework',
+    labelPt: 'Modelo / Framework',
+    labelEn: 'Model / Framework',
+    shortPt: 'Modelo',
+    shortEn: 'Framework',
     badgeClass: 'border-amber-500/35 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+  },
+  reference: {
+    id: 'reference',
+    labelPt: 'Referência / Autor / Estudo',
+    labelEn: 'Reference / Author / Study',
+    shortPt: 'Referência',
+    shortEn: 'Reference',
+    badgeClass: 'border-indigo-500/35 bg-indigo-500/10 text-indigo-700 dark:text-indigo-300',
+  },
+  myth: {
+    id: 'myth',
+    labelPt: 'Mito / Armadilha',
+    labelEn: 'Myth / Pitfall',
+    shortPt: 'Mito',
+    shortEn: 'Myth',
+    badgeClass: 'border-rose-500/35 bg-rose-500/10 text-rose-700 dark:text-rose-300',
   },
 }
 
@@ -50,8 +74,9 @@ export function resolveEntityKind(
   character: Pick<CharacterProfile, 'entityKind'> | null | undefined,
   bookKind: BookKind,
 ): EntityKind {
-  if (character?.entityKind && ENTITY_KIND_OPTIONS[character.entityKind]) {
-    return character.entityKind
+  const raw = character?.entityKind?.trim()
+  if (raw) {
+    return raw as EntityKind
   }
   return bookKind === 'nonfiction' ? 'concept' : 'character'
 }

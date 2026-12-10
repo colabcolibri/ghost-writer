@@ -137,15 +137,15 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_upsert_concept',
     {
-      title: 'Criar ou atualizar conceito/prática/caso (Não-Ficção)',
+      title: 'Criar ou atualizar ficha estruturada (Não-Ficção)',
       description:
-        'Insere ou atualiza uma ficha estruturada em concepts.json com validação tipada para Não-Ficção (concept, practice ou case_study).',
+        'Insere ou atualiza uma ficha estruturada em concepts.json para Não-Ficção usando qualquer entityKind ativo na taxonomia do livro (ex.: concept, practice, case_study, framework, reference, myth ou tipo customizado).',
       inputSchema: {
         bookId: z.string().min(1),
         concept: z.object({
           id: z.string().min(1),
           name: z.string().min(1),
-          entityKind: z.enum(['concept', 'practice', 'case_study']),
+          entityKind: z.string().min(1),
           aliases: z.array(z.string().min(1)).optional(),
           caseSensitive: z.boolean().optional(),
           color: z.string().optional(),

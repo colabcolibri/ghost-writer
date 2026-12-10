@@ -3,6 +3,7 @@ import { BookOpen, Lightbulb } from 'lucide-react'
 import { Badge, Button, Card, CardContent } from '@/components'
 import { useI18n } from '@/i18n'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
+import type { NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
 import {
   vectorRepository,
   type VectorAnalysisReport,
@@ -19,6 +20,7 @@ interface VectorAnalysisPanelProps {
   bookId: string
   bodyChapters: BookChapter[]
   presenceRows: EntityPresenceRow[]
+  taxonomy?: NonfictionTaxonomyConfig
   onOpenChapter: (chapterId: string) => void
   onInspectEntity?: (entity: CharacterProfile) => void
 }
@@ -29,6 +31,7 @@ export function VectorAnalysisPanel({
   bookId,
   bodyChapters,
   presenceRows,
+  taxonomy,
   onOpenChapter,
   onInspectEntity,
 }: VectorAnalysisPanelProps) {
@@ -183,6 +186,7 @@ export function VectorAnalysisPanel({
             <HybridConceptCoverageSection
               presenceRows={presenceRows}
               semanticCoverage={report?.conceptCoverage ?? []}
+              taxonomy={taxonomy}
               indexed={indexed}
               totalBodyChapters={bodyChapters.length}
               chapterLabel={chapterLabel}

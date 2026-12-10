@@ -5,6 +5,12 @@ import {
   normalizeBookChapterOrders,
   type ChapterKind,
 } from '../../src/lib/editorial-sections.ts'
+import {
+  NONFICTION_REFERENCE_ENTITY_TYPES,
+  resolveNonfictionTaxonomy,
+  slugifyEntityTypeId,
+  type NonfictionTaxonomyConfig,
+} from '../../src/lib/nonfiction-taxonomy.ts'
 
 export interface BookChapterMeta {
   id: string
@@ -31,6 +37,7 @@ export interface BookMetaFile {
   author: string
   description: string
   bookKind?: 'fiction' | 'nonfiction'
+  nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   createdAt: string
   updatedAt: string
@@ -46,6 +53,7 @@ export interface BookSummaryItem {
   author: string
   description: string
   bookKind?: 'fiction' | 'nonfiction'
+  nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   updatedAt: string
   chapterCount: number
@@ -523,18 +531,76 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
       }),
   )
 
+  const bookKind = meta.bookKind || 'fiction'
+  const existingEntities =
+    bookKind === 'nonfiction' ? await readEntitiesFromDir(bookDir, 'nonfiction') : []
+
   return {
     id: meta.id,
     title: meta.title,
     subtitle: meta.subtitle,
     author: meta.author,
     description: meta.description,
-    bookKind: meta.bookKind || 'fiction',
+    bookKind,
+    ...(bookKind === 'nonfiction'
+      ? {
+          nonfictionTaxonomy: resolveNonfictionTaxonomy(
+            meta.nonfictionTaxonomy,
+            existingEntities as Array<{ entityKind?: string }>,
+          ),
+          referenceEntityTypes: NONFICTION_REFERENCE_ENTITY_TYPES,
+        }
+      : {}),
     targetWords: meta.targetWords,
     updatedAt: meta.updatedAt,
     parts: [...meta.parts].sort((a, b) => a.order - b.order),
     chapters,
     totalWords: chapters.reduce((acc, ch) => acc + ch.wordCount, 0),
+  }
+}
+
+export async function updateNonfictionTaxonomy(
+  booksRoot: string,
+  bookId: string,
+  taxonomy: NonfictionTaxonomyConfig,
+): Promise<{ updatedAt: string; nonfictionTaxonomy: NonfictionTaxonomyConfig }> {
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+  const metaPath = path.join(bookDir, 'book.json')
+  const meta = await readJson<BookMetaFile | null>(metaPath, null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const cleanedTypes = (taxonomy.entityTypes || [])
+    .map((item) => {
+      const id = slugifyEntityTypeId(item.id || item.label)
+      if (!id) return null
+      return {
+        id,
+        label: item.label?.trim() || id,
+        ...(item.description?.trim() ? { description: item.description.trim() } : {}),
+        ...(item.criteria?.trim() ? { criteria: item.criteria.trim() } : {}),
+        ...(item.enabled === false ? { enabled: false } : {}),
+      }
+    })
+    .filter((item): item is NonNullable<typeof item> => item !== null)
+
+  const cleanedCriteria = (taxonomy.verificationCriteria || [])
+    .map((c) => c.trim())
+    .filter(Boolean)
+
+  meta.nonfictionTaxonomy = {
+    entityTypes: cleanedTypes,
+    ...(cleanedCriteria.length > 0 ? { verificationCriteria: cleanedCriteria } : {}),
+  }
+  meta.updatedAt = new Date().toISOString()
+  await writeJson(metaPath, meta)
+
+  const existingEntities = await readEntitiesFromDir(bookDir, 'nonfiction')
+  return {
+    updatedAt: meta.updatedAt,
+    nonfictionTaxonomy: resolveNonfictionTaxonomy(
+      meta.nonfictionTaxonomy,
+      existingEntities as Array<{ entityKind?: string }>,
+    ),
   }
 }
 

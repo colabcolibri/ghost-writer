@@ -12,7 +12,11 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
-import { ENTITY_KIND_OPTIONS, formatProfileTextField, resolveEntityKind } from '@/lib/book-kind-modules'
+import { formatProfileTextField, resolveEntityKind } from '@/lib/book-kind-modules'
+import {
+  resolveNonfictionTaxonomy,
+  type NonfictionTaxonomyConfig,
+} from '@/lib/nonfiction-taxonomy'
 import type { BookChapter, CharacterProfile, EntityKind } from '@/types/book'
 
 const CONCEPT_COLORS = [
@@ -31,6 +35,7 @@ interface ConceptEditorDialogProps {
   onOpenChange: (open: boolean) => void
   concept: CharacterProfile | null
   chapters: BookChapter[]
+  taxonomy?: NonfictionTaxonomyConfig
   defaultColorIndex?: number
   onSave: (concept: CharacterProfile) => Promise<void>
 }
@@ -40,11 +45,14 @@ export function ConceptEditorDialog({
   onOpenChange,
   concept,
   chapters,
+  taxonomy,
   defaultColorIndex = 0,
   onSave,
 }: ConceptEditorDialogProps) {
   const { locale } = useI18n()
   const isEn = locale === 'en'
+  const activeTaxonomy = resolveNonfictionTaxonomy(taxonomy, concept ? [concept] : undefined)
+  const defaultKind = (activeTaxonomy.entityTypes[0]?.id || 'concept') as EntityKind
 
   const [name, setName] = useState('')
   const [entityKind, setEntityKind] = useState<EntityKind>('concept')
@@ -77,7 +85,7 @@ export function ConceptEditorDialog({
       setNotes(formatProfileTextField(concept.notes))
     } else {
       setName('')
-      setEntityKind('concept')
+      setEntityKind(defaultKind)
       setRole('')
       setColor(CONCEPT_COLORS[defaultColorIndex % CONCEPT_COLORS.length])
       setAliasesText('')
@@ -188,13 +196,22 @@ export function ConceptEditorDialog({
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                {(['concept', 'practice', 'case_study'] as const).map((k) => (
-                  <SelectItem key={k} value={k}>
-                    {isEn ? ENTITY_KIND_OPTIONS[k].labelEn : ENTITY_KIND_OPTIONS[k].labelPt}
+                {activeTaxonomy.entityTypes.map((typeSpec) => (
+                  <SelectItem key={typeSpec.id} value={typeSpec.id}>
+                    {typeSpec.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {(() => {
+              const currentSpec = activeTaxonomy.entityTypes.find((t) => t.id === entityKind)
+              if (!currentSpec?.criteria) return null
+              return (
+                <p className="text-muted-foreground text-[11px] leading-snug">
+                  {currentSpec.criteria}
+                </p>
+              )
+            })()}
           </div>
         </div>
 

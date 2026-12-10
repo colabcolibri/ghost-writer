@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AlignLeft, BookOpen, Globe, Image as ImageIcon, Sparkles } from 'lucide-react'
+import { AlignLeft, BookOpen, Globe, Image as ImageIcon, Layers, Sparkles } from 'lucide-react'
 import {
   AppConfirmDialog,
   AppDialog,
@@ -22,8 +22,13 @@ import { useI18n } from '@/i18n'
 import { BOOK_LANGUAGE_OPTIONS, findBookLanguageOption } from '@/lib/book-languages'
 import { resolveBookKind } from '@/lib/book-kind'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
+import {
+  buildEditableNonfictionEntityTypes,
+  type EditableNonfictionEntityType,
+} from '@/lib/nonfiction-taxonomy'
 import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
 import { BookTypographySettings } from '@/modules/editorial/BookTypographySettings'
+import { NonfictionTaxonomySettings } from './NonfictionTaxonomySettings'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
 import {
   DEFAULT_BOOK_LAYOUT,
@@ -36,7 +41,7 @@ import {
   type PageTemplateId,
 } from '@/types/book'
 
-export type BookSettingsTab = 'general' | 'layout' | 'images' | 'agents'
+export type BookSettingsTab = 'general' | 'layout' | 'images' | 'agents' | 'taxonomy'
 
 export const AGENT_CONTEXT_FIELDS: Array<{
   key: keyof BookAgentContext
@@ -95,6 +100,7 @@ interface BookSettingsDialogProps {
   onOpenChange: (open: boolean) => void
   initialTab: BookSettingsTab
   meta: BookMeta
+  existingEntities?: Array<{ entityKind?: string }>
   sampleBookImageUrl?: string | null
   onSave: (nextMeta: BookMeta) => Promise<void>
 }
@@ -104,6 +110,7 @@ export function BookSettingsDialog({
   onOpenChange,
   initialTab,
   meta,
+  existingEntities,
   sampleBookImageUrl,
   onSave,
 }: BookSettingsDialogProps) {
@@ -131,6 +138,12 @@ export function BookSettingsDialog({
   const [imageStyle, setImageStyle] = useState<BookImageStyleConfig>(() =>
     resolveBookImageStyle(meta.layoutConfig),
   )
+  const [taxonomyTypes, setTaxonomyTypes] = useState<EditableNonfictionEntityType[]>(() =>
+    buildEditableNonfictionEntityTypes(meta.nonfictionTaxonomy, existingEntities),
+  )
+  const [verificationCriteria, setVerificationCriteria] = useState<string[]>(
+    meta.nonfictionTaxonomy?.verificationCriteria || [],
+  )
 
   useEffect(() => {
     if (!open) return
@@ -152,7 +165,9 @@ export function BookSettingsDialog({
       ...(meta.layoutConfig || {}),
     })
     setImageStyle(resolveBookImageStyle(meta.layoutConfig))
-  }, [open, initialTab, meta])
+    setTaxonomyTypes(buildEditableNonfictionEntityTypes(meta.nonfictionTaxonomy, existingEntities))
+    setVerificationCriteria(meta.nonfictionTaxonomy?.verificationCriteria || [])
+  }, [open, initialTab, meta, existingEntities])
 
   function updateAgentField(key: keyof BookAgentContext, value: string) {
     setAgentContext((prev) => ({ ...prev, [key]: value }))
@@ -213,6 +228,19 @@ export function BookSettingsDialog({
       },
       description: description.trim(),
       agentContext: Object.keys(cleanedAgentContext).length > 0 ? cleanedAgentContext : undefined,
+      nonfictionTaxonomy:
+        bookKind === 'nonfiction'
+          ? {
+              entityTypes: taxonomyTypes.map((item) => ({
+                id: item.id,
+                label: item.label.trim() || item.id,
+                ...(item.description?.trim() ? { description: item.description.trim() } : {}),
+                ...(item.criteria?.trim() ? { criteria: item.criteria.trim() } : {}),
+                enabled: item.enabled,
+              })),
+              ...(verificationCriteria.length > 0 ? { verificationCriteria } : {}),
+            }
+          : meta.nonfictionTaxonomy,
     })
     onOpenChange(false)
   }
@@ -237,7 +265,7 @@ export function BookSettingsDialog({
     >
       <form id="book-settings-form" onSubmit={handleSubmit} className="space-y-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as BookSettingsTab)}>
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className={`grid w-full ${bookKind === 'nonfiction' ? 'grid-cols-5' : 'grid-cols-4'}`}>
             <TabsTrigger value="general" className="gap-1.5 text-xs">
               <BookOpen className="size-3.5 shrink-0" />
               <span className="truncate">{t('overview.settingsTabGeneral')}</span>
@@ -254,6 +282,12 @@ export function BookSettingsDialog({
               <Sparkles className="size-3.5 shrink-0" />
               <span className="truncate">{t('overview.settingsTabAgents')}</span>
             </TabsTrigger>
+            {bookKind === 'nonfiction' && (
+              <TabsTrigger value="taxonomy" className="gap-1.5 text-xs">
+                <Layers className="size-3.5 shrink-0" />
+                <span className="truncate">{locale === 'en' ? 'Taxonomy' : 'Estrutura'}</span>
+              </TabsTrigger>
+            )}
           </TabsList>
 
           <div className="mt-4">
@@ -520,6 +554,18 @@ export function BookSettingsDialog({
                 </div>
               </div>
             </TabsContent>
+
+            {bookKind === 'nonfiction' && (
+              <TabsContent value="taxonomy" className="m-0">
+                <NonfictionTaxonomySettings
+                  entityTypes={taxonomyTypes}
+                  verificationCriteria={verificationCriteria}
+                  isEn={locale === 'en'}
+                  onChangeEntityTypes={setTaxonomyTypes}
+                  onChangeVerificationCriteria={setVerificationCriteria}
+                />
+              </TabsContent>
+            )}
           </div>
         </Tabs>
       </form>

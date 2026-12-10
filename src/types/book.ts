@@ -187,6 +187,10 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   )
 }
 
+import type { NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
+
+export type { NonfictionEntityTypeSpec, NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
+
 export interface BookTranslationMeta {
   code: string
   label: string
@@ -212,6 +216,7 @@ export interface BookMeta {
   layoutConfig?: BookLayoutConfig
   coverConfig?: BookCoverConfig
   agentContext?: BookAgentContext
+  nonfictionTaxonomy?: NonfictionTaxonomyConfig
   createdAt: string
   updatedAt: string
   parts: BookPart[]
@@ -235,7 +240,15 @@ export interface BookSummary {
   tomeNumber?: number
 }
 
-export type EntityKind = 'character' | 'concept' | 'practice' | 'case_study'
+export type EntityKind =
+  | 'character'
+  | 'concept'
+  | 'practice'
+  | 'case_study'
+  | 'framework'
+  | 'reference'
+  | 'myth'
+  | (string & {})
 
 export interface CharacterProfile {
   id: string

@@ -19,6 +19,7 @@ import { useI18n } from '@/i18n'
 import { getBookKindLabels, resolveBookKind } from '@/lib/book-kind'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { buildEntityPresenceRows, partitionChapters } from '@/lib/editorial-metrics'
+import { resolveNonfictionTaxonomy } from '@/lib/nonfiction-taxonomy'
 import { parseImageBlock, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import {
   countWords,
@@ -80,6 +81,14 @@ export function BookOverviewView({
   const progress = hasTarget
     ? Math.min(100, Math.round((totalWords / meta.targetWords) * 100))
     : 0
+
+  const nonfictionTaxonomy = useMemo(
+    () =>
+      bookKind === 'nonfiction'
+        ? resolveNonfictionTaxonomy(meta.nonfictionTaxonomy, characters)
+        : undefined,
+    [bookKind, meta.nonfictionTaxonomy, characters],
+  )
 
   const presenceRows = useMemo(() => {
     const map = buildCharacterMap(
@@ -262,6 +271,7 @@ export function BookOverviewView({
                 bookId={meta.id}
                 bodyChapters={bodyChapters}
                 presenceRows={presenceRows}
+                taxonomy={nonfictionTaxonomy}
                 onOpenChapter={onOpenChapter}
                 onInspectEntity={(entity) => setDossierCharacter(entity)}
               />
@@ -350,6 +360,7 @@ export function BookOverviewView({
         onOpenChange={setSettingsOpen}
         initialTab={settingsTab}
         meta={meta}
+        existingEntities={characters}
         sampleBookImageUrl={sampleBookImageUrl}
         onSave={onUpdateMeta}
       />

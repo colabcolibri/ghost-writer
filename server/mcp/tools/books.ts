@@ -8,6 +8,7 @@ import {
   loadBookBundle,
   searchBook,
   updateBookMeta,
+  updateNonfictionTaxonomy,
   updateTranslationMeta,
   upsertPart,
   type BookMetaFile,
@@ -120,6 +121,47 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_meta', async () => {
           const result = await updateBookMeta(booksRoot, bookId, meta as BookMetaFile)
           return { ok: true, updatedAt: result.updatedAt }
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_update_nonfiction_taxonomy',
+    {
+      title: 'Configurar taxonomia estruturante (Não-Ficção)',
+      description:
+        'Define quais tipos de ficha padrão ficam ativos (concept, practice, case_study, framework, reference, myth), adiciona tipos customizados (com descrição e critério de inclusão) e registra critérios extras de verificação/auditoria específicos deste livro de Não-Ficção.',
+      inputSchema: {
+        bookId: z.string().min(1).describe('ID do livro'),
+        entityTypes: z
+          .array(
+            z.object({
+              id: z.string().min(1).describe('Slug único do tipo (ex: concept, framework, reference, myth, ou customizado)'),
+              label: z.string().min(1).describe('Nome exibido na interface'),
+              description: z.string().optional().describe('O que representa este tipo no livro'),
+              criteria: z.string().optional().describe('Critério de quando cadastrar ou não uma ficha deste tipo'),
+              enabled: z.boolean().optional().describe('Se o tipo está ativo neste livro (default: true)'),
+            }),
+          )
+          .min(1),
+        verificationCriteria: z
+          .array(z.string().min(1))
+          .optional()
+          .describe('Lista de critérios extras de verificação/auditoria específicos desta obra'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, entityTypes, verificationCriteria }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] update_nonfiction_taxonomy', async () => {
+          const result = await updateNonfictionTaxonomy(booksRoot, bookId, {
+            entityTypes,
+            verificationCriteria,
+          })
+          return { ok: true, ...result }
         })
       } catch (err) {
         return errorResult(err)

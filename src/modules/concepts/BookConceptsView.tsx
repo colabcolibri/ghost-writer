@@ -26,10 +26,14 @@ import {
 } from '@/components'
 import { useI18n } from '@/i18n'
 import {
-  ENTITY_KIND_OPTIONS,
   formatProfileTextField,
   resolveEntityKind,
 } from '@/lib/book-kind-modules'
+import {
+  findNonfictionEntityType,
+  getEntityTypeBadgeClass,
+  resolveNonfictionTaxonomy,
+} from '@/lib/nonfiction-taxonomy'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { buildEntityPresenceRows, partitionChapters } from '@/lib/editorial-metrics'
 import { vectorRepository, type VectorConceptCoverageHit } from '@/lib/vector-repository'
@@ -146,17 +150,18 @@ export function BookConceptsView({
     ? bodyChapters.findIndex((c) => c.id === selected.introducedInChapterId)
     : -1
 
-  const counts = useMemo(() => {
-    let conceptCount = 0
-    let practiceCount = 0
-    let caseCount = 0
+  const activeTaxonomy = useMemo(
+    () => resolveNonfictionTaxonomy(meta.nonfictionTaxonomy, concepts),
+    [meta.nonfictionTaxonomy, concepts],
+  )
+
+  const countsByType = useMemo(() => {
+    const map = new Map<string, number>()
     for (const c of concepts) {
       const k = resolveEntityKind(c, 'nonfiction')
-      if (k === 'practice') practiceCount += 1
-      else if (k === 'case_study') caseCount += 1
-      else conceptCount += 1
+      map.set(k, (map.get(k) || 0) + 1)
     }
-    return { conceptCount, practiceCount, caseCount }
+    return map
   }, [concepts])
 
   async function handleSaveConcept(next: CharacterProfile) {
@@ -205,21 +210,25 @@ export function BookConceptsView({
 
         {/* Compact Summary Strip */}
         <div className="flex flex-wrap items-center gap-2">
-          {([
-            { id: 'all' as const, label: isEn ? `All (${concepts.length})` : `Todos (${concepts.length})` },
-            { id: 'concept' as const, label: isEn ? `Concepts (${counts.conceptCount})` : `Conceitos (${counts.conceptCount})` },
-            { id: 'practice' as const, label: isEn ? `Practices (${counts.practiceCount})` : `Práticas (${counts.practiceCount})` },
-            { id: 'case_study' as const, label: isEn ? `Cases (${counts.caseCount})` : `Casos (${counts.caseCount})` },
-          ]).map((tab) => (
+          <Button
+            type="button"
+            size="sm"
+            variant={kindFilter === 'all' ? 'default' : 'outline'}
+            className="h-8 text-xs"
+            onClick={() => setKindFilter('all')}
+          >
+            {isEn ? `All (${concepts.length})` : `Todos (${concepts.length})`}
+          </Button>
+          {activeTaxonomy.entityTypes.map((typeSpec) => (
             <Button
-              key={tab.id}
+              key={typeSpec.id}
               type="button"
               size="sm"
-              variant={kindFilter === tab.id ? 'default' : 'outline'}
+              variant={kindFilter === typeSpec.id ? 'default' : 'outline'}
               className="h-8 text-xs"
-              onClick={() => setKindFilter(tab.id)}
+              onClick={() => setKindFilter(typeSpec.id)}
             >
-              {tab.label}
+              {typeSpec.label} ({countsByType.get(typeSpec.id) || 0})
             </Button>
           ))}
 
@@ -269,7 +278,7 @@ export function BookConceptsView({
                   filteredConcepts.map((item) => {
                     const active = selected?.id === item.id
                     const kind = resolveEntityKind(item, 'nonfiction')
-                    const kindMeta = ENTITY_KIND_OPTIONS[kind]
+                    const typeSpec = findNonfictionEntityType(activeTaxonomy, kind)
                     const row = rowById.get(item.id)
                     return (
                       <button
@@ -296,9 +305,9 @@ export function BookConceptsView({
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge
                               variant="outline"
-                              className={`px-1.5 py-0 text-[10px] ${kindMeta.badgeClass}`}
+                              className={`px-1.5 py-0 text-[10px] ${getEntityTypeBadgeClass(typeSpec.id)}`}
                             >
-                              {isEn ? kindMeta.shortEn : kindMeta.shortPt}
+                              {typeSpec.label}
                             </Badge>
                             {row?.usedBeforeIntro && (
                               <AlertTriangle className="size-3 text-amber-500" />
@@ -323,14 +332,17 @@ export function BookConceptsView({
                         style={{ backgroundColor: selected.color }}
                       />
                       <h2 className="font-serif text-2xl font-semibold">{selected.name}</h2>
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${ENTITY_KIND_OPTIONS[selectedKind].badgeClass}`}
-                      >
-                        {isEn
-                          ? ENTITY_KIND_OPTIONS[selectedKind].labelEn
-                          : ENTITY_KIND_OPTIONS[selectedKind].labelPt}
-                      </Badge>
+                      {(() => {
+                        const selectedSpec = findNonfictionEntityType(activeTaxonomy, selectedKind)
+                        return (
+                          <Badge
+                            variant="outline"
+                            className={`text-xs ${getEntityTypeBadgeClass(selectedSpec.id)}`}
+                          >
+                            {selectedSpec.label}
+                          </Badge>
+                        )
+                      })()}
                     </div>
                     {formatProfileTextField(selected.summary) && (
                       <p className="text-muted-foreground text-sm leading-relaxed">
@@ -512,6 +524,7 @@ export function BookConceptsView({
           onOpenChange={setEditorOpen}
           concept={editingConcept}
           chapters={bodyChapters}
+          taxonomy={activeTaxonomy}
           defaultColorIndex={concepts.length}
           onSave={handleSaveConcept}
         />
