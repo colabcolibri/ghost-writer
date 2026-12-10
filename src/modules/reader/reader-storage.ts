@@ -2,6 +2,7 @@ import type {
   ReaderFontChoice,
   ReaderMeasureId,
   ReaderProgressState,
+  ReaderReadingMode,
   ReaderThemeId,
 } from './reader-types'
 
@@ -16,6 +17,7 @@ const DEFAULT_PROGRESS: ReaderProgressState = {
   fontFamily: 'book',
   fontSize: 18,
   measure: 'comfortable',
+  readingMode: 'chapter',
   updatedAt: new Date(0).toISOString(),
 }
 
@@ -25,6 +27,10 @@ function isValidTheme(val: unknown): val is ReaderThemeId {
 
 function isValidMeasure(val: unknown): val is ReaderMeasureId {
   return val === 'compact' || val === 'comfortable' || val === 'wide'
+}
+
+function isValidReadingMode(val: unknown): val is ReaderReadingMode {
+  return val === 'chapter' || val === 'continuous' || val === 'paged'
 }
 
 function isValidFontChoice(val: unknown): val is ReaderFontChoice {
@@ -75,6 +81,7 @@ export function loadReaderProgress(bookId: string): ReaderProgressState {
           ? parsed.fontSize
           : 18,
       measure: isValidMeasure(parsed.measure) ? parsed.measure : 'comfortable',
+      readingMode: isValidReadingMode(parsed.readingMode) ? parsed.readingMode : 'chapter',
       lang: typeof parsed.lang === 'string' ? parsed.lang : undefined,
       updatedAt: typeof parsed.updatedAt === 'string' ? parsed.updatedAt : new Date().toISOString(),
     }

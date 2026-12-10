@@ -39,6 +39,7 @@ export interface ReaderDataSource {
 export type ReaderThemeId = 'book' | 'light' | 'sepia' | 'night'
 export type ReaderMeasureId = 'compact' | 'comfortable' | 'wide'
 export type ReaderFontChoice = 'book' | BookFontFamilyId
+export type ReaderReadingMode = 'chapter' | 'continuous' | 'paged'
 
 export interface ReaderBookmark {
   chapterId: string
@@ -55,6 +56,7 @@ export interface ReaderProgressState {
   fontFamily: ReaderFontChoice
   fontSize: number
   measure: ReaderMeasureId
+  readingMode: ReaderReadingMode
   lang?: string
   updatedAt: string
 }

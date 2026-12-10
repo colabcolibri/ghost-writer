@@ -29,18 +29,11 @@ import {
   resolveParagraphTypography,
 } from '@/lib/editorial-typography'
 import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filter-engine'
-import {
-  groupEditorialBlocks,
-  renderInlineMarkdown,
-  resolveImageSizePresentation,
-  splitMarkdownParagraphs,
-  stripMarkdownFormatting,
-  TEXT_ALIGN_CLASS,
-} from '@/lib/markdown-utils'
 import { estimateReadingMinutes } from '@/lib/text-metrics'
 import { cn } from '@/lib/utils'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
-import { EditorialTable } from '@/modules/editorial/EditorialTable'
+import { ChapterProse, type ReaderThemePalette } from './ChapterProse'
+import { PagedReaderView } from './PagedReaderView'
 import { loadReaderProgress, saveReaderProgress } from './reader-storage'
 import type {
   ReaderBookManifest,
@@ -49,6 +42,7 @@ import type {
   ReaderFontChoice,
   ReaderMeasureId,
   ReaderProgressState,
+  ReaderReadingMode,
   ReaderThemeId,
 } from './reader-types'
 
@@ -59,15 +53,7 @@ interface BookReaderAppProps {
   onOpenStudio?: (bookId: string) => void
 }
 
-interface ThemePalette {
-  bg: string
-  fg: string
-  muted: string
-  surface: string
-  border: string
-  accent: string
-  isDark: boolean
-}
+type ThemePalette = ReaderThemePalette
 
 function getThemePalette(theme: ReaderThemeId, bookPaperColor: string): ThemePalette {
   switch (theme) {
@@ -144,6 +130,8 @@ export function BookReaderApp({
   const [activeChapterId, setActiveChapterId] = useState<string | null>(null)
   const [chapterPayload, setChapterPayload] = useState<ReaderChapterPayload | null>(null)
   const [loadingChapter, setLoadingChapter] = useState(false)
+  const [chapterCache, setChapterCache] = useState<Record<string, ReaderChapterPayload>>({})
+  const [loadingContinuous, setLoadingContinuous] = useState(false)
   const [scrollRatio, setScrollRatio] = useState(0)
 
   const [tocOpen, setTocOpen] = useState(false)
@@ -154,6 +142,8 @@ export function BookReaderApp({
   const scrollRef = useRef<HTMLDivElement | null>(null)
   const pendingRestoreRatioRef = useRef<number | null>(null)
   const saveScrollTimerRef = useRef<number | null>(null)
+  const continuousSectionRefs = useRef<Record<string, HTMLElement | null>>({})
+  const isProgrammaticScrollRef = useRef(false)
 
   const orderedChapters = useMemo(() => {
     if (!manifest) return []
@@ -288,11 +278,14 @@ export function BookReaderApp({
     [updateProgress],
   )
 
+  const readingMode: ReaderReadingMode = progress?.readingMode || 'chapter'
+
   const navigateToChapter = useCallback(
     (chapterId: string, markCurrentDone = false) => {
       if (markCurrentDone && activeChapterId) {
         markChapterCompleted(activeChapterId)
       }
+      const wasCover = showCoverLanding
       setShowCoverLanding(false)
       setActiveChapterId(chapterId)
       setTocOpen(false)
@@ -302,14 +295,119 @@ export function BookReaderApp({
         chapterId,
         scrollRatio: 0,
       }))
+      if (readingMode === 'continuous' && !wasCover) {
+        isProgrammaticScrollRef.current = true
+        requestAnimationFrame(() => {
+          continuousSectionRefs.current[chapterId]?.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start',
+          })
+          window.setTimeout(() => {
+            isProgrammaticScrollRef.current = false
+          }, 600)
+        })
+      }
     },
-    [activeChapterId, markChapterCompleted, updateProgress],
+    [activeChapterId, markChapterCompleted, readingMode, showCoverLanding, updateProgress],
   )
 
   const readableChapters = useMemo(
     () => orderedChapters.filter((c) => c.kind !== 'cover' && c.kind !== 'toc'),
     [orderedChapters],
   )
+
+  // Load all chapters in continuous mode (cached by lang:chapterId)
+  useEffect(() => {
+    if (!manifest || showCoverLanding || readingMode !== 'continuous') return
+    const langKey = progress?.lang || manifest.meta.language || 'pt-BR'
+    const missing = readableChapters.filter((ch) => !chapterCache[`${langKey}:${ch.id}`])
+    if (missing.length === 0) return
+
+    let cancelled = false
+    setLoadingContinuous(true)
+    Promise.all(
+      missing.map((ch) =>
+        dataSource
+          .loadChapter(ch.id, progress?.lang)
+          .then((payload) => ({ key: `${langKey}:${ch.id}`, payload }))
+          .catch(() => null),
+      ),
+    )
+      .then((results) => {
+        if (cancelled) return
+        setChapterCache((prev) => {
+          const next = { ...prev }
+          for (const item of results) {
+            if (item) next[item.key] = item.payload
+          }
+          return next
+        })
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingContinuous(false)
+      })
+
+    return () => {
+      cancelled = true
+    }
+  }, [manifest, showCoverLanding, readingMode, readableChapters, progress?.lang, chapterCache, dataSource])
+
+  // Observe visible chapter in continuous mode to update active chapter & mark previous read
+  useEffect(() => {
+    if (
+      showCoverLanding ||
+      readingMode !== 'continuous' ||
+      loadingContinuous ||
+      typeof IntersectionObserver === 'undefined'
+    ) {
+      return
+    }
+    const root = scrollRef.current
+    if (!root) return
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (isProgrammaticScrollRef.current) return
+        const visible = entries
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)
+        const topEntry = visible[0]
+        const nextId = topEntry?.target.getAttribute('data-chapter-id')
+        if (!nextId || nextId === activeChapterId) return
+
+        const prevIdx = readableChapters.findIndex((c) => c.id === activeChapterId)
+        const nextIdx = readableChapters.findIndex((c) => c.id === nextId)
+        if (prevIdx >= 0 && nextIdx > prevIdx && activeChapterId) {
+          markChapterCompleted(activeChapterId)
+        }
+        setActiveChapterId(nextId)
+        updateProgress((prev) => ({
+          ...prev,
+          chapterId: nextId,
+        }))
+      },
+      {
+        root,
+        rootMargin: '-12% 0px -70% 0px',
+        threshold: 0,
+      },
+    )
+
+    for (const ch of readableChapters) {
+      const el = continuousSectionRefs.current[ch.id]
+      if (el) observer.observe(el)
+    }
+
+    return () => observer.disconnect()
+  }, [
+    showCoverLanding,
+    readingMode,
+    loadingContinuous,
+    readableChapters,
+    activeChapterId,
+    markChapterCompleted,
+    updateProgress,
+  ])
 
   const activeIndex = useMemo(
     () => readableChapters.findIndex((c) => c.id === activeChapterId),
@@ -331,7 +429,7 @@ export function BookReaderApp({
         setAppearanceOpen(false)
         return
       }
-      if (showCoverLanding || tocOpen) return
+      if (showCoverLanding || tocOpen || readingMode === 'paged') return
       if (e.key === 'ArrowRight' && nextChapter) {
         navigateToChapter(nextChapter.id, true)
       } else if (e.key === 'ArrowLeft' && prevChapter) {
@@ -340,7 +438,7 @@ export function BookReaderApp({
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [showCoverLanding, tocOpen, nextChapter, prevChapter, navigateToChapter])
+  }, [showCoverLanding, tocOpen, readingMode, nextChapter, prevChapter, navigateToChapter])
 
   function handleScroll() {
     const el = scrollRef.current
@@ -562,10 +660,6 @@ export function BookReaderApp({
   const chapterReadingMin = estimateReadingMinutes(
     chapterPayload?.wordCount || manifest.chapterWordCounts[activeChapter?.id || ''] || 0,
   )
-
-  const blocks = chapterPayload
-    ? groupEditorialBlocks(splitMarkdownParagraphs(chapterPayload.content))
-    : []
 
   const savedResumeChapter = readableChapters.find((c) => c.id === progress.chapterId)
   const hasSavedProgress = Boolean(
@@ -971,6 +1065,42 @@ export function BookReaderApp({
                 })}
               </div>
             </div>
+
+            {/* Reading mode */}
+            <div className="space-y-1.5">
+              <span className="text-xs opacity-70">
+                {isEn ? 'Reading mode' : 'Modo de leitura'}
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {(
+                  [
+                    { id: 'chapter', label: isEn ? 'Chapter' : 'Capítulo' },
+                    { id: 'continuous', label: isEn ? 'Continuous' : 'Corrida' },
+                    { id: 'paged', label: isEn ? 'Paged' : 'Página' },
+                  ] as Array<{ id: ReaderReadingMode; label: string }>
+                ).map((modeOption) => {
+                  const active = readingMode === modeOption.id
+                  return (
+                    <button
+                      key={modeOption.id}
+                      type="button"
+                      onClick={() =>
+                        updateProgress((p) => ({ ...p, readingMode: modeOption.id }))
+                      }
+                      className="cursor-pointer rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors"
+                      style={{
+                        border: active
+                          ? `1.5px solid ${palette.accent}`
+                          : `1px solid ${palette.border}`,
+                        backgroundColor: active ? palette.surface : 'transparent',
+                      }}
+                    >
+                      {modeOption.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
           </div>
         </>
       )}
@@ -1212,7 +1342,38 @@ export function BookReaderApp({
         </>
       )}
 
-      {/* Main Scrollable Reading Stage */}
+      {/* Main Reading Stage */}
+      {!showCoverLanding && readingMode === 'paged' && activeChapter ? (
+        <main className="min-h-0 flex-1">
+          <PagedReaderView
+            chapterId={activeChapter.id}
+            chapterTitle={chapterPayload?.title || activeChapter.title}
+            partTitle={activePart?.title}
+            content={chapterPayload?.content || ''}
+            loading={loadingChapter}
+            readingMin={chapterReadingMin}
+            isRead={isActiveChapterRead}
+            onToggleRead={() => toggleChapterCompleted(activeChapter.id)}
+            hasPrevChapter={Boolean(prevChapter)}
+            hasNextChapter={Boolean(nextChapter)}
+            onPrevChapter={() => prevChapter && navigateToChapter(prevChapter.id, false)}
+            onNextChapter={() => nextChapter && navigateToChapter(nextChapter.id, true)}
+            initialRatio={progress.scrollRatio}
+            onProgressRatioChange={setScrollRatio}
+            measureClass={MEASURE_CLASS[progress.measure]}
+            dataSource={dataSource}
+            alignClass={typography.alignClass}
+            proseStyle={typography.proseStyle}
+            fontFamily={activeFontCss}
+            fontSize={progress.fontSize}
+            firstLineIndent={meta.layoutConfig?.firstLineIndent ?? 24}
+            imageStyle={effectiveImageStyle}
+            showCaptions={showCaptions}
+            palette={palette}
+            isEn={isEn}
+          />
+        </main>
+      ) : (
       <ScrollArea
         viewportRef={scrollRef}
         onViewportScroll={handleScroll}
@@ -1367,6 +1528,165 @@ export function BookReaderApp({
               </div>
             </div>
           </div>
+        ) : readingMode === 'continuous' ? (
+          /* Continuous Full-Book Reading Canvas */
+          <div className={cn('mx-auto px-5 py-10 sm:px-8 sm:py-16', MEASURE_CLASS[progress.measure])}>
+            {loadingContinuous &&
+            readableChapters.every((ch) => !chapterCache[`${activeLang}:${ch.id}`]) ? (
+              <div className="flex items-center justify-center py-24">
+                <Loader2 className="size-5 animate-spin opacity-50" />
+              </div>
+            ) : (
+              <div className="space-y-20">
+                {readableChapters.map((ch, idx) => {
+                  const payload = chapterCache[`${activeLang}:${ch.id}`]
+                  const chPart =
+                    populatedBodyPartCount > 1 && (!ch.kind || ch.kind === 'chapter')
+                      ? meta.parts.find((p) => p.id === ch.partId)
+                      : undefined
+                  const chMin = estimateReadingMinutes(
+                    payload?.wordCount || manifest.chapterWordCounts[ch.id] || 0,
+                  )
+                  const isChRead = progress.completedChapters.includes(ch.id)
+                  const chTitle = payload?.title || ch.title
+                  return (
+                    <section
+                      key={ch.id}
+                      data-chapter-id={ch.id}
+                      ref={(el) => {
+                        continuousSectionRefs.current[ch.id] = el
+                      }}
+                      className="scroll-mt-16"
+                      style={
+                        idx > 0
+                          ? { borderTop: `1px solid ${palette.border}`, paddingTop: '4rem' }
+                          : undefined
+                      }
+                    >
+                      <header className="mb-10 space-y-3 text-center sm:mb-12">
+                        {chPart && (
+                          <p
+                            className="text-[11px] font-medium tracking-[0.24em] uppercase"
+                            style={{ color: palette.muted }}
+                          >
+                            {chPart.title}
+                          </p>
+                        )}
+                        <h1 className="font-serif text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                          {chTitle}
+                        </h1>
+                        <div
+                          className="flex flex-wrap items-center justify-center gap-2.5 text-xs"
+                          style={{ color: palette.muted }}
+                        >
+                          {chMin > 0 && (
+                            <span>
+                              ~{chMin} {isEn ? 'min read' : 'min de leitura'}
+                            </span>
+                          )}
+                          {chMin > 0 && <span aria-hidden="true">·</span>}
+                          <button
+                            type="button"
+                            onClick={() => toggleChapterCompleted(ch.id)}
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80"
+                            style={{
+                              backgroundColor: isChRead
+                                ? 'rgba(16, 185, 129, 0.12)'
+                                : palette.surface,
+                              color: isChRead ? '#059669' : palette.muted,
+                              border: `1px solid ${
+                                isChRead ? 'rgba(16, 185, 129, 0.3)' : palette.border
+                              }`,
+                            }}
+                          >
+                            {isChRead ? (
+                              <CheckCircle2 className="size-3" />
+                            ) : (
+                              <Circle className="size-3" />
+                            )}
+                            <span>
+                              {isChRead
+                                ? isEn
+                                  ? 'Read'
+                                  : 'Lida'
+                                : isEn
+                                  ? 'Mark as read'
+                                  : 'Marcar como lida'}
+                            </span>
+                          </button>
+                        </div>
+                        <div
+                          className="mx-auto mt-5 h-px w-16"
+                          style={{ backgroundColor: palette.border }}
+                        />
+                      </header>
+
+                      {payload ? (
+                        <ChapterProse
+                          content={payload.content}
+                          chapterTitle={chTitle}
+                          dataSource={dataSource}
+                          alignClass={typography.alignClass}
+                          proseStyle={typography.proseStyle}
+                          fontFamily={activeFontCss}
+                          fontSize={progress.fontSize}
+                          firstLineIndent={meta.layoutConfig?.firstLineIndent ?? 24}
+                          imageStyle={effectiveImageStyle}
+                          showCaptions={showCaptions}
+                          palette={palette}
+                        />
+                      ) : (
+                        <div className="flex items-center justify-center py-12">
+                          <Loader2 className="size-4 animate-spin opacity-40" />
+                        </div>
+                      )}
+                    </section>
+                  )
+                })}
+              </div>
+            )}
+
+            <footer
+              className="mt-16 flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-xs"
+              style={{
+                backgroundColor: palette.surface,
+                border: `1px solid ${palette.border}`,
+              }}
+            >
+              <span className="font-medium">
+                {completedCount}/{readableChapters.length}{' '}
+                <span style={{ color: palette.muted }}>
+                  {isEn ? 'chapters' : 'capítulos'} · {bookProgressPct}%
+                </span>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => scrollRef.current?.scrollTo({ top: 0, behavior: 'smooth' })}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: palette.bg,
+                    border: `1px solid ${palette.border}`,
+                  }}
+                >
+                  <ArrowUp className="size-3.5" />
+                  <span>{isEn ? 'Top' : 'Topo'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowCoverLanding(true)}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-80"
+                  style={{
+                    backgroundColor: palette.bg,
+                    border: `1px solid ${palette.border}`,
+                  }}
+                >
+                  <BookOpen className="size-3.5" />
+                  <span>{isEn ? 'Cover' : 'Voltar à capa'}</span>
+                </button>
+              </div>
+            </footer>
+          </div>
         ) : (
           /* Editorial Chapter Reading Canvas */
           <div className={cn('mx-auto px-5 py-10 sm:px-8 sm:py-16', MEASURE_CLASS[progress.measure])}>
@@ -1446,240 +1766,19 @@ export function BookReaderApp({
                 <Loader2 className="size-5 animate-spin opacity-50" />
               </div>
             ) : (
-              <article
-                className={cn('leading-[1.82]', typography.alignClass)}
-                style={{
-                  ...typography.proseStyle,
-                  fontFamily: activeFontCss,
-                  fontSize: `${progress.fontSize}px`,
-                }}
-              >
-                {blocks.map((block, idx) => {
-                  if (block.type === 'divider') {
-                    return (
-                      <div
-                        key={idx}
-                        className="my-10 text-center text-sm tracking-[0.55em]"
-                        style={{ color: palette.muted }}
-                      >
-                        * * *
-                      </div>
-                    )
-                  }
-
-                  if (block.type === 'image-beside') {
-                    const { image, paragraphs } = block
-                    const src = dataSource.resolveAssetUrl(image.rawSrc)
-                    const isRight = image.mode === 'right'
-                    const sizePres = resolveImageSizePresentation(image, 'web')
-                    return (
-                      <div key={idx} className="my-7 flow-root sm:my-9">
-                        <figure
-                          style={sizePres.style}
-                          className={cn(
-                            'mb-4 max-w-full space-y-2 text-center sm:mb-3',
-                            isRight ? 'sm:float-right sm:ml-6' : 'sm:float-left sm:mr-6',
-                            sizePres.className,
-                          )}
-                        >
-                          <EditorialImage
-                            src={src}
-                            alt={image.caption || activeChapter?.title || ''}
-                            imageStyle={effectiveImageStyle}
-                            isDark={palette.isDark}
-                            frameClassName="w-full"
-                            className="mx-auto w-full object-contain"
-                          />
-                          {showCaptions && image.caption && (
-                            <figcaption
-                              className="text-xs italic"
-                              style={{ color: palette.muted }}
-                            >
-                              {image.caption}
-                            </figcaption>
-                          )}
-                        </figure>
-                        {paragraphs.map((pText, pIdx) => (
-                          <p
-                            key={pIdx}
-                            className={cn('text-left', pIdx > 0 && 'mt-4')}
-                            style={{
-                              textIndent: `${meta.layoutConfig?.firstLineIndent ?? 24}px`,
-                            }}
-                          >
-                            {renderInlineMarkdown(pText)}
-                          </p>
-                        ))}
-                      </div>
-                    )
-                  }
-
-                  if (block.type === 'image') {
-                    const { image } = block
-                    const src = dataSource.resolveAssetUrl(image.rawSrc)
-                    const isFull = image.mode === 'full-page'
-                    const sizePres = resolveImageSizePresentation(image, 'web')
-                    return (
-                      <figure key={idx} className="my-8 space-y-2.5 text-center sm:my-10">
-                        <EditorialImage
-                          src={src}
-                          alt={image.caption || activeChapter?.title || ''}
-                          imageStyle={effectiveImageStyle}
-                          isDark={palette.isDark}
-                          disableFrame={isFull}
-                          style={!isFull ? sizePres.style : undefined}
-                          className={cn(
-                            'mx-auto w-auto max-w-full object-contain',
-                            !isFull && sizePres.className,
-                          )}
-                        />
-                        {showCaptions && image.caption && (
-                          <figcaption
-                            className="text-xs italic"
-                            style={{ color: palette.muted }}
-                          >
-                            {image.caption}
-                          </figcaption>
-                        )}
-                      </figure>
-                    )
-                  }
-
-                  if (block.type === 'heading' && block.level === 1) {
-                    // Avoid repeating the exact chapter title rendered in header
-                    if (
-                      idx === 0 &&
-                      stripMarkdownFormatting(block.text).toLowerCase() ===
-                        (chapterPayload?.title || activeChapter?.title || '').toLowerCase()
-                    ) {
-                      return null
-                    }
-                    return (
-                      <h2
-                        key={idx}
-                        className={cn(
-                          'mt-10 mb-5 font-serif text-2xl font-semibold tracking-tight text-balance hyphens-none sm:text-3xl',
-                          block.align && TEXT_ALIGN_CLASS[block.align],
-                        )}
-                      >
-                        {renderInlineMarkdown(block.text)}
-                      </h2>
-                    )
-                  }
-
-                  if (block.type === 'heading' && block.level === 2) {
-                    return (
-                      <h2
-                        key={idx}
-                        className={cn(
-                          'mt-9 mb-4 font-serif text-xl font-semibold tracking-tight text-balance hyphens-none sm:text-2xl',
-                          block.align && TEXT_ALIGN_CLASS[block.align],
-                        )}
-                      >
-                        {renderInlineMarkdown(block.text)}
-                      </h2>
-                    )
-                  }
-
-                  if (block.type === 'heading' && block.level === 3) {
-                    return (
-                      <h3
-                        key={idx}
-                        className={cn(
-                          'mt-7 mb-3 font-serif text-lg font-semibold text-balance hyphens-none sm:text-xl',
-                          block.align && TEXT_ALIGN_CLASS[block.align],
-                        )}
-                      >
-                        {renderInlineMarkdown(block.text)}
-                      </h3>
-                    )
-                  }
-
-                  if (block.type === 'heading' && block.level === 4) {
-                    return (
-                      <h4
-                        key={idx}
-                        className={cn(
-                          'mt-6 mb-2 font-serif text-base font-semibold tracking-wide text-balance hyphens-none sm:text-lg',
-                          block.align && TEXT_ALIGN_CLASS[block.align],
-                        )}
-                      >
-                        {renderInlineMarkdown(block.text)}
-                      </h4>
-                    )
-                  }
-
-                  if (block.type === 'blockquote') {
-                    return (
-                      <blockquote
-                        key={idx}
-                        className={cn(
-                          'my-7 space-y-2 border-l-2 pl-5 italic',
-                          block.align && TEXT_ALIGN_CLASS[block.align],
-                        )}
-                        style={{
-                          borderColor: palette.accent,
-                          color: palette.muted,
-                        }}
-                      >
-                        {block.lines.map((line, lIdx) => (
-                          <p key={lIdx}>{renderInlineMarkdown(line)}</p>
-                        ))}
-                      </blockquote>
-                    )
-                  }
-
-                  if (block.type === 'table') {
-                    return (
-                      <EditorialTable
-                        key={idx}
-                        variant="reader"
-                        headers={block.headers}
-                        alignments={block.alignments}
-                        rows={block.rows}
-                      />
-                    )
-                  }
-
-                  if (block.type === 'list') {
-                    if (block.ordered) {
-                      return (
-                        <ol
-                          key={idx}
-                          start={block.start || 1}
-                          className="my-5 list-decimal space-y-2 pl-6"
-                        >
-                          {block.items.map((item, iIdx) => (
-                            <li key={iIdx}>{renderInlineMarkdown(item)}</li>
-                          ))}
-                        </ol>
-                      )
-                    }
-                    return (
-                      <ul key={idx} className="my-5 list-disc space-y-2 pl-6">
-                        {block.items.map((item, iIdx) => (
-                          <li key={iIdx}>{renderInlineMarkdown(item)}</li>
-                        ))}
-                      </ul>
-                    )
-                  }
-
-                  const indentPx =
-                    block.align === 'center' || block.align === 'right'
-                      ? 0
-                      : (meta.layoutConfig?.firstLineIndent ?? 24)
-
-                  return (
-                    <p
-                      key={idx}
-                      className={cn('mb-4', block.align && TEXT_ALIGN_CLASS[block.align])}
-                      style={{ textIndent: `${indentPx}px` }}
-                    >
-                      {renderInlineMarkdown(block.text)}
-                    </p>
-                  )
-                })}
-              </article>
+              <ChapterProse
+                content={chapterPayload?.content || ''}
+                chapterTitle={chapterPayload?.title || activeChapter?.title || ''}
+                dataSource={dataSource}
+                alignClass={typography.alignClass}
+                proseStyle={typography.proseStyle}
+                fontFamily={activeFontCss}
+                fontSize={progress.fontSize}
+                firstLineIndent={meta.layoutConfig?.firstLineIndent ?? 24}
+                imageStyle={effectiveImageStyle}
+                showCaptions={showCaptions}
+                palette={palette}
+              />
             )}
 
             {/* Bottom Editorial Chapter Transition */}
@@ -1860,6 +1959,7 @@ export function BookReaderApp({
         )}
         </main>
       </ScrollArea>
+      )}
     </div>
   )
 }

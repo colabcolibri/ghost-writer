@@ -1,0 +1,301 @@
+import type { CSSProperties } from 'react'
+import {
+  groupEditorialBlocks,
+  renderInlineMarkdown,
+  resolveImageSizePresentation,
+  splitMarkdownParagraphs,
+  stripMarkdownFormatting,
+  TEXT_ALIGN_CLASS,
+} from '@/lib/markdown-utils'
+import { cn } from '@/lib/utils'
+import { EditorialImage } from '@/modules/editorial/EditorialImage'
+import { EditorialTable } from '@/modules/editorial/EditorialTable'
+import type { BookImageStyleConfig } from '@/types/book'
+import type { ReaderDataSource } from './reader-types'
+
+export interface ReaderThemePalette {
+  bg: string
+  fg: string
+  muted: string
+  surface: string
+  border: string
+  accent: string
+  isDark: boolean
+}
+
+interface ChapterProseProps {
+  content: string
+  chapterTitle: string
+  dataSource: ReaderDataSource
+  alignClass: string
+  proseStyle: CSSProperties
+  fontFamily: string
+  fontSize: number
+  firstLineIndent: number
+  imageStyle: BookImageStyleConfig
+  showCaptions: boolean
+  palette: ReaderThemePalette
+  /** When true, prevents awkward mid-element splits across CSS multi-columns */
+  isPaged?: boolean
+}
+
+export function ChapterProse({
+  content,
+  chapterTitle,
+  dataSource,
+  alignClass,
+  proseStyle,
+  fontFamily,
+  fontSize,
+  firstLineIndent,
+  imageStyle,
+  showCaptions,
+  palette,
+  isPaged = false,
+}: ChapterProseProps) {
+  const blocks = groupEditorialBlocks(splitMarkdownParagraphs(content))
+
+  return (
+    <article
+      className={cn('leading-[1.82]', alignClass)}
+      style={{
+        ...proseStyle,
+        fontFamily,
+        fontSize: `${fontSize}px`,
+      }}
+    >
+      {blocks.map((block, idx) => {
+        if (block.type === 'divider') {
+          return (
+            <div
+              key={idx}
+              className={cn(
+                'my-10 text-center text-sm tracking-[0.55em]',
+                isPaged && 'break-inside-avoid',
+              )}
+              style={{ color: palette.muted }}
+            >
+              * * *
+            </div>
+          )
+        }
+
+        if (block.type === 'image-beside') {
+          const { image, paragraphs } = block
+          const src = dataSource.resolveAssetUrl(image.rawSrc)
+          const isRight = image.mode === 'right'
+          const sizePres = resolveImageSizePresentation(image, 'web')
+          return (
+            <div
+              key={idx}
+              className={cn('my-7 flow-root sm:my-9', isPaged && 'break-inside-avoid')}
+            >
+              <figure
+                style={sizePres.style}
+                className={cn(
+                  'mb-4 max-w-full space-y-2 text-center sm:mb-3',
+                  isRight ? 'sm:float-right sm:ml-6' : 'sm:float-left sm:mr-6',
+                  sizePres.className,
+                )}
+              >
+                <EditorialImage
+                  src={src}
+                  alt={image.caption || chapterTitle}
+                  imageStyle={imageStyle}
+                  isDark={palette.isDark}
+                  frameClassName="w-full"
+                  className="mx-auto w-full object-contain"
+                />
+                {showCaptions && image.caption && (
+                  <figcaption className="text-xs italic" style={{ color: palette.muted }}>
+                    {image.caption}
+                  </figcaption>
+                )}
+              </figure>
+              {paragraphs.map((pText, pIdx) => (
+                <p
+                  key={pIdx}
+                  className={cn('text-left', pIdx > 0 && 'mt-4')}
+                  style={{ textIndent: `${firstLineIndent}px` }}
+                >
+                  {renderInlineMarkdown(pText)}
+                </p>
+              ))}
+            </div>
+          )
+        }
+
+        if (block.type === 'image') {
+          const { image } = block
+          const src = dataSource.resolveAssetUrl(image.rawSrc)
+          const isFull = image.mode === 'full-page'
+          const sizePres = resolveImageSizePresentation(image, 'web')
+          return (
+            <figure
+              key={idx}
+              className={cn(
+                'my-8 space-y-2.5 text-center sm:my-10',
+                isPaged && 'break-inside-avoid',
+              )}
+            >
+              <EditorialImage
+                src={src}
+                alt={image.caption || chapterTitle}
+                imageStyle={imageStyle}
+                isDark={palette.isDark}
+                disableFrame={isFull}
+                style={!isFull ? sizePres.style : undefined}
+                className={cn(
+                  'mx-auto w-auto max-w-full object-contain',
+                  !isFull && sizePres.className,
+                  isPaged && 'max-h-[55vh]',
+                )}
+              />
+              {showCaptions && image.caption && (
+                <figcaption className="text-xs italic" style={{ color: palette.muted }}>
+                  {image.caption}
+                </figcaption>
+              )}
+            </figure>
+          )
+        }
+
+        if (block.type === 'heading' && block.level === 1) {
+          if (
+            idx === 0 &&
+            stripMarkdownFormatting(block.text).toLowerCase() === chapterTitle.toLowerCase()
+          ) {
+            return null
+          }
+          return (
+            <h2
+              key={idx}
+              className={cn(
+                'mt-10 mb-5 font-serif text-2xl font-semibold tracking-tight text-balance hyphens-none sm:text-3xl',
+                isPaged && 'break-after-avoid',
+                block.align && TEXT_ALIGN_CLASS[block.align],
+              )}
+            >
+              {renderInlineMarkdown(block.text)}
+            </h2>
+          )
+        }
+
+        if (block.type === 'heading' && block.level === 2) {
+          return (
+            <h2
+              key={idx}
+              className={cn(
+                'mt-9 mb-4 font-serif text-xl font-semibold tracking-tight text-balance hyphens-none sm:text-2xl',
+                isPaged && 'break-after-avoid',
+                block.align && TEXT_ALIGN_CLASS[block.align],
+              )}
+            >
+              {renderInlineMarkdown(block.text)}
+            </h2>
+          )
+        }
+
+        if (block.type === 'heading' && block.level === 3) {
+          return (
+            <h3
+              key={idx}
+              className={cn(
+                'mt-7 mb-3 font-serif text-lg font-semibold text-balance hyphens-none sm:text-xl',
+                isPaged && 'break-after-avoid',
+                block.align && TEXT_ALIGN_CLASS[block.align],
+              )}
+            >
+              {renderInlineMarkdown(block.text)}
+            </h3>
+          )
+        }
+
+        if (block.type === 'heading' && block.level === 4) {
+          return (
+            <h4
+              key={idx}
+              className={cn(
+                'mt-6 mb-2 font-serif text-base font-semibold tracking-wide text-balance hyphens-none sm:text-lg',
+                isPaged && 'break-after-avoid',
+                block.align && TEXT_ALIGN_CLASS[block.align],
+              )}
+            >
+              {renderInlineMarkdown(block.text)}
+            </h4>
+          )
+        }
+
+        if (block.type === 'blockquote') {
+          return (
+            <blockquote
+              key={idx}
+              className={cn(
+                'my-7 space-y-2 border-l-2 pl-5 italic',
+                isPaged && 'break-inside-avoid',
+                block.align && TEXT_ALIGN_CLASS[block.align],
+              )}
+              style={{
+                borderColor: palette.accent,
+                color: palette.muted,
+              }}
+            >
+              {block.lines.map((line, lIdx) => (
+                <p key={lIdx}>{renderInlineMarkdown(line)}</p>
+              ))}
+            </blockquote>
+          )
+        }
+
+        if (block.type === 'table') {
+          return (
+            <div key={idx} className={isPaged ? 'break-inside-avoid' : undefined}>
+              <EditorialTable
+                variant="reader"
+                headers={block.headers}
+                alignments={block.alignments}
+                rows={block.rows}
+              />
+            </div>
+          )
+        }
+
+        if (block.type === 'list') {
+          if (block.ordered) {
+            return (
+              <ol
+                key={idx}
+                start={block.start || 1}
+                className="my-5 list-decimal space-y-2 pl-6"
+              >
+                {block.items.map((item, iIdx) => (
+                  <li key={iIdx}>{renderInlineMarkdown(item)}</li>
+                ))}
+              </ol>
+            )
+          }
+          return (
+            <ul key={idx} className="my-5 list-disc space-y-2 pl-6">
+              {block.items.map((item, iIdx) => (
+                <li key={iIdx}>{renderInlineMarkdown(item)}</li>
+              ))}
+            </ul>
+          )
+        }
+
+        const indentPx =
+          block.align === 'center' || block.align === 'right' ? 0 : firstLineIndent
+
+        return (
+          <p
+            key={idx}
+            className={cn('mb-4', block.align && TEXT_ALIGN_CLASS[block.align])}
+            style={{ textIndent: `${indentPx}px` }}
+          >
+            {renderInlineMarkdown(block.text)}
+          </p>
+        )
+      })}
+    </article>
+  )
+}
