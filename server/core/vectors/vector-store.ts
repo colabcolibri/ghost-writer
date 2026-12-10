@@ -80,14 +80,14 @@ function extractTrailingOverlap(text: string, targetChars: number): string {
 
 /**
  * Splits markdown content into section-, paragraph-, and sentence-aware chunks
- * (~800 chars) with ~200-char sentence overlap inside each section.
+ * (~800 new chars + ~200-char sentence overlap = 1000 chars max per chunk).
  */
 export function chunkMarkdownBySection(
   bookId: string,
   sourceType: VectorSourceType,
   sourceId: string,
   content: string,
-  maxChars = 800,
+  maxChars = 1000,
   overlapChars = 200,
 ): VectorChunk[] {
   const lines = content.split(/\r?\n/)
@@ -118,11 +118,12 @@ export function chunkMarkdownBySection(
   let partIdx = 0
 
   for (const section of sections) {
+    const unitLimit = Math.max(300, maxChars - overlapChars)
     const units = section.body
       .split(/\n{2,}/)
       .map((p) => p.trim())
       .filter(Boolean)
-      .flatMap((p) => splitLongParagraphBySentences(p, maxChars))
+      .flatMap((p) => splitLongParagraphBySentences(p, unitLimit))
 
     let buffer = ''
     const flushChunk = (withOverlap: boolean) => {
