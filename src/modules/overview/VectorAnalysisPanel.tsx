@@ -81,9 +81,26 @@ export function VectorAnalysisPanel({
     setSyncing(true)
     setSyncProgress({ phase: 'scanning', current: 0, total: 1 })
     setError(null)
+    let refreshingPartial = false
+    let lastRefreshCount = 0
     try {
       const next = await vectorRepository.syncIndexStream(bookId, (prog) => {
         setSyncProgress(prog)
+        if (
+          prog.phase === 'embedding' &&
+          prog.current > lastRefreshCount &&
+          !refreshingPartial
+        ) {
+          refreshingPartial = true
+          lastRefreshCount = prog.current
+          void vectorRepository
+            .getAnalysis(bookId)
+            .then((partial) => setReport(partial))
+            .catch(() => undefined)
+            .finally(() => {
+              refreshingPartial = false
+            })
+        }
       })
       setReport(next)
     } catch (err) {

@@ -149,6 +149,14 @@ export class LocalVectorStore {
           updatedAt: new Date().toISOString(),
         })
       })
+      await this.save({
+        version: 1,
+        bookKind: 'nonfiction',
+        model: provider.model,
+        dimensions: provider.dimensions,
+        updatedAt: new Date().toISOString(),
+        chunks: Array.from(nextMap.values()),
+      })
       onProgress?.({
         current: Math.min(toEmbed.length, i + batch.length),
         total: toEmbed.length,
