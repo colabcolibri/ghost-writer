@@ -2,23 +2,32 @@ import { useEffect, useState } from 'react'
 import {
   ArrowDown,
   ArrowUp,
+  BookA,
+  BookCheck,
   BookMarked,
   BookOpen,
   ChevronDown,
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Feather,
   FileText,
   FolderPlus,
   GitBranch,
+  Heart,
+  HeartHandshake,
   Image as ImageIcon,
   LayoutDashboard,
+  Library,
   ListTree,
   Megaphone,
   Pencil,
   Plus,
-  ScrollText,
+  Quote,
+  Stamp,
+  StickyNote,
   Trash2,
+  User,
   Users,
 } from 'lucide-react'
 import {
@@ -40,6 +49,7 @@ import {
   getChapterSectionGroup,
   getPresetsByGroup,
   getSectionPreset,
+  inferChapterPresetId,
   normalizeBookChapterOrders,
   type SectionGroup,
   type SectionPresetId,
@@ -83,19 +93,40 @@ function readCollapsedParts(bookId: string): string[] {
   }
 }
 
-function renderChapterKindIcon(kind?: ChapterKind, className = 'size-3.5 shrink-0 opacity-75') {
-  switch (kind) {
-    case 'cover':
+function renderSectionIcon(
+  presetId: SectionPresetId,
+  className = 'size-3.5 shrink-0 opacity-75',
+) {
+  switch (presetId) {
+    case 'capa':
       return <ImageIcon className={className} />
-    case 'toc':
-      return <ListTree className={className} />
-    case 'catalog':
-      return <BookMarked className={className} />
-    case 'frontmatter':
-      return <ScrollText className={className} />
-    case 'backmatter':
+    case 'folha-rosto':
       return <FileText className={className} />
-    case 'promo':
+    case 'ficha-catalografica':
+      return <BookMarked className={className} />
+    case 'dedicatoria':
+      return <Heart className={className} />
+    case 'epigrafe':
+      return <Quote className={className} />
+    case 'agradecimentos':
+      return <HeartHandshake className={className} />
+    case 'prefacio':
+      return <Feather className={className} />
+    case 'sumario':
+      return <ListTree className={className} />
+    case 'posfacio':
+      return <BookCheck className={className} />
+    case 'notas':
+      return <StickyNote className={className} />
+    case 'glossario':
+      return <BookA className={className} />
+    case 'bibliografia':
+      return <Library className={className} />
+    case 'sobre-autor':
+      return <User className={className} />
+    case 'colofao':
+      return <Stamp className={className} />
+    case 'convite':
       return <Megaphone className={className} />
     default:
       return <BookOpen className={className} />
@@ -205,7 +236,8 @@ export function BookStructureSidebar({
   const [editingChapter, setEditingChapter] = useState<BookChapter | null>(null)
   const [editChTitle, setEditChTitle] = useState('')
   const [editChPartId, setEditChPartId] = useState('')
-  const [editChKind, setEditChKind] = useState<ChapterKind>('chapter')
+  const [editChGroup, setEditChGroup] = useState<SectionGroup>('text')
+  const [editChPresetId, setEditChPresetId] = useState<SectionPresetId>('capitulo')
   const [editChHideChrome, setEditChHideChrome] = useState(false)
   const [editChVerticalAlign, setEditChVerticalAlign] = useState<PageVerticalAlign>('top')
   const [editChTextAlign, setEditChTextAlign] = useState<PageTextAlign>('default')
@@ -355,6 +387,7 @@ export function BookStructureSidebar({
           id,
           partId,
           kind,
+          presetId: newChapterPresetId,
           hideChrome: newChapterHideChrome || undefined,
           pageVerticalAlign:
             isMatter && newChapterVerticalAlign !== 'top' ? newChapterVerticalAlign : undefined,
@@ -390,24 +423,38 @@ export function BookStructureSidebar({
   }
 
   function openEditChapter(chapter: BookChapter) {
+    const inferredPreset = inferChapterPresetId(chapter)
     setEditingChapter(chapter)
     setEditChTitle(chapter.title)
     setEditChPartId(chapter.partId)
-    setEditChKind(chapter.kind || 'chapter')
+    setEditChGroup(getChapterSectionGroup(chapter.kind))
+    setEditChPresetId(inferredPreset)
     setEditChHideChrome(Boolean(chapter.hideChrome))
     setEditChVerticalAlign(chapter.pageVerticalAlign || 'top')
     setEditChTextAlign(chapter.pageTextAlign || 'default')
   }
 
+  function handleSelectEditGroup(group: SectionGroup) {
+    setEditChGroup(group)
+    const firstPreset = getPresetsByGroup(group)[0]
+    if (firstPreset) {
+      setEditChPresetId(firstPreset.id)
+    }
+    if (group === 'text' && !editChPartId) {
+      setEditChPartId(bodyParts[0]?.id || 'textual')
+    }
+  }
+
   async function handleSaveChapterEdit(event: React.FormEvent) {
     event.preventDefault()
     if (!editingChapter || !editChTitle.trim()) return
-    const group = getChapterSectionGroup(editChKind)
-    const isMatter = editChKind === 'frontmatter' || editChKind === 'backmatter'
+    const preset = getSectionPreset(editChPresetId)
+    const resolvedKind: ChapterKind = preset?.kind || 'chapter'
+    const isMatter = resolvedKind === 'frontmatter' || resolvedKind === 'backmatter'
     const resolvedPartId =
-      group === 'pre'
+      editChGroup === 'pre'
         ? 'pre-textuais'
-        : group === 'post' || group === 'promo'
+        : editChGroup === 'post' || editChGroup === 'promo'
           ? 'pos-textuais'
           : editChPartId || bodyParts[0]?.id || 'textual'
 
@@ -419,7 +466,8 @@ export function BookStructureSidebar({
               ...ch,
               title: editChTitle.trim(),
               partId: resolvedPartId,
-              kind: editChKind,
+              kind: resolvedKind,
+              presetId: editChPresetId,
               hideChrome: editChHideChrome || undefined,
               pageVerticalAlign:
                 isMatter && editChVerticalAlign !== 'top' ? editChVerticalAlign : undefined,
@@ -529,7 +577,7 @@ export function BookStructureSidebar({
             className={cn('size-1.5 shrink-0 rounded-full', status.dotClass)}
             title={t(`status.${chapter.status}`)}
           />
-          {renderChapterKindIcon(chapter.kind, 'size-3.5 shrink-0 text-muted-foreground/80')}
+          {renderSectionIcon(inferChapterPresetId(chapter), 'size-3.5 shrink-0 text-muted-foreground/80')}
           <span className="truncate">{chapter.title}</span>
         </button>
 
@@ -989,7 +1037,7 @@ export function BookStructureSidebar({
                 {getPresetsByGroup(newChapterGroup).map((preset) => (
                   <SelectItem key={preset.id} value={preset.id}>
                     <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon(preset.kind)}
+                      {renderSectionIcon(preset.id)}
                       <span>{t(`presets.${preset.id}`)}</span>
                     </span>
                   </SelectItem>
@@ -1077,7 +1125,57 @@ export function BookStructureSidebar({
           </div>
         }
       >
-        <form id="edit-chapter-form" onSubmit={handleSaveChapterEdit} className="space-y-3.5">
+        <form id="edit-chapter-form" onSubmit={handleSaveChapterEdit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label>{t('sidebar.sectionGroupLabel')}</Label>
+            <div className="bg-muted flex flex-wrap gap-1 rounded-md p-1">
+              {(
+                [
+                  { id: 'pre', label: t('sidebar.groupPre') },
+                  { id: 'text', label: t('sidebar.groupText') },
+                  { id: 'post', label: t('sidebar.groupPost') },
+                  { id: 'promo', label: t('sidebar.groupPromo') },
+                ] as const
+              ).map((grp) => (
+                <button
+                  key={grp.id}
+                  type="button"
+                  onClick={() => handleSelectEditGroup(grp.id)}
+                  className={cn(
+                    'h-7 flex-1 whitespace-nowrap rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                    editChGroup === grp.id
+                      ? 'bg-background text-foreground shadow-2xs'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {grp.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <Label>{t('sidebar.sectionPresetLabel')}</Label>
+            <Select
+              value={editChPresetId}
+              onValueChange={(v) => setEditChPresetId(v as SectionPresetId)}
+            >
+              <SelectTrigger>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {getPresetsByGroup(editChGroup).map((preset) => (
+                  <SelectItem key={preset.id} value={preset.id}>
+                    <span className="inline-flex items-center gap-2">
+                      {renderSectionIcon(preset.id)}
+                      <span>{t(`presets.${preset.id}`)}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
           <div className="space-y-1.5">
             <Label htmlFor="edit-ch-title">{t('sidebar.titleLabel')}</Label>
             <Input
@@ -1087,77 +1185,25 @@ export function BookStructureSidebar({
               required
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            {getChapterSectionGroup(editChKind) === 'text' && bodyParts.length > 0 && (
-              <div className="space-y-1.5">
-                <Label>{t('sidebar.partLabel')}</Label>
-                <Select value={editChPartId} onValueChange={setEditChPartId}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bodyParts.map((p) => (
-                      <SelectItem key={p.id} value={p.id}>
-                        {p.title}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            )}
+
+          {editChGroup === 'text' && bodyParts.length > 0 && (
             <div className="space-y-1.5">
-              <Label>{t('sidebar.kindLabel')}</Label>
-              <Select value={editChKind} onValueChange={(v) => setEditChKind(v as ChapterKind)}>
+              <Label>{t('sidebar.partLabel')}</Label>
+              <Select value={editChPartId} onValueChange={setEditChPartId}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cover">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('cover')}
-                      <span>{t('sidebar.kindCover')}</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="toc">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('toc')}
-                      <span>{t('sidebar.kindToc')}</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="catalog">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('catalog')}
-                      <span>Ficha Catalográfica</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="frontmatter">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('frontmatter')}
-                      <span>{t('sidebar.kindFrontmatter')}</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="chapter">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('chapter')}
-                      <span>{t('sidebar.kindChapter')}</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="backmatter">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('backmatter')}
-                      <span>{t('sidebar.kindBackmatter')}</span>
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="promo">
-                    <span className="inline-flex items-center gap-2">
-                      {renderChapterKindIcon('promo')}
-                      <span>{t('sidebar.groupPromo')}</span>
-                    </span>
-                  </SelectItem>
+                  {bodyParts.map((p) => (
+                    <SelectItem key={p.id} value={p.id}>
+                      {p.title}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
-          </div>
+          )}
+
           <label className="flex items-center gap-2 text-xs cursor-pointer">
             <input
               type="checkbox"
@@ -1167,14 +1213,18 @@ export function BookStructureSidebar({
             />
             <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
-          {(editChKind === 'frontmatter' || editChKind === 'backmatter') && (
-            <PageAlignmentControls
-              verticalAlign={editChVerticalAlign}
-              textAlign={editChTextAlign}
-              onChangeVertical={setEditChVerticalAlign}
-              onChangeText={setEditChTextAlign}
-            />
-          )}
+          {(() => {
+            const presetKind = getSectionPreset(editChPresetId)?.kind
+            if (presetKind !== 'frontmatter' && presetKind !== 'backmatter') return null
+            return (
+              <PageAlignmentControls
+                verticalAlign={editChVerticalAlign}
+                textAlign={editChTextAlign}
+                onChangeVertical={setEditChVerticalAlign}
+                onChangeText={setEditChTextAlign}
+              />
+            )
+          })()}
         </form>
       </AppDialog>
 

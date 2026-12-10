@@ -177,6 +177,7 @@ export interface BookChapter {
   id: string
   partId: string
   kind?: ChapterKind
+  presetId?: SectionPresetId
   hideChrome?: boolean
   pageVerticalAlign?: PageVerticalAlign
   pageTextAlign?: PageTextAlign
@@ -199,6 +200,7 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
 }
 
 import type { NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
+import type { SectionPresetId } from '@/lib/editorial-sections'
 
 export type { NonfictionEntityTypeSpec, NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
 

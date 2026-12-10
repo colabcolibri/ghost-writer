@@ -211,6 +211,48 @@ export function getPresetsByGroup(group: SectionGroup): SectionPreset[] {
   return SECTION_PRESETS.filter((preset) => preset.group === group)
 }
 
+export function inferChapterPresetId(chapter: {
+  kind?: ChapterKind
+  presetId?: SectionPresetId
+  title?: string
+}): SectionPresetId {
+  if (chapter.presetId && SECTION_PRESETS.some((p) => p.id === chapter.presetId)) {
+    return chapter.presetId
+  }
+  if (chapter.kind === 'cover') return 'capa'
+  if (chapter.kind === 'toc') return 'sumario'
+  if (chapter.kind === 'catalog') return 'ficha-catalografica'
+  if (chapter.kind === 'promo') return 'convite'
+
+  const norm = (chapter.title || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim()
+
+  if (chapter.kind === 'frontmatter') {
+    if (norm.includes('folha') || norm.includes('rosto') || norm.includes('title')) return 'folha-rosto'
+    if (norm.includes('dedicat')) return 'dedicatoria'
+    if (norm.includes('epigraf') || norm.includes('epigraph')) return 'epigrafe'
+    if (norm.includes('agradec') || norm.includes('acknowledg')) return 'agradecimentos'
+    if (norm.includes('prefac') || norm.includes('apresenta') || norm.includes('foreword')) return 'prefacio'
+    if (norm.includes('ficha') || norm.includes('catalog') || norm.includes('cip')) return 'ficha-catalografica'
+    return 'folha-rosto'
+  }
+
+  if (chapter.kind === 'backmatter') {
+    if (norm.includes('posfac') || norm.includes('afterword')) return 'posfacio'
+    if (norm.includes('nota') || norm.includes('note')) return 'notas'
+    if (norm.includes('glossar')) return 'glossario'
+    if (norm.includes('bibliog') || norm.includes('referenc')) return 'bibliografia'
+    if (norm.includes('autor') || norm.includes('author')) return 'sobre-autor'
+    if (norm.includes('colof') || norm.includes('expedient') || norm.includes('tecnic')) return 'colofao'
+    return 'posfacio'
+  }
+
+  return 'capitulo'
+}
+
 export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
   if (kind === 'cover' || kind === 'toc' || kind === 'catalog' || kind === 'frontmatter') return 'pre'
   if (kind === 'backmatter') return 'post'
