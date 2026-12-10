@@ -2,22 +2,24 @@ import { useEffect, useMemo, useState } from 'react'
 import {
   BookOpen,
   Check,
-  ChevronDown,
-  ChevronUp,
   Copy,
   Cpu,
+  ExternalLink,
   Search,
   Server,
+  ShieldCheck,
   Wrench,
 } from 'lucide-react'
 import {
+  AppButton,
   AppCard,
+  AppDialog,
   AppMultiSelect,
   AppPageHeader,
   AppSectionHeader,
+  AppStatCard,
   AppThemeToggle,
   Badge,
-  Button,
   Input,
   ScrollArea,
   Separator,
@@ -66,7 +68,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [copiedEndpoint, setCopiedEndpoint] = useState(false)
-  const [expandedGuides, setExpandedGuides] = useState<Record<string, boolean>>({})
+  const [activeGuide, setActiveGuide] = useState<McpResourceDoc | null>(null)
   const [query, setQuery] = useState('')
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
 
@@ -164,17 +166,17 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
             </p>
           )}
           {error && (
-            <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+            <div className="border-destructive/40 bg-destructive/10 text-destructive rounded-lg border px-4 py-3 text-sm">
               {error}
             </div>
           )}
 
           {docs && (
             <>
-              {/* 1. Connection & Instructions */}
+              {/* 1. Metrics & Connection */}
               <section className="space-y-4">
                 <AppSectionHeader
-                  title={isEn ? '1. Server & Instructions' : '1. Conexão & Instruções Globais'}
+                  title={isEn ? '1. Overview & Connection' : '1. Visão Geral & Conexão'}
                   subtitle={
                     isEn
                       ? 'Streamable HTTP endpoint and automatic rules injected into every connected AI client.'
@@ -182,59 +184,68 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                   }
                 />
 
-                <div className="grid gap-4 md:grid-cols-3">
+                <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                  <AppStatCard
+                    label={isEn ? 'MCP Tools' : 'Tools MCP'}
+                    value={docs.tools.length}
+                    hint={`${categories.length} ${isEn ? 'domains' : 'domínios'}`}
+                    icon={<Wrench className="size-4" />}
+                  />
+                  <AppStatCard
+                    label={isEn ? 'Editorial Guides' : 'Guias Editoriais'}
+                    value={docs.resources.length}
+                    hint="gw://guide/*"
+                    icon={<BookOpen className="size-4" />}
+                  />
+                  <AppStatCard
+                    label={isEn ? 'Parallel Subagents' : 'Subagentes'}
+                    value="gw_spawn_subtask"
+                    hint={isEn ? 'Background execution' : 'Execução paralela'}
+                    icon={<Cpu className="size-4" />}
+                  />
+                  <AppStatCard
+                    label={isEn ? 'Safety' : 'Segurança'}
+                    value="Git Snapshots"
+                    hint={isEn ? 'Auto snapshot on write' : 'Snapshot em toda escrita'}
+                    icon={<ShieldCheck className="size-4" />}
+                  />
+                </div>
+
+                <div className="grid gap-4 md:grid-cols-2">
                   <AppCard
-                    title={isEn ? 'Local Endpoint' : 'Endpoint Local'}
-                    description="Streamable HTTP (MCP)"
-                  >
-                    <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2">
-                      <code className="truncate font-mono text-xs">{docs.endpoint}</code>
-                      <Button
-                        type="button"
+                    title={isEn ? 'Local Streamable HTTP Endpoint' : 'Endpoint Local (Streamable HTTP)'}
+                    description={`${docs.serverName} v${docs.version}`}
+                    headerAction={
+                      <AppButton
                         size="sm"
-                        variant="ghost"
-                        className="h-7 shrink-0 gap-1 px-2 text-xs"
+                        variant="outline"
                         onClick={() => void copyEndpoint()}
                       >
-                        {copiedEndpoint ? (
-                          <Check className="size-3.5 text-emerald-600" />
-                        ) : (
-                          <Copy className="size-3.5" />
-                        )}
+                        {copiedEndpoint ? <Check className="size-3.5" /> : <Copy className="size-3.5" />}
                         {copiedEndpoint ? (isEn ? 'Copied' : 'Copiado') : isEn ? 'Copy' : 'Copiar'}
-                      </Button>
+                      </AppButton>
+                    }
+                  >
+                    <div className="bg-surface rounded-lg border px-3.5 py-2.5">
+                      <code className="font-mono text-sm">{docs.endpoint}</code>
                     </div>
                   </AppCard>
 
                   <AppCard
-                    title={isEn ? 'Registered Capabilities' : 'Capacidades Registradas'}
-                    description={`${docs.serverName} v${docs.version}`}
+                    title={isEn ? 'Supported Clients' : 'Clientes Compatíveis'}
+                    description={
+                      isEn
+                        ? 'Zero manual duplication: any MCP client sees the exact same tools and guides.'
+                        : 'Qualquer cliente MCP conectado recebe exatamente as mesmas tools e protocolos.'
+                    }
                   >
                     <div className="flex flex-wrap gap-2">
-                      <Badge variant="secondary" className="gap-1.5 text-xs">
-                        <Wrench className="size-3" />
-                        {docs.tools.length} Tools
-                      </Badge>
-                      <Badge variant="secondary" className="gap-1.5 text-xs">
-                        <BookOpen className="size-3" />
-                        {docs.resources.length} Resources
-                      </Badge>
-                      <Badge variant="secondary" className="gap-1.5 text-xs">
-                        <Cpu className="size-3" />
-                        Subagentes + Vetores
-                      </Badge>
+                      {['Antigravity', 'Claude Code', 'Codex CLI', 'Gemini CLI', 'Cursor'].map((client) => (
+                        <Badge key={client} variant="secondary">
+                          {client}
+                        </Badge>
+                      ))}
                     </div>
-                  </AppCard>
-
-                  <AppCard
-                    title={isEn ? 'How Agents Work' : 'Como os Agentes Operam'}
-                    description={isEn ? 'Read-only vs Write + Snapshots' : 'Leitura, Escrita & Snapshots'}
-                  >
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {isEn
-                        ? 'Every write operation automatically creates an internal Git snapshot in the book before saving.'
-                        : 'Toda escrita cria automaticamente um snapshot Git interno no livro, permitindo diff e restauração a qualquer momento.'}
-                    </p>
                   </AppCard>
                 </div>
 
@@ -242,17 +253,17 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                   title={isEn ? 'Active Server Instructions' : 'Instruções Ativas do Servidor'}
                   description={
                     isEn
-                      ? 'Automatically sent to Claude, Codex, Gemini, Cursor, and Antigravity on connect.'
-                      : 'Enviadas automaticamente para Claude, Codex, Gemini, Cursor e Antigravity ao conectar.'
+                      ? 'Automatically sent to the AI on connection.'
+                      : 'Enviadas automaticamente para a IA assim que a conexão MCP é estabelecida.'
                   }
                 >
-                  <ul className="space-y-2 text-xs leading-relaxed">
+                  <ul className="space-y-2 text-sm leading-relaxed">
                     {docs.instructions.map((line, idx) => (
                       <li key={idx} className="flex items-start gap-2.5">
-                        <span className="text-muted-foreground mt-0.5 font-mono tabular-nums">
+                        <span className="text-muted-foreground font-mono text-xs tabular-nums">
                           {String(idx + 1).padStart(2, '0')}.
                         </span>
-                        <span className="text-foreground/90">{line}</span>
+                        <span>{line}</span>
                       </li>
                     ))}
                   </ul>
@@ -261,72 +272,53 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
 
               <Separator />
 
-              {/* 2. Guides / Resources */}
+              {/* 2. Editorial Guides / Resources */}
               <section className="space-y-4">
                 <AppSectionHeader
                   title={isEn ? '2. Editorial Guides (Resources)' : '2. Guias Editoriais (Resources MCP)'}
                   subtitle={
                     isEn
-                      ? 'Structured playbooks read by agents before formatting, auditing, reviewing prose, or creating books.'
-                      : 'Protocolos que os agentes consultam antes de formatar, auditar, revisar escrita ou criar um livro.'
+                      ? 'Playbooks read by agents before formatting, auditing, reviewing prose, or creating books.'
+                      : 'Protocolos consultados pelos agentes antes de formatar, auditar, revisar escrita ou criar um livro.'
                   }
                 />
 
                 <div className="grid gap-4 md:grid-cols-2">
-                  {docs.resources.map((res) => {
-                    const isExpanded = Boolean(expandedGuides[res.uri])
-                    return (
-                      <AppCard
-                        key={res.uri}
-                        title={res.title}
-                        description={res.description}
-                      >
-                        <div className="space-y-3">
-                          <div className="flex items-center justify-between gap-2">
-                            <code className="bg-muted rounded px-2 py-0.5 font-mono text-xs">
-                              {res.uri}
-                            </code>
-                            <Button
-                              type="button"
-                              size="sm"
-                              variant="outline"
-                              className="h-7 gap-1 px-2.5 text-xs"
-                              onClick={() =>
-                                setExpandedGuides((prev) => ({
-                                  ...prev,
-                                  [res.uri]: !prev[res.uri],
-                                }))
-                              }
-                            >
-                              {isExpanded ? (
-                                <>
-                                  <ChevronUp className="size-3.5" />
-                                  {isEn ? 'Hide content' : 'Ocultar conteúdo'}
-                                </>
-                              ) : (
-                                <>
-                                  <ChevronDown className="size-3.5" />
-                                  {isEn ? 'Read guide' : 'Ler protocolo'}
-                                </>
-                              )}
-                            </Button>
-                          </div>
-
-                          {isExpanded && (
-                            <pre className="bg-surface/60 text-foreground/90 max-h-96 overflow-auto rounded-lg border p-3.5 font-mono text-xs leading-relaxed whitespace-pre-wrap">
-                              {res.content}
-                            </pre>
-                          )}
+                  {docs.resources.map((res) => (
+                    <AppCard
+                      key={res.uri}
+                      title={res.title}
+                      description={res.description}
+                      footer={
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <code className="bg-secondary text-secondary-foreground rounded px-2 py-0.5 font-mono text-xs">
+                            {res.uri}
+                          </code>
+                          <AppButton
+                            size="sm"
+                            variant="outline"
+                            onClick={() => setActiveGuide(res)}
+                          >
+                            <ExternalLink className="size-3.5" />
+                            {isEn ? 'Read protocol' : 'Ler protocolo'}
+                          </AppButton>
                         </div>
-                      </AppCard>
-                    )
-                  })}
+                      }
+                    >
+                      <p className="text-muted-foreground text-sm leading-relaxed">
+                        {res.content
+                          .split('\n')
+                          .find((l) => l.trim() && !l.startsWith('#'))
+                          ?.trim() || res.description}
+                      </p>
+                    </AppCard>
+                  ))}
                 </div>
               </section>
 
               <Separator />
 
-              {/* 3. Full Tools Catalog */}
+              {/* 3. Complete Tools Catalog */}
               <section className="space-y-4">
                 <AppSectionHeader
                   title={isEn ? '3. Complete Tools Catalog' : '3. Catálogo Completo de Tools'}
@@ -366,30 +358,18 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
 
                 <div className="space-y-6">
                   {groupedTools.map(([category, tools]) => (
-                    <AppCard
-                      key={category}
-                      title={`${category} (${tools.length})`}
-                    >
+                    <AppCard key={category} title={`${category} (${tools.length})`}>
                       <div className="divide-y">
                         {tools.map((tool) => (
-                          <div key={tool.name} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                          <div key={tool.name} className="space-y-1.5 py-3.5 first:pt-0 last:pb-0">
                             <div className="flex flex-wrap items-center justify-between gap-2">
                               <div className="flex flex-wrap items-center gap-2">
-                                <code className="text-primary font-mono text-xs font-semibold">
+                                <code className="text-primary font-mono text-sm font-semibold">
                                   {tool.name}
                                 </code>
                                 <span className="text-sm font-medium">{tool.title}</span>
                               </div>
-                              <Badge
-                                variant="outline"
-                                className={
-                                  tool.destructive
-                                    ? 'border-rose-500/40 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300'
-                                    : tool.readOnly
-                                      ? 'border-sky-500/40 bg-sky-500/10 text-xs text-sky-700 dark:text-sky-300'
-                                      : 'border-emerald-500/40 bg-emerald-500/10 text-xs text-emerald-700 dark:text-emerald-300'
-                                }
-                              >
+                              <Badge variant={tool.destructive ? 'destructive' : tool.readOnly ? 'secondary' : 'outline'}>
                                 {tool.destructive
                                   ? isEn
                                     ? 'Destructive'
@@ -403,18 +383,18 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                                       : 'Escrita'}
                               </Badge>
                             </div>
-                            <p className="text-muted-foreground text-xs leading-relaxed">
+                            <p className="text-muted-foreground text-sm leading-relaxed">
                               {tool.description}
                             </p>
                             {tool.params.length > 0 && (
-                              <div className="flex flex-wrap items-center gap-1 pt-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
                                 <span className="text-muted-foreground text-xs">
                                   {isEn ? 'Params:' : 'Parâmetros:'}
                                 </span>
                                 {tool.params.map((p) => (
                                   <code
                                     key={p}
-                                    className="bg-muted rounded px-1.5 py-0.5 font-mono text-xs"
+                                    className="bg-secondary text-secondary-foreground rounded px-1.5 py-0.5 font-mono text-xs"
                                   >
                                     {p}
                                   </code>
@@ -432,6 +412,22 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
           )}
         </main>
       </ScrollArea>
+
+      <AppDialog
+        open={Boolean(activeGuide)}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) setActiveGuide(null)
+        }}
+        title={activeGuide?.title || ''}
+        description={activeGuide?.uri}
+        maxWidthClass="max-w-3xl"
+      >
+        {activeGuide && (
+          <div className="bg-surface rounded-lg border p-4 font-serif text-sm leading-relaxed whitespace-pre-wrap">
+            {activeGuide.content}
+          </div>
+        )}
+      </AppDialog>
     </div>
   )
 }
