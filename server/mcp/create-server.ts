@@ -9,6 +9,7 @@ import { registerSubtaskTools } from './tools/subtasks.ts'
 import { registerThreadTools } from './tools/threads.ts'
 import { registerVectorTools } from './tools/vectors.ts'
 import { registerWorldTools } from './tools/world.ts'
+import { installMcpScopeGuard, type McpBookScope } from './scope-guard.ts'
 
 export interface McpToolDoc {
   name: string
@@ -55,7 +56,10 @@ const SERVER_INSTRUCTIONS = [
   'Consulte o resource gw://guide/book-creation quando o autor quiser começar ou estruturar um livro do zero (Ficção ou Não-Ficção) passo a passo.',
 ]
 
-export function createGhostWriterMcpServer(booksRoot: string): McpServer {
+export function createGhostWriterMcpServer(
+  booksRoot: string,
+  scope?: McpBookScope,
+): McpServer {
   const server = new McpServer(
     {
       name: 'ghost-writer-mcp',
@@ -66,6 +70,9 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
     },
   )
 
+  if (scope) {
+    installMcpScopeGuard(server, scope)
+  }
   registerAllModules(server, booksRoot)
   return server
 }

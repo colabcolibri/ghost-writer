@@ -4,9 +4,9 @@ import path from 'node:path'
 import { publishLiveTopics } from '../live-events.ts'
 import { AGENT_ADAPTERS, AGENT_PROVIDER_ORDER } from './adapters.ts'
 import {
-  ensureManagedMcpConfig,
   getGwHomeDir,
   resolveProviderBinary,
+  resolveScopedAgentEnv,
 } from './runtime-manager.ts'
 import type {
   AgentProviderId,
@@ -130,7 +130,7 @@ export async function spawnSubtask(input: SpawnSubtaskInput): Promise<AgentSubta
   const adapter = AGENT_ADAPTERS[providerId]
   if (!adapter) throw new Error(`Provedor desconhecido: ${providerId}`)
 
-  const mcpConfigPath = await ensureManagedMcpConfig(input.mcpUrl)
+  const scoped = await resolveScopedAgentEnv(input.booksRoot, input.mcpUrl, input.bookId)
   const id = `subtask-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`
   const startedMs = Date.now()
   const record: AgentSubtaskRecord = {
@@ -158,13 +158,13 @@ export async function spawnSubtask(input: SpawnSubtaskInput): Promise<AgentSubta
   const spec = adapter.buildTurnSpec({
     prompt: fullPrompt,
     model: input.model,
-    mcpUrl: input.mcpUrl,
-    mcpConfigPath,
-    booksRoot: input.booksRoot,
+    mcpUrl: scoped.mcpUrl,
+    mcpConfigPath: scoped.mcpConfigPath,
+    booksRoot: scoped.cwd,
   })
 
   const child = spawn(binPath, spec.args, {
-    cwd: spec.cwd || input.booksRoot,
+    cwd: spec.cwd || scoped.cwd,
     env: { ...process.env, ...(spec.env || {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

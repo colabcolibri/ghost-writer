@@ -1,8 +1,10 @@
+import crypto from 'node:crypto'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+import { resolveMcpBookScope } from '../../mcp/scope-guard.ts'
 import type { AgentProviderId } from './types.ts'
 
 const execFileAsync = promisify(execFile)
@@ -122,7 +124,11 @@ export async function installManagedRuntime(
 export async function ensureManagedMcpConfig(mcpUrl: string): Promise<string> {
   const gwHome = getGwHomeDir()
   await fs.mkdir(gwHome, { recursive: true })
-  const configPath = path.join(gwHome, 'mcp-config.json')
+  const hasScope = mcpUrl.includes('?')
+  const fileName = hasScope
+    ? `mcp-config-${crypto.createHash('sha1').update(mcpUrl).digest('hex').slice(0, 10)}.json`
+    : 'mcp-config.json'
+  const configPath = path.join(gwHome, fileName)
   const payload = {
     mcpServers: {
       'ghost-writer': {
@@ -133,4 +139,28 @@ export async function ensureManagedMcpConfig(mcpUrl: string): Promise<string> {
   }
   await fs.writeFile(configPath, JSON.stringify(payload, null, 2) + '\n', 'utf-8')
   return configPath
+}
+
+export async function resolveScopedAgentEnv(
+  booksRoot: string,
+  baseMcpUrl: string,
+  bookId?: string,
+): Promise<{ cwd: string; mcpUrl: string; mcpConfigPath: string }> {
+  let cwd = booksRoot
+  let mcpUrl = baseMcpUrl
+
+  if (bookId?.trim()) {
+    try {
+      const scope = await resolveMcpBookScope(booksRoot, bookId.trim())
+      cwd = scope.scopeDir
+      const url = new URL(baseMcpUrl)
+      url.searchParams.set('scopeBook', scope.scopeBookId)
+      mcpUrl = url.toString()
+    } catch {
+      // fallback to booksRoot if book cannot be resolved
+    }
+  }
+
+  const mcpConfigPath = await ensureManagedMcpConfig(mcpUrl)
+  return { cwd, mcpUrl, mcpConfigPath }
 }

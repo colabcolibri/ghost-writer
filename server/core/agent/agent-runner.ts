@@ -9,6 +9,7 @@ import {
   getGwHomeDir,
   installManagedRuntime,
   resolveProviderBinary,
+  resolveScopedAgentEnv,
 } from './runtime-manager.ts'
 import {
   isNativeSubagentTool,
@@ -230,6 +231,7 @@ function buildContextEnvelope(
       '[Ghost Writer Studio — Contexto Vivo]',
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
       'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_mutate_chapter (action: "replace").',
+      'Escopo Isolado Obrigatório: opere EXCLUSIVAMENTE dentro do livro/coleção em foco usando as tools MCP do "ghost-writer". Nunca execute comandos shell (bash/terminal) nem leia/edite arquivos fora do livro/coleção ativa.',
       'Costura & Continuidade ao editar/revisar capítulos: antes de mexer ou avaliar um capítulo, leia o final do capítulo anterior e o início do próximo (via gw_get_chapter) para manter transição entre capítulos, e confira parágrafo a parágrafo se não há saltos lógicos sem ponte (ver gw://guide/writing-review).',
       'Formatação & Imagens (leia gw://guide/formatting): use sempre 2 Enters (\\n\\n) entre parágrafos normais e 1 Enter (\\n) apenas para estrofes/cartas/listas curtas. Para imagens: centralizada padrão ![Legenda](assets/arq.webp); lateral ao lado do parágrafo seguinte ![Legenda|esquerda,pequena](assets/arq.webp) ou ![Legenda|direita,media](assets/arq.webp); abertura ![Legenda|abertura](assets/arq.webp); página inteira ![Legenda|pagina-inteira](assets/arq.webp).',
       'Sub-tasks paralelas em background (OBRIGATÓRIO para tarefas longas): para geração de imagens, auditorias longas ou pesquisa em vários capítulos, SEMPRE delegue via `gw_mutate_subtask` (action: "spawn", passando o `threadId` atual) em vez de chamar `invoke_subagent` diretamente no turno principal — assim a conversa principal fica livre na hora para o autor continuar falando enquanto os sub-agentes trabalham em paralelo e devolvem os resultados acumulados na fila da thread.',
@@ -337,7 +339,7 @@ export async function handleAgentChatStream(
     return
   }
 
-  const mcpConfigPath = await ensureManagedMcpConfig(opts.mcpUrl)
+  const scoped = await resolveScopedAgentEnv(opts.booksRoot, opts.mcpUrl, payload.context?.bookId)
   const pendingSubtasks = await consumePendingInboxForThread(payload.context?.threadId)
   const finalPrompt = buildContextEnvelope(
     payload.prompt,
@@ -351,9 +353,9 @@ export async function handleAgentChatStream(
     prompt: finalPrompt,
     sessionId: payload.sessionId,
     model: payload.model,
-    mcpUrl: opts.mcpUrl,
-    mcpConfigPath,
-    booksRoot: opts.booksRoot,
+    mcpUrl: scoped.mcpUrl,
+    mcpConfigPath: scoped.mcpConfigPath,
+    booksRoot: scoped.cwd,
   })
 
   initSseHeaders(res)
@@ -366,7 +368,7 @@ export async function handleAgentChatStream(
   )
 
   const child = spawn(resolved.path, spec.args, {
-    cwd: spec.cwd || opts.booksRoot,
+    cwd: spec.cwd || scoped.cwd,
     env: { ...process.env, ...(spec.env || {}) },
     stdio: ['ignore', 'pipe', 'pipe'],
   })

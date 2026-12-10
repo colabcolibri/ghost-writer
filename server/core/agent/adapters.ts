@@ -592,6 +592,9 @@ const claudeAdapter: AgentProviderAdapter = {
       '--verbose',
       '--mcp-config',
       mcpConfigPath,
+      '--strict-mcp-config',
+      '--disallowedTools',
+      'Bash,Edit,Write,MultiEdit,NotebookEdit,WebFetch,WebSearch',
       '--permission-mode',
       'acceptEdits',
     ]
@@ -754,7 +757,7 @@ const codexAdapter: AgentProviderAdapter = {
     const args = sessionId
       ? ['exec', 'resume', sessionId, '--json', prompt]
       : ['exec', '--json', prompt]
-    args.splice(1, 0, '-c', `mcp_servers.ghost-writer.url="${mcpUrl}"`)
+    args.splice(1, 0, '--sandbox', 'read-only', '-c', `mcp_servers.ghost-writer.url="${mcpUrl}"`)
     if (model && model !== 'auto') {
       args.splice(1, 0, '--model', model)
     }

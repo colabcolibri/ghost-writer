@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { createGhostWriterMcpServer } from './create-server.ts'
+import { resolveMcpBookScope } from './scope-guard.ts'
 
 function isLocalOrigin(origin: string | undefined): boolean {
   if (!origin) return true
@@ -58,7 +59,10 @@ export async function handleMcpHttpRequest(
       ? await booksRootOrResolver()
       : booksRootOrResolver
   const parsedBody = req.method === 'POST' ? await readJsonBody(req) : undefined
-  const server = createGhostWriterMcpServer(booksRoot)
+  const reqUrl = new URL(req.url || '/', 'http://127.0.0.1')
+  const scopeBookId = reqUrl.searchParams.get('scopeBook')?.trim()
+  const scope = scopeBookId ? await resolveMcpBookScope(booksRoot, scopeBookId).catch(() => undefined) : undefined
+  const server = createGhostWriterMcpServer(booksRoot, scope)
   const transport = new StreamableHTTPServerTransport({
     sessionIdGenerator: undefined,
     enableJsonResponse: true,
