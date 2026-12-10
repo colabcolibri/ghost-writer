@@ -10,7 +10,8 @@
 
 <p align="center">
   <img src="https://img.shields.io/badge/Local--First-Markdown%20%2B%20JSON-261e1a?style=flat-square" alt="Local-First" />
-  <img src="https://img.shields.io/badge/Fiction%20%26%20Non--Fiction-Dual%20Mode-7c2d12?style=flat-square" alt="Fiction and Non-Fiction" />
+  <img src="https://img.shields.io/badge/Fiction%20%26%20Non--Fiction-Modular%20Studio-7c2d12?style=flat-square" alt="Fiction and Non-Fiction" />
+  <img src="https://img.shields.io/badge/Vectors-Local%20bge--m3%201024d-4338ca?style=flat-square" alt="Local Vectors" />
   <img src="https://img.shields.io/badge/AI%20Native-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini%20%C2%B7%20Antigravity-1f2937?style=flat-square" alt="AI Native" />
   <img src="https://img.shields.io/badge/Export-A5%20PDF%20%2B%20Web%20Reader-0f766e?style=flat-square" alt="Export" />
 </p>
@@ -39,22 +40,22 @@ Writing a full book with AI usually breaks down after chapter three: tone drifts
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>✍️ Editorial Writing Studio</h3>
-      <p>Distraction-free writing with Frontmatter, collapsible Body Parts, and Backmatter. Switch between <strong>Fiction</strong> and <strong>Non-Fiction</strong> modes, dictate by voice, search globally, and watch AI edits sync live without refreshing.</p>
+      <h3>✍️ Modular Fiction &amp; Non-Fiction Studio</h3>
+      <p>Dedicated workspaces by work type (<code>bookKind</code>): <strong>Fiction</strong> (cast dossiers, 3×4 portraits, narrative pacing) and <strong>Non-Fiction</strong> (Concepts &amp; Practices in <code>concepts.json</code>, didactic density, prerequisite checks). Enforces pure collections, voice dictation, and live AI sync.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🧠 Living Memory &amp; 6 AI Audits</h3>
-      <p>Track story threads (or non-fiction pillars), world canon (or method principles), cast dossiers with <strong>3×4 portraits</strong>, and a book Knowledge Base. Run 6 specialized AI coherence audits with full provenance on every card.</p>
+      <h3>🧠 Living Memory, Audits &amp; Local Vectors</h3>
+      <p>Master-detail workspace for <strong>Threads / Pillars</strong>, <strong>Coherence Alerts</strong>, and <strong>Canon / Principles</strong>. Includes specialized AI audits with parallel subagents and a local <strong>1024d semantic vector index</strong> (<code>Xenova/bge-m3</code>) for concept coverage, chapter overlap detection, and <code>gw_semantic_search</code>.</p>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🤖 Built-In AI Co-Author &amp; Parallel Subagents</h3>
-      <p>Chat natively inside the studio using <strong>Claude</strong>, <strong>OpenAI Codex</strong>, <strong>Gemini</strong>, or <strong>Antigravity</strong> — or connect other clients via MCP. Spawn parallel background subagents with live status tracking and persistent history.</p>
+      <h3>🤖 Built-In AI Co-Author &amp; Multimodal Chat</h3>
+      <p>Chat natively inside the studio using <strong>Claude</strong>, <strong>OpenAI Codex</strong>, <strong>Gemini</strong>, or <strong>Antigravity</strong> — or connect external clients via MCP. Paste multiple images (<code>Ctrl+V</code>), run parallel background subagents without blocking chat, and manage local vector models in Master Settings.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>🎨 A5 Typesetting, Duotone &amp; PDF</h3>
-      <p>Live paginated A5 preview with 5 editorial font families, custom paper colors, justified or left-aligned prose, language-aware hyphenation, floated text-wrap images, non-destructive SVG <strong>Duotone / B&amp;W filters</strong>, borders, and 1:1 PDF export.</p>
+      <h3>🎨 A5 Typesetting, 6 Templates &amp; PDF</h3>
+      <p>Live paginated A5 preview with <strong>6 editorial templates</strong> (3 Fiction + 3 Non-Fiction), multi-page tables with repeating headers, widow/heading protection, floated images, non-destructive SVG <strong>Duotone / B&amp;W filters</strong>, custom cover overlays/logo, and 1:1 PDF export.</p>
     </td>
   </tr>
   <tr>
@@ -187,36 +188,39 @@ Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / T
 ├── books/                          # Local books & collections (Markdown + JSON + assets)
 │   ├── <book-id>/                  # Standalone book (isolated .git history)
 │   │   ├── book.json               # Metadata, bookKind, layoutConfig, coverConfig, agentContext
-│   │   ├── characters.json         # Character/persona dossiers & 3×4 visual references
-│   │   ├── illustrations.json      # Scene-by-scene illustration plan
-│   │   ├── threads.json            # Threads/pillars, canon facts, coherence issues & audits
-│   │   ├── referencias/            # Knowledge base files (Markdown, TXT, CSV)
+│   │   ├── characters.json         # Fiction cast dossiers & 3×4 visual references
+│   │   ├── concepts.json           # Non-Fiction concepts, practices & case scenarios
+│   │   ├── illustrations.json      # Scene-by-scene illustration / diagram plan
+│   │   ├── threads.json            # Threads/pillars, canon/principles, coherence issues & audits
+│   │   ├── .index/vectors.json     # Local semantic vector index (gitignored, 1024d bge-m3)
+│   │   ├── conhecimento/           # Knowledge base files (Markdown, TXT, CSV)
 │   │   ├── chapters/               # Original Markdown chapters
 │   │   ├── translations/           # Translated editions (e.g. en/chapters/*.md)
 │   │   └── assets/                 # Final illustrations & cover art
-│   └── <collection-id>/            # Multi-book Collection (unified .git across all Tomes)
-│       ├── collection.json         # Collection metadata & ordered Tome list
-│       ├── characters.json         # Shared cast across Tomes
-│       ├── threads.json            # Shared threads, canon & cross-book issues
-│       ├── referencias/            # Shared knowledge base
+│   └── <collection-id>/            # Multi-book Collection (pure Fiction or Non-Fiction, unified .git)
+│       ├── collection.json         # Collection metadata, bookKind & ordered Tome list
+│       ├── characters.json         # Shared cast (Fiction) or concepts.json (Non-Fiction)
+│       ├── threads.json            # Shared threads/pillars, canon & cross-book issues
+│       ├── referencias/            # Shared knowledge base & references
 │       └── tomes/                  # Individual Tome book folders
 ├── server/
 │   ├── core/
 │   │   ├── agent/                  # Embedded CLI runner, adapters, parallel subtask manager
-│   │   ├── book-service.ts         # Path-sandboxed book persistence
+│   │   ├── vectors/                # LocalVectorStore, bge-m3 1024d provider & semantic crossings
+│   │   ├── book-service.ts         # Path-sandboxed book persistence & coexistence
 │   │   ├── book-history.ts         # Internal Git snapshots, diffs & safe rollback
-│   │   ├── collection-service.ts   # Collections & Tomes
-│   │   ├── threads-service.ts      # Threads, canon, coherence & audit runs
+│   │   ├── collection-service.ts   # Collections, Tomes & bookKind purity enforcement
+│   │   ├── threads-service.ts      # Threads/pillars, canon, coherence & audit runs
 │   │   ├── knowledge-service.ts    # Book/collection knowledge base
 │   │   ├── reader-exporter.ts      # Standalone Web Reader packager + micro-server generator
 │   │   └── zip-builder.ts          # Zero-dependency Node DEFLATE ZIP builder
-│   ├── mcp/                        # 40+ MCP tools & editorial guides (gw://guide/*)
-│   ├── books-api-plugin.ts         # Local Vite middleware API + /mcp endpoint
+│   ├── mcp/                        # 50+ MCP tools & editorial guides (gw://guide/*)
+│   ├── books-api-plugin.ts         # Local Vite middleware API + /mcp + /api/vectors endpoints
 │   └── mcp-server.ts               # Standalone MCP server (HTTP 6011 or --stdio)
 ├── src/
 │   ├── i18n/                       # Typed internationalization (pt-BR & en)
-│   ├── lib/                        # Editorial typography, duotone filter engine, markdown utils
-│   └── modules/                    # Home, Reader, Library, Overview, Editor, Threads, Agent, History
+│   ├── lib/                        # Editorial metrics, detector, duotone engine, vector client
+│   └── modules/                    # Home, Reader, Library, Overview, Concepts, Characters, Threads, Agent
 ├── reader.html                     # Standalone Web Reader entry point
 ├── vite.reader.config.ts           # Lightweight reader-only build (~100 kB gzip)
 └── scripts/publish-stories.mjs     # Compiles books/ into static public/published/ preview
@@ -245,7 +249,7 @@ Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / T
 
 - **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui (Radix Primitives)
 - **Editorial & PDF Engine:** DOM-measured A5 pagination, native print iframe exporter, sRGB SVG `<feColorMatrix>` duotone engine
-- **Backend & AI Bridge:** Vite middleware API, Node 20+ native micro-server exporter, MCP (`@modelcontextprotocol/sdk` + `zod`), isolated per-book Git history
+- **Backend, Vectors & AI Bridge:** Vite middleware API, Node 20+ native micro-server exporter, `@huggingface/transformers` (`Xenova/bge-m3` 1024d local ONNX embeddings), MCP (`@modelcontextprotocol/sdk` + `zod`), isolated per-book Git history
 
 </details>
 
