@@ -29,7 +29,9 @@ export async function readAppConfig(projectRoot: string): Promise<GwAppConfig> {
     appCfg = {}
   }
 
-  const engineCfg = await readEngineConfig().catch(() => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }))
+  const engineCfg = await readEngineConfig(projectRoot).catch(
+    () => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }),
+  )
   return {
     ...appCfg,
     vectorModelPreset: engineCfg.vectorModelPreset ?? appCfg.vectorModelPreset,
@@ -58,12 +60,14 @@ export async function writeAppConfig(
     next.vectorModelPreset === 'multilingual-e5-small'
   ) {
     vectorModelPreset = next.vectorModelPreset
-    await writeEngineConfig({ vectorModelPreset })
+    await writeEngineConfig({ vectorModelPreset }, projectRoot)
   }
 
   const filePath = getConfigFilePath(projectRoot)
   await fs.writeFile(filePath, JSON.stringify(cleanedApp, null, 2) + '\n', 'utf-8')
-  const engineCfg = await readEngineConfig().catch(() => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }))
+  const engineCfg = await readEngineConfig(projectRoot).catch(
+    () => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }),
+  )
   return {
     ...cleanedApp,
     vectorModelPreset: vectorModelPreset ?? engineCfg.vectorModelPreset,
