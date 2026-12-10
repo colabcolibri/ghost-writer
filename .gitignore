@@ -9,6 +9,8 @@ exports
 .gw-chat-attachments
 books/.gw-chat-attachments
 books/**/.git
+**/.index/
+**/.cache/
 
 # Livros locais ficam privados por padrão; libere explicitamente os públicos:
 books/*

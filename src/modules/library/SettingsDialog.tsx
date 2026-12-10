@@ -6,6 +6,7 @@ import {
   Button,
   Input,
   Label,
+  Progress,
   Select,
   SelectContent,
   SelectItem,
@@ -17,6 +18,7 @@ import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
 import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
 import {
   vectorRepository,
+  type VectorModelDownloadProgress,
   type VectorModelPresetId,
   type VectorModelStatus,
 } from '@/lib/vector-repository'
@@ -45,6 +47,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   const [vectorPreset, setVectorPreset] = useState<VectorModelPresetId>('bge-m3')
   const [vectorModels, setVectorModels] = useState<VectorModelStatus[]>([])
   const [downloadingModel, setDownloadingModel] = useState(false)
+  const [downloadProgress, setDownloadProgress] = useState<VectorModelDownloadProgress | null>(null)
 
   const mcpUrl =
     typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'http://127.0.0.1:6010/mcp'
@@ -75,15 +78,19 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
 
   async function handlePrepareVectorModel() {
     setDownloadingModel(true)
+    setDownloadProgress({ status: 'initiate', progress: 0 })
     setError(null)
     try {
-      await vectorRepository.prepareModel(vectorPreset)
+      await vectorRepository.prepareModelStream(vectorPreset, (evt) => {
+        setDownloadProgress(evt)
+      })
       const refreshed = await vectorRepository.getModelsStatus()
       setVectorModels(refreshed.models)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
       setDownloadingModel(false)
+      setDownloadProgress(null)
     }
   }
 
@@ -332,6 +339,27 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
                   : 'Baixar modelo'}
             </Button>
           </div>
+          {downloadingModel && downloadProgress && (
+            <div className="space-y-1.5 pt-1">
+              <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                <span className="truncate font-mono">
+                  {downloadProgress.file ||
+                    (locale === 'en' ? 'Preparing model...' : 'Preparando modelo...')}
+                </span>
+                <span className="shrink-0">
+                  {typeof downloadProgress.loaded === 'number' &&
+                  typeof downloadProgress.total === 'number' &&
+                  downloadProgress.total > 0
+                    ? `${(downloadProgress.loaded / 1048576).toFixed(1)} / ${(downloadProgress.total / 1048576).toFixed(1)} MB · `
+                    : ''}
+                  {typeof downloadProgress.progress === 'number'
+                    ? `${Math.round(downloadProgress.progress)}%`
+                    : ''}
+                </span>
+              </div>
+              <Progress value={Math.round(downloadProgress.progress || 0)} className="h-1.5" />
+            </div>
+          )}
           <p className="text-muted-foreground text-[11px]">
             {locale === 'en'
               ? 'Used to index chapters, concepts, and knowledge locally on disk (.index/vectors.json).'

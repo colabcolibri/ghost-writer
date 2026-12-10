@@ -35,6 +35,14 @@ export const VECTOR_MODEL_PRESETS: Record<VectorModelPresetId, VectorModelPreset
 
 export const DEFAULT_VECTOR_MODEL_PRESET: VectorModelPresetId = 'bge-m3'
 
+export interface VectorModelProgressEvent {
+  status: string
+  file?: string
+  progress?: number
+  loaded?: number
+  total?: number
+}
+
 type FeatureExtractionExtractor = (
   inputs: string | string[],
   options?: { pooling?: 'mean' | 'cls'; normalize?: boolean },
@@ -42,15 +50,36 @@ type FeatureExtractionExtractor = (
 
 const extractorPromises = new Map<string, Promise<FeatureExtractionExtractor>>()
 
-async function getExtractor(model: string): Promise<FeatureExtractionExtractor> {
+async function getExtractor(
+  model: string,
+  onProgress?: (event: VectorModelProgressEvent) => void,
+): Promise<FeatureExtractionExtractor> {
   let pending = extractorPromises.get(model)
   if (!pending) {
     pending = (async () => {
       const { pipeline } = await import('@huggingface/transformers')
-      const pipe = await pipeline('feature-extraction', model, { dtype: 'q8' })
+      const pipe = await pipeline('feature-extraction', model, {
+        dtype: 'q8',
+        ...(onProgress
+          ? {
+              progress_callback: (info: VectorModelProgressEvent) => {
+                onProgress({
+                  status: String(info.status || 'progress'),
+                  file: info.file,
+                  progress: typeof info.progress === 'number' ? info.progress : undefined,
+                  loaded: typeof info.loaded === 'number' ? info.loaded : undefined,
+                  total: typeof info.total === 'number' ? info.total : undefined,
+                })
+              },
+            }
+          : {}),
+      })
       return pipe as unknown as FeatureExtractionExtractor
     })()
     extractorPromises.set(model, pending)
+    pending.catch(() => {
+      extractorPromises.delete(model)
+    })
   }
   return pending
 }
@@ -77,9 +106,10 @@ export async function isVectorModelCached(
 
 export async function prepareVectorModel(
   presetId: VectorModelPresetId = DEFAULT_VECTOR_MODEL_PRESET,
+  onProgress?: (event: VectorModelProgressEvent) => void,
 ): Promise<{ ok: true; presetId: VectorModelPresetId; model: string; dimensions: number }> {
   const preset = VECTOR_MODEL_PRESETS[presetId] || VECTOR_MODEL_PRESETS[DEFAULT_VECTOR_MODEL_PRESET]
-  await getExtractor(preset.model)
+  await getExtractor(preset.model, onProgress)
   return {
     ok: true,
     presetId: preset.id,

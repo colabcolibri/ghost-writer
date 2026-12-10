@@ -432,6 +432,35 @@ export function booksApiPlugin(): Plugin {
             return sendJson(res, 200, { activePreset, models })
           }
 
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'prepare-stream') {
+            const presetParam = url.searchParams.get('presetId') as VectorModelPresetId | null
+            const presetId = presetParam || activePreset
+            res.writeHead(200, {
+              'Content-Type': 'text/event-stream; charset=utf-8',
+              'Cache-Control': 'no-cache, no-transform',
+              Connection: 'keep-alive',
+            })
+            const emit = (payload: unknown) => {
+              if (!res.writableEnded) {
+                res.write(`data: ${JSON.stringify(payload)}\n\n`)
+              }
+            }
+            try {
+              const prepared = await prepareVectorModel(presetId, (evt) => {
+                emit({ type: 'progress', ...evt })
+              })
+              emit({ type: 'done', ...prepared })
+            } catch (err) {
+              emit({
+                type: 'error',
+                message: err instanceof Error ? err.message : 'Falha ao baixar modelo',
+              })
+            } finally {
+              if (!res.writableEnded) res.end()
+            }
+            return
+          }
+
           if (method === 'POST' && parts.length === 1 && parts[0] === 'prepare') {
             const body = await readBody<{ presetId?: VectorModelPresetId }>(req).catch(
               () => ({}) as { presetId?: VectorModelPresetId },

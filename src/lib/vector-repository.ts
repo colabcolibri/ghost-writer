@@ -1,5 +1,13 @@
 export type VectorModelPresetId = 'bge-m3' | 'multilingual-e5-base' | 'multilingual-e5-small'
 
+export interface VectorModelDownloadProgress {
+  status: string
+  file?: string
+  progress?: number
+  loaded?: number
+  total?: number
+}
+
 export interface VectorModelStatus {
   id: VectorModelPresetId
   model: string
@@ -77,6 +85,43 @@ export const vectorRepository = {
       method: 'POST',
       body: JSON.stringify({ presetId }),
     })
+  },
+  async prepareModelStream(
+    presetId: VectorModelPresetId,
+    onProgress: (event: VectorModelDownloadProgress) => void,
+  ): Promise<void> {
+    const response = await fetch(
+      `/api/vectors/prepare-stream?presetId=${encodeURIComponent(presetId)}`,
+    )
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP ${response.status} ao iniciar download do modelo`)
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const chunks = buffer.split('\n\n')
+      buffer = chunks.pop() || ''
+      for (const chunk of chunks) {
+        const line = chunk
+          .split('\n')
+          .find((l) => l.startsWith('data: '))
+          ?.slice(6)
+        if (!line) continue
+        const evt = JSON.parse(line) as
+          | ({ type: 'progress' } & VectorModelDownloadProgress)
+          | { type: 'done' }
+          | { type: 'error'; message: string }
+        if (evt.type === 'progress') {
+          onProgress(evt)
+        } else if (evt.type === 'error') {
+          throw new Error(evt.message)
+        }
+      }
+    }
   },
   getAnalysis(bookId: string): Promise<VectorAnalysisReport> {
     return requestJson<VectorAnalysisReport>(`/api/books/${encodeURIComponent(bookId)}/vectors`)
