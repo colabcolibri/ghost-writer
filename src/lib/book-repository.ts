@@ -1,3 +1,4 @@
+import { markStaticPublishedBook } from '@/lib/markdown-utils'
 import type {
   BookAsset,
   BookBundle,
@@ -114,6 +115,7 @@ async function fetchStaticBundleFallback(bookId: string): Promise<
 > {
   const res = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
   if (!res.ok) throw new Error('Livro não encontrado')
+  markStaticPublishedBook(bookId)
   const data = (await res.json()) as BookBundle & { assets?: BookAsset[] }
   return {
     meta: data.meta,

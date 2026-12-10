@@ -400,11 +400,29 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
   return blocks
 }
 
+const staticPublishedBookIds = new Set<string>()
+
+export function markStaticPublishedBook(bookId: string): void {
+  if (bookId) staticPublishedBookIds.add(bookId)
+}
+
+export function isStaticPublishedBook(bookId: string): boolean {
+  return staticPublishedBookIds.has(bookId)
+}
+
 export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {
-  if (rawSrc.startsWith('http://') || rawSrc.startsWith('https://') || rawSrc.startsWith('/api/')) {
+  if (
+    rawSrc.startsWith('http://') ||
+    rawSrc.startsWith('https://') ||
+    rawSrc.startsWith('data:') ||
+    rawSrc.startsWith('/api/')
+  ) {
     return rawSrc
   }
-  const cleanName = rawSrc.replace(/^assets\//, '')
+  const cleanName = rawSrc.replace(/^\.?\/?assets\//, '')
+  if (isStaticPublishedBook(bookId)) {
+    return `./published/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(cleanName)}`
+  }
   return `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(cleanName)}`
 }
 

@@ -10,13 +10,17 @@ import {
   Image,
   PenLine,
   Printer,
-  Redo2,
   RotateCcw,
   SlidersHorizontal,
-  Undo2,
   User,
   X,
 } from 'lucide-react'
+import {
+  getSelectedEditorText,
+  MarkdownEditorSurface,
+  MarkdownFormatToolbar,
+  useMarkdownTiptap,
+} from '@ghost/ui'
 import {
   Badge,
   Button,
@@ -35,7 +39,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components'
-import { useEditorHistory } from '@/hooks/use-editor-history'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { useScrollSpy } from '@/hooks/use-scroll-spy'
 import { useI18n } from '@/i18n'
@@ -189,15 +192,7 @@ export function ChapterEditorView({
   const { t } = useI18n()
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
-  const {
-    value: draftContent,
-    canUndo,
-    canRedo,
-    push: pushHistory,
-    undo: undoHistory,
-    redo: redoHistory,
-    reset: resetHistory,
-  } = useEditorHistory({ initialValue: content })
+  const [draftContent, setDraftContent] = useState(content)
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
@@ -233,14 +228,14 @@ export function ChapterEditorView({
     void refreshChapterContext()
   })
 
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
   const editorialContainerRef = useRef<HTMLDivElement>(null)
   const syncTimerRef = useRef<number | null>(null)
   const maxWaitTimerRef = useRef<number | null>(null)
   const lastCommittedRef = useRef(content)
   const prevChapterIdRef = useRef(chapter.id)
-  const prevLengthRef = useRef(content.length)
+  const latestDraftRef = useRef(content)
+  latestDraftRef.current = draftContent
 
   function clearSaveTimers() {
     if (syncTimerRef.current) {
@@ -258,16 +253,16 @@ export function ChapterEditorView({
       clearSaveTimers()
       prevChapterIdRef.current = chapter.id
       lastCommittedRef.current = content
-      prevLengthRef.current = content.length
-      resetHistory(content)
+      latestDraftRef.current = content
+      setDraftContent(content)
       return
     }
     if (content !== lastCommittedRef.current) {
       lastCommittedRef.current = content
-      prevLengthRef.current = content.length
-      resetHistory(content)
+      latestDraftRef.current = content
+      setDraftContent(content)
     }
-  }, [chapter.id, content, resetHistory])
+  }, [chapter.id, content])
 
   useEffect(() => {
     return () => clearSaveTimers()
@@ -291,86 +286,29 @@ export function ChapterEditorView({
 
     if (!maxWaitTimerRef.current) {
       maxWaitTimerRef.current = window.setTimeout(() => {
-        commitValue(nextValue)
+        commitValue(latestDraftRef.current)
       }, 10000)
     }
   }
 
-  function handleDraftChange(event: React.ChangeEvent<HTMLTextAreaElement>) {
-    const el = event.target
-    const nextValue = el.value
-    pushHistory({
-      value: nextValue,
-      selectionStart: el.selectionStart,
-      selectionEnd: el.selectionEnd,
-    })
-    scheduleSmartSave(nextValue)
-  }
-
-  function applySnapshot(snapshot: { value: string; selectionStart: number; selectionEnd: number } | null) {
-    if (!snapshot) return
-    scheduleSmartSave(snapshot.value)
-    window.requestAnimationFrame(() => {
-      const el = textareaRef.current
-      if (!el) return
-      el.focus()
-      el.setSelectionRange(snapshot.selectionStart, snapshot.selectionEnd)
-    })
-  }
-
-  function handleUndo() {
-    applySnapshot(undoHistory())
-  }
-
-  function handleRedo() {
-    applySnapshot(redoHistory())
-  }
-
-  function handleEditorKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    const isMod = event.metaKey || event.ctrlKey
-    if (!isMod) return
-
-    const key = event.key.toLowerCase()
-    if (key === 'z' && !event.shiftKey) {
-      event.preventDefault()
-      handleUndo()
-    } else if ((key === 'z' && event.shiftKey) || key === 'y') {
-      event.preventDefault()
-      handleRedo()
-    } else if (key === 's') {
-      event.preventDefault()
-      commitValue(draftContent)
-    }
-  }
-
   function flushDraftNow() {
-    commitValue(draftContent)
+    commitValue(latestDraftRef.current)
   }
 
-  useLayoutEffect(() => {
-    const el = textareaRef.current
-    if (!el || mode !== 'write') return
-
-    const shrank = draftContent.length < prevLengthRef.current
-    prevLengthRef.current = draftContent.length
-
-    if (!shrank && el.style.height && el.scrollHeight <= el.clientHeight) {
-      return
-    }
-
-    const viewport = el.closest('[data-slot="scroll-area-viewport"]') as HTMLElement | null
-    const savedScrollTop = viewport ? viewport.scrollTop : 0
-
-    if (shrank || !el.style.height) {
-      el.style.height = 'auto'
-    }
-    const nextHeight = Math.max(460, el.scrollHeight)
-    el.style.height = `${nextHeight}px`
-
-    if (viewport) {
-      viewport.scrollTop = savedScrollTop
-    }
-  }, [draftContent, mode, chapter.id])
+  const { editor: tiptapEditor } = useMarkdownTiptap({
+    documentKey: `${bookMeta.id}::${chapter.id}`,
+    content,
+    placeholder: t('editor.writePlaceholder'),
+    editorClassName: 'ghost-tiptap text-paper-foreground text-[18px] leading-[1.8]',
+    onChangeMarkdown: (nextMarkdown) => {
+      latestDraftRef.current = nextMarkdown
+      setDraftContent(nextMarkdown)
+      scheduleSmartSave(nextMarkdown)
+    },
+    onShortcutSave: () => {
+      commitValue(latestDraftRef.current)
+    },
+  })
 
   const onChangeModeRef = useRef(onChangeMode)
   onChangeModeRef.current = onChangeMode
@@ -497,9 +435,7 @@ export function ChapterEditorView({
   }, [draftContent, characters, chapter.id, ignoredMentions])
 
   function handleCaptureSelection() {
-    const el = textareaRef.current
-    if (!el) return
-    const slice = el.value.slice(el.selectionStart, el.selectionEnd).trim()
+    const slice = getSelectedEditorText(tiptapEditor)
     if (!slice) {
       setSelectionHint(true)
       window.setTimeout(() => setSelectionHint(false), 3000)
@@ -634,26 +570,6 @@ export function ChapterEditorView({
           <div className="flex shrink-0 items-center gap-1.5">
             {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
               <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  disabled={!canUndo}
-                  onClick={handleUndo}
-                  title={t('editor.undoTitle')}
-                >
-                  <Undo2 className="size-3.5" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="size-8"
-                  disabled={!canRedo}
-                  onClick={handleRedo}
-                  title={t('editor.redoTitle')}
-                >
-                  <Redo2 className="size-3.5" />
-                </Button>
                 {onOpenImagePicker && (
                   <Button
                     variant="outline"
@@ -804,14 +720,15 @@ export function ChapterEditorView({
                 <h2 className="font-serif text-2xl font-semibold tracking-tight">{chapter.title}</h2>
               </div>
               <Separator className="mb-6" />
-              <textarea
-                ref={textareaRef}
-                value={draftContent}
-                onChange={handleDraftChange}
-                onKeyDown={handleEditorKeyDown}
+              <MarkdownFormatToolbar
+                editor={tiptapEditor}
+                compactProse
+                className="border-border/50 bg-muted/25 -mx-8 mb-6 border-y px-6 py-1.5 md:-mx-12 md:px-10"
+              />
+              <MarkdownEditorSurface
+                editor={tiptapEditor}
                 onBlur={flushDraftNow}
-                placeholder={t('editor.writePlaceholder')}
-                className="text-paper-foreground placeholder:text-muted-foreground/60 w-full resize-none overflow-hidden bg-transparent font-serif text-[18px] leading-[1.8] outline-none"
+                onShortcutSave={flushDraftNow}
               />
             </div>
           </div>
