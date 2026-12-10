@@ -1586,7 +1586,25 @@ export function StudioAgentDrawer({
                   </div>
                 </div>
               ) : (
-                messages.map((msg) => (
+                messages.map((msg) => {
+                  const isSystemNotice =
+                    msg.role === 'user' && Boolean(msg.displayLabel?.startsWith('✓ '))
+                  if (isSystemNotice) {
+                    const noticeText = (msg.displayLabel || '').replace(/^✓\s*/, '')
+                    return (
+                      <div key={msg.id} className="flex justify-center py-0.5">
+                        <button
+                          type="button"
+                          onClick={() => setSubtasksPanelOpen(true)}
+                          className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
+                        >
+                          <CheckCircle2 className="size-3.5 shrink-0" />
+                          <span className="truncate">{noticeText}</span>
+                        </button>
+                      </div>
+                    )
+                  }
+                  return (
                   <div
                     key={msg.id}
                     className={
@@ -1643,7 +1661,8 @@ export function StudioAgentDrawer({
                       </>
                     )}
                   </div>
-                ))
+                  )
+                })
               )}
               <div ref={bottomRef} />
             </div>
