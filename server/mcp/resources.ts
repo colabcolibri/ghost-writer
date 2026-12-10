@@ -140,10 +140,10 @@ Quando o autor pedir uma revisão de escrita completa (ou multi-capítulo):
 ## As 4 Lentes de Revisão de Escrita
 
 ### 1. Continuidade de Prosa & Saltos Lógicos (\`prose_flow\`)
-- Leia cada capítulo em sequência parágrafo a parágrafo.
-- Verifique a **costura lógica** entre um parágrafo e o seguinte, entre exemplos e teoria, e entre seções/subtítulos.
+- Leia cada capítulo em sequência parágrafo a parágrafo **e compare as bordas entre capítulos vizinhos** (final do capítulo \`N-1\` → abertura do capítulo \`N\` → fechamento/gancho para o capítulo \`N+1\`).
+- Verifique a **costura lógica** entre um parágrafo e o seguinte, entre exemplos e teoria, entre seções/subtítulos e na passagem de um capítulo para o outro.
 - **Exemplo clássico de salto lógico:** o parágrafo A fecha falando de *"manual de truques verbais vs. linguagem de vida"* e o parágrafo B começa abruptamente com *"Podemos olhar para a CNV sob dois aspectos complementares"*, sem ponte explicando como esses dois aspectos nascem da visão de linguagem de vida.
-- Para cada salto: reporte em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`, \`category: "timeline"\` ou \`"continuity"\`, \`severity: "warning"\` ou \`"suggestion"\`, \`auditPassId: "prose_flow"\`) com \`quote\` do parágrafo de chegada e uma \`suggestion\` com 1–2 opções de frase-ponte.
+- Para cada salto (interno ou entre capítulos): reporte em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`, \`category: "timeline"\` ou \`"continuity"\`, \`severity: "warning"\` ou \`"suggestion"\`, \`auditPassId: "prose_flow"\`) com \`quote\` do parágrafo de chegada e uma \`suggestion\` com 1–2 opções de frase-ponte.
 
 ### 2. Redundância, Repetição & Enxugamento (\`redundancy_conciseness\`)
 - Em Não-Ficção, rode \`gw_vector_analysis\` primeiro para checar \`redundancies\` (pares de capítulos ≥ 80%).
@@ -191,7 +191,7 @@ Com as respostas, salve \`agentContext\` via \`gw_mutate_book (target: "agent_co
 - Só crie os capítulos (\`gw_mutate_book (target: "part", action: "upsert")\` + \`gw_mutate_chapter\` com \`action: "save"\`, \`status: "ideia"\`) após o autor aprovar a escaleta.
 
 ## Estação 4 — Escrita & Lapidação
-- Trabalhe capítulo a capítulo com \`gw_get_chapter\` e \`gw_mutate_chapter\` (\`action: "replace"\`), sempre consultando \`conhecimento/\`, \`agentContext\` e os fios previstos para aquele capítulo.
+- Trabalhe capítulo a capítulo com \`gw_get_chapter\` e \`gw_mutate_chapter\` (\`action: "replace"\`), sempre consultando \`conhecimento/\`, \`agentContext\`, os fios previstos para aquele capítulo e as bordas dos capítulos vizinhos (final do anterior e início do próximo) para manter costura parágrafo a parágrafo e transição entre capítulos.
 `
 
 export function registerEditorialResources(server: McpServer): void {

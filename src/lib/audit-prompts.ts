@@ -293,7 +293,7 @@ export function buildSpecificAuditPrompt(
       const wHeader = `Run a focused **${writingMeta?.titleEn || passId}** writing review on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (read \`agentContext\`), and \`gw_get_threads\`. Keep .md files read-only, report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\` (with \`auditPassId: "${passId}"\`), and finish with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). If helpful on long books, dispatch chapter batches in parallel via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
       switch (passId) {
         case 'prose_flow':
-          return `${wHeader}Read chapters paragraph by paragraph with \`gw_get_chapter\`. Flag logical jumps and abrupt transitions between paragraphs or sections where a natural bridge is missing, and propose 1–2 bridge options in \`suggestion\`.`
+          return `${wHeader}Read chapters in sequence paragraph by paragraph with \`gw_get_chapter\`, also checking chapter-to-chapter edges (end of chapter N-1 → opening of chapter N → hook to N+1). Flag logical jumps and abrupt transitions between paragraphs, sections, or chapters where a natural bridge is missing, and propose 1–2 bridge options in \`suggestion\`.`
         case 'redundancy_conciseness':
           return `${wHeader}${isNonFiction ? 'Call `gw_vector_analysis` first to inspect high-similarity overlaps, then read ' : 'Read '}chapters with \`gw_get_chapter\` to flag repeated explanations, overlapping sections, and inflated prose.`
         case 'clarity_rhythm':
@@ -346,7 +346,7 @@ export function buildSpecificAuditPrompt(
     const wHeader = `Faça uma revisão de escrita focada em **${writingMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (leia \`agentContext\`) e \`gw_get_threads\`. Não altere arquivos \`.md\` sem aprovação, registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\` (\`auditPassId: "${passId}"\`) e finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). Em livros longos, você pode paralelizar lotes de capítulos via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
     switch (passId) {
       case 'prose_flow':
-        return `${wHeader}Leia os capítulos parágrafo por parágrafo com \`gw_get_chapter\`. Identifique saltos lógicos e transições bruscas entre parágrafos ou seções onde falta uma ponte natural de raciocínio, propondo 1–2 opções de frase-ponte em \`suggestion\`.`
+        return `${wHeader}Leia os capítulos em sequência parágrafo por parágrafo com \`gw_get_chapter\`, conferindo também as bordas entre capítulos vizinhos (fim do capítulo N-1 → abertura do N → gancho para o N+1). Identifique saltos lógicos e transições bruscas entre parágrafos, seções ou capítulos onde falta uma ponte natural de raciocínio, propondo 1–2 opções de frase-ponte em \`suggestion\`.`
       case 'redundancy_conciseness':
         return `${wHeader}${isNonFiction ? 'Rode \`gw_vector_analysis\` primeiro para checar sobreposições, depois leia ' : 'Leia '}os capítulos com \`gw_get_chapter\` para apontar ideias repetidas, rodeios e trechos redundantes.`
       case 'clarity_rhythm':
