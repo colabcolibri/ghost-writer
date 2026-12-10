@@ -154,12 +154,23 @@ function renderSingleBlock(
   }
 
   if (block.type === 'divider') {
-    return <div key={idx}>{styles.renderDivider()}</div>
+    return (
+      <div key={idx} className="w-full">
+        {styles.renderDivider()}
+      </div>
+    )
   }
 
   if (block.type === 'heading' && block.level === 1) {
     return (
-      <div key={idx}>
+      <div
+        key={idx}
+        className={cn(
+          'w-full',
+          options?.overrideTextAlign === 'center' && 'flex flex-col items-center',
+          options?.overrideTextAlign === 'right' && 'flex flex-col items-end',
+        )}
+      >
         <h1
           className={cn(
             styles.h1,
@@ -251,12 +262,18 @@ function renderSingleBlock(
   }
 
   if (block.type === 'list') {
+    const listAlignClass = overrideAlignClass ?? typography.alignClass
+    const centeredList = options?.overrideTextAlign === 'center'
     if (block.ordered) {
       return (
         <ol
           key={idx}
           start={block.start || 1}
-          className={cn('my-2.5 list-decimal space-y-1 pl-6', typography.alignClass)}
+          className={cn(
+            'my-2.5 w-full list-decimal space-y-1',
+            centeredList ? 'list-inside pl-0' : 'pl-6',
+            listAlignClass,
+          )}
         >
           {block.items.map((item, itemIdx) => (
             <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
@@ -265,7 +282,14 @@ function renderSingleBlock(
       )
     }
     return (
-      <ul key={idx} className={cn('my-2.5 list-disc space-y-1 pl-5', typography.alignClass)}>
+      <ul
+        key={idx}
+        className={cn(
+          'my-2.5 w-full list-disc space-y-1',
+          centeredList ? 'list-inside pl-0' : 'pl-5',
+          listAlignClass,
+        )}
+      >
         {block.items.map((item, itemIdx) => (
           <li key={itemIdx}>{renderInlineMarkdown(item)}</li>
         ))}
@@ -292,6 +316,7 @@ function renderSingleBlock(
       key={idx}
       className={cn(
         effectiveAlign ? TEXT_ALIGN_CLASS[effectiveAlign] : typography.alignClass,
+        'w-full',
         applyDropCap && DROP_CAP_CLASS,
       )}
       style={{
@@ -324,7 +349,12 @@ function renderProseBlocks(
 
   return (
     <div
-      className="flex flex-col font-serif"
+      className={cn(
+        'flex w-full flex-col font-serif',
+        options?.overrideTextAlign === 'center' && 'items-center text-center',
+        options?.overrideTextAlign === 'right' && 'items-end text-right',
+        options?.overrideTextAlign === 'left' && 'items-start text-left',
+      )}
       style={{
         ...typography.proseStyle,
         fontSize: `${layoutConfig.fontSize}px`,
@@ -746,6 +776,7 @@ export function EditorialPageEngine({
             renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang, {
               isFirstPageOfChapter: true,
               prevPageLastBlockType: null,
+              overrideTextAlign: pageAlignment.textAlign,
             })
           )}
         </div>
