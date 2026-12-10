@@ -6,7 +6,6 @@ import {
   Check,
   CheckCircle2,
   Clock,
-  CornerUpLeft,
   Eye,
   EyeOff,
   History,
@@ -16,6 +15,7 @@ import {
   Maximize2,
   MessageSquarePlus,
   Minimize2,
+  Pin,
   Plug,
   RefreshCw,
   Send,
@@ -1714,15 +1714,15 @@ export function StudioAgentDrawer({
                               : 'text-muted-foreground/75 hover:bg-muted/70 hover:text-foreground'
                           }`}
                         >
-                          <CornerUpLeft className="size-3" />
+                          <Pin className="size-3" />
                           <span>
                             {isQuoted
                               ? isEn
-                                ? 'Tagged'
+                                ? 'Pinned'
                                 : 'Marcada'
                               : isEn
-                                ? 'Reply'
-                                : 'Responder'}
+                                ? 'Pin'
+                                : 'Marcar'}
                           </span>
                         </button>
                       </div>

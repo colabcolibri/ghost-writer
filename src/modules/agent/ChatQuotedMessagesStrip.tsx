@@ -1,4 +1,4 @@
-import { CornerUpLeft, X } from 'lucide-react'
+import { Pin, X } from 'lucide-react'
 import type { QuotedChatMessage } from '@/lib/agent-chat-store'
 import { cn } from '@/lib/utils'
 
@@ -49,7 +49,7 @@ export function ChatQuotedMessagesStrip({
               )}
             >
               <div className="text-muted-foreground flex items-center gap-1 text-[11px] font-medium">
-                <CornerUpLeft className="size-3 shrink-0" />
+                <Pin className="size-3 shrink-0" />
                 <span>{who}</span>
               </div>
               <p className="text-foreground/85 line-clamp-1 text-xs">{q.excerpt}</p>
@@ -59,7 +59,7 @@ export function ChatQuotedMessagesStrip({
                 type="button"
                 onClick={() => onRemove(q.id)}
                 className="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer rounded p-0.5 transition-colors"
-                title={isEn ? 'Remove reference' : 'Remover referência'}
+                title={isEn ? 'Unpin' : 'Desmarcar'}
               >
                 <X className="size-3.5" />
               </button>
