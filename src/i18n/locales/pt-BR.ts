@@ -509,6 +509,7 @@ export const ptBR = {
     groupPre: 'Pré-textual',
     groupText: 'Textual',
     groupPost: 'Pós-textual',
+    groupPromo: 'Convite / Divulgação',
     kindCover: 'Capa',
     kindToc: 'Sumário',
     kindFrontmatter: 'Pré-textual',
@@ -538,7 +539,8 @@ export const ptBR = {
     glossario: 'Glossário',
     bibliografia: 'Bibliografia / Referências',
     'sobre-autor': 'Sobre o Autor',
-    colofao: 'Colofão',
+    colofao: 'Ficha Técnica / Expediente',
+    convite: 'Página de Convite / Amostra',
   },
   settings: {
     title: 'Configurações Gerais',

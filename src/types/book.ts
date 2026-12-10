@@ -177,12 +177,14 @@ export interface BookChapter {
   order: number
   file: string
   knowledgeRefs?: string[]
+  promoEnabled?: boolean
 }
 
 export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   return (
     chapter.kind === 'cover' ||
     chapter.kind === 'toc' ||
+    chapter.kind === 'promo' ||
     Boolean(chapter.hideChrome)
   )
 }
@@ -202,15 +204,6 @@ export interface BookTranslationMeta {
 
 export type BookKind = 'fiction' | 'nonfiction'
 
-export interface BookPromoPageConfig {
-  enabled: boolean
-  eyebrow?: string
-  title: string
-  body: string
-  ctaLabel?: string
-  ctaUrl?: string
-}
-
 export interface BookMeta {
   id: string
   title: string
@@ -226,7 +219,6 @@ export interface BookMeta {
   coverConfig?: BookCoverConfig
   agentContext?: BookAgentContext
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
-  promoPage?: BookPromoPageConfig
   createdAt: string
   updatedAt: string
   parts: BookPart[]

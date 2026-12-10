@@ -140,6 +140,9 @@ export function BookStructureSidebar({
   const postChapters = meta.chapters
     .filter((ch) => getChapterSectionGroup(ch.kind) === 'post')
     .sort((a, b) => a.order - b.order)
+  const promoChapters = meta.chapters
+    .filter((ch) => getChapterSectionGroup(ch.kind) === 'promo')
+    .sort((a, b) => a.order - b.order)
 
   const bodyPartIds = new Set(bodyParts.map((p) => p.id))
   const orphanTextChapters = textChapters.filter((ch) => !bodyPartIds.has(ch.partId))
@@ -195,10 +198,17 @@ export function BookStructureSidebar({
     const partId =
       newChapterGroup === 'pre'
         ? 'pre-textuais'
-        : newChapterGroup === 'post'
+        : newChapterGroup === 'post' || newChapterGroup === 'promo'
           ? 'pos-textuais'
           : newChapterPartId || bodyParts[0]?.id || 'textual'
-    const idPrefix = newChapterGroup === 'pre' ? 'pre' : newChapterGroup === 'post' ? 'pos' : 'cap'
+    const idPrefix =
+      newChapterGroup === 'pre'
+        ? 'pre'
+        : newChapterGroup === 'post'
+          ? 'pos'
+          : newChapterGroup === 'promo'
+            ? 'promo'
+            : 'cap'
     const id = createId(idPrefix)
     const cleanTitle = newChapterTitle.trim()
 
@@ -211,6 +221,7 @@ export function BookStructureSidebar({
           partId,
           kind,
           hideChrome: newChapterHideChrome || undefined,
+          ...(kind === 'promo' ? { promoEnabled: true } : {}),
           title: cleanTitle,
           status: 'rascunho',
           order: Number.MAX_SAFE_INTEGER,
@@ -254,7 +265,7 @@ export function BookStructureSidebar({
     const resolvedPartId =
       group === 'pre'
         ? 'pre-textuais'
-        : group === 'post'
+        : group === 'post' || group === 'promo'
           ? 'pos-textuais'
           : editChPartId || bodyParts[0]?.id || 'textual'
 
@@ -375,7 +386,30 @@ export function BookStructureSidebar({
           <span className="truncate">{chapter.title}</span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-0.5">
+        <div className="flex shrink-0 items-center gap-1">
+          {chapter.kind === 'promo' && (
+            <button
+              type="button"
+              onClick={() => {
+                const nextEnabled = chapter.promoEnabled === false
+                void onUpdateMeta({
+                  ...meta,
+                  chapters: meta.chapters.map((c) =>
+                    c.id === chapter.id ? { ...c, promoEnabled: nextEnabled } : c,
+                  ),
+                })
+              }}
+              className={cn(
+                'cursor-pointer rounded px-1.5 py-0.5 text-xs font-semibold transition-colors',
+                chapter.promoEnabled !== false
+                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                  : 'bg-muted text-muted-foreground',
+              )}
+              title="Habilitar/desabilitar na impressão do PDF"
+            >
+              {chapter.promoEnabled !== false ? 'ON' : 'OFF'}
+            </button>
+          )}
           <div className="hidden items-center gap-0.5 group-hover:flex">
             {chIdx > 0 && (
               <button
@@ -681,6 +715,40 @@ export function BookStructureSidebar({
                 postChapters.map((ch, idx) => renderChapterRow(ch, postChapters, idx))
               ))}
           </div>
+
+          {/* Divulgação / Convite (páginas soltas opcionais ao final do PDF) */}
+          <div className="space-y-0.5">
+            <div className="group flex items-center justify-between px-1.5 py-1">
+              <button
+                type="button"
+                onClick={() => toggleCollapsed('group-promo')}
+                className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-semibold tracking-wider uppercase cursor-pointer"
+              >
+                {collapsedIds.includes('group-promo') ? (
+                  <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+                ) : (
+                  <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                )}
+                <span className="truncate">{t('sidebar.groupPromo')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => openNewChapterDialog('promo')}
+                className="text-muted-foreground hover:text-foreground p-0.5 opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
+                title={t('sidebar.newChapter')}
+              >
+                <Plus className="size-3.5" />
+              </button>
+            </div>
+            {!collapsedIds.includes('group-promo') &&
+              (promoChapters.length === 0 ? (
+                <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                  {t('sidebar.noChapters')}
+                </p>
+              ) : (
+                promoChapters.map((ch, idx) => renderChapterRow(ch, promoChapters, idx))
+              ))}
+          </div>
         </div>
       </ScrollArea>
 
@@ -703,12 +771,13 @@ export function BookStructureSidebar({
         <form id="add-chapter-form" onSubmit={handleAddChapter} className="space-y-4">
           <div className="space-y-1.5">
             <Label>{t('sidebar.sectionGroupLabel')}</Label>
-            <div className="bg-muted grid grid-cols-3 gap-1 rounded-md p-0.5">
+            <div className="bg-muted grid grid-cols-2 gap-1 rounded-md p-0.5 sm:grid-cols-4">
               {(
                 [
                   { id: 'pre', label: t('sidebar.groupPre') },
                   { id: 'text', label: t('sidebar.groupText') },
                   { id: 'post', label: t('sidebar.groupPost') },
+                  { id: 'promo', label: t('sidebar.groupPromo') },
                 ] as const
               ).map((grp) => (
                 <button
@@ -854,6 +923,7 @@ export function BookStructureSidebar({
                   <SelectItem value="frontmatter">{t('sidebar.kindFrontmatter')}</SelectItem>
                   <SelectItem value="chapter">{t('sidebar.kindChapter')}</SelectItem>
                   <SelectItem value="backmatter">{t('sidebar.kindBackmatter')}</SelectItem>
+                  <SelectItem value="promo">{t('sidebar.groupPromo')}</SelectItem>
                 </SelectContent>
               </Select>
             </div>

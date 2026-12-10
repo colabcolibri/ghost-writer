@@ -510,6 +510,7 @@ export const en: TranslationDict = {
     groupPre: 'Frontmatter',
     groupText: 'Body',
     groupPost: 'Backmatter',
+    groupPromo: 'Invitation / Promo',
     kindCover: 'Cover',
     kindToc: 'Table of Contents',
     kindFrontmatter: 'Frontmatter',
@@ -539,7 +540,8 @@ export const en: TranslationDict = {
     glossario: 'Glossary',
     bibliografia: 'Bibliography / References',
     'sobre-autor': 'About the Author',
-    colofao: 'Colophon',
+    colofao: 'Technical Sheet / Edition Info',
+    convite: 'Invitation / Sample Page',
   },
   settings: {
     title: 'General Settings',

@@ -279,7 +279,7 @@ export function useBookPagination(
 
     if (blocksEl) {
       for (const ch of orderedChapters) {
-        if (ch.kind === 'cover') {
+        if (ch.kind === 'cover' || ch.kind === 'promo') {
           startPages[ch.id] = 0
           pageCounts[ch.id] = 0
           continue

@@ -29,7 +29,6 @@ import {
 import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
 import { BookTypographySettings } from '@/modules/editorial/BookTypographySettings'
 import { NonfictionTaxonomySettings } from './NonfictionTaxonomySettings'
-import { DEFAULT_PROMO_PAGE, PromoPageSettings } from './PromoPageSettings'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
 import {
   DEFAULT_BOOK_LAYOUT,
@@ -38,7 +37,6 @@ import {
   type BookKind,
   type BookLayoutConfig,
   type BookMeta,
-  type BookPromoPageConfig,
   type BookTranslationMeta,
   type PageTemplateId,
 } from '@/types/book'
@@ -146,9 +144,6 @@ export function BookSettingsDialog({
   const [verificationCriteria, setVerificationCriteria] = useState<string[]>(
     meta.nonfictionTaxonomy?.verificationCriteria || [],
   )
-  const [promoPage, setPromoPage] = useState<BookPromoPageConfig>(
-    () => meta.promoPage || DEFAULT_PROMO_PAGE(locale === 'en'),
-  )
 
   useEffect(() => {
     if (!open) return
@@ -172,8 +167,7 @@ export function BookSettingsDialog({
     setImageStyle(resolveBookImageStyle(meta.layoutConfig))
     setTaxonomyTypes(buildEditableNonfictionEntityTypes(meta.nonfictionTaxonomy, existingEntities))
     setVerificationCriteria(meta.nonfictionTaxonomy?.verificationCriteria || [])
-    setPromoPage(meta.promoPage || DEFAULT_PROMO_PAGE(locale === 'en'))
-  }, [open, initialTab, meta, existingEntities, locale])
+  }, [open, initialTab, meta, existingEntities])
 
   function updateAgentField(key: keyof BookAgentContext, value: string) {
     setAgentContext((prev) => ({ ...prev, [key]: value }))
@@ -247,13 +241,6 @@ export function BookSettingsDialog({
               ...(verificationCriteria.length > 0 ? { verificationCriteria } : {}),
             }
           : meta.nonfictionTaxonomy,
-      promoPage:
-        promoPage.enabled ||
-        promoPage.title.trim() ||
-        promoPage.body.trim() ||
-        promoPage.ctaUrl?.trim()
-          ? promoPage
-          : undefined,
     })
     onOpenChange(false)
   }
@@ -523,12 +510,6 @@ export function BookSettingsDialog({
                   </Button>
                 </div>
               </div>
-
-              <PromoPageSettings
-                value={promoPage}
-                isEn={locale === 'en'}
-                onChange={setPromoPage}
-              />
             </TabsContent>
 
             {/* TAB 2: Typography & Paragraph Layout */}
@@ -572,12 +553,6 @@ export function BookSettingsDialog({
                   ))}
                 </div>
               </div>
-
-              <PromoPageSettings
-                value={promoPage}
-                isEn={locale === 'en'}
-                onChange={setPromoPage}
-              />
             </TabsContent>
 
             {bookKind === 'nonfiction' && (

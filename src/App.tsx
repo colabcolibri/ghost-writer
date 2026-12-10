@@ -680,7 +680,14 @@ export function App() {
         bookMeta={bundle.meta}
         chaptersToRender={
           pdfPreviewScope === 'chapter' && activeChapter
-            ? [activeChapter]
+            ? activeChapter.kind === 'promo'
+              ? [activeChapter]
+              : [
+                  activeChapter,
+                  ...[...bundle.meta.chapters]
+                    .filter((c) => c.kind === 'promo' && c.promoEnabled !== false)
+                    .sort((a, b) => a.order - b.order),
+                ]
             : [...bundle.meta.chapters].sort((a, b) => a.order - b.order)
         }
         chaptersContent={bundle.chaptersContent}

@@ -1,5 +1,5 @@
-export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter'
-export type SectionGroup = 'pre' | 'text' | 'post'
+export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter' | 'promo'
+export type SectionGroup = 'pre' | 'text' | 'post' | 'promo'
 
 export type SectionPresetId =
   | 'capa'
@@ -16,6 +16,7 @@ export type SectionPresetId =
   | 'bibliografia'
   | 'sobre-autor'
   | 'colofao'
+  | 'convite'
 
 export interface SectionPreset {
   id: SectionPresetId
@@ -33,12 +34,14 @@ export const CHAPTER_KIND_LABELS: Record<ChapterKind, string> = {
   frontmatter: 'Pré-textual',
   chapter: 'Textual (Capítulo)',
   backmatter: 'Pós-textual',
+  promo: 'Convite / Divulgação',
 }
 
 export const SECTION_GROUP_LABELS: Record<SectionGroup, string> = {
   pre: 'Pré-textual',
   text: 'Textual',
   post: 'Pós-textual',
+  promo: 'Convite / Divulgação',
 }
 
 export const SECTION_PRESETS: SectionPreset[] = [
@@ -163,10 +166,20 @@ export const SECTION_PRESETS: SectionPreset[] = [
     id: 'colofao',
     group: 'post',
     kind: 'backmatter',
-    label: 'Colofão',
-    defaultTitle: 'Colofão',
+    label: 'Ficha Técnica / Expediente',
+    defaultTitle: 'Ficha Técnica / Expediente',
     hideChrome: true,
     template: () => `[center] *Composto em formato A5 no Ghost Writer.*\n`,
+  },
+  {
+    id: 'convite',
+    group: 'promo',
+    kind: 'promo',
+    label: 'Página de Convite / Amostra',
+    defaultTitle: 'Continue a leitura',
+    hideChrome: true,
+    template: (title) =>
+      `[center] # ${title}\n\n[center] Esta edição é uma amostra para leitura. Para acessar a obra completa, visite o link abaixo.\n\n[center] **Acesse o livro completo:** https://...\n`,
   },
 ]
 
@@ -182,6 +195,7 @@ export function getPresetsByGroup(group: SectionGroup): SectionPreset[] {
 export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
   if (kind === 'cover' || kind === 'toc' || kind === 'frontmatter') return 'pre'
   if (kind === 'backmatter') return 'post'
+  if (kind === 'promo') return 'promo'
   return 'text'
 }
 
@@ -394,6 +408,7 @@ const SECTION_GROUP_RANK: Record<SectionGroup, number> = {
   pre: 0,
   text: 1,
   post: 2,
+  promo: 3,
 }
 
 /**

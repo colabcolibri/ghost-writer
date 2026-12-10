@@ -7,7 +7,6 @@ import type { PdfImageQualityPreset } from '@/lib/image-filter-engine'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import { exportDomPagesToPdf } from '@/lib/pdf-exporter'
 import { BookPageRenderer } from '@/modules/editorial/page-templates'
-import { PromoPageRenderer } from '@/modules/editorial/PromoPageRenderer'
 import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookMeta } from '@/types/book'
 
 interface PdfPreviewDialogProps {
@@ -36,21 +35,24 @@ export function PdfPreviewDialog({
   const pagesContainerRef = useRef<HTMLDivElement>(null)
   const [exporting, setExporting] = useState(false)
   const [quality, setQuality] = useState<PdfImageQualityPreset>('digital')
-  const [includePromo, setIncludePromo] = useState(Boolean(bookMeta.promoPage?.enabled))
+  const promoChapters = chaptersToRender.filter((c) => c.kind === 'promo')
+  const hasAnyEnabledPromo = promoChapters.some((c) => c.promoEnabled !== false)
+  const [includePromo, setIncludePromo] = useState(hasAnyEnabledPromo)
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
   useEffect(() => {
     if (open) {
-      setIncludePromo(Boolean(bookMeta.promoPage?.enabled))
+      setIncludePromo(promoChapters.some((c) => c.promoEnabled !== false))
     }
-  }, [open, bookMeta.promoPage?.enabled])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open])
 
-  const hasPromoContent = Boolean(
-    bookMeta.promoPage &&
-      (bookMeta.promoPage.enabled ||
-        bookMeta.promoPage.title.trim() ||
-        bookMeta.promoPage.body.trim()),
-  )
+  const hasPromoContent = promoChapters.length > 0
+  const visibleChapters = chaptersToRender.filter((c) => {
+    if (c.kind !== 'promo') return true
+    if (!includePromo) return false
+    return c.promoEnabled !== false || chaptersToRender.length === 1
+  })
 
   async function handleExport() {
     if (!pagesContainerRef.current) return
@@ -131,9 +133,9 @@ export function PdfPreviewDialog({
     >
       <ScrollArea className="bg-muted/40 h-[65vh] rounded-lg border p-6">
         <div ref={pagesContainerRef} className="space-y-8">
-          {chaptersToRender.map((ch) => (
+          {visibleChapters.map((ch) => (
             <Fragment key={ch.id}>
-              {chaptersToRender.length > 1 && blankBeforeChapters?.[ch.id] && (
+              {visibleChapters.length > 1 && blankBeforeChapters?.[ch.id] && (
                 <article
                   aria-label="Página em branco (verso)"
                   style={{ backgroundColor: resolveBookPaperColor(layoutConfig) }}
@@ -160,14 +162,6 @@ export function PdfPreviewDialog({
               />
             </Fragment>
           ))}
-          {includePromo && bookMeta.promoPage && (
-            <PromoPageRenderer
-              bookTitle={bookMeta.title}
-              bookAuthor={bookMeta.author}
-              promoPage={bookMeta.promoPage}
-              layoutConfig={layoutConfig}
-            />
-          )}
         </div>
       </ScrollArea>
     </AppDialog>
