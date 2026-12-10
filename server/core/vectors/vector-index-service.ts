@@ -122,7 +122,69 @@ interface ActiveSyncJob {
   promise: Promise<VectorAnalysisReport>
 }
 
+interface CachedVectorAnalysis {
+  fingerprint: string
+  report: VectorAnalysisReport
+}
+
 const activeSyncJobs = new Map<string, ActiveSyncJob>()
+const analysisCache = new Map<string, CachedVectorAnalysis>()
+
+async function statToken(filePath: string): Promise<string> {
+  try {
+    const st = await fs.stat(filePath)
+    return `${st.size}:${Math.trunc(st.mtimeMs)}`
+  } catch {
+    return 'missing'
+  }
+}
+
+async function collectKnowledgeStatTokens(dir: string, rootDir: string): Promise<string[]> {
+  const tokens: string[] = []
+  let entries
+  try {
+    entries = await fs.readdir(dir, { withFileTypes: true })
+  } catch {
+    return tokens
+  }
+  entries.sort((a, b) => a.name.localeCompare(b.name))
+  for (const entry of entries) {
+    const full = path.join(dir, entry.name)
+    if (entry.isDirectory()) {
+      tokens.push(...(await collectKnowledgeStatTokens(full, rootDir)))
+      continue
+    }
+    if (!entry.isFile()) continue
+    const ext = path.extname(entry.name).toLowerCase()
+    if (!['.md', '.txt', '.markdown'].includes(ext)) continue
+    const rel = path.relative(rootDir, full).split(path.sep).join('/')
+    tokens.push(`k:${rel}=${await statToken(full)}`)
+  }
+  return tokens
+}
+
+async function computeBookVectorFingerprint(
+  bookDir: string,
+  meta: BookMetaFile | null,
+): Promise<string> {
+  const parts: string[] = [
+    `idx=${await statToken(path.join(bookDir, '.index', 'vectors.json'))}`,
+    `meta=${await statToken(path.join(bookDir, 'book.json'))}`,
+    `concepts=${await statToken(path.join(bookDir, 'concepts.json'))}`,
+    `chars=${await statToken(path.join(bookDir, 'characters.json'))}`,
+  ]
+  if (meta) {
+    for (const ch of meta.chapters) {
+      parts.push(`ch:${ch.id}=${await statToken(path.join(bookDir, ch.file))}`)
+    }
+  }
+  const knowledgeTokens = await collectKnowledgeStatTokens(
+    path.join(bookDir, 'conhecimento'),
+    path.join(bookDir, 'conhecimento'),
+  )
+  parts.push(...knowledgeTokens)
+  return parts.join('|')
+}
 
 export function subscribeToBookVectorSync(
   booksRoot: string,
@@ -204,6 +266,7 @@ export async function syncBookVectorIndex(
   })
 
   onProgress?.({ phase: 'saving', current: chunks.length, total: chunks.length })
+  analysisCache.delete(bookId)
   return analyzeBookVectors(booksRoot, bookId)
 }
 
@@ -213,6 +276,16 @@ export async function analyzeBookVectors(
 ): Promise<VectorAnalysisReport> {
   const loc = await resolveBookLocation(booksRoot, bookId)
   const meta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
+  const activeJob = activeSyncJobs.get(bookId)?.progress
+  const fingerprint = await computeBookVectorFingerprint(loc.bookDir, meta)
+
+  const cached = analysisCache.get(bookId)
+  if (cached && cached.fingerprint === fingerprint) {
+    return activeJob
+      ? { ...cached.report, activeJob }
+      : cached.report
+  }
+
   const store = new LocalVectorStore(loc.bookDir)
   const index = await store.load()
 
@@ -224,20 +297,19 @@ export async function analyzeBookVectors(
     bySourceType[chunk.sourceType] = (bySourceType[chunk.sourceType] || 0) + 1
   }
 
-  const activeJob = activeSyncJobs.get(bookId)?.progress
-
   if (index.chunks.length === 0) {
-    return {
+    const emptyReport: VectorAnalysisReport = {
       indexed: false,
       chunkCount: 0,
       staleCount: liveChunks.length,
-      ...(activeJob ? { activeJob } : {}),
       bySourceType,
       conceptCoverage: [],
       uncoveredConcepts: [],
       redundancies: [],
       chunks: [],
     }
+    analysisCache.set(bookId, { fingerprint, report: emptyReport })
+    return activeJob ? { ...emptyReport, activeJob } : emptyReport
   }
 
   const chapterChunks = index.chunks.filter(
@@ -322,20 +394,21 @@ export async function analyzeBookVectors(
     if (!indexedIds.has(live.id)) staleCount += 1
   }
 
-  return {
+  const report: VectorAnalysisReport = {
     indexed: true,
     model: index.model,
     dimensions: index.dimensions,
     updatedAt: index.updatedAt,
     chunkCount: index.chunks.length,
     staleCount,
-    ...(activeJob ? { activeJob } : {}),
     bySourceType,
     conceptCoverage: conceptCoverage.slice(0, 120),
     uncoveredConcepts,
     redundancies: redundancies.slice(0, 25),
     chunks: chunkSummaries,
   }
+  analysisCache.set(bookId, { fingerprint, report })
+  return activeJob ? { ...report, activeJob } : report
 }
 
 export async function searchBookVectors(

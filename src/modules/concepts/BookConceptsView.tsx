@@ -82,7 +82,9 @@ export function BookConceptsView({
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingConcept, setEditingConcept] = useState<CharacterProfile | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CharacterProfile | null>(null)
-  const [semanticCoverage, setSemanticCoverage] = useState<VectorConceptCoverageHit[]>([])
+  const [semanticCoverage, setSemanticCoverage] = useState<VectorConceptCoverageHit[]>(
+    () => vectorRepository.getCachedAnalysis(meta.id)?.conceptCoverage || [],
+  )
 
   useEffect(() => {
     let active = true

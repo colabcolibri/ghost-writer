@@ -35,7 +35,9 @@ export function VectorAnalysisPanel({
   const { locale } = useI18n()
   const isEn = locale === 'en'
 
-  const [report, setReport] = useState<VectorAnalysisReport | null>(null)
+  const [report, setReport] = useState<VectorAnalysisReport | null>(() =>
+    vectorRepository.getCachedAnalysis(bookId),
+  )
   const [syncing, setSyncing] = useState(false)
   const [syncProgress, setSyncProgress] = useState<VectorIndexProgress | null>(null)
   const [error, setError] = useState<string | null>(null)

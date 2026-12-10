@@ -104,7 +104,12 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>
 }
 
+const analysisClientCache = new Map<string, VectorAnalysisReport>()
+
 export const vectorRepository = {
+  getCachedAnalysis(bookId: string): VectorAnalysisReport | null {
+    return analysisClientCache.get(bookId) ?? null
+  },
   getModelsStatus(): Promise<{ activePreset: VectorModelPresetId; models: VectorModelStatus[] }> {
     return requestJson('/api/vectors/models')
   },
@@ -156,14 +161,20 @@ export const vectorRepository = {
       }
     }
   },
-  getAnalysis(bookId: string): Promise<VectorAnalysisReport> {
-    return requestJson<VectorAnalysisReport>(`/api/books/${encodeURIComponent(bookId)}/vectors`)
+  async getAnalysis(bookId: string): Promise<VectorAnalysisReport> {
+    const report = await requestJson<VectorAnalysisReport>(
+      `/api/books/${encodeURIComponent(bookId)}/vectors`,
+    )
+    analysisClientCache.set(bookId, report)
+    return report
   },
-  syncIndex(bookId: string, presetId?: VectorModelPresetId): Promise<VectorAnalysisReport> {
-    return requestJson<VectorAnalysisReport>(
+  async syncIndex(bookId: string, presetId?: VectorModelPresetId): Promise<VectorAnalysisReport> {
+    const report = await requestJson<VectorAnalysisReport>(
       `/api/books/${encodeURIComponent(bookId)}/vectors/sync`,
       { method: 'POST', body: JSON.stringify(presetId ? { presetId } : {}) },
     )
+    analysisClientCache.set(bookId, report)
+    return report
   },
   async syncIndexStream(
     bookId: string,
@@ -207,6 +218,7 @@ export const vectorRepository = {
     if (!finalReport) {
       return this.getAnalysis(bookId)
     }
+    analysisClientCache.set(bookId, finalReport)
     return finalReport
   },
   search(
