@@ -91,6 +91,7 @@ Open **`http://127.0.0.1:6010`** in your browser:
 | **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
 | **Sample Book Reader** | `http://127.0.0.1:6010/?story=a-arte-da-escuta` |
 | **Local MCP Endpoint** | `http://127.0.0.1:6010/mcp` |
+| **Interactive MCP Guide** | `http://127.0.0.1:6010/mcp-guide` |
 
 ---
 
@@ -214,7 +215,7 @@ Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / T
 │   │   ├── knowledge-service.ts    # Book/collection knowledge base
 │   │   ├── reader-exporter.ts      # Standalone Web Reader packager + micro-server generator
 │   │   └── zip-builder.ts          # Zero-dependency Node DEFLATE ZIP builder
-│   ├── mcp/                        # 50+ MCP tools & editorial guides (gw://guide/*)
+│   ├── mcp/                        # 33 Read/Mutate MCP tools & 4 editorial guides (gw://guide/*)
 │   ├── books-api-plugin.ts         # Local Vite middleware API + /mcp + /api/vectors endpoints
 │   └── mcp-server.ts               # Standalone MCP server (HTTP 6011 or --stdio)
 ├── src/
