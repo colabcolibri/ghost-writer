@@ -25,6 +25,8 @@ export interface PublishedStoryBundle {
   meta: BookMeta
   chaptersContent: Record<string, string>
   availableLanguages?: PublishedStoryLanguage[]
+  source?: 'published' | 'studio'
+  translations?: Record<string, PublishedStoryTranslation>
 }
 
 export interface PublishedStoryTranslation {
@@ -37,18 +39,52 @@ export interface PublishedStoryTranslation {
   chaptersContent: Record<string, string>
 }
 
+function isJsonResponse(res: Response): boolean {
+  if (!res.ok) return false
+  const ct = (res.headers.get('content-type') || '').toLowerCase()
+  return ct.includes('application/json')
+}
+
 export async function fetchPublishedCatalog(): Promise<PublishedCatalogItem[]> {
   const res = await fetch('./published/catalog.json')
-  if (!res.ok) return []
+  if (!isJsonResponse(res)) return []
   return (await res.json()) as PublishedCatalogItem[]
 }
 
 export async function fetchPublishedStory(bookId: string): Promise<PublishedStoryBundle> {
-  const res = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
-  if (!res.ok) {
-    throw new Error('História não encontrada na biblioteca publicada.')
+  const pubRes = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
+  if (isJsonResponse(pubRes)) {
+    const data = (await pubRes.json()) as PublishedStoryBundle
+    return { ...data, source: 'published' }
   }
-  return (await res.json()) as PublishedStoryBundle
+
+  // Fallback to local Studio API for books/tomes not pre-published in public/published/
+  const apiRes = await fetch(`/api/books/${encodeURIComponent(bookId)}`)
+  if (isJsonResponse(apiRes)) {
+    const data = (await apiRes.json()) as {
+      meta: BookMeta
+      chaptersContent: Record<string, string>
+      translations?: Record<string, PublishedStoryTranslation>
+    }
+    const defaultCode = data.meta.language || 'pt-BR'
+    const availableLanguages: PublishedStoryLanguage[] = [
+      { code: defaultCode, label: defaultCode, isDefault: true },
+      ...Object.values(data.translations || {}).map((tr) => ({
+        code: tr.code,
+        label: tr.label || tr.code,
+        isDefault: false,
+      })),
+    ]
+    return {
+      meta: data.meta,
+      chaptersContent: data.chaptersContent,
+      availableLanguages,
+      translations: data.translations,
+      source: 'studio',
+    }
+  }
+
+  throw new Error('História não encontrada na biblioteca publicada.')
 }
 
 export async function fetchPublishedStoryTranslation(
@@ -58,16 +94,23 @@ export async function fetchPublishedStoryTranslation(
   const res = await fetch(
     `./published/${encodeURIComponent(bookId)}/translations/${encodeURIComponent(langCode)}.json`,
   )
-  if (!res.ok) {
+  if (!isJsonResponse(res)) {
     throw new Error('Tradução da história não encontrada.')
   }
   return (await res.json()) as PublishedStoryTranslation
 }
 
-export function resolvePublishedAssetUrl(bookId: string, rawSrc: string): string {
-  if (rawSrc.startsWith('http://') || rawSrc.startsWith('https://')) {
+export function resolvePublishedAssetUrl(
+  bookId: string,
+  rawSrc: string,
+  source: 'published' | 'studio' = 'published',
+): string {
+  if (rawSrc.startsWith('http://') || rawSrc.startsWith('https://') || rawSrc.startsWith('data:')) {
     return rawSrc
   }
-  const cleanName = rawSrc.replace(/^assets\//, '')
+  const cleanName = rawSrc.replace(/^\.?\/?assets\//, '')
+  if (source === 'studio') {
+    return `/api/books/${encodeURIComponent(bookId)}/assets/${cleanName.split('/').map(encodeURIComponent).join('/')}`
+  }
   return `./published/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(cleanName)}`
 }

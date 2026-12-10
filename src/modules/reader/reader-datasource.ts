@@ -39,7 +39,8 @@ export function createPublishedStoryDataSource(storyId: string): ReaderDataSourc
   let cachedBundle: PublishedStoryBundle | null = null
   const translationCache = new Map<string, PublishedStoryTranslation | null>()
 
-  const resolveAssetUrl = (rawSrc: string) => resolvePublishedAssetUrl(storyId, rawSrc)
+  const resolveAssetUrl = (rawSrc: string) =>
+    resolvePublishedAssetUrl(storyId, rawSrc, cachedBundle?.source || 'published')
 
   return {
     id: `published:${storyId}`,
@@ -79,6 +80,9 @@ export function createPublishedStoryDataSource(storyId: string): ReaderDataSourc
       if (lang && lang !== defaultLang) {
         if (translationCache.has(lang)) {
           tr = translationCache.get(lang) || null
+        } else if (bundle.source === 'studio' && bundle.translations?.[lang]) {
+          tr = bundle.translations[lang]
+          translationCache.set(lang, tr)
         } else {
           tr = await fetchPublishedStoryTranslation(storyId, lang)
           translationCache.set(lang, tr)
