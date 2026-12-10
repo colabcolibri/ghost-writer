@@ -12,6 +12,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Server,
   Settings,
   Trash2,
   Users,
@@ -101,6 +102,7 @@ interface BookLibraryViewProps {
   onToggleTheme: () => void
   onBackHome: () => void
   onOpenStylesheet: () => void
+  onOpenMcpDocs?: () => void
   onOpenBook: (bookId: string) => void
   onCreateBook: (input: CreateBookInput) => Promise<void>
   onRefreshBooks: () => Promise<void>
@@ -113,6 +115,7 @@ export function BookLibraryView({
   onToggleTheme,
   onBackHome,
   onOpenStylesheet,
+  onOpenMcpDocs,
   onOpenBook,
   onCreateBook,
   onRefreshBooks,
@@ -544,6 +547,12 @@ export function BookLibraryView({
               <Palette className="size-4" />
               {t('library.stylesheet')}
             </Button>
+            {onOpenMcpDocs && (
+              <Button variant="ghost" size="sm" onClick={onOpenMcpDocs}>
+                <Server className="size-4" />
+                MCP
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => setSettingsOpen(true)}>
               <Settings className="size-4" />
               {t('library.settings')}

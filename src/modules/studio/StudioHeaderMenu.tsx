@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Languages, Moon, MoreHorizontal, Palette, Settings, Sun } from 'lucide-react'
+import { Languages, Moon, MoreHorizontal, Palette, Server, Settings, Sun } from 'lucide-react'
 import { Button } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
@@ -10,6 +10,7 @@ interface StudioHeaderMenuProps {
   onToggleTheme: () => void
   onOpenSettings: () => void
   onOpenStylesheet: () => void
+  onOpenMcpDocs?: () => void
 }
 
 export function StudioHeaderMenu({
@@ -17,6 +18,7 @@ export function StudioHeaderMenu({
   onToggleTheme,
   onOpenSettings,
   onOpenStylesheet,
+  onOpenMcpDocs,
 }: StudioHeaderMenuProps) {
   const { t, locale, setLocale } = useI18n()
   const [open, setOpen] = useState(false)
@@ -176,6 +178,21 @@ export function StudioHeaderMenu({
               <Palette className="size-3.5" />
               <span>{t('library.stylesheet')}</span>
             </button>
+
+            {/* MCP Architecture & Guide */}
+            {onOpenMcpDocs && (
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false)
+                  onOpenMcpDocs()
+                }}
+                className="hover:bg-accent flex w-full cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-xs transition-colors"
+              >
+                <Server className="size-3.5" />
+                <span>{isEn ? 'MCP Architecture & Guide' : 'Arquitetura & Guia MCP'}</span>
+              </button>
+            )}
           </div>,
           document.body,
         )}

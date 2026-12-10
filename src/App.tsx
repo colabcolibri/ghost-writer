@@ -49,6 +49,7 @@ import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StudioHeaderMenu } from '@/modules/studio/StudioHeaderMenu'
 import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
+import { McpDocsView } from '@/modules/mcp/McpDocsView'
 import { BookThreadsView } from '@/modules/threads/BookThreadsView'
 import { StoryViewerView } from '@/modules/viewer/StoryViewerView'
 import type { BookChapter } from '@/types/book'
@@ -168,7 +169,7 @@ export function App() {
   }, [])
 
   useEffect(() => {
-    if (route === '/stylesheet') return
+    if (route === '/stylesheet' || route === '/mcp') return
     const params = new URLSearchParams()
     if (bundle) {
       params.set('book', bundle.meta.id)
@@ -254,6 +255,18 @@ export function App() {
     )
   }
 
+  if (route === '/mcp') {
+    return (
+      <TooltipProvider>
+        <McpDocsView
+          theme={theme}
+          onToggleTheme={toggleTheme}
+          onBack={() => navigate('/')}
+        />
+      </TooltipProvider>
+    )
+  }
+
   function openStudioInNewTab(bookId?: string) {
     const basePath = window.location.pathname || '/'
     const url = bookId
@@ -310,6 +323,7 @@ export function App() {
             setPublicStoryId(null)
           }}
           onOpenStylesheet={() => navigate('/stylesheet')}
+          onOpenMcpDocs={() => navigate('/mcp')}
           onOpenBook={openBook}
           onCreateBook={createBook}
           onRefreshBooks={refreshBooks}
@@ -530,6 +544,7 @@ export function App() {
                 onToggleTheme={toggleTheme}
                 onOpenSettings={() => setSettingsOpen(true)}
                 onOpenStylesheet={() => navigate('/stylesheet')}
+                onOpenMcpDocs={() => navigate('/mcp')}
               />
               <Button
                 variant="ghost"

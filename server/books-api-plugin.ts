@@ -4,6 +4,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { promisify } from 'node:util'
 import type { Plugin } from 'vite'
+import { getMcpDocsSnapshot } from './mcp/create-server.ts'
 import {
   diffBookHistory,
   getBookWorkingChanges,
@@ -253,6 +254,13 @@ export function booksApiPlugin(): Plugin {
           if (method === 'POST' && parts.length === 1 && parts[0] === 'update-apply') {
             const result = await applyGitPullUpdate(projectRoot)
             return sendJson(res, result.ok ? 200 : 409, result)
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'mcp-docs') {
+            const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
+            const host = req.headers.host || '127.0.0.1:6010'
+            const snapshot = await getMcpDocsSnapshot(booksRoot, `http://${host}/mcp`)
+            return sendJson(res, 200, snapshot)
           }
 
           return sendJson(res, 404, { error: 'Rota não encontrada.' })
