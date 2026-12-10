@@ -144,6 +144,7 @@ export function BookReaderApp({
   const saveScrollTimerRef = useRef<number | null>(null)
   const continuousSectionRefs = useRef<Record<string, HTMLElement | null>>({})
   const isProgrammaticScrollRef = useRef(false)
+  const pendingContinuousScrollRef = useRef<string | null>(null)
 
   const orderedChapters = useMemo(() => {
     if (!manifest) return []
@@ -213,9 +214,11 @@ export function BookReaderApp({
     [manifest],
   )
 
-  // Fetch active chapter on demand
+  const readingMode: ReaderReadingMode = progress?.readingMode || 'chapter'
+
+  // Fetch active chapter on demand (chapter & paged modes)
   useEffect(() => {
-    if (!manifest || !activeChapterId) return
+    if (!manifest || !activeChapterId || readingMode === 'continuous') return
     let cancelled = false
     setLoadingChapter(true)
     dataSource
@@ -248,7 +251,7 @@ export function BookReaderApp({
     return () => {
       cancelled = true
     }
-  }, [manifest, activeChapterId, progress?.lang, dataSource])
+  }, [manifest, activeChapterId, progress?.lang, readingMode, dataSource])
 
   const markChapterCompleted = useCallback(
     (chapterId: string) => {
@@ -278,14 +281,26 @@ export function BookReaderApp({
     [updateProgress],
   )
 
-  const readingMode: ReaderReadingMode = progress?.readingMode || 'chapter'
+  const scrollToContinuousChapter = useCallback((chapterId: string): boolean => {
+    const root = scrollRef.current
+    const target = continuousSectionRefs.current[chapterId]
+    if (!root || !target) return false
+    const rootRect = root.getBoundingClientRect()
+    const targetRect = target.getBoundingClientRect()
+    const top = Math.max(0, root.scrollTop + (targetRect.top - rootRect.top) - 16)
+    isProgrammaticScrollRef.current = true
+    root.scrollTo({ top, behavior: 'smooth' })
+    window.setTimeout(() => {
+      isProgrammaticScrollRef.current = false
+    }, 650)
+    return true
+  }, [])
 
   const navigateToChapter = useCallback(
     (chapterId: string, markCurrentDone = false) => {
       if (markCurrentDone && activeChapterId) {
         markChapterCompleted(activeChapterId)
       }
-      const wasCover = showCoverLanding
       setShowCoverLanding(false)
       setActiveChapterId(chapterId)
       setTocOpen(false)
@@ -295,20 +310,15 @@ export function BookReaderApp({
         chapterId,
         scrollRatio: 0,
       }))
-      if (readingMode === 'continuous' && !wasCover) {
-        isProgrammaticScrollRef.current = true
+      if (readingMode === 'continuous') {
         requestAnimationFrame(() => {
-          continuousSectionRefs.current[chapterId]?.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start',
-          })
-          window.setTimeout(() => {
-            isProgrammaticScrollRef.current = false
-          }, 600)
+          if (!scrollToContinuousChapter(chapterId)) {
+            pendingContinuousScrollRef.current = chapterId
+          }
         })
       }
     },
-    [activeChapterId, markChapterCompleted, readingMode, showCoverLanding, updateProgress],
+    [activeChapterId, markChapterCompleted, readingMode, scrollToContinuousChapter, updateProgress],
   )
 
   const readableChapters = useMemo(
@@ -344,7 +354,16 @@ export function BookReaderApp({
         })
       })
       .finally(() => {
-        if (!cancelled) setLoadingContinuous(false)
+        if (!cancelled) {
+          setLoadingContinuous(false)
+          const pendingId = pendingContinuousScrollRef.current
+          if (pendingId) {
+            pendingContinuousScrollRef.current = null
+            requestAnimationFrame(() => {
+              scrollToContinuousChapter(pendingId)
+            })
+          }
+        }
       })
 
     return () => {

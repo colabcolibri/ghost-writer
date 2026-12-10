@@ -203,11 +203,12 @@ export function PagedReaderView({
               <Loader2 className="size-5 animate-spin opacity-50" />
             </div>
           ) : (
-            <div ref={viewportRef} className="h-full w-full overflow-hidden">
+            <div ref={viewportRef} className="box-border h-full w-full overflow-hidden py-1.5">
               <div
                 ref={columnsRef}
-                className="h-full transition-transform duration-300 ease-out"
+                className="h-full transition-transform duration-300 ease-out [&_p]:orphans-2 [&_p]:widows-2"
                 style={{
+                  width: pageWidth > 0 ? `${pageWidth}px` : undefined,
                   columnWidth: pageWidth > 0 ? `${pageWidth}px` : undefined,
                   columnGap: `${COLUMN_GAP}px`,
                   columnFill: 'auto',
