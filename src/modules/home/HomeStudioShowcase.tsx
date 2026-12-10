@@ -426,7 +426,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
 
                   <div className="bg-background/90 space-y-2 rounded-lg border p-3 font-mono text-xs">
                     <div className="text-primary font-semibold">
-                      → gw_replace_in_chapter
+                      → gw_mutate_chapter (replace)
                     </div>
                     <div className="text-muted-foreground">
                       bookId: &quot;a-arte-da-escuta&quot; · chapter: &quot;cap-02&quot;

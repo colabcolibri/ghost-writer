@@ -229,7 +229,7 @@ function buildContextEnvelope(
     lines.push(
       '[Ghost Writer Studio — Contexto Vivo]',
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
-      'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_replace_in_chapter.',
+      'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_mutate_chapter (action: "replace").',
       'Formatação & Imagens (leia gw://guide/formatting): use sempre 2 Enters (\\n\\n) entre parágrafos normais e 1 Enter (\\n) apenas para estrofes/cartas/listas curtas. Para imagens: centralizada padrão ![Legenda](assets/arq.webp); lateral ao lado do parágrafo seguinte ![Legenda|esquerda,pequena](assets/arq.webp) ou ![Legenda|direita,media](assets/arq.webp); abertura ![Legenda|abertura](assets/arq.webp); página inteira ![Legenda|pagina-inteira](assets/arq.webp).',
       'Sub-tasks paralelas em background (OBRIGATÓRIO para tarefas longas): para geração de imagens, auditorias longas ou pesquisa em vários capítulos, SEMPRE delegue via `gw_spawn_subtask` (passando o `threadId` atual) em vez de chamar `invoke_subagent` diretamente no turno principal — assim a conversa principal fica livre na hora para o autor continuar falando enquanto os sub-agentes trabalham em paralelo e devolvem os resultados acumulados na fila da thread.',
       'Links clicáveis no Studio: sempre que mencionar um item específico do livro, prefira criar links Markdown internos `gw://` para que o autor clique e abra direto na tela:',
@@ -255,11 +255,11 @@ function buildContextEnvelope(
   if (kind === 'nonfiction') {
     lines.push(
       '- Modo do livro: NÃO-FICÇÃO (Guia / Técnico / Ensaio).',
-      '  - Princípios & Definições (gw_upsert_canon_fact): regras imutáveis do método, postulados e definições fechadas.',
-      '  - Pilares & Argumentos (gw_upsert_thread): teses centrais, promessas do livro e fechamento de argumentos.',
-      '  - Conceitos, Práticas & Casos (gw_upsert_character): use SEMPRE `entityKind` ("concept" para conceitos/frameworks, "practice" para ferramentas/exercícios, "case_study" para exemplos/personas), preenchendo `definition`, `applicationSteps`, `commonPitfalls` e `introducedInChapterId` como texto simples.',
-      '  - Tags & Marcas no texto (gw_upsert_tag_category / gw_add_mark): para marcar trechos pontuais nos capítulos (ex.: conceito, prática, evidência/fonte, caso, clareza/revisão). Regra: ficha estruturada do que o livro ensina -> gw_upsert_character; marcação pontual em parágrafo -> gw_add_mark.',
-      '  - Conhecimento (gw_save_knowledge_file): pesquisa, fontes e referências.',
+      '  - Princípios & Definições (gw_mutate_thread com target: "canon", action: "upsert"): regras imutáveis do método, postulados e definições fechadas.',
+      '  - Pilares & Argumentos (gw_mutate_thread com target: "thread", action: "upsert"): teses centrais, promessas do livro e fechamento de argumentos.',
+      '  - Conceitos, Práticas & Casos (gw_mutate_entity com target: "concept", action: "upsert"): use SEMPRE `entityKind` ("concept" para conceitos/frameworks, "practice" para ferramentas/exercícios, "case_study" para exemplos/personas), preenchendo `definition`, `applicationSteps`, `commonPitfalls` e `introducedInChapterId` como texto simples.',
+      '  - Tags & Marcas no texto (gw_mutate_tags com target: "category" | "mark"): para marcar trechos pontuais nos capítulos (ex.: conceito, prática, evidência/fonte, caso, clareza/revisão). Regra: ficha estruturada do que o livro ensina -> gw_mutate_entity; marcação pontual em parágrafo -> gw_mutate_tags.',
+      '  - Conhecimento (gw_mutate_knowledge com action: "save"): pesquisa, fontes e referências.',
     )
   } else {
     lines.push(

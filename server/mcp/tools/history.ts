@@ -33,28 +33,6 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
   )
 
   server.registerTool(
-    'gw_history_snapshot',
-    {
-      title: 'Criar snapshot do livro',
-      description: 'Cria um ponto de restauração manual no Git interno do livro antes de alterações grandes.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        message: z.string().min(1).describe('Descrição curta do snapshot'),
-      },
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    async ({ bookId, message }) => {
-      try {
-        const loc = await resolveBookLocation(booksRoot, bookId)
-        const res = await recordBookSnapshot(loc.gitRoot, `[manual] ${message}`)
-        return jsonResult(res)
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
     'gw_history_diff',
     {
       title: 'Comparar alterações (Diff)',
@@ -63,7 +41,7 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
         bookId: z.string().min(1),
         fromRef: z.string().min(1).describe('Hash curto ou ref (ex: HEAD~1)'),
         toRef: z.string().optional().describe('Commit destino opcional (omita para comparar com working tree)'),
-        filePath: z.string().optional().describe('Caminho relativo opcional (ex: chapters/09-cap-01.md)'),
+        filePath: z.string().optional().describe('Caminho relativo opcional (ex: chapters/cap-01.md)'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -79,24 +57,28 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
   )
 
   server.registerTool(
-    'gw_history_restore',
+    'gw_history_mutate',
     {
-      title: 'Restaurar versão anterior (Rollback)',
+      title: 'Criar snapshot ou restaurar versão (Git)',
       description:
-        'Restaura um arquivo específico ou o livro inteiro para um snapshot/commit anterior. Salva automaticamente um safety snapshot do estado atual antes de reverter.',
+        'Mutação de histórico Git interno: action="snapshot" (cria ponto de restauração manual) ou action="restore" (restaura arquivo ou livro inteiro para um ref, salvando safety snapshot antes).',
       inputSchema: {
+        action: z.enum(['snapshot', 'restore']),
         bookId: z.string().min(1),
-        ref: z.string().min(1).describe('Hash curto ou ref para restaurar (ex: HEAD~1)'),
-        filePath: z
-          .string()
-          .optional()
-          .describe('Arquivo relativo a restaurar (ex: chapters/09-cap-01.md). Omita para restaurar o livro inteiro.'),
+        message: z.string().optional().describe('[snapshot] Descrição curta do snapshot'),
+        ref: z.string().optional().describe('[restore] Hash curto ou ref (ex: HEAD~1)'),
+        filePath: z.string().optional().describe('[restore] Arquivo relativo opcional (omita para livro inteiro)'),
       },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     },
-    async ({ bookId, ref, filePath }) => {
+    async ({ action, bookId, message, ref, filePath }) => {
       try {
         const loc = await resolveBookLocation(booksRoot, bookId)
+        if (action === 'snapshot') {
+          const res = await recordBookSnapshot(loc.gitRoot, `[manual] ${message || 'snapshot'}`)
+          return jsonResult(res)
+        }
+        if (!ref) throw new Error('Parâmetro "ref" é obrigatório para action="restore".')
         const res = await restoreBookSnapshot(loc.gitRoot, ref, filePath)
         return jsonResult({ ok: true, ...res })
       } catch (err) {

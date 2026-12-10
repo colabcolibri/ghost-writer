@@ -19,30 +19,15 @@ export function registerSubtaskTools(
     {
       title: 'Disparar sub-task em paralelo (background)',
       description:
-        'Lança um sub-agente especialista em paralelo em background sem bloquear a conversa principal (ex: geração de imagem, auditoria específica, pesquisa de capítulos). Retorna imediatamente com o taskId; o resultado fica salvo no histórico e é entregue na thread quando concluir.',
+        'Lança um sub-agente especialista em paralelo em background sem bloquear a conversa principal (ex: geração de imagem, auditoria, revisão de escrita). Retorna imediatamente com o taskId.',
       inputSchema: {
-        threadId: z
-          .string()
-          .min(1)
-          .describe('ID da thread atual do Studio (informado no contexto vivo)'),
+        threadId: z.string().min(1).describe('ID da thread atual do Studio'),
         bookId: z.string().optional().describe('ID do livro em foco'),
-        title: z
-          .string()
-          .min(1)
-          .describe('Título curto da tarefa (ex: "Gerar cena do Cap. 5", "Auditar linha do tempo")'),
-        role: z
-          .string()
-          .min(1)
-          .describe('Papel especialista do sub-agente (ex: "Ilustrador", "Auditor", "Pesquisador")'),
-        prompt: z
-          .string()
-          .min(1)
-          .describe('Instruções completas e autocontidas para o sub-agente executar'),
-        providerId: z
-          .enum(['agy', 'claude', 'gemini', 'codex'])
-          .optional()
-          .describe('Provedor CLI específico (opcional; padrão usa o primeiro provedor autenticado)'),
-        model: z.string().optional().describe('Modelo específico (opcional)'),
+        title: z.string().min(1).describe('Título curto da tarefa'),
+        role: z.string().min(1).describe('Papel especialista do sub-agente'),
+        prompt: z.string().min(1).describe('Instruções completas e autocontidas para o sub-agente'),
+        providerId: z.enum(['agy', 'claude', 'gemini', 'codex']).optional(),
+        model: z.string().optional(),
       },
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
@@ -76,20 +61,26 @@ export function registerSubtaskTools(
   )
 
   server.registerTool(
-    'gw_list_subtasks',
+    'gw_get_subtasks',
     {
-      title: 'Listar sub-tasks da thread ou livro',
+      title: 'Consultar ou listar sub-tasks',
       description:
-        'Lista sub-tasks em andamento e histórico de sub-tasks concluídas/canceladas, opcionalmente filtrando por threadId ou bookId.',
+        'Se taskId for informado, retorna os detalhes completos de uma sub-task; caso contrário, lista as sub-tasks filtrando por threadId, bookId ou status.',
       inputSchema: {
+        taskId: z.string().optional(),
         threadId: z.string().optional(),
         bookId: z.string().optional(),
         status: z.enum(['running', 'done', 'error', 'cancelled']).optional(),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ threadId, bookId, status }) => {
+    async ({ taskId, threadId, bookId, status }) => {
       try {
+        if (taskId) {
+          const task = await getSubtask(taskId)
+          if (!task) throw new Error(`Sub-task "${taskId}" não encontrada.`)
+          return jsonResult(task)
+        }
         const tasks = await listSubtasks({ threadId, bookId, status })
         return jsonResult({
           count: tasks.length,
@@ -110,27 +101,6 @@ export function registerSubtaskTools(
             error: t.error,
           })),
         })
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_get_subtask',
-    {
-      title: 'Consultar detalhes de uma sub-task',
-      description: 'Retorna o registro completo, passos executados e resultado final de uma sub-task pelo taskId.',
-      inputSchema: {
-        taskId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: true, openWorldHint: false },
-    },
-    async ({ taskId }) => {
-      try {
-        const task = await getSubtask(taskId)
-        if (!task) throw new Error(`Sub-task "${taskId}" não encontrada.`)
-        return jsonResult(task)
       } catch (err) {
         return errorResult(err)
       }

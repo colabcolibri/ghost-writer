@@ -24,92 +24,19 @@ import {
 import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 
 export function registerWorldTools(server: McpServer, booksRoot: string): void {
+  // === READ-ONLY TOOLS (auto-approved) ===
+
   server.registerTool(
     'gw_get_characters',
     {
-      title: 'Ler personagens',
-      description: 'Retorna as fichas de personagens (characters.json) de um livro.',
+      title: 'Ler elenco (Ficção)',
+      description: 'Retorna as fichas de personagens em characters.json (inclui elenco compartilhado se parte de uma coleção).',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ bookId }) => {
       try {
-        const characters = await readCharacters(booksRoot, bookId)
-        return jsonResult({ characters })
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_upsert_character',
-    {
-      title: 'Criar ou atualizar personagem, conceito, prática ou caso',
-      description:
-        'Insere ou atualiza uma única ficha em characters.json pelo campo id. Aceita entityKind ("character" em ficção; "concept", "practice" ou "case_study" em não-ficção), campos de ficção (backstory, motivations, arc, relationships, physicalTraits, quotes, voiceNotes, traits, visualStyle, avatarImage, referenceImages) e campos de não-ficção (definition, applicationSteps, commonPitfalls, introducedInChapterId, notes).',
-      inputSchema: {
-        bookId: z.string().min(1),
-        character: z.record(z.string(), z.unknown()).describe('Objeto do personagem contendo id e name'),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, character }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] upsert_character: ${String(character.id || '')}`,
-          async () => upsertCharacter(booksRoot, bookId, character),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_character',
-    {
-      title: 'Excluir personagem',
-      description: 'Remove uma ficha de personagem de characters.json.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        characterId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, characterId }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] delete_character: ${characterId}`,
-          async () => deleteCharacter(booksRoot, bookId, characterId),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_save_characters',
-    {
-      title: 'Salvar lista completa de personagens',
-      description: 'Substitui a lista completa de personagens (characters.json). Para alterar um só, prefira gw_upsert_character.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        characters: z.array(z.record(z.string(), z.unknown())),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, characters }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_characters', async () => {
-          await saveCharacters(booksRoot, bookId, characters)
-          return { ok: true, count: characters.length }
-        })
+        return jsonResult(await readCharacters(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
       }
@@ -120,84 +47,13 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     'gw_get_concepts',
     {
       title: 'Ler conceitos, práticas e casos (Não-Ficção)',
-      description: 'Retorna as fichas de conceitos, práticas e cenários pedagógicos (concepts.json) de um livro de não-ficção.',
+      description: 'Retorna as fichas estruturadas em concepts.json (concept, practice, case_study, framework, reference, myth ou tipos customizados).',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ bookId }) => {
       try {
-        const list = await readCharacters(booksRoot, bookId)
-        return jsonResult(list)
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_upsert_concept',
-    {
-      title: 'Criar ou atualizar ficha estruturada (Não-Ficção)',
-      description:
-        'Insere ou atualiza uma ficha estruturada em concepts.json para Não-Ficção usando qualquer entityKind ativo na taxonomia do livro (ex.: concept, practice, case_study, framework, reference, myth ou tipo customizado).',
-      inputSchema: {
-        bookId: z.string().min(1),
-        concept: z.object({
-          id: z.string().min(1),
-          name: z.string().min(1),
-          entityKind: z.string().min(1),
-          aliases: z.array(z.string().min(1)).optional(),
-          caseSensitive: z.boolean().optional(),
-          color: z.string().optional(),
-          role: z.string().optional(),
-          summary: z.string().optional(),
-          definition: z.string().optional(),
-          applicationSteps: z.string().optional(),
-          commonPitfalls: z.string().optional(),
-          introducedInChapterId: z.string().optional(),
-          excludeContexts: z.array(z.string()).optional(),
-          notes: z.string().optional(),
-        }),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, concept }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] upsert_concept: ${concept.id}`,
-          async () =>
-            upsertCharacter(booksRoot, bookId, {
-              ...concept,
-              caseSensitive: concept.caseSensitive ?? false,
-            }),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_concept',
-    {
-      title: 'Remover conceito/prática/caso (Não-Ficção)',
-      description: 'Remove uma ficha de conceito, prática ou cenário de concepts.json.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        conceptId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, conceptId }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] delete_concept: ${conceptId}`,
-          async () => deleteCharacter(booksRoot, bookId, conceptId),
-        )
+        return jsonResult(await readCharacters(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
       }
@@ -207,163 +63,14 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_get_tags',
     {
-      title: 'Ler anotações e tags',
-      description: 'Retorna categorias e marcações/anotações de trechos (tags.json) de um livro.',
+      title: 'Ler categorias e marcações',
+      description: 'Retorna tags.json (categorias e passagens marcadas nos capítulos, incluindo status de ancoragem).',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ bookId }) => {
       try {
-        const tags = await readTagsWithAnchorStatus(booksRoot, bookId)
-        return jsonResult(tags)
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_add_mark',
-    {
-      title: 'Adicionar anotação/marcação de trecho ou nota de capítulo',
-      description:
-        'Adiciona uma nota em tags.json sem sobrescrever as existentes. Se quote for omitido/vazio, cria uma Nota de Capítulo; se fornecido, captura âncoras stand-off automaticamente.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        chapterId: z.string().min(1),
-        categoryId: z.string().min(1),
-        quote: z.string().optional(),
-        note: z.string().optional(),
-      },
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    async ({ bookId, chapterId, categoryId, quote, note }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, `[mcp] add_mark: ${chapterId}`, async () =>
-          addMark(booksRoot, bookId, { chapterId, categoryId, quote, note }),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_update_mark',
-    {
-      title: 'Editar anotação/marcação de trecho',
-      description: 'Atualiza categoria, trecho citado, capítulo ou comentário de uma marcação existente em tags.json.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        markId: z.string().min(1),
-        chapterId: z.string().min(1).optional(),
-        categoryId: z.string().min(1).optional(),
-        quote: z.string().min(1).optional(),
-        note: z.string().optional(),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, markId, chapterId, categoryId, quote, note }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, `[mcp] update_mark: ${markId}`, async () =>
-          updateMark(booksRoot, bookId, markId, { chapterId, categoryId, quote, note }),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_mark',
-    {
-      title: 'Remover anotação/marcação',
-      description: 'Remove uma marcação de trecho de tags.json pelo id.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        markId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, markId }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_mark: ${markId}`, async () =>
-          deleteMark(booksRoot, bookId, markId),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_upsert_tag_category',
-    {
-      title: 'Criar ou editar categoria de notas',
-      description: 'Insere ou atualiza uma categoria de anotações em tags.json.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        id: z.string().min(1).optional(),
-        name: z.string().min(1),
-        color: z.string().optional(),
-        description: z.string().optional(),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, id, name, color, description }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, `[mcp] upsert_tag_category: ${name}`, async () =>
-          upsertTagCategory(booksRoot, bookId, { id, name, color, description }),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_tag_category',
-    {
-      title: 'Remover categoria de notas',
-      description: 'Remove uma categoria de anotações de tags.json pelo id.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        categoryId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, categoryId }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, `[mcp] delete_tag_category: ${categoryId}`, async () =>
-          deleteTagCategory(booksRoot, bookId, categoryId),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_save_tags',
-    {
-      title: 'Salvar anotações e tags completas',
-      description: 'Atualiza categorias e marcações (tags.json) de um livro.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        tags: z.object({
-          categories: z.array(z.record(z.string(), z.unknown())),
-          marks: z.array(z.record(z.string(), z.unknown())),
-          ignoredMentions: z.array(z.record(z.string(), z.unknown())).optional(),
-        }),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, tags }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_tags', async () => {
-          await saveTags(booksRoot, bookId, tags)
-          return { ok: true }
-        })
+        return jsonResult(await readTagsWithAnchorStatus(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
       }
@@ -374,87 +81,13 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     'gw_get_illustrations',
     {
       title: 'Ler plano de ilustrações',
-      description: 'Retorna o plano de ilustrações (illustrations.json) de um livro.',
+      description: 'Retorna todas as ilustrações planejadas e finalizadas em illustrations.json.',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ bookId }) => {
       try {
-        const illustrations = await readIllustrations(booksRoot, bookId)
-        return jsonResult({ illustrations })
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_upsert_illustration',
-    {
-      title: 'Criar ou atualizar cena de ilustração',
-      description: 'Insere ou atualiza uma cena no plano de ilustrações (illustrations.json) pelo campo id.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        illustration: z.record(z.string(), z.unknown()),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, illustration }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] upsert_illustration: ${String(illustration.id || '')}`,
-          async () => upsertIllustration(booksRoot, bookId, illustration),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_illustration',
-    {
-      title: 'Excluir cena de ilustração',
-      description: 'Remove uma cena do plano de ilustrações (illustrations.json).',
-      inputSchema: {
-        bookId: z.string().min(1),
-        illustrationId: z.string().min(1),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, illustrationId }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] delete_illustration: ${illustrationId}`,
-          async () => deleteIllustration(booksRoot, bookId, illustrationId),
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_save_illustrations',
-    {
-      title: 'Salvar plano de ilustrações completo',
-      description: 'Substitui o plano completo de ilustrações (illustrations.json).',
-      inputSchema: {
-        bookId: z.string().min(1),
-        illustrations: z.array(z.record(z.string(), z.unknown())),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, illustrations }) => {
-      try {
-        return await withBookSnapshot(booksRoot, bookId, '[mcp] save_illustrations', async () => {
-          await saveIllustrations(booksRoot, bookId, illustrations)
-          return { ok: true, count: illustrations.length }
-        })
+        return jsonResult(await readIllustrations(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
       }
@@ -464,43 +97,21 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_list_images',
     {
-      title: 'Listar imagens do livro',
-      description: 'Lista imagens em assets/ (ilustrações do livro) e referencias/imagens/ (fichas visuais).',
-      inputSchema: {
-        bookId: z.string().min(1),
-        kind: z.enum(['assets', 'references', 'all']).optional().describe('Padrão: all'),
-      },
+      title: 'Listar imagens do livro (assets e referências)',
+      description: 'Lista imagens disponíveis em assets/ e referencias/imagens/ (incluindo da coleção) para reaproveitar referências visuais.',
+      inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, kind }) => {
+    async ({ bookId }) => {
       try {
-        const { bookDir, gitRoot } = await resolveBookLocation(booksRoot, bookId)
-        const targetKind = kind || 'all'
-        const assets =
-          targetKind === 'all' || targetKind === 'assets'
-            ? await collectImagesRecursive(
-                path.join(bookDir, 'assets'),
-                path.join(bookDir, 'assets'),
-                bookId,
-                'assets',
-              )
-            : []
-        let references =
-          targetKind === 'all' || targetKind === 'references'
-            ? await collectImagesRecursive(
-                path.join(bookDir, 'referencias', 'imagens'),
-                path.join(bookDir, 'referencias', 'imagens'),
-                bookId,
-                'references',
-              )
-            : []
-        if ((targetKind === 'all' || targetKind === 'references') && gitRoot !== bookDir) {
-          const collectionRefs = await collectImagesRecursive(
-            path.join(gitRoot, 'referencias', 'imagens'),
-            path.join(gitRoot, 'referencias', 'imagens'),
-            bookId,
-            'references',
-          )
+        const loc = await resolveBookLocation(booksRoot, bookId)
+        const assetsDir = path.join(loc.bookDir, 'assets')
+        const refsDir = path.join(loc.bookDir, 'referencias', 'imagens')
+        const assets = await collectImagesRecursive(assetsDir, assetsDir, bookId, 'assets')
+        let references = await collectImagesRecursive(refsDir, refsDir, bookId, 'references')
+        if (loc.collectionDir) {
+          const colRefsDir = path.join(loc.collectionDir, 'referencias', 'imagens')
+          const collectionRefs = await collectImagesRecursive(colRefsDir, colRefsDir, bookId, 'references')
           const seen = new Set(references.map((r) => r.name))
           references = [...references, ...collectionRefs.filter((r) => !seen.has(r.name))]
         }
@@ -511,61 +122,192 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
   )
 
+  // === CONSOLIDATED MUTATION TOOLS ===
+
   server.registerTool(
-    'gw_save_image',
+    'gw_mutate_entity',
     {
-      title: 'Salvar imagem no livro (assets ou referências)',
+      title: 'Criar, atualizar ou remover personagem/conceito',
       description:
-        'Salva uma imagem (a partir de sourcePath local ou base64Data) em assets/ (ilustrações finais) ou referencias/imagens/ (fichas visuais e fotos 3x4 de personagens). IMPORTANTE: antes de gerar qualquer imagem, consulte gw_get_characters (physicalTraits, visualStyle, avatarImage, referenceImages) e gw_list_images para usar as referências existentes e manter consistência visual.',
+        'Mutação unificada para personagens (target="character") ou conceitos/práticas/casos (target="concept"): action="upsert" (insere/atualiza 1 ficha via item), action="delete" (remove por id) ou action="replace_all" (sobrescreve lista completa via items).',
       inputSchema: {
+        target: z.enum(['character', 'concept']),
+        action: z.enum(['upsert', 'delete', 'replace_all']),
         bookId: z.string().min(1),
-        kind: z.enum(['assets', 'references']).describe('assets/ ou referencias/imagens/'),
-        fileName: z.string().min(1).describe('Nome do arquivo (ex: avatar-eco.png ou cap01-cena.webp)'),
-        sourcePath: z.string().optional().describe('Caminho absoluto de um arquivo de imagem local para copiar'),
-        base64Data: z.string().optional().describe('Conteúdo da imagem em base64 (opcional se sourcePath for informado)'),
+        id: z.string().optional().describe('[delete] ID da ficha a remover'),
+        item: z.record(z.string(), z.unknown()).optional().describe('[upsert] Objeto da ficha (com id e name)'),
+        items: z.array(z.record(z.string(), z.unknown())).optional().describe('[replace_all] Lista completa'),
       },
       annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, kind, fileName, sourcePath, base64Data }) => {
+    async ({ target, action, bookId, id, item, items }) => {
       try {
-        if (!sourcePath && !base64Data) {
-          throw new Error('Informe sourcePath ou base64Data para salvar a imagem.')
-        }
-        const safeName = path.basename(fileName.trim()).replace(/[^a-zA-Z0-9._-]/g, '-')
-        const ext = path.extname(safeName).toLowerCase()
-        if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) {
-          throw new Error('Extensão inválida. Use .png, .jpg, .jpeg, .webp, .gif ou .svg.')
-        }
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] ${target}.${action}`, async () => {
+          if (action === 'upsert') {
+            if (!item) throw new Error('Parâmetro "item" é obrigatório para action="upsert".')
+            const res = await upsertCharacter(booksRoot, bookId, item)
+            return { ok: true, ...res }
+          }
+          if (action === 'delete') {
+            if (!id) throw new Error('Parâmetro "id" é obrigatório para action="delete".')
+            const res = await deleteCharacter(booksRoot, bookId, id)
+            return { ok: true, ...res }
+          }
+          await saveCharacters(booksRoot, bookId, items ?? [])
+          return { ok: true, count: (items ?? []).length }
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
 
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] save_image (${kind}): ${safeName}`,
-          async () => {
-            const { bookDir } = await resolveBookLocation(booksRoot, bookId)
-            const targetDir =
-              kind === 'assets'
-                ? path.join(bookDir, 'assets')
-                : path.join(bookDir, 'referencias', 'imagens')
-            await fs.mkdir(targetDir, { recursive: true })
-            const targetPath = path.join(targetDir, safeName)
-
-            let buffer: Buffer
-            if (sourcePath) {
-              buffer = await fs.readFile(path.resolve(sourcePath))
-            } else {
-              const cleaned = (base64Data || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, '')
-              buffer = Buffer.from(cleaned, 'base64')
+  server.registerTool(
+    'gw_mutate_tags',
+    {
+      title: 'Gerenciar marcações e categorias (tags.json)',
+      description:
+        'Mutação unificada para marcações (target="mark": action="add"|"update"|"delete"), categorias (target="category": action="upsert"|"delete") ou arquivo completo (target="all": action="replace_all").',
+      inputSchema: {
+        target: z.enum(['mark', 'category', 'all']),
+        action: z.enum(['add', 'update', 'upsert', 'delete', 'replace_all']),
+        bookId: z.string().min(1),
+        // mark fields
+        markId: z.string().optional(),
+        chapterId: z.string().optional(),
+        categoryId: z.string().optional(),
+        quote: z.string().optional(),
+        note: z.string().optional(),
+        // category fields
+        category: z
+          .object({
+            id: z.string().optional(),
+            name: z.string().min(1),
+            color: z.string().optional(),
+            description: z.string().optional(),
+          })
+          .optional(),
+        // replace_all
+        tags: z
+          .object({
+            categories: z.array(z.record(z.string(), z.unknown())),
+            marks: z.array(z.record(z.string(), z.unknown())),
+            ignoredMentions: z.array(z.record(z.string(), z.unknown())).optional(),
+          })
+          .optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ target, action, bookId, markId, chapterId, categoryId, quote, note, category, tags }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] tags.${target}.${action}`, async () => {
+          if (target === 'mark') {
+            if (action === 'add') {
+              if (!chapterId || !categoryId || !quote) {
+                throw new Error('chapterId, categoryId e quote são obrigatórios para add mark.')
+              }
+              const res = await addMark(booksRoot, bookId, { chapterId, categoryId, quote, note })
+              return res
             }
+            if (action === 'update') {
+              if (!markId) throw new Error('markId é obrigatório para update mark.')
+              const res = await updateMark(booksRoot, bookId, markId, { categoryId, quote, note })
+              return res
+            }
+            if (action === 'delete') {
+              if (!markId) throw new Error('markId é obrigatório para delete mark.')
+              const res = await deleteMark(booksRoot, bookId, markId)
+              return { ok: true, ...res }
+            }
+          }
+          if (target === 'category') {
+            if (action === 'upsert') {
+              if (!category) throw new Error('category é obrigatório para upsert category.')
+              const res = await upsertTagCategory(booksRoot, bookId, category)
+              return res
+            }
+            if (action === 'delete') {
+              if (!categoryId) throw new Error('categoryId é obrigatório para delete category.')
+              const res = await deleteTagCategory(booksRoot, bookId, categoryId)
+              return { ok: true, ...res }
+            }
+          }
+          if (target === 'all' && action === 'replace_all') {
+            if (!tags) throw new Error('tags é obrigatório para replace_all.')
+            await saveTags(booksRoot, bookId, tags)
+            return { ok: true }
+          }
+          throw new Error(`Combinação inválida target="${target}" + action="${action}".`)
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
 
-            await fs.writeFile(targetPath, buffer)
-            const relativeUrl =
-              kind === 'assets'
-                ? `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(safeName)}`
-                : `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(safeName)}`
-            return { ok: true, fileName: safeName, kind, url: relativeUrl, bytes: buffer.length }
-          },
-        )
+  server.registerTool(
+    'gw_mutate_illustration',
+    {
+      title: 'Gerenciar ilustrações e salvar imagens',
+      description:
+        'Mutação unificada de ilustrações e imagens: action="upsert" (salva/atualiza ficha em illustrations.json), action="delete" (remove por id), action="replace_all" (sobrescreve lista) ou action="save_image" (salva arquivo em assets/ ou referencias/imagens/).',
+      inputSchema: {
+        action: z.enum(['upsert', 'delete', 'replace_all', 'save_image']),
+        bookId: z.string().min(1),
+        id: z.string().optional().describe('[delete] ID da ilustração'),
+        illustration: z.record(z.string(), z.unknown()).optional().describe('[upsert] Objeto da ilustração'),
+        illustrations: z.array(z.record(z.string(), z.unknown())).optional().describe('[replace_all] Lista completa'),
+        // save_image
+        kind: z.enum(['assets', 'references']).optional().describe('[save_image] assets/ ou referencias/imagens/'),
+        fileName: z.string().optional().describe('[save_image] Nome do arquivo'),
+        sourcePath: z.string().optional().describe('[save_image] Caminho local do arquivo'),
+        base64Data: z.string().optional().describe('[save_image] Conteúdo base64'),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ action, bookId, id, illustration, illustrations, kind, fileName, sourcePath, base64Data }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, `[mcp] illustration.${action}`, async () => {
+          if (action === 'upsert') {
+            if (!illustration) throw new Error('illustration é obrigatório para action="upsert".')
+            const res = await upsertIllustration(booksRoot, bookId, illustration)
+            return { ok: true, ...res }
+          }
+          if (action === 'delete') {
+            if (!id) throw new Error('id é obrigatório para action="delete".')
+            const res = await deleteIllustration(booksRoot, bookId, id)
+            return { ok: true, ...res }
+          }
+          if (action === 'replace_all') {
+            await saveIllustrations(booksRoot, bookId, illustrations ?? [])
+            return { ok: true, count: (illustrations ?? []).length }
+          }
+          // save_image
+          if (!kind || !fileName || (!sourcePath && !base64Data)) {
+            throw new Error('kind, fileName e (sourcePath ou base64Data) são obrigatórios para save_image.')
+          }
+          const safeName = path.basename(fileName.trim()).replace(/[^a-zA-Z0-9._-]/g, '-')
+          const ext = path.extname(safeName).toLowerCase()
+          if (!['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'].includes(ext)) {
+            throw new Error('Extensão inválida. Use .png, .jpg, .jpeg, .webp, .gif ou .svg.')
+          }
+          const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+          const targetDir =
+            kind === 'assets'
+              ? path.join(bookDir, 'assets')
+              : path.join(bookDir, 'referencias', 'imagens')
+          await fs.mkdir(targetDir, { recursive: true })
+          const targetPath = path.join(targetDir, safeName)
+          const buffer = sourcePath
+            ? await fs.readFile(path.resolve(sourcePath))
+            : Buffer.from((base64Data || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, ''), 'base64')
+          await fs.writeFile(targetPath, buffer)
+          const relativeUrl =
+            kind === 'assets'
+              ? `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(safeName)}`
+              : `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(safeName)}`
+          return { ok: true, fileName: safeName, kind, url: relativeUrl, bytes: buffer.length }
+        })
       } catch (err) {
         return errorResult(err)
       }

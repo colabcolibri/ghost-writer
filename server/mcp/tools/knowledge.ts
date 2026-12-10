@@ -13,7 +13,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
   server.registerTool(
     'gw_list_knowledge_files',
     {
-      title: 'Listar arquivos de conhecimento da história',
+      title: 'Listar arquivos de conhecimento',
       description:
         'Lista os arquivos de referência/conhecimento (PDF, TXT, MD, CSV, JSON, YAML) da pasta conhecimento/ do livro e da coleção.',
       inputSchema: {
@@ -23,8 +23,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     },
     async ({ bookId }) => {
       try {
-        const result = await listKnowledgeFiles(booksRoot, bookId)
-        return jsonResult(result)
+        return jsonResult(await listKnowledgeFiles(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
       }
@@ -36,7 +35,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Ler arquivo de conhecimento',
       description:
-        'Lê o conteúdo de um arquivo da pasta conhecimento/ (PDF com texto extraído automaticamente, MD, TXT, CSV, JSON). Para arquivos longos/PDFs, retorna trechos paginados (use offset e maxChars para continuar a leitura).',
+        'Lê o conteúdo de um arquivo da pasta conhecimento/ (PDF com texto extraído, MD, TXT, CSV, JSON). Suporta paginação via offset e maxChars.',
       inputSchema: {
         bookId: z.string().min(1),
         path: z.string().min(1),
@@ -48,67 +47,8 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     },
     async ({ bookId, path, scope, offset, maxChars }) => {
       try {
-        const file = await readKnowledgeFile(booksRoot, bookId, path, scope, {
-          offset,
-          maxChars,
-        })
-        return jsonResult(file)
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_save_knowledge_file',
-    {
-      title: 'Criar ou atualizar arquivo de conhecimento',
-      description:
-        'Salva um arquivo de texto ou dados (MD, TXT, CSV, JSON) na pasta conhecimento/ do livro ou coleção.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        path: z.string().min(1),
-        content: z.string(),
-        scope: z.enum(['book', 'collection']).optional(),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
-    },
-    async ({ bookId, path, content, scope }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] save_knowledge: ${path}`,
-          async () => {
-            const file = await saveKnowledgeFile(booksRoot, bookId, path, content, scope)
-            return { ok: true, file }
-          },
-        )
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_delete_knowledge_file',
-    {
-      title: 'Remover arquivo de conhecimento',
-      description: 'Remove um arquivo da pasta conhecimento/ do livro ou coleção.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        path: z.string().min(1),
-        scope: z.enum(['book', 'collection']).optional(),
-      },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
-    },
-    async ({ bookId, path, scope }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] delete_knowledge: ${path}`,
-          async () => deleteKnowledgeFile(booksRoot, bookId, path, scope),
+        return jsonResult(
+          await readKnowledgeFile(booksRoot, bookId, path, scope, { offset, maxChars }),
         )
       } catch (err) {
         return errorResult(err)
@@ -121,7 +61,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Buscar nos arquivos de conhecimento',
       description:
-        'Pesquisa um termo em todos os arquivos de conhecimento/referência (PDF, CSV, MD, TXT, JSON) do livro e da coleção.',
+        'Pesquisa literal em todos os arquivos de conhecimento/referência (PDF, CSV, MD, TXT, JSON) do livro e da coleção.',
       inputSchema: {
         bookId: z.string().min(1),
         query: z.string().min(1),
@@ -132,6 +72,41 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
       try {
         const results = await searchKnowledgeFiles(booksRoot, bookId, query)
         return jsonResult({ query, results })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_mutate_knowledge',
+    {
+      title: 'Salvar ou remover arquivo de conhecimento',
+      description:
+        'Mutação de arquivos em conhecimento/: action="save" (cria/atualiza MD, TXT, CSV, JSON) ou action="delete" (remove arquivo).',
+      inputSchema: {
+        action: z.enum(['save', 'delete']),
+        bookId: z.string().min(1),
+        path: z.string().min(1),
+        content: z.string().optional().describe('[save] Conteúdo do arquivo'),
+        scope: z.enum(['book', 'collection']).optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ action, bookId, path, content, scope }) => {
+      try {
+        return await withBookSnapshot(
+          booksRoot,
+          bookId,
+          `[mcp] knowledge.${action}: ${path}`,
+          async () => {
+            if (action === 'save') {
+              const file = await saveKnowledgeFile(booksRoot, bookId, path, content ?? '', scope)
+              return { ok: true, file }
+            }
+            return deleteKnowledgeFile(booksRoot, bookId, path, scope)
+          },
+        )
       } catch (err) {
         return errorResult(err)
       }
