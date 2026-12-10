@@ -810,24 +810,34 @@ export function BookHistoryDialog({
                         <button
                           type="button"
                           onClick={() => setDiffMode('commit')}
+                          title={
+                            isEn
+                              ? 'Show only what changed in this specific save'
+                              : 'Mostrar apenas o que mudou neste salvamento'
+                          }
                           className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
                             diffMode === 'commit'
                               ? 'bg-background text-foreground shadow-2xs'
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                         >
-                          {isEn ? 'Step' : 'Passo'}
+                          {isEn ? 'In this step' : 'Nesta etapa'}
                         </button>
                         <button
                           type="button"
                           onClick={() => setDiffMode('vsHead')}
+                          title={
+                            isEn
+                              ? 'Compare this older version against the current text'
+                              : 'Comparar esta versão antiga com o texto atual'
+                          }
                           className={`cursor-pointer rounded px-2 py-0.5 transition-colors ${
                             diffMode === 'vsHead'
                               ? 'bg-background text-foreground shadow-2xs'
                               : 'text-muted-foreground hover:text-foreground'
                           }`}
                         >
-                          {isEn ? 'vs Current' : 'vs Atual'}
+                          {isEn ? 'Compare to now' : 'Comparar com hoje'}
                         </button>
                       </div>
 
@@ -837,6 +847,11 @@ export function BookHistoryDialog({
                           variant="ghost"
                           size="sm"
                           className="h-7 gap-1 px-2 text-xs"
+                          title={
+                            isEn
+                              ? 'Restore only this file (keeps all other files untouched)'
+                              : 'Restaurar apenas este arquivo (os outros continuam iguais)'
+                          }
                           onClick={() =>
                             setRestoreTarget({
                               entry: selectedEntry,
@@ -846,7 +861,7 @@ export function BookHistoryDialog({
                           }
                         >
                           <RotateCcw className="size-3" />
-                          {isEn ? 'File' : 'Arquivo'}
+                          {isEn ? 'Only this file' : 'Só este arquivo'}
                         </Button>
                       )}
                       <Button
@@ -854,6 +869,11 @@ export function BookHistoryDialog({
                         variant="outline"
                         size="sm"
                         className="h-7 gap-1 px-2 text-xs"
+                        title={
+                          isEn
+                            ? 'Restore the entire book to this point (creates a backup first)'
+                            : 'Restaurar o livro inteiro para este ponto (salva backup antes)'
+                        }
                         onClick={() =>
                           setRestoreTarget({
                             entry: selectedEntry,
@@ -862,7 +882,7 @@ export function BookHistoryDialog({
                         }
                       >
                         <RotateCcw className="size-3" />
-                        {t('history.restore')}
+                        {isEn ? 'Restore book' : 'Restaurar livro'}
                       </Button>
                     </>
                   )}
@@ -928,7 +948,10 @@ export function BookHistoryDialog({
         title={t('history.confirmTitle')}
         description={
           restoreTarget?.filePath
-            ? `${restoreTarget.filePath} ← ${restoreTarget.label}`
+            ? t('history.confirmFileDesc', {
+                file: formatFriendlyFileLabel(restoreTarget.filePath, isEn).label,
+                message: restoreTarget.label,
+              })
             : t('history.confirmDesc', { message: restoreTarget?.label || '' })
         }
         confirmLabel={t('history.confirmButton')}

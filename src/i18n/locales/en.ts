@@ -584,8 +584,10 @@ export const en: TranslationDict = {
   },
   history: {
     title: 'Version History',
-    descBook: 'Restore points saved inside this book folder.',
-    descCollection: 'Unified version history for the entire Collection (all books).',
+    descBook:
+      'Safe timeline: restoring an older version saves a backup of the current state and adds a new step at the top — nothing is ever deleted.',
+    descCollection:
+      'Unified safe history for the entire Collection: restoring saves a backup first and adds a new step at the top.',
     snapshotPlaceholder: 'e.g., Before rewriting chapter 3...',
     createSnapshot: 'Save point',
     creating: 'Saving...',
@@ -594,8 +596,10 @@ export const en: TranslationDict = {
     restore: 'Restore',
     confirmTitle: 'Restore this version?',
     confirmDesc:
-      'Current state will be saved automatically before reverting to “{message}”.',
-    confirmButton: 'Restore version',
+      'Nothing will be deleted: we will automatically save a backup of the current state and create a new version at the top from “{message}”.',
+    confirmFileDesc:
+      'Only “{file}” will revert to “{message}” (other files remain untouched). An automatic backup is saved first so you can undo anytime.',
+    confirmButton: 'Restore as current',
     diffTitle: 'Changes since this version',
     noDiff: 'No differences to display.',
   },

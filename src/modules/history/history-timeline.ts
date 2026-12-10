@@ -56,7 +56,7 @@ export function describeHistoryEntry(
     const tool = (colonIdx >= 0 ? body.slice(0, colonIdx) : body).trim()
     const detailRaw = (colonIdx >= 0 ? body.slice(colonIdx + 1) : '').trim()
 
-    if (tool === 'replace_in_chapter') {
+    if (tool === 'replace_in_chapter' || tool === 'chapter.replace') {
       return {
         entry,
         isMcp: true,
@@ -66,7 +66,7 @@ export function describeHistoryEntry(
         categoryKey: 'edits',
       }
     }
-    if (tool === 'save_chapter') {
+    if (tool === 'save_chapter' || tool === 'chapter.save') {
       return {
         entry,
         isMcp: true,
@@ -76,7 +76,7 @@ export function describeHistoryEntry(
         categoryKey: 'edits',
       }
     }
-    if (tool === 'delete_chapter') {
+    if (tool === 'delete_chapter' || tool === 'chapter.delete') {
       return {
         entry,
         isMcp: true,
@@ -86,30 +86,34 @@ export function describeHistoryEntry(
         categoryKey: 'edits',
       }
     }
-    if (tool === 'upsert_thread' || tool === 'delete_thread') {
+    if (tool === 'upsert_thread' || tool === 'delete_thread' || tool.startsWith('thread.')) {
+      const isDel = tool === 'delete_thread' || tool.endsWith('.delete')
       return {
         entry,
         isMcp: true,
         kind: 'audit',
-        title:
-          tool === 'delete_thread'
-            ? isEn
-              ? 'Removed thread'
-              : 'Removeu fio'
-            : isEn
-              ? 'Updated thread'
-              : 'Mapeou fio',
+        title: isDel
+          ? isEn
+            ? 'Removed thread'
+            : 'Removeu fio'
+          : isEn
+            ? 'Updated thread'
+            : 'Mapeou fio',
         detail: detailRaw,
         categoryKey: 'threads',
       }
     }
-    if (tool === 'report_coherence_issue' || tool === 'update_coherence_issue_status') {
+    if (
+      tool === 'report_coherence_issue' ||
+      tool === 'update_coherence_issue_status' ||
+      tool.startsWith('issue.')
+    ) {
       return {
         entry,
         isMcp: true,
         kind: 'audit',
         title:
-          tool === 'update_coherence_issue_status'
+          tool === 'update_coherence_issue_status' || tool.endsWith('.update_status')
             ? isEn
               ? 'Updated alert'
               : 'Atualizou alerta'
@@ -120,7 +124,7 @@ export function describeHistoryEntry(
         categoryKey: 'issues',
       }
     }
-    if (tool === 'upsert_canon_fact' || tool === 'delete_canon_fact') {
+    if (tool === 'upsert_canon_fact' || tool === 'delete_canon_fact' || tool.startsWith('canon.')) {
       return {
         entry,
         isMcp: true,
@@ -130,12 +134,18 @@ export function describeHistoryEntry(
         categoryKey: 'canon',
       }
     }
-    if (tool.includes('character')) {
+    if (tool.includes('character') || tool.includes('concept')) {
       return {
         entry,
         isMcp: true,
         kind: 'meta',
-        title: isEn ? 'Updated cast' : 'Atualizou elenco',
+        title: tool.includes('concept')
+          ? isEn
+            ? 'Updated concepts'
+            : 'Atualizou conceitos'
+          : isEn
+            ? 'Updated cast'
+            : 'Atualizou elenco',
         detail: detailRaw,
         categoryKey: 'other',
       }
@@ -161,22 +171,43 @@ export function describeHistoryEntry(
   }
 
   if (msg.startsWith('restore:')) {
+    const rest = msg.slice('restore:'.length).trim()
+    const [targetPart, refPart] = rest.split('->').map((s) => s.trim())
+    const isFull = targetPart === 'full book'
     return {
       entry,
       isMcp: false,
       kind: 'restore',
-      title: isEn ? 'Restored version' : 'Versão restaurada',
-      detail: msg.slice('restore:'.length).trim(),
+      title: isFull
+        ? isEn
+          ? 'Restored full book'
+          : 'Restaurou o livro inteiro'
+        : isEn
+          ? 'Restored file'
+          : 'Restaurou arquivo',
+      detail: refPart
+        ? isFull
+          ? isEn
+            ? `From #${refPart}`
+            : `A partir da versão #${refPart}`
+          : `${targetPart} ← #${refPart}`
+        : rest,
       categoryKey: 'other',
     }
   }
   if (msg.startsWith('safety:')) {
+    const rest = msg.slice('safety:'.length).trim()
+    const refMatch = rest.match(/restoring\s+([a-zA-Z0-9_-]+)/i)
     return {
       entry,
       isMcp: false,
       kind: 'system',
-      title: isEn ? 'Auto safety backup' : 'Backup automático',
-      detail: '',
+      title: isEn ? 'Auto backup before restore' : 'Backup antes da restauração',
+      detail: refMatch?.[1]
+        ? isEn
+          ? `Saved state before reverting to #${refMatch[1]}`
+          : `Estado salvo antes de voltar para #${refMatch[1]}`
+        : '',
       categoryKey: 'other',
     }
   }

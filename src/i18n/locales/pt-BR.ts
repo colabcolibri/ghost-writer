@@ -583,8 +583,10 @@ export const ptBR = {
   },
   history: {
     title: 'Histórico de Versões',
-    descBook: 'Pontos de restauração salvos na pasta deste livro.',
-    descCollection: 'Histórico unificado de toda a Coleção (todos os livros).',
+    descBook:
+      'Linha do tempo segura: restaurar uma versão cria um backup do estado atual e registra um novo ponto no topo, sem apagar nada.',
+    descCollection:
+      'Histórico unificado e seguro da Coleção: restaurar salva um backup antes e cria um novo ponto no topo, sem apagar versões.',
     snapshotPlaceholder: 'Ex: Antes de reescrever o capítulo 3...',
     createSnapshot: 'Salvar ponto',
     creating: 'Salvando...',
@@ -593,8 +595,10 @@ export const ptBR = {
     restore: 'Restaurar',
     confirmTitle: 'Restaurar esta versão?',
     confirmDesc:
-      'O estado atual será salvo automaticamente antes de voltar para “{message}”.',
-    confirmButton: 'Restaurar versão',
+      'Nada será apagado: vamos salvar um backup automático do estado atual e criar uma nova versão no topo com o conteúdo de “{message}”.',
+    confirmFileDesc:
+      'Apenas “{file}” voltará para “{message}” (os outros arquivos continuam iguais). Salvamos um backup automático antes para você poder desfazer quando quiser.',
+    confirmButton: 'Restaurar como atual',
     diffTitle: 'Alterações desde esta versão',
     noDiff: 'Sem diferenças para exibir.',
   },
