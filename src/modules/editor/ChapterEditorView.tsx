@@ -421,7 +421,7 @@ export function ChapterEditorView({
 
   const wasBookScopeRef = useRef(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isBookScopeActive) {
       wasBookScopeRef.current = false
       onSyncActiveChapterRef.current?.(null)
@@ -429,32 +429,37 @@ export function ChapterEditorView({
     }
     const enteringBookScope = !wasBookScopeRef.current
     wasBookScopeRef.current = true
-    const behavior: ScrollBehavior = enteringBookScope ? 'auto' : 'smooth'
 
-    if (mode === 'mapped' && mappedScope === 'book') {
-      const timer = window.setTimeout(() => {
-        const target = mappedContainerRef.current?.querySelector(
-          `[data-mapped-chapter-id="${chapter.id}"]`,
-        )
-        if (target) {
-          suppressFor(550)
-          target.scrollIntoView({ behavior, block: 'start' })
-        }
-      }, enteringBookScope ? 20 : 60)
-      return () => window.clearTimeout(timer)
+    const container =
+      mode === 'mapped' && mappedScope === 'book'
+        ? mappedContainerRef.current
+        : mode === 'editorial' && editorialScope === 'book'
+          ? editorialContainerRef.current
+          : null
+    const selector =
+      mode === 'mapped'
+        ? `[data-mapped-chapter-id="${chapter.id}"]`
+        : `[data-editorial-chapter-id="${chapter.id}"]`
+
+    if (enteringBookScope) {
+      const target = container?.querySelector(selector)
+      if (target) {
+        suppressFor(550)
+        suppressEditorialFor(550)
+        target.scrollIntoView({ behavior: 'instant', block: 'start' })
+      }
+      return
     }
-    if (mode === 'editorial' && editorialScope === 'book') {
-      const timer = window.setTimeout(() => {
-        const target = editorialContainerRef.current?.querySelector(
-          `[data-editorial-chapter-id="${chapter.id}"]`,
-        )
-        if (target) {
-          suppressEditorialFor(550)
-          target.scrollIntoView({ behavior, block: 'start' })
-        }
-      }, enteringBookScope ? 20 : 60)
-      return () => window.clearTimeout(timer)
-    }
+
+    const timer = window.setTimeout(() => {
+      const target = container?.querySelector(selector)
+      if (target) {
+        suppressFor(550)
+        suppressEditorialFor(550)
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+      }
+    }, 60)
+    return () => window.clearTimeout(timer)
   }, [isBookScopeActive, mode, mappedScope, editorialScope, chapter.id, suppressFor, suppressEditorialFor])
 
   const words = useMemo(() => countWords(draftContent), [draftContent])
