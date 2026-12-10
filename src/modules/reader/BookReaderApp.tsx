@@ -610,26 +610,84 @@ export function BookReaderApp({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => {
-                setAppearanceOpen(false)
-                setTocOpen((v) => !v)
-              }}
-              className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors"
-              style={{
-                backgroundColor: tocOpen ? palette.surface : 'transparent',
-                border: `1px solid ${palette.border}`,
-              }}
-            >
-              <List className="size-3.5" />
-              <span className="hidden sm:inline">{isEn ? 'Contents' : 'Sumário'}</span>
-              {!showCoverLanding && activeIndex >= 0 && (
-                <span className="font-mono text-[11px] opacity-65">
-                  {activeIndex + 1}/{readableChapters.length}
-                </span>
-              )}
-            </button>
+            {!showCoverLanding && readableChapters.length > 0 ? (
+              <div
+                className="inline-flex h-9 shrink-0 items-center overflow-hidden rounded-full text-xs font-medium transition-colors"
+                style={{
+                  backgroundColor: tocOpen ? palette.surface : 'transparent',
+                  border: `1px solid ${palette.border}`,
+                }}
+              >
+                <button
+                  type="button"
+                  disabled={!prevChapter}
+                  onClick={() => prevChapter && navigateToChapter(prevChapter.id)}
+                  title={
+                    prevChapter
+                      ? `${isEn ? 'Previous' : 'Anterior'}: ${prevChapter.title}`
+                      : isEn
+                        ? 'First chapter'
+                        : 'Primeiro capítulo'
+                  }
+                  aria-label={isEn ? 'Previous chapter' : 'Capítulo anterior'}
+                  className="inline-flex h-full cursor-pointer items-center justify-center px-2 transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-25"
+                >
+                  <ChevronLeft className="size-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAppearanceOpen(false)
+                    setTocOpen((v) => !v)
+                  }}
+                  className="inline-flex h-full cursor-pointer items-center gap-1.5 px-2.5 transition-opacity hover:opacity-80"
+                  style={{
+                    borderLeft: `1px solid ${palette.border}`,
+                    borderRight: `1px solid ${palette.border}`,
+                  }}
+                >
+                  <List className="size-3.5" />
+                  <span className="hidden sm:inline">{isEn ? 'Contents' : 'Sumário'}</span>
+                  {activeIndex >= 0 && (
+                    <span className="font-mono text-[11px] opacity-65">
+                      {activeIndex + 1}/{readableChapters.length}
+                    </span>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={!nextChapter}
+                  onClick={() => nextChapter && navigateToChapter(nextChapter.id, true)}
+                  title={
+                    nextChapter
+                      ? `${isEn ? 'Next' : 'Próximo'}: ${nextChapter.title}`
+                      : isEn
+                        ? 'Last chapter'
+                        : 'Último capítulo'
+                  }
+                  aria-label={isEn ? 'Next chapter' : 'Próximo capítulo'}
+                  className="inline-flex h-full cursor-pointer items-center justify-center px-2 transition-opacity hover:opacity-80 disabled:cursor-default disabled:opacity-25"
+                >
+                  <ChevronRight className="size-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAppearanceOpen(false)
+                  setTocOpen((v) => !v)
+                }}
+                className="inline-flex h-9 shrink-0 cursor-pointer items-center gap-2 rounded-full px-3 text-xs font-medium transition-colors"
+                style={{
+                  backgroundColor: tocOpen ? palette.surface : 'transparent',
+                  border: `1px solid ${palette.border}`,
+                }}
+              >
+                <List className="size-3.5" />
+                <span className="hidden sm:inline">{isEn ? 'Contents' : 'Sumário'}</span>
+              </button>
+            )}
 
             <button
               type="button"
