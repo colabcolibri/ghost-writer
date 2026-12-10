@@ -1,5 +1,5 @@
 allowBuilds:
-  core-js: set this to true or false
-  esbuild: set this to true or false
-onlyBuiltDependencies:
-  - esbuild
+  core-js: true
+  esbuild: true
+  onnxruntime-node: true
+  protobufjs: true

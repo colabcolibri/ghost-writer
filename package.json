@@ -14,6 +14,8 @@
     "mcp": "node server/mcp-server.ts"
   },
   "dependencies": {
+    "@ghost/engine": "file:../ghost-core/packages/engine",
+    "@ghost/ui": "file:../ghost-core/packages/ui",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@radix-ui/react-dialog": "^1.1.15",
