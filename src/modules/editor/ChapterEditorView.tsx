@@ -6,6 +6,7 @@ import {
   ChevronDown,
   Eye,
   EyeOff,
+  FileCode2,
   FileText,
   Image,
   PenLine,
@@ -19,6 +20,7 @@ import {
   getSelectedEditorText,
   MarkdownEditorSurface,
   MarkdownFormatToolbar,
+  MarkdownSourceEditor,
   useMarkdownTiptap,
 } from '@ghost/ui'
 import {
@@ -193,6 +195,7 @@ export function ChapterEditorView({
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
   const [draftContent, setDraftContent] = useState(content)
+  const [sourceMode, setSourceMode] = useState(false)
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
@@ -295,7 +298,7 @@ export function ChapterEditorView({
     commitValue(latestDraftRef.current)
   }
 
-  const { editor: tiptapEditor } = useMarkdownTiptap({
+  const { editor: tiptapEditor, setMarkdownSilently } = useMarkdownTiptap({
     documentKey: `${bookMeta.id}::${chapter.id}`,
     content,
     placeholder: t('editor.writePlaceholder'),
@@ -570,6 +573,25 @@ export function ChapterEditorView({
           <div className="flex shrink-0 items-center gap-1.5">
             {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
               <>
+                <Button
+                  type="button"
+                  variant={sourceMode ? 'secondary' : 'outline'}
+                  size="sm"
+                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+                  onClick={() => {
+                    if (sourceMode) {
+                      setMarkdownSilently(latestDraftRef.current)
+                      setSourceMode(false)
+                    } else {
+                      flushDraftNow()
+                      setSourceMode(true)
+                    }
+                  }}
+                  title="Alternar modo código-fonte Markdown (.md)"
+                >
+                  <FileCode2 className="size-3.5" />
+                  Markdown
+                </Button>
                 {onOpenImagePicker && (
                   <Button
                     variant="outline"
@@ -684,6 +706,17 @@ export function ChapterEditorView({
         </div>
       </div>
 
+      {mode === 'write' &&
+        !sourceMode &&
+        chapter.kind !== 'catalog' &&
+        chapter.kind !== 'cover' && (
+          <MarkdownFormatToolbar
+            editor={tiptapEditor}
+            compactProse
+            className="no-print border-border/50 bg-muted/25 shrink-0 border-t-0 border-b px-5 py-1.5"
+          />
+        )}
+
       {/* Main Canvas */}
       <ScrollArea className="min-h-0 flex-1">
         {mode === 'write' && chapter.kind === 'catalog' && (
@@ -720,16 +753,25 @@ export function ChapterEditorView({
                 <h2 className="font-serif text-2xl font-semibold tracking-tight">{chapter.title}</h2>
               </div>
               <Separator className="mb-6" />
-              <MarkdownFormatToolbar
-                editor={tiptapEditor}
-                compactProse
-                className="border-border/50 bg-muted/25 -mx-8 mb-6 border-y px-6 py-1.5 md:-mx-12 md:px-10"
-              />
-              <MarkdownEditorSurface
-                editor={tiptapEditor}
-                onBlur={flushDraftNow}
-                onShortcutSave={flushDraftNow}
-              />
+              {sourceMode ? (
+                <MarkdownSourceEditor
+                  value={draftContent}
+                  onChange={(next) => {
+                    latestDraftRef.current = next
+                    setDraftContent(next)
+                    scheduleSmartSave(next)
+                  }}
+                  onBlur={flushDraftNow}
+                  onShortcutSave={flushDraftNow}
+                  placeholder={t('editor.writePlaceholder')}
+                />
+              ) : (
+                <MarkdownEditorSurface
+                  editor={tiptapEditor}
+                  onBlur={flushDraftNow}
+                  onShortcutSave={flushDraftNow}
+                />
+              )}
             </div>
           </div>
         )}
