@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, BookOpen, Bookmark, Cpu, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
+import { Activity, BookOpen, Bookmark, ChevronDown, Cpu, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppPresenceMatrix,
   AppSectionHeader,
@@ -8,6 +8,9 @@ import {
   Card,
   CardContent,
   CardHeader,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   Progress,
   ScrollArea,
   Tabs,
@@ -63,6 +66,7 @@ export function BookOverviewView({
   const kindLabels = getBookKindLabels(bookKind, t)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [coverConfigOpen, setCoverConfigOpen] = useState(false)
+  const [exportMenuOpen, setExportMenuOpen] = useState(false)
   const [exportReaderOpen, setExportReaderOpen] = useState(false)
   const [dossierCharacter, setDossierCharacter] = useState<CharacterProfile | null>(null)
   const [settingsTab, setSettingsTab] = useState<BookSettingsTab>('general')
@@ -129,22 +133,39 @@ export function BookOverviewView({
               {meta.subtitle && <p className="text-muted-foreground mt-1 text-sm">{meta.subtitle}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setExportReaderOpen(true)}
-              >
-                <Globe className="size-4" />
-                {t('overview.exportWebReader')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={onOpenPdfPreview}
-              >
-                <FileDown className="size-4" />
-                {t('overview.exportPdf')}
-              </Button>
+              <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
+                <PopoverTrigger asChild>
+                  <Button variant="default" size="sm" className="gap-1.5">
+                    <FileDown className="size-4" />
+                    <span>{locale === 'en' ? 'Export' : 'Exportar'}</span>
+                    <ChevronDown className="size-3.5 opacity-80" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-60 space-y-1 p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportMenuOpen(false)
+                      onOpenPdfPreview()
+                    }}
+                    className="hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs font-medium transition-colors"
+                  >
+                    <FileDown className="text-primary size-3.5 shrink-0" />
+                    <span>{t('overview.exportPdf')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setExportMenuOpen(false)
+                      setExportReaderOpen(true)
+                    }}
+                    className="hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs transition-colors"
+                  >
+                    <Globe className="text-muted-foreground size-3.5 shrink-0" />
+                    <span>{t('overview.exportWebReader')}</span>
+                  </button>
+                </PopoverContent>
+              </Popover>
               <Button variant="outline" size="sm" onClick={() => setCoverConfigOpen(true)}>
                 <ImageIcon className="size-4" />
                 {t('editor.configureCover')}
