@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   groupEditorialBlocks,
   renderInlineMarkdown,
@@ -598,21 +599,19 @@ export function EditorialPageEngine({
       isEvenPage: startPage % 2 === 0,
       isToc: true,
     }
-    return (
-      <>
-        {/* Hidden DOM measurer matching exact A5 TOC geometry */}
-        <div
-          aria-hidden="true"
-          className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
+    const tocMeasurer = (
+      <div
+        aria-hidden="true"
+        className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
+      >
+        <article
+          className={cn(
+            'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
+            geometry.pagePaddingClass,
+          )}
         >
-          <article
-            className={cn(
-              'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
-              geometry.pagePaddingClass,
-            )}
-          >
-            {renderPageHeader(measureChromeCtx)}
-            <div ref={tocSlotMeasureRef} className="min-h-0 flex-1" />
+          {renderPageHeader(measureChromeCtx)}
+          <div ref={tocSlotMeasureRef} className="min-h-0 flex-1" />
             {renderPageFooter(measureChromeCtx)}
           </article>
           <div ref={tocListMeasureRef} className={cn('font-serif', geometry.measureWidthClass)}>
@@ -631,6 +630,11 @@ export function EditorialPageEngine({
             )}
           </div>
         </div>
+    )
+
+    return (
+      <>
+        {typeof document !== 'undefined' ? createPortal(tocMeasurer, document.body) : tocMeasurer}
 
         {/* Rendered A5 TOC pages */}
         <div className="space-y-8">
@@ -649,7 +653,10 @@ export function EditorialPageEngine({
               <article
                 key={pageIdx}
                 lang={effectiveLang}
-                style={{ backgroundColor: pageTypography.paperColor }}
+                style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
                 className={cn(
                   'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
                   geometry.pagePaddingClass,
@@ -692,7 +699,10 @@ export function EditorialPageEngine({
                         >
                           <span
                             className="bg-paper dark:!bg-paper relative z-10 pr-1.5"
-                            style={{ backgroundColor: pageTypography.paperColor }}
+                            style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
                           >
                             {entry.chapter.title}
                           </span>
@@ -702,7 +712,10 @@ export function EditorialPageEngine({
                           />
                           <span
                             className="bg-paper dark:!bg-paper text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
-                            style={{ backgroundColor: pageTypography.paperColor }}
+                            style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
                           >
                             {chapterStartPages[entry.chapter.id] || entry.chapter.order}
                           </span>
@@ -773,7 +786,10 @@ export function EditorialPageEngine({
                         >
                           <span
                             className="bg-paper dark:!bg-paper relative z-10 pr-1.5"
-                            style={{ backgroundColor: pageTypography.paperColor }}
+                            style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
                           >
                             {ch.title}
                           </span>
@@ -783,7 +799,10 @@ export function EditorialPageEngine({
                           />
                           <span
                             className="bg-paper dark:!bg-paper text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
-                            style={{ backgroundColor: pageTypography.paperColor }}
+                            style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
                           >
                             {chapterStartPages[ch.id] || ch.order}
                           </span>
@@ -817,35 +836,33 @@ export function EditorialPageEngine({
     isEvenPage: (startPage + 1) % 2 === 0,
   }
 
-  return (
-    <>
-      {/* Hidden DOM measurement box matching exact A5 page geometry */}
-      <div
-        aria-hidden="true"
-        className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
+  const proseMeasurer = (
+    <div
+      aria-hidden="true"
+      className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
+    >
+      <article
+        className={cn(
+          'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
+          geometry.pagePaddingClass,
+        )}
       >
-        <article
-          className={cn(
-            'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
-            geometry.pagePaddingClass,
-          )}
+        {renderPageHeader(measureChromeCtx)}
+        <div ref={slotMeasureRef} className="min-h-0 flex-1" />
+        {renderPageFooter(measureChromeCtx)}
+      </article>
+      <div className={geometry.measureWidthClass} lang={effectiveLang}>
+        <div
+          ref={blocksMeasureRef}
+          className="flex flex-col font-serif"
+          style={{
+            ...pageTypography.proseStyle,
+            fontSize: `${layoutConfig.fontSize}px`,
+            lineHeight: layoutConfig.lineHeight,
+            gap: `${layoutConfig.paragraphGap}px`,
+          }}
         >
-          {renderPageHeader(measureChromeCtx)}
-          <div ref={slotMeasureRef} className="min-h-0 flex-1" />
-          {renderPageFooter(measureChromeCtx)}
-        </article>
-        <div className={geometry.measureWidthClass} lang={effectiveLang}>
-          <div
-            ref={blocksMeasureRef}
-            className="flex flex-col font-serif"
-            style={{
-              ...pageTypography.proseStyle,
-              fontSize: `${layoutConfig.fontSize}px`,
-              lineHeight: layoutConfig.lineHeight,
-              gap: `${layoutConfig.paragraphGap}px`,
-            }}
-          >
-            {editorialBlocks.map((b, idx) => {
+          {editorialBlocks.map((b, idx) => {
               const prevType = idx > 0 ? editorialBlocks[idx - 1].type : null
               const dropCapIdx = editorialRules.dropCap
                 ? editorialBlocks.findIndex((item) => isEligibleForDropCap(item))
@@ -857,12 +874,18 @@ export function EditorialPageEngine({
                   editorialRules.noIndentAfterHeading,
                 ),
                 applyDropCap: idx === dropCapIdx,
+                overrideTextAlign: pageAlignment.textAlign,
                 resolveAssetUrl,
               })
             })}
           </div>
         </div>
       </div>
+  )
+
+  return (
+    <>
+      {typeof document !== 'undefined' ? createPortal(proseMeasurer, document.body) : proseMeasurer}
 
       {/* Rendered A5 pages */}
       <div className="space-y-8">
@@ -880,7 +903,10 @@ export function EditorialPageEngine({
             <article
               key={pageIdx}
               lang={effectiveLang}
-              style={{ backgroundColor: pageTypography.paperColor }}
+              style={{
+                backgroundColor: pageTypography.paperColor,
+                color: 'var(--paper-foreground, #1f1c18)',
+              }}
               className={cn(
                 'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
                 geometry.pagePaddingClass,

@@ -23,7 +23,11 @@ import {
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { useBookPagination } from '@/hooks/use-book-pagination'
-import { buildEditorialTocGroups, resolveChapterPageAlignment } from '@/lib/editorial-sections'
+import {
+  buildEditorialTocGroups,
+  normalizeBookChapterOrders,
+  resolveChapterPageAlignment,
+} from '@/lib/editorial-sections'
 import {
   BOOK_FONT_OPTIONS,
   resolveBookFontOption,
@@ -149,7 +153,7 @@ export function BookReaderApp({
 
   const orderedChapters = useMemo(() => {
     if (!manifest) return []
-    return [...manifest.meta.chapters].sort((a, b) => a.order - b.order)
+    return normalizeBookChapterOrders(manifest.meta.parts || [], manifest.meta.chapters || [])
   }, [manifest])
 
   const loadBookManifest = useCallback(async () => {
