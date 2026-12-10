@@ -698,6 +698,9 @@ export function App() {
             onUpdateCoverConfig={(coverConfig) =>
               void updateMeta({ ...bundle.meta, coverConfig })
             }
+            onUpdateCatalogData={(catalogData) =>
+              updateMeta({ ...bundle.meta, catalogData })
+            }
             onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
             onOpenImagePicker={() => setImagePickerOpen(true)}
           />

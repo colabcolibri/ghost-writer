@@ -528,6 +528,7 @@ export const ptBR = {
   presets: {
     capa: 'Capa',
     'folha-rosto': 'Folha de Rosto',
+    'ficha-catalografica': 'Ficha Catalográfica (CIP)',
     dedicatoria: 'Dedicatória',
     epigrafe: 'Epígrafe',
     agradecimentos: 'Agradecimentos',

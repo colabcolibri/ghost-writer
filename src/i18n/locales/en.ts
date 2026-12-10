@@ -529,6 +529,7 @@ export const en: TranslationDict = {
   presets: {
     capa: 'Cover',
     'folha-rosto': 'Title Page',
+    'ficha-catalografica': 'Cataloging-in-Publication (CIP)',
     dedicatoria: 'Dedication',
     epigrafe: 'Epigraph',
     agradecimentos: 'Acknowledgments',

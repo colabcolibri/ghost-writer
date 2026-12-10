@@ -51,7 +51,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         partId: z.string().optional().describe('[save] ID da parte no book.json'),
         status: z.string().optional().describe('[save] Status (rascunho, revisao, pronto)'),
         kind: z
-          .enum(['cover', 'toc', 'frontmatter', 'chapter', 'backmatter', 'promo'])
+          .enum(['cover', 'toc', 'catalog', 'frontmatter', 'chapter', 'backmatter', 'promo'])
           .optional()
           .describe('[save] Categoria: cover, toc, frontmatter, chapter, backmatter, promo'),
         hideChrome: z.boolean().optional().describe('[save] Ocultar cabeçalho e página no PDF'),

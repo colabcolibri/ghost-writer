@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type {
+  BookCatalogData,
   BookChapter,
   BookCoverConfig,
   BookLayoutConfig,
@@ -22,6 +23,7 @@ export interface PageTemplateProps {
   layoutMode: PreviewLayoutMode
   layoutConfig: BookLayoutConfig
   coverConfig?: BookCoverConfig
+  catalogData?: BookCatalogData
   startPage?: number
   chapterStartPages?: Record<string, number>
   onSelectChapter: (chapterId: string) => void

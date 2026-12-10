@@ -187,6 +187,7 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   return (
     chapter.kind === 'cover' ||
     chapter.kind === 'toc' ||
+    chapter.kind === 'catalog' ||
     chapter.kind === 'promo' ||
     Boolean(chapter.hideChrome)
   )
@@ -207,6 +208,43 @@ export interface BookTranslationMeta {
 
 export type BookKind = 'fiction' | 'nonfiction'
 
+export interface BookCatalogData {
+  /** Ex.: "Luciano Jr., Sérgio" (se vazio, deriva de meta.author) */
+  authorInverted?: string
+  /** Código Cutter-Sanborn (ex.: "L937c") */
+  cutter?: string
+  /** Título principal (se vazio, usa meta.title) */
+  title?: string
+  /** Subtítulo (se vazio, usa meta.subtitle) */
+  subtitle?: string
+  /** Nome completo do autor na entrada de responsabilidade */
+  authorDisplay?: string
+  /** Tradutor, ilustrador, revisor, etc. (ex.: "Revisão: Maria Silva") */
+  contributors?: string
+  /** Ex.: "1. ed." */
+  edition?: string
+  /** Cidade de publicação (ex.: "São Paulo") */
+  city?: string
+  /** Editora ou selo (ex.: "Edição do Autor") */
+  publisher?: string
+  /** Ano de publicação (ex.: "2026") */
+  year?: string
+  /** Descrição física (ex.: "180 p. ; 21 cm") */
+  physicalDesc?: string
+  /** ISBN-13 (ex.: "978-65-00-00000-0") */
+  isbn?: string
+  /** Assuntos numerados / entradas secundárias (1 por linha ou separados por ;) */
+  subjects?: string
+  /** Classificação Decimal de Dewey (ex.: "158.2") */
+  cdd?: string
+  /** Classificação Decimal Universal (opcional) */
+  cdu?: string
+  /** Bibliotecário responsável (ex.: "Bibliotecário: Nome — CRB-8/0000") */
+  librarian?: string
+  /** Nota de copyright / créditos editoriais exibida acima da ficha */
+  copyrightNote?: string
+}
+
 export interface BookMeta {
   id: string
   title: string
@@ -220,6 +258,7 @@ export interface BookMeta {
   pageTemplate?: PageTemplateId
   layoutConfig?: BookLayoutConfig
   coverConfig?: BookCoverConfig
+  catalogData?: BookCatalogData
   agentContext?: BookAgentContext
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
   createdAt: string

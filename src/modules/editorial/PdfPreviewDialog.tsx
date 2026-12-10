@@ -156,6 +156,7 @@ export function PdfPreviewDialog({
                 layoutMode="paginated"
                 layoutConfig={layoutConfig}
                 coverConfig={bookMeta.coverConfig}
+                catalogData={bookMeta.catalogData}
                 startPage={chapterStartPages[ch.id] || 1}
                 chapterStartPages={chapterStartPages}
                 onSelectChapter={() => {}}

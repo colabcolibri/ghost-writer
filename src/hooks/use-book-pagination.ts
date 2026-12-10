@@ -41,6 +41,7 @@ function measureChapterPagesInDom(
   measurerEl: HTMLElement,
 ): number {
   if (chapter.kind === 'cover') return 0
+  if (chapter.kind === 'catalog') return 1
   if (chapter.kind === 'toc') {
     const entries = flattenEditorialTocEntries(meta.parts || [], meta.chapters || [])
     if (entries.length === 0) return 1

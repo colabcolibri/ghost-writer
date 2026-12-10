@@ -57,10 +57,12 @@ import { cn } from '@/lib/utils'
 import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
+import { CatalogEditorView } from '@/modules/editor/CatalogEditorView'
 import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
 import { BookPageRenderer, type PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import {
   DEFAULT_BOOK_LAYOUT,
+  type BookCatalogData,
   type BookChapter,
   type BookCoverConfig,
   type BookLayoutConfig,
@@ -149,6 +151,7 @@ interface ChapterEditorViewProps {
   onSyncActiveChapter?: (chapterId: string | null) => void
   onUpdateLayoutConfig: (config: BookLayoutConfig) => void
   onUpdateCoverConfig: (config: BookCoverConfig) => void
+  onUpdateCatalogData?: (catalogData: BookCatalogData) => Promise<void>
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
   onOpenImagePicker?: () => void
 }
@@ -179,6 +182,7 @@ export function ChapterEditorView({
   onSyncActiveChapter,
   onUpdateLayoutConfig,
   onUpdateCoverConfig,
+  onUpdateCatalogData,
   onOpenPdfPreview,
   onOpenImagePicker,
 }: ChapterEditorViewProps) {
@@ -628,7 +632,7 @@ export function ChapterEditorView({
           </Tabs>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {mode === 'write' && (
+            {mode === 'write' && chapter.kind !== 'catalog' && (
               <>
                 <Button
                   variant="ghost"
@@ -766,7 +770,16 @@ export function ChapterEditorView({
 
       {/* Main Canvas */}
       <ScrollArea className="min-h-0 flex-1">
-        {mode === 'write' && (
+        {mode === 'write' && chapter.kind === 'catalog' && (
+          <CatalogEditorView
+            bookMeta={bookMeta}
+            onUpdateCatalog={(next) =>
+              onUpdateCatalogData ? onUpdateCatalogData(next) : Promise.resolve()
+            }
+          />
+        )}
+
+        {mode === 'write' && chapter.kind !== 'catalog' && (
           <div className="mx-auto max-w-3xl px-6 py-8">
             <ChapterContextStrip
               bookMeta={bookMeta}
@@ -1076,6 +1089,7 @@ export function ChapterEditorView({
                         layoutMode={layoutMode}
                         layoutConfig={layoutConfig}
                         coverConfig={bookMeta.coverConfig}
+                        catalogData={bookMeta.catalogData}
                         startPage={chapterStartPages[ch.id] || 1}
                         chapterStartPages={chapterStartPages}
                         onSelectChapter={onSelectChapter}
@@ -1099,6 +1113,7 @@ export function ChapterEditorView({
                 layoutMode={layoutMode}
                 layoutConfig={layoutConfig}
                 coverConfig={bookMeta.coverConfig}
+                catalogData={bookMeta.catalogData}
                 startPage={chapterStartPages[chapter.id] || 1}
                 chapterStartPages={chapterStartPages}
                 onSelectChapter={onSelectChapter}

@@ -26,6 +26,7 @@ import {
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { cn } from '@/lib/utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
+import { CatalogPageRenderer } from '@/modules/editorial/CatalogPageRenderer'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
@@ -354,14 +355,16 @@ export function EditorialPageEngine({
   layoutMode,
   layoutConfig,
   coverConfig,
+  catalogData,
   startPage = 1,
   chapterStartPages = {},
   onSelectChapter,
 }: EditorialPageEngineProps) {
   const isCover = chapter.kind === 'cover'
   const isToc = chapter.kind === 'toc'
+  const isCatalog = chapter.kind === 'catalog'
   const omitChrome = shouldOmitPageChrome(chapter)
-  const needsPagination = !isCover && !isToc && layoutMode === 'paginated'
+  const needsPagination = !isCover && !isToc && !isCatalog && layoutMode === 'paginated'
   const needsTocPagination = isToc && layoutMode === 'paginated'
   const editorialBlocks = useMemo(() => groupEditorialBlocks(paragraphs), [paragraphs])
   const flatTocEntries = useMemo(
@@ -498,6 +501,19 @@ export function EditorialPageEngine({
         coverConfig={coverConfig}
         imageStyle={resolveBookImageStyle(layoutConfig)}
         paperColor={pageTypography.paperColor}
+      />
+    )
+  }
+
+  if (isCatalog) {
+    return (
+      <CatalogPageRenderer
+        bookTitle={bookTitle}
+        bookSubtitle={bookSubtitle}
+        bookAuthor={bookAuthor}
+        catalogData={catalogData}
+        layoutConfig={layoutConfig}
+        isEn={effectiveLang.toLowerCase().startsWith('en')}
       />
     )
   }

@@ -1,9 +1,10 @@
-export type ChapterKind = 'cover' | 'toc' | 'frontmatter' | 'chapter' | 'backmatter' | 'promo'
+export type ChapterKind = 'cover' | 'toc' | 'catalog' | 'frontmatter' | 'chapter' | 'backmatter' | 'promo'
 export type SectionGroup = 'pre' | 'text' | 'post' | 'promo'
 
 export type SectionPresetId =
   | 'capa'
   | 'folha-rosto'
+  | 'ficha-catalografica'
   | 'dedicatoria'
   | 'epigrafe'
   | 'agradecimentos'
@@ -31,6 +32,7 @@ export interface SectionPreset {
 export const CHAPTER_KIND_LABELS: Record<ChapterKind, string> = {
   cover: 'Capa',
   toc: 'Sumário',
+  catalog: 'Ficha Catalográfica',
   frontmatter: 'Pré-textual',
   chapter: 'Textual (Capítulo)',
   backmatter: 'Pós-textual',
@@ -71,6 +73,15 @@ export const SECTION_PRESETS: SectionPreset[] = [
     defaultTitle: 'Folha de Rosto',
     hideChrome: true,
     template: (title) => `[center] # ${title}\n\n[center] Edição do Autor\n`,
+  },
+  {
+    id: 'ficha-catalografica',
+    group: 'pre',
+    kind: 'catalog',
+    label: 'Ficha Catalográfica (CIP)',
+    defaultTitle: 'Ficha Catalográfica',
+    hideChrome: true,
+    template: () => `<!-- Ficha catalográfica editada pelo formulário padrão CIP -->\n`,
   },
   {
     id: 'dedicatoria',
@@ -193,7 +204,7 @@ export function getPresetsByGroup(group: SectionGroup): SectionPreset[] {
 }
 
 export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
-  if (kind === 'cover' || kind === 'toc' || kind === 'frontmatter') return 'pre'
+  if (kind === 'cover' || kind === 'toc' || kind === 'catalog' || kind === 'frontmatter') return 'pre'
   if (kind === 'backmatter') return 'post'
   if (kind === 'promo') return 'promo'
   return 'text'
