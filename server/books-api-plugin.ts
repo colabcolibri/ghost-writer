@@ -853,6 +853,41 @@ export function booksApiPlugin(): Plugin {
             return sendJson(res, 200, report)
           }
 
+          // GET /api/books/:bookId/vectors/sync-stream
+          if (
+            method === 'GET' &&
+            parts.length === 3 &&
+            parts[1] === 'vectors' &&
+            parts[2] === 'sync-stream'
+          ) {
+            const cfg = await readAppConfig(projectRoot)
+            const presetId = cfg.vectorModelPreset || DEFAULT_VECTOR_MODEL_PRESET
+            res.writeHead(200, {
+              'Content-Type': 'text/event-stream; charset=utf-8',
+              'Cache-Control': 'no-cache, no-transform',
+              Connection: 'keep-alive',
+            })
+            const emit = (payload: unknown) => {
+              if (!res.writableEnded) {
+                res.write(`data: ${JSON.stringify(payload)}\n\n`)
+              }
+            }
+            try {
+              const report = await syncBookVectorIndex(booksRoot, bookId, presetId, (progress) => {
+                emit({ type: 'progress', ...progress })
+              })
+              emit({ type: 'done', report })
+            } catch (err) {
+              emit({
+                type: 'error',
+                message: err instanceof Error ? err.message : 'Falha ao indexar vetores',
+              })
+            } finally {
+              if (!res.writableEnded) res.end()
+            }
+            return
+          }
+
           // POST /api/books/:bookId/vectors/sync
           if (
             method === 'POST' &&

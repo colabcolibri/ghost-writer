@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Activity, BookOpen, Bookmark, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
+import { Activity, BookOpen, Bookmark, Cpu, FileDown, FileText, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppPresenceMatrix,
   AppSectionHeader,
@@ -36,6 +36,7 @@ import {
 import { ExportWebReaderDialog } from './ExportWebReaderDialog'
 import { BookPacingSection } from './BookPacingSection'
 import { StoryMapSection } from './StoryMapSection'
+import { VectorAnalysisPanel } from './VectorAnalysisPanel'
 import type {
   BookBundle,
   BookMeta,
@@ -216,6 +217,12 @@ export function BookOverviewView({
               <Users className="size-3.5" />
               {kindLabels.charactersTab}
             </TabsTrigger>
+            {bookKind === 'nonfiction' && (
+              <TabsTrigger value="vectors" className="gap-1.5">
+                <Cpu className="size-3.5" />
+                {locale === 'en' ? 'Vectors & Semantics' : 'Vetores & Semântica'}
+              </TabsTrigger>
+            )}
             <TabsTrigger value="agents" className="gap-1.5">
               <Sparkles className="size-3.5" />
               {t('overview.tabAgents')}
@@ -240,7 +247,6 @@ export function BookOverviewView({
 
           <TabsContent value="pacing" className="space-y-6">
             <BookPacingSection
-              bookId={meta.id}
               bookKind={bookKind}
               bodyChapters={bodyChapters}
               chaptersContent={chaptersContent}
@@ -248,6 +254,16 @@ export function BookOverviewView({
               onOpenChapter={onOpenChapter}
             />
           </TabsContent>
+
+          {bookKind === 'nonfiction' && (
+            <TabsContent value="vectors" className="space-y-6">
+              <VectorAnalysisPanel
+                bookId={meta.id}
+                bodyChapters={bodyChapters}
+                onOpenChapter={onOpenChapter}
+              />
+            </TabsContent>
+          )}
 
           <TabsContent value="agents" className="space-y-4">
             <Card className="editorial-sheet">

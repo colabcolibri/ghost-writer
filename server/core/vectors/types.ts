@@ -63,13 +63,33 @@ export interface VectorRedundancyPair {
   score: number
 }
 
+export interface VectorChunkSummary {
+  id: string
+  sourceType: VectorSourceType
+  sourceId: string
+  heading?: string
+  preview: string
+  charCount: number
+  stale: boolean
+  updatedAt: string
+}
+
+export interface VectorIndexProgress {
+  phase: 'scanning' | 'embedding' | 'saving'
+  current: number
+  total: number
+  label?: string
+}
+
 export interface VectorAnalysisReport {
   indexed: boolean
   model?: string
   dimensions?: number
   updatedAt?: string
   chunkCount: number
+  staleCount: number
   bySourceType: Record<VectorSourceType, number>
   conceptCoverage: VectorConceptCoverageHit[]
   redundancies: VectorRedundancyPair[]
+  chunks: VectorChunkSummary[]
 }

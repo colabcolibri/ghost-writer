@@ -14,7 +14,9 @@ import {
 import type {
   VectorAnalysisReport,
   VectorChunk,
+  VectorChunkSummary,
   VectorConceptCoverageHit,
+  VectorIndexProgress,
   VectorRedundancyPair,
   VectorSearchHit,
   VectorSearchOptions,
@@ -66,24 +68,17 @@ function formatConceptChunkText(c: Record<string, unknown>): string {
   return parts.filter(Boolean).join('\n')
 }
 
-export async function syncBookVectorIndex(
-  booksRoot: string,
+async function collectBookSourceChunks(
+  bookDir: string,
   bookId: string,
-  presetId: VectorModelPresetId = DEFAULT_VECTOR_MODEL_PRESET,
-): Promise<VectorAnalysisReport> {
-  const loc = await resolveBookLocation(booksRoot, bookId)
-  const meta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
-  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
-  if (meta.bookKind !== 'nonfiction') {
-    throw new Error('O índice vetorial está habilitado apenas para livros de Não-Ficção.')
-  }
-
+  meta: BookMetaFile,
+): Promise<VectorChunk[]> {
   const chunks: VectorChunk[] = []
 
   // 1. Chapters
   for (const ch of meta.chapters) {
     try {
-      const content = await fs.readFile(path.join(loc.bookDir, ch.file), 'utf8')
+      const content = await fs.readFile(path.join(bookDir, ch.file), 'utf8')
       chunks.push(...chunkMarkdownBySection(bookId, 'chapter', ch.id, content))
     } catch {
       // chapter file may not exist yet
@@ -91,7 +86,7 @@ export async function syncBookVectorIndex(
   }
 
   // 2. Concepts, practices & cases
-  const entities = await readEntitiesFromDir(loc.bookDir, 'nonfiction')
+  const entities = await readEntitiesFromDir(bookDir, 'nonfiction')
   for (const entity of entities) {
     const id = String(entity.id || '')
     if (!id) continue
@@ -110,16 +105,43 @@ export async function syncBookVectorIndex(
   }
 
   // 3. Knowledge files
-  const knowledgeDir = path.join(loc.bookDir, 'conhecimento')
+  const knowledgeDir = path.join(bookDir, 'conhecimento')
   const knowledgeFiles = await collectKnowledgeTextFiles(knowledgeDir, knowledgeDir)
   for (const kf of knowledgeFiles) {
     chunks.push(...chunkMarkdownBySection(bookId, 'knowledge', kf.relPath, kf.content))
   }
 
+  return chunks
+}
+
+export async function syncBookVectorIndex(
+  booksRoot: string,
+  bookId: string,
+  presetId: VectorModelPresetId = DEFAULT_VECTOR_MODEL_PRESET,
+  onProgress?: (progress: VectorIndexProgress) => void,
+): Promise<VectorAnalysisReport> {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  const meta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+  if (meta.bookKind !== 'nonfiction') {
+    throw new Error('O índice vetorial está habilitado apenas para livros de Não-Ficção.')
+  }
+
+  onProgress?.({ phase: 'scanning', current: 0, total: 1 })
+  const chunks = await collectBookSourceChunks(loc.bookDir, bookId, meta)
+
   const provider = new TransformersEmbeddingProvider(presetId)
   const store = new LocalVectorStore(loc.bookDir)
-  await store.indexChunks(chunks, provider)
+  await store.indexChunks(chunks, provider, (info) => {
+    onProgress?.({
+      phase: 'embedding',
+      current: info.current,
+      total: info.total,
+      label: info.label,
+    })
+  })
 
+  onProgress?.({ phase: 'saving', current: chunks.length, total: chunks.length })
   return analyzeBookVectors(booksRoot, bookId)
 }
 
@@ -128,8 +150,12 @@ export async function analyzeBookVectors(
   bookId: string,
 ): Promise<VectorAnalysisReport> {
   const loc = await resolveBookLocation(booksRoot, bookId)
+  const meta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
   const store = new LocalVectorStore(loc.bookDir)
   const index = await store.load()
+
+  const liveChunks = meta ? await collectBookSourceChunks(loc.bookDir, bookId, meta) : []
+  const liveHashById = new Map(liveChunks.map((c) => [c.id, c.contentHash]))
 
   const bySourceType = { chapter: 0, concept: 0, knowledge: 0 }
   for (const chunk of index.chunks) {
@@ -140,9 +166,11 @@ export async function analyzeBookVectors(
     return {
       indexed: false,
       chunkCount: 0,
+      staleCount: liveChunks.length,
       bySourceType,
       conceptCoverage: [],
       redundancies: [],
+      chunks: [],
     }
   }
 
@@ -197,15 +225,40 @@ export async function analyzeBookVectors(
   }
   redundancies.sort((a, b) => b.score - a.score)
 
+  let staleCount = 0
+  const chunkSummaries: VectorChunkSummary[] = index.chunks.map((c) => {
+    const liveHash = liveHashById.get(c.id)
+    const stale = !liveHash || liveHash !== c.contentHash
+    if (stale) staleCount += 1
+    return {
+      id: c.id,
+      sourceType: c.sourceType,
+      sourceId: c.sourceId,
+      heading: c.heading,
+      preview: c.text.slice(0, 160).replace(/\s+/g, ' ').trim(),
+      charCount: c.text.length,
+      stale,
+      updatedAt: c.updatedAt,
+    }
+  })
+
+  // Count live chunks not yet in index
+  const indexedIds = new Set(index.chunks.map((c) => c.id))
+  for (const live of liveChunks) {
+    if (!indexedIds.has(live.id)) staleCount += 1
+  }
+
   return {
     indexed: true,
     model: index.model,
     dimensions: index.dimensions,
     updatedAt: index.updatedAt,
     chunkCount: index.chunks.length,
+    staleCount,
     bySourceType,
     conceptCoverage: conceptCoverage.slice(0, 120),
     redundancies: redundancies.slice(0, 25),
+    chunks: chunkSummaries,
   }
 }
 

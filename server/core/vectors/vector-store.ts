@@ -108,9 +108,14 @@ export class LocalVectorStore {
     await fs.writeFile(this.indexPath, JSON.stringify(index, null, 2), 'utf8')
   }
 
-  async indexChunks(chunks: VectorChunk[], provider: EmbeddingProvider): Promise<VectorIndexFile> {
+  async indexChunks(
+    chunks: VectorChunk[],
+    provider: EmbeddingProvider,
+    onProgress?: (info: { current: number; total: number; label?: string }) => void,
+  ): Promise<VectorIndexFile> {
     const index = await this.load()
     const existingById = new Map(index.chunks.map((c) => [c.id, c]))
+    const nextMap = new Map<string, VectorChunk>()
     const toEmbed: VectorChunk[] = []
 
     for (const chunk of chunks) {
@@ -121,21 +126,33 @@ export class LocalVectorStore {
         prev.model === provider.model &&
         Array.isArray(prev.embedding)
       ) {
-        existingById.set(chunk.id, prev)
+        nextMap.set(chunk.id, prev)
       } else {
         toEmbed.push(chunk)
       }
     }
 
-    if (toEmbed.length > 0) {
-      const embeddings = await provider.embed(toEmbed.map((c) => c.text))
-      toEmbed.forEach((chunk, i) => {
-        existingById.set(chunk.id, {
+    const batchSize = 8
+    for (let i = 0; i < toEmbed.length; i += batchSize) {
+      const batch = toEmbed.slice(i, i + batchSize)
+      onProgress?.({
+        current: i,
+        total: toEmbed.length,
+        label: batch[0]?.heading || batch[0]?.sourceId,
+      })
+      const embeddings = await provider.embed(batch.map((c) => c.text))
+      batch.forEach((chunk, idx) => {
+        nextMap.set(chunk.id, {
           ...chunk,
-          embedding: embeddings[i],
+          embedding: embeddings[idx],
           model: provider.model,
           updatedAt: new Date().toISOString(),
         })
+      })
+      onProgress?.({
+        current: Math.min(toEmbed.length, i + batch.length),
+        total: toEmbed.length,
+        label: batch[batch.length - 1]?.heading || batch[batch.length - 1]?.sourceId,
       })
     }
 
@@ -145,7 +162,7 @@ export class LocalVectorStore {
       model: provider.model,
       dimensions: provider.dimensions,
       updatedAt: new Date().toISOString(),
-      chunks: Array.from(existingById.values()),
+      chunks: Array.from(nextMap.values()),
     }
     await this.save(nextIndex)
     return nextIndex

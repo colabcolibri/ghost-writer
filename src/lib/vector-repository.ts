@@ -33,12 +33,31 @@ export interface VectorRedundancyPair {
   score: number
 }
 
+export interface VectorChunkSummary {
+  id: string
+  sourceType: 'chapter' | 'concept' | 'knowledge'
+  sourceId: string
+  heading?: string
+  preview: string
+  charCount: number
+  stale: boolean
+  updatedAt: string
+}
+
+export interface VectorIndexProgress {
+  phase: 'scanning' | 'embedding' | 'saving'
+  current: number
+  total: number
+  label?: string
+}
+
 export interface VectorAnalysisReport {
   indexed: boolean
   model?: string
   dimensions?: number
   updatedAt?: string
   chunkCount: number
+  staleCount: number
   bySourceType: {
     chapter: number
     concept: number
@@ -46,6 +65,7 @@ export interface VectorAnalysisReport {
   }
   conceptCoverage: VectorConceptCoverageHit[]
   redundancies: VectorRedundancyPair[]
+  chunks: VectorChunkSummary[]
 }
 
 export interface VectorSearchHit {
@@ -131,6 +151,50 @@ export const vectorRepository = {
       `/api/books/${encodeURIComponent(bookId)}/vectors/sync`,
       { method: 'POST', body: JSON.stringify(presetId ? { presetId } : {}) },
     )
+  },
+  async syncIndexStream(
+    bookId: string,
+    onProgress: (progress: VectorIndexProgress) => void,
+  ): Promise<VectorAnalysisReport> {
+    const response = await fetch(
+      `/api/books/${encodeURIComponent(bookId)}/vectors/sync-stream`,
+    )
+    if (!response.ok || !response.body) {
+      throw new Error(`HTTP ${response.status} ao indexar vetores`)
+    }
+    const reader = response.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    let finalReport: VectorAnalysisReport | null = null
+    while (true) {
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const chunks = buffer.split('\n\n')
+      buffer = chunks.pop() || ''
+      for (const chunk of chunks) {
+        const line = chunk
+          .split('\n')
+          .find((l) => l.startsWith('data: '))
+          ?.slice(6)
+        if (!line) continue
+        const evt = JSON.parse(line) as
+          | ({ type: 'progress' } & VectorIndexProgress)
+          | { type: 'done'; report: VectorAnalysisReport }
+          | { type: 'error'; message: string }
+        if (evt.type === 'progress') {
+          onProgress(evt)
+        } else if (evt.type === 'done') {
+          finalReport = evt.report
+        } else if (evt.type === 'error') {
+          throw new Error(evt.message)
+        }
+      }
+    }
+    if (!finalReport) {
+      return this.getAnalysis(bookId)
+    }
+    return finalReport
   },
   search(bookId: string, query: string, topK = 8): Promise<{ hits: VectorSearchHit[] }> {
     return requestJson<{ hits: VectorSearchHit[] }>(
