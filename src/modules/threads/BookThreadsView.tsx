@@ -45,8 +45,10 @@ import {
   buildIssueWorkPrompt,
   buildSpecificAuditPrompt,
   buildThreadWorkPrompt,
+  buildWritingReviewPrompt,
   getAuditPasses,
   getAuditPassLabel,
+  WRITING_REVIEW_PASSES,
   type AuditPassId,
 } from '@/lib/audit-prompts'
 import {
@@ -114,7 +116,7 @@ export function BookThreadsView({
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
-  const [copiedPassId, setCopiedPassId] = useState<AuditPassId | 'full' | null>(null)
+  const [copiedPassId, setCopiedPassId] = useState<AuditPassId | 'full' | 'writing_full' | null>(null)
   const [copiedWorkId, setCopiedWorkId] = useState<string | null>(null)
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
@@ -1545,6 +1547,112 @@ export function BookThreadsView({
                 : undefined
             }
           />
+
+          <div className="space-y-1 pt-1">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+              {isEn ? 'Writing Reviewers (Prose & Copy-Editing)' : 'Revisores de Escrita & Prosa (MCP + Subagentes)'}
+            </p>
+          </div>
+
+          <AuditPassCard
+            highlighted
+            title={
+              isEn
+                ? 'Full Writing Review (4 Parallel Subagents)'
+                : 'Revisão Completa de Escrita (4 Subagentes em Paralelo)'
+            }
+            description={
+              isEn
+                ? 'Dispatches 4 specialist writing reviewers in parallel (prose continuity & logical jumps, redundancy, clarity/rhythm, and copy-editing).'
+                : 'Dispara os 4 revisores especialistas em paralelo via subagentes (saltos lógicos, redundância, clareza/ritmo e copidesque).'
+            }
+            badgeLabel={isEn ? 'Subagents' : 'Subagentes'}
+            lastRunLabel={
+              latestAuditByPass.get('writing_full')
+                ? t('threads.auditLastRunAt', {
+                    date: formatAuditDate(latestAuditByPass.get('writing_full')!.ranAt),
+                  })
+                : undefined
+            }
+            summary={latestAuditByPass.get('writing_full')?.summary}
+            isEn={isEn}
+            copied={copiedPassId === 'writing_full'}
+            runInChatLabel={t('agent.runInChat')}
+            copyLabel={t('threads.copyPassPrompt')}
+            copiedLabel={t('threads.copiedAuditPrompt')}
+            onCopy={() => {
+              const prompt = buildWritingReviewPrompt(
+                { bookId: meta.id, title: meta.title, bookKind },
+                locale,
+              )
+              void navigator.clipboard.writeText(prompt)
+              setCopiedPassId('writing_full')
+              window.setTimeout(() => setCopiedPassId((prev) => (prev === 'writing_full' ? null : prev)), 2000)
+            }}
+            onRunInChat={
+              onOpenInAgentChat
+                ? () => {
+                    const prompt = buildWritingReviewPrompt(
+                      { bookId: meta.id, title: meta.title, bookKind },
+                      locale,
+                    )
+                    setAuditDialogOpen(false)
+                    onOpenInAgentChat(
+                      prompt,
+                      isEn ? 'Full Writing Review' : 'Revisão Completa de Escrita',
+                    )
+                  }
+                : undefined
+            }
+          />
+
+          {WRITING_REVIEW_PASSES.map((pass) => {
+            const passAudit = latestAuditByPass.get(pass.id)
+            return (
+              <AuditPassCard
+                key={pass.id}
+                title={isEn ? pass.titleEn : pass.titlePt}
+                description={isEn ? pass.descEn : pass.descPt}
+                lastRunLabel={
+                  passAudit
+                    ? t('threads.auditLastRunAt', { date: formatAuditDate(passAudit.ranAt) })
+                    : undefined
+                }
+                neverRunLabel={!passAudit ? t('threads.auditNeverRun') : undefined}
+                summary={passAudit?.summary}
+                isEn={isEn}
+                copied={copiedPassId === pass.id}
+                runInChatLabel={t('agent.runInChat')}
+                copyLabel={t('threads.copyPassPrompt')}
+                copiedLabel={t('threads.copiedAuditPrompt')}
+                onCopy={() => void handleCopySpecificPass(pass.id)}
+                onRunInChat={
+                  onOpenInAgentChat
+                    ? () => {
+                        const prompt = buildSpecificAuditPrompt(
+                          pass.id,
+                          {
+                            bookId: meta.id,
+                            title: meta.title,
+                            collectionId: data.collectionId,
+                            bookKind,
+                          },
+                          locale,
+                        )
+                        setAuditDialogOpen(false)
+                        onOpenInAgentChat(prompt, isEn ? pass.titleEn : pass.titlePt)
+                      }
+                    : undefined
+                }
+              />
+            )
+          })}
+
+          <div className="space-y-1 border-t pt-3">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+              {isEn ? 'Structural & Coherence Audits' : 'Auditoria Estrutural & Coerência'}
+            </p>
+          </div>
 
           {availableAuditPasses.map((pass) => {
             const passAudit = latestAuditByPass.get(pass.id)

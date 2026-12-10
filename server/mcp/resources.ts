@@ -113,6 +113,52 @@ Se um livro de \`nonfiction\` ainda tiver fichas ou alertas antigos criados no m
 - Registre arcos e fatos multi-livro com \`scope: "collection"\` e conflitos entre livros com \`scope: "collection"\`.
 `
 
+const WRITING_REVIEW_GUIDE = `# Ghost Writer — Protocolo de Revisão de Escrita & Subagentes
+
+Leia este protocolo ANTES de executar revisões de prosa, fluidez, saltos lógicos, redundância, ritmo ou copidesque.
+
+## Diferença para Auditoria Estrutural
+- **Auditoria Estrutural (\`gw://guide/auditing\`):** olha a arquitetura da obra (fios, cânone, personagens/conceitos, linha do tempo, voz).
+- **Revisão de Escrita (\`gw://guide/writing-review\`):** olha a **qualidade do texto parágrafo a parágrafo** — como um editor/revisor profissional de ghost writing.
+
+## Regras de Ouro dos Revisores de Escrita
+1. **Somente leitura no manuscrito por padrão:** NUNCA altere arquivos \`.md\` sem pedido explícito do autor. Registre achados via \`gw_report_coherence_issue\` com \`chapterId\`, \`quote\` exata presente no capítulo e uma \`suggestion\` concreta (ex.: frase-ponte sugerida, corte ou reescrita pontual).
+2. **Preserve a voz do autor:** corrija saltos lógicos, vícios e ruídos sem pasteurizar o estilo pessoal declarado em \`agentContext\`.
+3. **Sem excesso nem perfeccionismo mecânico:** não exija que todo parágrafo tenha conectivo artificial ("além disso", "portanto"); sinalize apenas quando houver **salto lógico real** ou quebra de compreensão.
+4. **Rastreabilidade obrigatória:** informe \`auditPassId\` (\`prose_flow\`, \`redundancy_conciseness\`, \`clarity_rhythm\`, \`style_grammar\` ou \`writing_full\`) em todo \`gw_report_coherence_issue\` e finalize com \`gw_record_audit_run\`.
+
+## Como Orquestrar com Subagentes (\`gw_spawn_subtask\`)
+Quando o autor pedir uma revisão de escrita completa (ou multi-capítulo):
+1. Leia \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\` (para não repetir alertas já existentes ou \`intentional\`).
+2. Atue como **Editor-Chefe** e dispare os revisores especialistas em paralelo via \`gw_spawn_subtask\` (1 sub-task por lente abaixo, passando \`bookId\`, \`threadId\` e instruções para consultar \`gw://guide/writing-review\`):
+   - **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)**
+   - **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)**
+   - **Revisor de Clareza & Ritmo (\`clarity_rhythm\`)**
+   - **Revisor de Copidesque & Ortografia (\`style_grammar\`)**
+3. Se o autor pedir para aplicar correções depois de aprovar, use \`gw_replace_in_chapter\` com precisão.
+
+## As 4 Lentes de Revisão de Escrita
+
+### 1. Continuidade de Prosa & Saltos Lógicos (\`prose_flow\`)
+- Leia cada capítulo em sequência parágrafo a parágrafo.
+- Verifique a **costura lógica** entre um parágrafo e o seguinte, entre exemplos e teoria, e entre seções/subtítulos.
+- **Exemplo clássico de salto lógico:** o parágrafo A fecha falando de *"manual de truques verbais vs. linguagem de vida"* e o parágrafo B começa abruptamente com *"Podemos olhar para a CNV sob dois aspectos complementares"*, sem ponte explicando como esses dois aspectos nascem da visão de linguagem de vida.
+- Para cada salto: reporte em \`gw_report_coherence_issue\` (\`category: "timeline"\` ou \`"continuity"\`, \`severity: "warning"\` ou \`"suggestion"\`, \`auditPassId: "prose_flow"\`) com \`quote\` do parágrafo de chegada e uma \`suggestion\` com 1–2 opções de frase-ponte.
+
+### 2. Redundância, Repetição & Enxugamento (\`redundancy_conciseness\`)
+- Em Não-Ficção, rode \`gw_vector_analysis\` primeiro para checar \`redundancies\` (pares de capítulos ≥ 80%).
+- Identifique ideias explicadas duas vezes dentro do mesmo capítulo ou entre capítulos sem ganho didático, além de rodeios e enchimento.
+- Reporte com \`auditPassId: "redundancy_conciseness"\` sugerindo o que cortar, fundir ou referenciar.
+
+### 3. Clareza, Ritmo & Fluidez (\`clarity_rhythm\`)
+- Detecte parágrafos-muralha densos sem respiro, frases longas/ambíguas que exigem releitura, excesso de abstração sem ancoragem concreta e quebras bruscas de ritmo.
+- Reporte com \`auditPassId: "clarity_rhythm"\` indicando como quebrar, simplificar ou dar fôlego ao trecho.
+
+### 4. Copidesque, Ortografia & Padrão Editorial (\`style_grammar\`)
+- Verifique erros objetivos de ortografia, acentuação, pontuação, concordância, crase, aspas, travessões (\`—\`) e consistência de termos/maiúsculas.
+- Reporte com \`auditPassId: "style_grammar"\` e correção exata em \`suggestion\`.
+`
+
 const BOOK_CREATION_PLAYBOOK = `# Ghost Writer — Playbook de Criação Guiada (Ficção & Não-Ficção)
 
 Use este playbook quando o autor quiser começar ou estruturar um livro do zero.
@@ -184,6 +230,26 @@ export function registerEditorialResources(server: McpServer): void {
           uri: uri.href,
           mimeType: 'text/markdown',
           text: AUDITING_GUIDE,
+        },
+      ],
+    }),
+  )
+
+  server.registerResource(
+    'writing-review-guide',
+    'gw://guide/writing-review',
+    {
+      title: 'Ghost Writer Writing Review & Subagent Orchestration Guide',
+      description:
+        'Protocolo para revisores profissionais de escrita (continuidade/saltos lógicos, redundância, clareza/ritmo e copidesque) com disparo paralelo via gw_spawn_subtask.',
+      mimeType: 'text/markdown',
+    },
+    async (uri) => ({
+      contents: [
+        {
+          uri: uri.href,
+          mimeType: 'text/markdown',
+          text: WRITING_REVIEW_GUIDE,
         },
       ],
     }),

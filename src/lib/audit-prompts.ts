@@ -7,6 +7,10 @@ export type AuditPassId =
   | 'timeline'
   | 'voice'
   | 'collection'
+  | 'prose_flow'
+  | 'redundancy_conciseness'
+  | 'clarity_rhythm'
+  | 'style_grammar'
 
 export interface AuditPassDefinition {
   id: AuditPassId
@@ -109,6 +113,37 @@ export const NONFICTION_AUDIT_PASSES: AuditPassDefinition[] = [
   },
 ]
 
+export const WRITING_REVIEW_PASSES: AuditPassDefinition[] = [
+  {
+    id: 'prose_flow',
+    titlePt: 'Continuidade de Prosa & Saltos Lógicos',
+    titleEn: 'Prose Continuity & Logical Jumps',
+    descPt: 'Detecta saltos lógicos entre parágrafos/seções e sugere pontes naturais sem engessar o texto.',
+    descEn: 'Catches logical jumps between paragraphs/sections and suggests natural bridges.',
+  },
+  {
+    id: 'redundancy_conciseness',
+    titlePt: 'Redundância & Enxugamento',
+    titleEn: 'Redundancy & Conciseness',
+    descPt: 'Aponta ideias repetidas, rodeios e trechos sobrepostos para cortar ou fundir.',
+    descEn: 'Flags repeated ideas, filler prose, and overlapping sections to trim or merge.',
+  },
+  {
+    id: 'clarity_rhythm',
+    titlePt: 'Clareza, Ritmo & Fluidez',
+    titleEn: 'Clarity, Rhythm & Readability',
+    descPt: 'Localiza parágrafos-muralha, frases labirínticas e quebras de ritmo de leitura.',
+    descEn: 'Spots dense walls of text, convoluted sentences, and reading rhythm breaks.',
+  },
+  {
+    id: 'style_grammar',
+    titlePt: 'Copidesque, Ortografia & Padrão',
+    titleEn: 'Copy-Editing & Grammar',
+    descPt: 'Caça desvios de ortografia, pontuação, crase, concordância e termos inconsistentes.',
+    descEn: 'Catches typos, punctuation slips, agreement errors, and inconsistent styling.',
+  },
+]
+
 export const AUDIT_PASSES = FICTION_AUDIT_PASSES
 
 export function getAuditPasses(bookKind: BookKind = 'fiction'): AuditPassDefinition[] {
@@ -121,10 +156,50 @@ export function getAuditPassLabel(
   bookKind: BookKind = 'fiction',
 ): string {
   if (passId === 'full') return locale === 'en' ? 'Full Audit' : 'Auditoria Completa'
+  if (passId === 'writing_full') {
+    return locale === 'en' ? 'Full Writing Review' : 'Revisão Completa de Escrita'
+  }
   const passes = getAuditPasses(bookKind)
-  const found = passes.find((p) => p.id === passId) || FICTION_AUDIT_PASSES.find((p) => p.id === passId)
+  const found =
+    passes.find((p) => p.id === passId) ||
+    WRITING_REVIEW_PASSES.find((p) => p.id === passId) ||
+    FICTION_AUDIT_PASSES.find((p) => p.id === passId)
   if (!found) return passId
   return locale === 'en' ? found.titleEn : found.titlePt
+}
+
+export function buildWritingReviewPrompt(
+  params: { bookId: string; title: string; bookKind?: BookKind },
+  locale: 'pt-BR' | 'en',
+): string {
+  const { bookId, title, bookKind = 'fiction' } = params
+  if (locale === 'en') {
+    return [
+      `Act as Lead Ghost-Writer Editor and run a **Full Writing Review** on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.`,
+      `First, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (including \`agentContext\`), and \`gw_get_threads\`.`,
+      ``,
+      `Orchestrate the 4 specialist writing reviewers **in parallel using \`gw_spawn_subtask\`** (passing \`bookId\`, \`threadId\`, and instructing each subagent to read \`gw://guide/writing-review\` and inspect chapters with \`gw_get_chapter\`):`,
+      `1. **Prose Continuity & Logical Jumps (\`prose_flow\`)**`,
+      `2. **Redundancy & Conciseness (\`redundancy_conciseness\`)**`,
+      `3. **Clarity, Rhythm & Readability (\`clarity_rhythm\`)**`,
+      `4. **Copy-Editing & Grammar (\`style_grammar\`)**`,
+      ``,
+      `Keep .md files read-only by default (report exact quotes + concrete \`suggestion\` via \`gw_report_coherence_issue\`), then finalize with \`gw_record_audit_run\` (\`passId: "writing_full"\`) and present a prioritized editorial action plan.`,
+    ].join('\n')
+  }
+
+  return [
+    `Atue como **Editor-Chefe & Revisor Ghost Writer** e execute uma **Revisão Completa de Escrita** em "${title}" (bookId: "${bookId}", tipo: ${bookKind === 'nonfiction' ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.`,
+    `Antes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\`.`,
+    ``,
+    `Dispare os **4 revisores especialistas em paralelo via \`gw_spawn_subtask\`** (passando \`bookId\`, \`threadId\` e instruindo cada subagente a seguir \`gw://guide/writing-review\` e ler os capítulos com \`gw_get_chapter\`):`,
+    `1. **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)** — caça transições bruscas e saltos lógicos entre parágrafos/seções, sugerindo pontes naturais.`,
+    `2. **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)** — caça repetições internas e entre capítulos (em Não-Ficção, use \`gw_vector_analysis\`).`,
+    `3. **Revisor de Clareza, Ritmo & Fluidez (\`clarity_rhythm\`)** — caça blocos densos sem respiro e frases labirínticas.`,
+    `4. **Revisor de Copidesque & Ortografia (\`style_grammar\`)** — caça erros de ortografia, pontuação, crase e concordância mantendo a voz do autor.`,
+    ``,
+    `Não edite os arquivos \`.md\` sem aprovação (registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_report_coherence_issue\`), finalize com \`gw_record_audit_run\` (\`passId: "writing_full"\`) e entregue o plano priorizado.`,
+  ].join('\n')
 }
 
 export function buildFullAuditPrompt(
@@ -210,7 +285,24 @@ export function buildSpecificAuditPrompt(
   const passMeta = passes.find((p) => p.id === passId)
   const isNonFiction = bookKind === 'nonfiction'
 
+  const isWritingPass = WRITING_REVIEW_PASSES.some((p) => p.id === passId)
+  const writingMeta = WRITING_REVIEW_PASSES.find((p) => p.id === passId)
+
   if (locale === 'en') {
+    if (isWritingPass) {
+      const wHeader = `Run a focused **${writingMeta?.titleEn || passId}** writing review on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (read \`agentContext\`), and \`gw_get_threads\`. Keep .md files read-only, report exact quotes + concrete \`suggestion\` via \`gw_report_coherence_issue\` (with \`auditPassId: "${passId}"\`), and finish with \`gw_record_audit_run\` (\`passId: "${passId}"\`). If helpful on long books, dispatch chapter batches in parallel via \`gw_spawn_subtask\`.\n\n`
+      switch (passId) {
+        case 'prose_flow':
+          return `${wHeader}Read chapters paragraph by paragraph with \`gw_get_chapter\`. Flag logical jumps and abrupt transitions between paragraphs or sections where a natural bridge is missing, and propose 1–2 bridge options in \`suggestion\`.`
+        case 'redundancy_conciseness':
+          return `${wHeader}${isNonFiction ? 'Call `gw_vector_analysis` first to inspect high-similarity overlaps, then read ' : 'Read '}chapters with \`gw_get_chapter\` to flag repeated explanations, overlapping sections, and inflated prose.`
+        case 'clarity_rhythm':
+          return `${wHeader}Read chapters with \`gw_get_chapter\` to spot overly dense walls of text, convoluted sentences, and abrupt reading rhythm breaks.`
+        case 'style_grammar':
+          return `${wHeader}Read chapters with \`gw_get_chapter\` for copy-editing: typos, punctuation, agreement errors, and inconsistent capitalization/terms while preserving the author's voice.`
+      }
+    }
+
     const header = `Run a focused **${passMeta?.titleEn || passId}** audit on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read the MCP resource \`gw://guide/auditing\` and strictly follow all Golden Rules (read-only on .md chapters, quote real textual evidence, never duplicate existing items, respect issues marked "intentional", ALWAYS provide a concrete actionable \`suggestion\` on EVERY \`gw_report_coherence_issue\` call, ALWAYS pass \`auditPassId: "${passId}"\`, and ALWAYS call \`gw_record_audit_run\` with \`passId: "${passId}"\` and a prioritized \`summary\` at the end). Stay laser-focused on this single lens.\n\n`
 
     if (isNonFiction) {
@@ -227,6 +319,8 @@ export function buildSpecificAuditPrompt(
           return `${header}1. Call gw_get_book_overview (read agentContext: audience, voice, editorial guidelines) and gw_get_tags.\n2. Read chapters with gw_get_chapter.\n3. Check for unexplained jargon, abrupt register shifts, or passages that drift from the declared editorial tone.\n4. Report concrete passages via gw_report_coherence_issue (category="voice") with a concrete \`suggestion\`.\n5. Summarize voice and clarity findings.`
         case 'collection':
           return `${header}1. Call gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters, and gw_get_threads.\n2. Cross-check shared concepts, terminology, and frameworks across all volumes.\n3. Save shared frameworks via gw_upsert_canon_fact (scope="collection") and report cross-book contradictions via gw_report_coherence_issue (scope="collection") with a concrete \`suggestion\`.`
+        default:
+          return header
       }
     }
 
@@ -243,6 +337,22 @@ export function buildSpecificAuditPrompt(
         return `${header}1. Call gw_get_book_overview (read agentContext carefully: genre, voice, style constraints) and gw_get_tags.\n2. Read chapters with gw_get_chapter.\n3. Check strictly for narrative voice drift, register breaks, or passages that violate the author's declared tone.\n4. Report concrete passages via gw_report_coherence_issue (category="voice", severity="warning" or "suggestion") with a concrete \`suggestion\`.\n5. Summarize voice consistency without rewriting the author's identity.`
       case 'collection':
         return `${header}1. Call gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters, and gw_get_threads.\n2. Use gw_search_collection and gw_get_chapter to cross-check facts, shared cast, and multi-book arcs between "${title}" and the other books in the collection.\n3. Save cross-book arcs via gw_upsert_thread (scope="collection") and shared facts via gw_upsert_canon_fact (scope="collection").\n4. Report any cross-book contradiction via gw_report_coherence_issue (scope="collection") with a concrete \`suggestion\`.`
+      default:
+        return header
+    }
+  }
+
+  if (isWritingPass) {
+    const wHeader = `Faça uma revisão de escrita focada em **${writingMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (leia \`agentContext\`) e \`gw_get_threads\`. Não altere arquivos \`.md\` sem aprovação, registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_report_coherence_issue\` (\`auditPassId: "${passId}"\`) e finalize com \`gw_record_audit_run\` (\`passId: "${passId}"\`). Em livros longos, você pode paralelizar lotes de capítulos via \`gw_spawn_subtask\`.\n\n`
+    switch (passId) {
+      case 'prose_flow':
+        return `${wHeader}Leia os capítulos parágrafo por parágrafo com \`gw_get_chapter\`. Identifique saltos lógicos e transições bruscas entre parágrafos ou seções onde falta uma ponte natural de raciocínio, propondo 1–2 opções de frase-ponte em \`suggestion\`.`
+      case 'redundancy_conciseness':
+        return `${wHeader}${isNonFiction ? 'Rode \`gw_vector_analysis\` primeiro para checar sobreposições, depois leia ' : 'Leia '}os capítulos com \`gw_get_chapter\` para apontar ideias repetidas, rodeios e trechos redundantes.`
+      case 'clarity_rhythm':
+        return `${wHeader}Leia os capítulos com \`gw_get_chapter\` para localizar parágrafos-muralha sem respiro, frases labirínticas e quebras de ritmo de leitura.`
+      case 'style_grammar':
+        return `${wHeader}Leia os capítulos com \`gw_get_chapter\` fazendo copidesque: ortografia, pontuação, crase, concordância e consistência editorial, preservando a voz do autor.`
     }
   }
 
@@ -278,6 +388,8 @@ export function buildSpecificAuditPrompt(
       return `${header}1. Consulte gw_get_book_overview (leia o agentContext com atenção: gênero, voz narrativa e restrições) e gw_get_tags.\n2. Leia os capítulos com gw_get_chapter.\n3. Avalie estritamente desvios de voz narrativa, quebras de registro ou trechos que fogem do tom declarado pelo autor.\n4. Registre trechos concretos via gw_report_coherence_issue (category="voice", severity="warning" ou "suggestion") preenchendo \`suggestion\`.\n5. Faça um resumo preservando a identidade do autor.`
     case 'collection':
       return `${header}1. Consulte gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters e gw_get_threads.\n2. Use gw_search_collection e gw_get_chapter para cruzar fatos, personagens compartilhados e fios entre "${title}" e os demais livros da coleção.\n3. Salve fios que atravessam livros via gw_upsert_thread (scope="collection") e fatos do universo via gw_upsert_canon_fact (scope="collection").\n4. Reporte contradições entre livros via gw_report_coherence_issue (scope="collection") preenchendo \`suggestion\`.`
+    default:
+      return header
   }
 }
 

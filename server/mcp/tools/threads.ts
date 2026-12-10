@@ -19,7 +19,7 @@ const AUDIT_PROVENANCE_SCHEMA = {
     .string()
     .optional()
     .describe(
-      'OBRIGATÓRIO durante auditorias: id da passada que gerou/atualizou este item (loose_threads, continuity, characters, timeline, voice, collection, full)',
+      'OBRIGATÓRIO durante auditorias/revisões: id da passada que gerou/atualizou este item (loose_threads, continuity, characters, timeline, voice, collection, full, prose_flow, redundancy_conciseness, clarity_rhythm, style_grammar, writing_full)',
     ),
   auditRunAt: z
     .string()
@@ -295,6 +295,11 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             'voice',
             'collection',
             'full',
+            'prose_flow',
+            'redundancy_conciseness',
+            'clarity_rhythm',
+            'style_grammar',
+            'writing_full',
           ])
           .describe('ID do passe executado'),
         summary: z
