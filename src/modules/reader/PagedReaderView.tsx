@@ -22,6 +22,9 @@ interface PagedReaderViewProps {
   onPrevChapter: () => void
   onNextChapter: () => void
   onSelectChapter: (chapterId: string) => void
+  startPage?: number
+  chapterStartPages?: Record<string, number>
+  bookTotalPages?: number
   initialRatio?: number
   onProgressRatioChange?: (ratio: number) => void
   dataSource: ReaderDataSource
@@ -42,6 +45,9 @@ export function PagedReaderView({
   onPrevChapter,
   onNextChapter,
   onSelectChapter,
+  startPage = 1,
+  chapterStartPages,
+  bookTotalPages,
   initialRatio = 0,
   onProgressRatioChange,
   dataSource,
@@ -222,6 +228,8 @@ export function PagedReaderView({
                 layoutConfig={layoutConfigOverride || meta.layoutConfig || DEFAULT_BOOK_LAYOUT}
                 coverConfig={meta.coverConfig}
                 catalogData={meta.catalogData}
+                startPage={startPage}
+                chapterStartPages={chapterStartPages}
                 onSelectChapter={onSelectChapter}
                 resolveAssetUrl={(raw) => dataSource.resolveAssetUrl(raw)}
                 activePageIndex={pageIndex}
@@ -254,7 +262,9 @@ export function PagedReaderView({
 
           <div className="flex items-center gap-3">
             <span className="font-mono text-[11px]" style={{ color: palette.muted }}>
-              {isEn ? 'Page' : 'Página'} {pageIndex + 1} / {totalPages}
+              {bookTotalPages && bookTotalPages > 0 && startPage > 0
+                ? `${isEn ? 'Page' : 'Página'} ${startPage + pageIndex} / ${bookTotalPages}`
+                : `${isEn ? 'Page' : 'Página'} ${pageIndex + 1} / ${totalPages}`}
             </span>
             <button
               type="button"

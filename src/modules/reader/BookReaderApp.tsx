@@ -22,6 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { ScrollArea } from '@/components/ui/scroll-area'
+import { useBookPagination } from '@/hooks/use-book-pagination'
 import { buildEditorialTocGroups, resolveChapterPageAlignment } from '@/lib/editorial-sections'
 import {
   BOOK_FONT_OPTIONS,
@@ -326,17 +327,19 @@ export function BookReaderApp({
     [orderedChapters],
   )
 
-  // Load all chapters in continuous mode (cached by lang:chapterId)
+  // Load all chapters in continuous & paged modes (cached by lang:chapterId) for continuous scroll & book pagination
   useEffect(() => {
-    if (!manifest || showCoverLanding || readingMode !== 'continuous') return
+    if (!manifest || showCoverLanding || (readingMode !== 'continuous' && readingMode !== 'paged')) return
     const langKey = progress?.lang || manifest.meta.language || 'pt-BR'
-    const missing = readableChapters.filter((ch) => !chapterCache[`${langKey}:${ch.id}`])
-    if (missing.length === 0) return
+    const toLoad = orderedChapters.filter(
+      (ch) => ch.kind !== 'cover' && !chapterCache[`${langKey}:${ch.id}`],
+    )
+    if (toLoad.length === 0) return
 
     let cancelled = false
-    setLoadingContinuous(true)
+    if (readingMode === 'continuous') setLoadingContinuous(true)
     Promise.all(
-      missing.map((ch) =>
+      toLoad.map((ch) =>
         dataSource
           .loadChapter(ch.id, progress?.lang)
           .then((payload) => ({ key: `${langKey}:${ch.id}`, payload }))
@@ -369,7 +372,27 @@ export function BookReaderApp({
     return () => {
       cancelled = true
     }
-  }, [manifest, showCoverLanding, readingMode, readableChapters, progress?.lang, chapterCache, dataSource])
+  }, [manifest, showCoverLanding, readingMode, orderedChapters, progress?.lang, chapterCache, dataSource, scrollToContinuousChapter])
+
+  const chaptersContentMap = useMemo(() => {
+    if (!manifest || readingMode !== 'paged') return {}
+    const langKey = progress?.lang || manifest.meta.language || 'pt-BR'
+    const map: Record<string, string> = {}
+    for (const ch of orderedChapters) {
+      const cached = chapterCache[`${langKey}:${ch.id}`]
+      if (cached) map[ch.id] = cached.content
+    }
+    if (activeChapterId && chapterPayload) {
+      map[activeChapterId] = chapterPayload.content
+    }
+    return map
+  }, [manifest, readingMode, progress?.lang, orderedChapters, chapterCache, activeChapterId, chapterPayload])
+
+  const bookPagination = useBookPagination(
+    manifest?.meta || null,
+    chaptersContentMap,
+    !showCoverLanding && readingMode === 'paged',
+  )
 
   // Observe visible chapter in continuous mode to update active chapter & mark previous read
   useEffect(() => {
@@ -1379,6 +1402,9 @@ export function BookReaderApp({
             onPrevChapter={() => prevChapter && navigateToChapter(prevChapter.id, false)}
             onNextChapter={() => nextChapter && navigateToChapter(nextChapter.id, true)}
             onSelectChapter={(id) => navigateToChapter(id)}
+            startPage={bookPagination.startPages[activeChapter.id] || 1}
+            chapterStartPages={bookPagination.startPages}
+            bookTotalPages={bookPagination.totalPages}
             initialRatio={progress.scrollRatio}
             onProgressRatioChange={setScrollRatio}
             dataSource={dataSource}
