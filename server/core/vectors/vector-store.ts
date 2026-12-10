@@ -31,52 +31,121 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return denom > 0 ? dot / denom : 0
 }
 
+function cleanMarkdownForEmbedding(raw: string): string {
+  return raw
+    .replace(/\[(?:center|left|right)\]/gi, '')
+    .replace(/!\[([^\]]*)\]\([^)]+\)/g, (_, alt: string) => {
+      const cleanAlt = alt.trim()
+      return cleanAlt ? `[Imagem: ${cleanAlt}]` : ''
+    })
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+}
+
+function splitLongParagraphBySentences(paragraph: string, maxChars: number): string[] {
+  if (paragraph.length <= maxChars) return [paragraph]
+  const sentences = paragraph.split(/(?<=[.!?…])\s+/)
+  const parts: string[] = []
+  let current = ''
+  for (const sentence of sentences) {
+    if (current && current.length + 1 + sentence.length > maxChars) {
+      parts.push(current.trim())
+      current = sentence
+    } else {
+      current = current ? `${current} ${sentence}` : sentence
+    }
+  }
+  if (current.trim()) parts.push(current.trim())
+  return parts
+}
+
+function extractTrailingOverlap(text: string, targetChars: number): string {
+  if (targetChars <= 0 || text.length <= targetChars) return ''
+  const tail = text.slice(-targetChars * 1.5)
+  const sentences = tail.split(/(?<=[.!?…])\s+/).filter(Boolean)
+  if (sentences.length <= 1) return tail.slice(-targetChars).trim()
+  let acc = ''
+  for (let i = sentences.length - 1; i >= 0; i -= 1) {
+    const candidate = acc ? `${sentences[i]} ${acc}` : sentences[i]
+    if (candidate.length > targetChars && acc) break
+    acc = candidate
+  }
+  return acc.trim()
+}
+
 /**
- * Splits markdown content into section-aware chunks for non-fiction indexing.
+ * Splits markdown content into section-, paragraph-, and sentence-aware chunks
+ * (~1100 chars) with ~200-char sentence overlap inside each section.
  */
 export function chunkMarkdownBySection(
   bookId: string,
   sourceType: VectorSourceType,
   sourceId: string,
   content: string,
-  maxChars = 1200,
+  maxChars = 1100,
+  overlapChars = 200,
 ): VectorChunk[] {
   const lines = content.split(/\r?\n/)
-  const chunks: VectorChunk[] = []
+  const sections: Array<{ heading: string; body: string }> = []
   let currentHeading = ''
-  let buffer: string[] = []
-  let partIdx = 0
+  let bodyLines: string[] = []
 
-  const flush = () => {
-    const text = buffer.join('\n').trim()
-    buffer = []
-    if (!text) return
-    partIdx += 1
-    chunks.push({
-      id: `${sourceType}:${sourceId}:${partIdx}`,
-      bookId,
-      sourceType,
-      sourceId,
-      ...(currentHeading ? { heading: currentHeading } : {}),
-      text,
-      contentHash: sha256(`${currentHeading}\n${text}`),
-      updatedAt: new Date().toISOString(),
-    })
+  const pushSection = () => {
+    const cleaned = cleanMarkdownForEmbedding(bodyLines.join('\n'))
+    bodyLines = []
+    if (cleaned) {
+      sections.push({ heading: currentHeading, body: cleaned })
+    }
   }
 
   for (const line of lines) {
     const headingMatch = line.match(/^#{1,4}\s+(.+)$/)
     if (headingMatch) {
-      flush()
+      pushSection()
       currentHeading = headingMatch[1].trim()
       continue
     }
-    buffer.push(line)
-    if (buffer.join('\n').length >= maxChars) {
-      flush()
-    }
+    bodyLines.push(line)
   }
-  flush()
+  pushSection()
+
+  const chunks: VectorChunk[] = []
+  let partIdx = 0
+
+  for (const section of sections) {
+    const units = section.body
+      .split(/\n{2,}/)
+      .map((p) => p.trim())
+      .filter(Boolean)
+      .flatMap((p) => splitLongParagraphBySentences(p, maxChars))
+
+    let buffer = ''
+    const flushChunk = (withOverlap: boolean) => {
+      const text = buffer.trim()
+      if (!text) return
+      partIdx += 1
+      chunks.push({
+        id: `${sourceType}:${sourceId}:${partIdx}`,
+        bookId,
+        sourceType,
+        sourceId,
+        ...(section.heading ? { heading: section.heading } : {}),
+        text,
+        contentHash: sha256(`${section.heading}\n${text}`),
+        updatedAt: new Date().toISOString(),
+      })
+      buffer = withOverlap ? extractTrailingOverlap(text, overlapChars) : ''
+    }
+
+    for (const unit of units) {
+      if (buffer && buffer.length + 2 + unit.length > maxChars) {
+        flushChunk(true)
+      }
+      buffer = buffer ? `${buffer}\n\n${unit}` : unit
+    }
+    flushChunk(false)
+  }
+
   return chunks
 }
 
