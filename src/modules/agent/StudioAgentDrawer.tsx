@@ -1627,46 +1627,10 @@ export function StudioAgentDrawer({
                     data-msg-id={msg.id}
                     className={
                       msg.role === 'user'
-                        ? 'group relative bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
-                        : 'group relative bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
+                        ? 'group bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
+                        : 'group bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
                     }
                   >
-                    {canQuote && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setQuotedMessages((prev) =>
-                            prev.some((q) => q.id === msg.id)
-                              ? prev.filter((q) => q.id !== msg.id)
-                              : [
-                                  ...prev,
-                                  {
-                                    id: msg.id,
-                                    role: msg.role,
-                                    excerpt: buildMessageExcerpt(msg.displayLabel || msg.content),
-                                  },
-                                ],
-                          )
-                          textareaRef.current?.focus()
-                        }}
-                        title={
-                          isQuoted
-                            ? isEn
-                              ? 'Remove reply reference'
-                              : 'Remover referência'
-                            : isEn
-                              ? 'Reply / tag this message'
-                              : 'Responder / marcar esta mensagem'
-                        }
-                        className={`absolute top-2 right-2 cursor-pointer rounded-md border p-1 transition-opacity ${
-                          isQuoted
-                            ? 'border-primary/40 bg-primary/15 text-primary opacity-100'
-                            : 'bg-background/90 text-muted-foreground hover:text-foreground border-border/70 opacity-0 group-hover:opacity-100'
-                        }`}
-                      >
-                        <CornerUpLeft className="size-3.5" />
-                      </button>
-                    )}
                     {msg.role === 'user' ? (
                       <div className="space-y-2">
                         {msg.quotedMessages && msg.quotedMessages.length > 0 && (
@@ -1724,6 +1688,44 @@ export function StudioAgentDrawer({
                           </div>
                         )}
                       </>
+                    )}
+                    {canQuote && (
+                      <div className="mt-1.5 flex justify-end">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setQuotedMessages((prev) =>
+                              prev.some((q) => q.id === msg.id)
+                                ? prev.filter((q) => q.id !== msg.id)
+                                : [
+                                    ...prev,
+                                    {
+                                      id: msg.id,
+                                      role: msg.role,
+                                      excerpt: buildMessageExcerpt(msg.displayLabel || msg.content),
+                                    },
+                                  ],
+                            )
+                            textareaRef.current?.focus()
+                          }}
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors ${
+                            isQuoted
+                              ? 'bg-primary/15 text-primary font-medium'
+                              : 'text-muted-foreground/75 hover:bg-muted/70 hover:text-foreground'
+                          }`}
+                        >
+                          <CornerUpLeft className="size-3" />
+                          <span>
+                            {isQuoted
+                              ? isEn
+                                ? 'Tagged'
+                                : 'Marcada'
+                              : isEn
+                                ? 'Reply'
+                                : 'Responder'}
+                          </span>
+                        </button>
+                      </div>
                     )}
                   </div>
                   )
