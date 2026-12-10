@@ -78,7 +78,7 @@ function renderSingleBlock(
         <figure
           style={sizePres.style}
           className={cn(
-            'mb-2 text-center',
+            'mb-2 max-w-full text-center',
             isRight ? 'float-right ml-4' : 'float-left mr-4',
             sizePres.className,
           )}

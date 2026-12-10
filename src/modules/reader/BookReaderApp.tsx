@@ -1335,7 +1335,7 @@ export function BookReaderApp({
                         <figure
                           style={sizePres.style}
                           className={cn(
-                            'mb-4 space-y-2 text-center sm:mb-3',
+                            'mb-4 max-w-full space-y-2 text-center sm:mb-3',
                             isRight ? 'sm:float-right sm:ml-6' : 'sm:float-left sm:mr-6',
                             sizePres.className,
                           )}

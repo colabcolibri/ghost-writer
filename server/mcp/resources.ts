@@ -124,7 +124,7 @@ Faça 4 perguntas curtas ao autor:
 3. Quem é o leitor ideal e qual tom/voz narrativa combina com a obra?
 4. É livro único ou parte de uma coleção?
 
-Com as respostas, salve \`agentContext\` via \`gw_update_book_meta\` e crie \`conhecimento/briefing.md\` via \`gw_save_knowledge_file\`.
+Com as respostas, salve \`agentContext\` via \`gw_update_agent_context\` e crie \`conhecimento/briefing.md\` via \`gw_save_knowledge_file\`.
 
 ## Estação 2 — Núcleo do Livro (ramifica pelo tipo)
 

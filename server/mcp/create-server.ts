@@ -19,9 +19,10 @@ export function createGhostWriterMcpServer(booksRoot: string): McpServer {
     {
       instructions: [
         'Você está conectado ao Ghost Writer (Ateliê de Livros) via MCP local.',
-        'Comece listando os livros com gw_list_books e inspecionando a estrutura com gw_get_book_overview.',
+        'Comece listando os livros com gw_list_books e inspecionando a estrutura (incluindo agentContext e nonfictionTaxonomy) com gw_get_book_overview.',
         'Use gw_search_book para localizar trechos exatos/literais e gw_get_chapter para ler apenas os capítulos necessários.',
         'Em livros de Não-Ficção, use gw_semantic_search para buscar por significado (em capítulos, conceitos e conhecimento/) e gw_vector_analysis para obter cobertura determinística de conceitos, conceitos descobertos e sobreposições entre capítulos antes de auditar.',
+        'Para ajustar diretrizes de IA (voz, público, estilo visual, regras) ou a taxonomia estruturante de Não-Ficção (tipos ativos, critérios de inclusão e verificação), use gw_update_agent_context e gw_update_nonfiction_taxonomy.',
         'Prefira gw_replace_in_chapter para edições pontuais e tools granulares (gw_upsert_character, gw_upsert_illustration, gw_add_mark) em vez de reescrever arquivos inteiros.',
         'Consulte a Base de Conhecimento (conhecimento/) com gw_list_knowledge_files, gw_read_knowledge_file e gw_search_knowledge antes de escrever ou auditar lore e regras.',
         'Use gw_save_image para salvar ilustrações (assets) ou fotos 3x4 e referências (references), e vincule o avatar 3x4 do personagem via avatarImage em gw_upsert_character.',
