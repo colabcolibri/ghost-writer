@@ -4,6 +4,8 @@ import {
   ArrowUp,
   ChevronDown,
   ChevronRight,
+  ChevronsDownUp,
+  ChevronsUpDown,
   FolderPlus,
   GitBranch,
   Image as ImageIcon,
@@ -113,14 +115,18 @@ export function BookStructureSidebar({
     setCollapsedIds(readCollapsedParts(meta.id))
   }, [meta.id])
 
+  function saveCollapsedIds(next: string[]) {
+    try {
+      window.localStorage.setItem(`atelie:collapsed-parts:${meta.id}`, JSON.stringify(next))
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
   function toggleCollapsed(id: string) {
     setCollapsedIds((prev) => {
       const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
-      try {
-        window.localStorage.setItem(`atelie:collapsed-parts:${meta.id}`, JSON.stringify(next))
-      } catch {
-        // Ignore storage quota errors
-      }
+      saveCollapsedIds(next)
       return next
     })
   }
@@ -130,6 +136,21 @@ export function BookStructureSidebar({
   const bodyParts = orderedParts.filter(
     (p) => p.id !== 'pre-textuais' && p.id !== 'pos-textuais',
   )
+
+  const allCollapsibleIds = [
+    'group-pre',
+    'group-text',
+    'group-post',
+    'group-promo',
+    ...bodyParts.map((p) => p.id),
+  ]
+  const hasAnyExpanded = allCollapsibleIds.some((id) => !collapsedIds.includes(id))
+
+  function toggleAllCollapsed() {
+    const next = hasAnyExpanded ? allCollapsibleIds : []
+    setCollapsedIds(next)
+    saveCollapsedIds(next)
+  }
 
   const preChapters = meta.chapters
     .filter((ch) => getChapterSectionGroup(ch.kind) === 'pre')
@@ -368,10 +389,10 @@ export function BookStructureSidebar({
       <div
         key={chapter.id}
         className={cn(
-          'group flex items-center justify-between gap-1 rounded-md px-2 py-1.5 text-xs transition-colors',
+          'group relative flex items-center justify-between gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors',
           isActive
-            ? 'bg-accent text-accent-foreground border-primary border-l-2 font-medium'
-            : 'text-foreground/80 hover:bg-accent/50 hover:text-foreground',
+            ? 'bg-primary/10 text-primary ring-primary/25 font-medium ring-1'
+            : 'text-foreground/80 hover:bg-accent/60 hover:text-foreground',
         )}
       >
         <button
@@ -448,161 +469,185 @@ export function BookStructureSidebar({
     )
   }
 
+  function renderSectionGroupHeader(params: {
+    groupId: string
+    label: string
+    count: number
+    onAddChapter: () => void
+    extraAction?: React.ReactNode
+  }) {
+    const isCollapsed = collapsedIds.includes(params.groupId)
+    return (
+      <div className="group border-border/40 flex items-center justify-between gap-1 border-b pb-1">
+        <button
+          type="button"
+          onClick={() => toggleCollapsed(params.groupId)}
+          className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] font-bold tracking-wider uppercase transition-colors cursor-pointer"
+        >
+          {isCollapsed ? (
+            <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+          ) : (
+            <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+          )}
+          <span className="truncate">{params.label}</span>
+          <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums">
+            {params.count}
+          </span>
+        </button>
+        <div className="flex shrink-0 items-center gap-0.5 opacity-45 transition-opacity group-hover:opacity-100">
+          <button
+            type="button"
+            onClick={params.onAddChapter}
+            className="text-muted-foreground hover:text-foreground hover:bg-accent rounded p-0.5 cursor-pointer"
+            title={t('sidebar.newChapter')}
+          >
+            <Plus className="size-3.5" />
+          </button>
+          {params.extraAction}
+        </div>
+      </div>
+    )
+  }
+
   return (
     <div className="flex h-full flex-col">
-      <div className="border-border/50 flex shrink-0 flex-col gap-1 border-b px-2.5 py-2">
-        <button
-          type="button"
-          onClick={onSelectOverview}
-          className={cn(
-            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
-            activeView === 'overview'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <LayoutDashboard className="size-3.5" />
-            {t('sidebar.overview')}
-          </span>
-          <span className="text-xs tabular-nums opacity-80">
-            {formatNumber(totalWords)} {t('common.words')}
-          </span>
-        </button>
-        <button
-          type="button"
-          onClick={onSelectCharacters}
-          className={cn(
-            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
-            activeView === 'characters'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <Users className="size-3.5" />
-            {kindLabels.castNav}
-          </span>
-          <span className="text-xs tabular-nums opacity-80">{charactersCount}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onSelectIllustrations}
-          className={cn(
-            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
-            activeView === 'illustrations'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <ImageIcon className="size-3.5" />
-            {kindLabels.illustrationsNav}
-          </span>
-          <span className="text-xs tabular-nums opacity-80">{illustrationsCount}</span>
-        </button>
-        <button
-          type="button"
-          onClick={onSelectThreads}
-          className={cn(
-            'flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
-            activeView === 'threads'
-              ? 'bg-accent text-accent-foreground'
-              : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
-          )}
-        >
-          <span className="flex items-center gap-2">
-            <GitBranch className="size-3.5" />
-            {kindLabels.threadsNav}
-          </span>
-        </button>
+      <div className="border-border/50 flex shrink-0 flex-col gap-0.5 border-b px-2.5 py-2">
+        {[
+          {
+            id: 'overview' as const,
+            icon: <LayoutDashboard className="size-3.5 shrink-0" />,
+            label: t('sidebar.overview'),
+            badge: `${formatNumber(totalWords)} ${t('common.words')}`,
+            onClick: onSelectOverview,
+          },
+          {
+            id: 'characters' as const,
+            icon: <Users className="size-3.5 shrink-0" />,
+            label: kindLabels.castNav,
+            badge: String(charactersCount),
+            onClick: onSelectCharacters,
+          },
+          {
+            id: 'illustrations' as const,
+            icon: <ImageIcon className="size-3.5 shrink-0" />,
+            label: kindLabels.illustrationsNav,
+            badge: String(illustrationsCount),
+            onClick: onSelectIllustrations,
+          },
+          {
+            id: 'threads' as const,
+            icon: <GitBranch className="size-3.5 shrink-0" />,
+            label: kindLabels.threadsNav,
+            badge: null,
+            onClick: onSelectThreads,
+          },
+        ].map((nav) => {
+          const active = activeView === nav.id
+          return (
+            <button
+              key={nav.id}
+              type="button"
+              onClick={nav.onClick}
+              className={cn(
+                'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
+                active
+                  ? 'bg-primary/10 text-primary ring-primary/25 font-semibold ring-1'
+                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+              )}
+            >
+              <span className="flex min-w-0 items-center gap-2">
+                {nav.icon}
+                <span className="truncate">{nav.label}</span>
+              </span>
+              {nav.badge !== null && (
+                <span
+                  className={cn(
+                    'shrink-0 rounded-full px-1.5 py-px text-[11px] tabular-nums',
+                    active
+                      ? 'bg-primary/15 text-primary'
+                      : 'bg-muted/80 text-muted-foreground',
+                  )}
+                >
+                  {nav.badge}
+                </span>
+              )}
+            </button>
+          )
+        })}
       </div>
 
-      <div className="flex items-center justify-between px-3.5 pt-3 pb-1">
-        <span className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
+      <div className="border-border/40 flex shrink-0 items-center justify-between border-b px-3 py-2">
+        <span className="text-muted-foreground text-[11px] font-bold tracking-wider uppercase">
           {t('sidebar.structure')}
         </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-6"
-          title={t('sidebar.newChapter')}
-          onClick={() => openNewChapterDialog('text')}
-        >
-          <Plus className="size-3.5" />
-        </Button>
+        <div className="flex items-center gap-0.5">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6"
+            title={hasAnyExpanded ? 'Recolher todos' : 'Expandir todos'}
+            aria-label={hasAnyExpanded ? 'Recolher todos' : 'Expandir todos'}
+            onClick={toggleAllCollapsed}
+          >
+            {hasAnyExpanded ? (
+              <ChevronsDownUp className="size-3.5" />
+            ) : (
+              <ChevronsUpDown className="size-3.5" />
+            )}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-6"
+            title={t('sidebar.newChapter')}
+            onClick={() => openNewChapterDialog('text')}
+          >
+            <Plus className="size-3.5" />
+          </Button>
+        </div>
       </div>
 
-      <ScrollArea className="min-h-0 flex-1 px-2 py-2">
+      <ScrollArea className="min-h-0 flex-1 px-2.5 py-2.5">
         <div className="space-y-4">
-          {/* 1. PRÉ-TEXTUAL (Fixo, sem partes) */}
-          <div className="space-y-0.5">
-            <div className="group flex items-center justify-between gap-1 px-1.5 py-1">
-              <button
-                type="button"
-                onClick={() => toggleCollapsed('group-pre')}
-                className="text-muted-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-semibold tracking-wide uppercase transition-colors cursor-pointer"
-              >
-                {collapsedIds.includes('group-pre') ? (
-                  <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+          {/* 1. PRÉ-TEXTUAL */}
+          <div className="space-y-1.5">
+            {renderSectionGroupHeader({
+              groupId: 'group-pre',
+              label: t('sidebar.groupPre'),
+              count: preChapters.length,
+              onAddChapter: () => openNewChapterDialog('pre'),
+            })}
+            {!collapsedIds.includes('group-pre') && (
+              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                {preChapters.length === 0 ? (
+                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                    {t('sidebar.noChapters')}
+                  </p>
                 ) : (
-                  <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                  preChapters.map((ch, idx) => renderChapterRow(ch, preChapters, idx))
                 )}
-                <span className="truncate">{t('sidebar.groupPre')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openNewChapterDialog('pre')}
-                className="text-muted-foreground hover:text-foreground p-0.5 opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
-                title={t('sidebar.newChapter')}
-              >
-                <Plus className="size-3.5" />
-              </button>
-            </div>
-            {!collapsedIds.includes('group-pre') &&
-              (preChapters.length === 0 ? (
-                <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                  {t('sidebar.noChapters')}
-                </p>
-              ) : (
-                preChapters.map((ch, idx) => renderChapterRow(ch, preChapters, idx))
-              ))}
+              </div>
+            )}
           </div>
 
-          {/* 2. TEXTUAL / CORPO (Fixo, com Partes I, II, III gerenciáveis) */}
+          {/* 2. TEXTUAL / CORPO (Partes gerenciáveis) */}
           <div className="space-y-2">
-            <div className="group flex items-center justify-between gap-1 px-1.5 py-1">
-              <button
-                type="button"
-                onClick={() => toggleCollapsed('group-text')}
-                className="text-muted-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-semibold tracking-wide uppercase transition-colors cursor-pointer"
-              >
-                {collapsedIds.includes('group-text') ? (
-                  <ChevronRight className="size-3.5 shrink-0 opacity-70" />
-                ) : (
-                  <ChevronDown className="size-3.5 shrink-0 opacity-70" />
-                )}
-                <span className="truncate">{t('sidebar.groupText')}</span>
-              </button>
-              <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-                <button
-                  type="button"
-                  onClick={() => openNewChapterDialog('text')}
-                  className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                  title={t('sidebar.newChapter')}
-                >
-                  <Plus className="size-3.5" />
-                </button>
+            {renderSectionGroupHeader({
+              groupId: 'group-text',
+              label: t('sidebar.groupText'),
+              count: textChapters.length,
+              onAddChapter: () => openNewChapterDialog('text'),
+              extraAction: (
                 <button
                   type="button"
                   onClick={() => setPartDialogOpen(true)}
-                  className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent rounded p-0.5 cursor-pointer"
                   title={t('sidebar.newPart')}
                 >
                   <FolderPlus className="size-3.5" />
                 </button>
-              </div>
-            </div>
+              ),
+            })}
 
             {!collapsedIds.includes('group-text') && (
               <div className="space-y-2.5 pl-1">
@@ -610,21 +655,24 @@ export function BookStructureSidebar({
                   const chapters = textChapters.filter((ch) => ch.partId === part.id)
                   const isCollapsed = collapsedIds.includes(part.id)
                   return (
-                    <div key={part.id} className="space-y-0.5">
-                      <div className="group flex items-center justify-between gap-1 px-1 py-0.5">
+                    <div key={part.id} className="space-y-1">
+                      <div className="group flex items-center justify-between gap-1 rounded-md px-1 py-0.5 hover:bg-accent/40">
                         <button
                           type="button"
                           onClick={() => toggleCollapsed(part.id)}
-                          className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-medium transition-colors cursor-pointer"
+                          className="text-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 text-left text-xs font-semibold transition-colors cursor-pointer"
                         >
                           {isCollapsed ? (
-                            <ChevronRight className="size-3 shrink-0 opacity-70" />
+                            <ChevronRight className="size-3.5 shrink-0 opacity-70" />
                           ) : (
-                            <ChevronDown className="size-3 shrink-0 opacity-70" />
+                            <ChevronDown className="size-3.5 shrink-0 opacity-70" />
                           )}
                           <span className="truncate">{part.title}</span>
+                          <span className="text-muted-foreground text-[10px] font-normal tabular-nums">
+                            ({chapters.length})
+                          </span>
                         </button>
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-35 transition-opacity group-hover:opacity-100">
                           {partIdx > 0 && (
                             <button
                               type="button"
@@ -658,20 +706,26 @@ export function BookStructureSidebar({
                           </button>
                         </div>
                       </div>
-                      {!isCollapsed &&
-                        (chapters.length === 0 ? (
-                          <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                            {t('sidebar.noChapters')}
-                          </p>
-                        ) : (
-                          chapters.map((ch, idx) => renderChapterRow(ch, chapters, idx))
-                        ))}
+                      {!isCollapsed && (
+                        <div className="border-border/60 ml-2.5 space-y-0.5 border-l pl-2">
+                          {chapters.length === 0 ? (
+                            <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                              {t('sidebar.noChapters')}
+                            </p>
+                          ) : (
+                            chapters.map((ch, idx) => renderChapterRow(ch, chapters, idx))
+                          )}
+                        </div>
+                      )}
                     </div>
                   )
                 })}
 
-                {orphanTextChapters.length > 0 &&
-                  orphanTextChapters.map((ch, idx) => renderChapterRow(ch, orphanTextChapters, idx))}
+                {orphanTextChapters.length > 0 && (
+                  <div className="border-border/60 ml-2.5 space-y-0.5 border-l pl-2">
+                    {orphanTextChapters.map((ch, idx) => renderChapterRow(ch, orphanTextChapters, idx))}
+                  </div>
+                )}
 
                 {bodyParts.length === 0 && textChapters.length === 0 && (
                   <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
@@ -682,72 +736,46 @@ export function BookStructureSidebar({
             )}
           </div>
 
-          {/* 3. PÓS-TEXTUAL (Fixo, sem partes) */}
-          <div className="space-y-0.5">
-            <div className="group flex items-center justify-between gap-1 px-1.5 py-1">
-              <button
-                type="button"
-                onClick={() => toggleCollapsed('group-post')}
-                className="text-muted-foreground/90 hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-semibold tracking-wide uppercase transition-colors cursor-pointer"
-              >
-                {collapsedIds.includes('group-post') ? (
-                  <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+          {/* 3. PÓS-TEXTUAL */}
+          <div className="space-y-1.5">
+            {renderSectionGroupHeader({
+              groupId: 'group-post',
+              label: t('sidebar.groupPost'),
+              count: postChapters.length,
+              onAddChapter: () => openNewChapterDialog('post'),
+            })}
+            {!collapsedIds.includes('group-post') && (
+              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                {postChapters.length === 0 ? (
+                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                    {t('sidebar.noChapters')}
+                  </p>
                 ) : (
-                  <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                  postChapters.map((ch, idx) => renderChapterRow(ch, postChapters, idx))
                 )}
-                <span className="truncate">{t('sidebar.groupPost')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openNewChapterDialog('post')}
-                className="text-muted-foreground hover:text-foreground p-0.5 opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
-                title={t('sidebar.newChapter')}
-              >
-                <Plus className="size-3.5" />
-              </button>
-            </div>
-            {!collapsedIds.includes('group-post') &&
-              (postChapters.length === 0 ? (
-                <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                  {t('sidebar.noChapters')}
-                </p>
-              ) : (
-                postChapters.map((ch, idx) => renderChapterRow(ch, postChapters, idx))
-              ))}
+              </div>
+            )}
           </div>
 
-          {/* Divulgação / Convite (páginas soltas opcionais ao final do PDF) */}
-          <div className="space-y-0.5">
-            <div className="group flex items-center justify-between px-1.5 py-1">
-              <button
-                type="button"
-                onClick={() => toggleCollapsed('group-promo')}
-                className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1 text-left text-xs font-semibold tracking-wider uppercase cursor-pointer"
-              >
-                {collapsedIds.includes('group-promo') ? (
-                  <ChevronRight className="size-3.5 shrink-0 opacity-70" />
+          {/* 4. DIVULGAÇÃO / CONVITE */}
+          <div className="space-y-1.5">
+            {renderSectionGroupHeader({
+              groupId: 'group-promo',
+              label: t('sidebar.groupPromo'),
+              count: promoChapters.length,
+              onAddChapter: () => openNewChapterDialog('promo'),
+            })}
+            {!collapsedIds.includes('group-promo') && (
+              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                {promoChapters.length === 0 ? (
+                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
+                    {t('sidebar.noChapters')}
+                  </p>
                 ) : (
-                  <ChevronDown className="size-3.5 shrink-0 opacity-70" />
+                  promoChapters.map((ch, idx) => renderChapterRow(ch, promoChapters, idx))
                 )}
-                <span className="truncate">{t('sidebar.groupPromo')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => openNewChapterDialog('promo')}
-                className="text-muted-foreground hover:text-foreground p-0.5 opacity-0 transition-opacity group-hover:opacity-100 cursor-pointer"
-                title={t('sidebar.newChapter')}
-              >
-                <Plus className="size-3.5" />
-              </button>
-            </div>
-            {!collapsedIds.includes('group-promo') &&
-              (promoChapters.length === 0 ? (
-                <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                  {t('sidebar.noChapters')}
-                </p>
-              ) : (
-                promoChapters.map((ch, idx) => renderChapterRow(ch, promoChapters, idx))
-              ))}
+              </div>
+            )}
           </div>
         </div>
       </ScrollArea>

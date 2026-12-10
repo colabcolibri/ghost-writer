@@ -223,6 +223,11 @@ export function BookInspectorPanel({
             <TabsTrigger value="marks" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabNotesTitle')}>
               <Bookmark className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabNotes')}</span>
+              {tags.marks.length > 0 && (
+                <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-[10px] font-semibold tabular-nums">
+                  {tags.marks.length}
+                </span>
+              )}
             </TabsTrigger>
             <TabsTrigger value="appearances" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabAppearancesTitle')}>
               <MapPin className="size-3.5 shrink-0" />
