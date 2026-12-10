@@ -58,6 +58,13 @@ export interface VectorAnalysisReport {
   updatedAt?: string
   chunkCount: number
   staleCount: number
+  activeJob?: {
+    running: boolean
+    phase: 'scanning' | 'embedding' | 'saving'
+    current: number
+    total: number
+    label?: string
+  }
   bySourceType: {
     chapter: number
     concept: number

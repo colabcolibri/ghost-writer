@@ -32,6 +32,7 @@ import {
 import {
   analyzeBookVectors,
   searchBookVectors,
+  subscribeToBookVectorSync,
   syncBookVectorIndex,
 } from './core/vectors/vector-index-service.ts'
 import {
@@ -872,10 +873,14 @@ export function booksApiPlugin(): Plugin {
                 res.write(`data: ${JSON.stringify(payload)}\n\n`)
               }
             }
+            const sub = subscribeToBookVectorSync(booksRoot, bookId, presetId, (progress) => {
+              emit({ type: 'progress', ...progress })
+            })
+            req.on('close', () => {
+              sub.unsubscribe()
+            })
             try {
-              const report = await syncBookVectorIndex(booksRoot, bookId, presetId, (progress) => {
-                emit({ type: 'progress', ...progress })
-              })
+              const report = await sub.promise
               emit({ type: 'done', report })
             } catch (err) {
               emit({
@@ -883,6 +888,7 @@ export function booksApiPlugin(): Plugin {
                 message: err instanceof Error ? err.message : 'Falha ao indexar vetores',
               })
             } finally {
+              sub.unsubscribe()
               if (!res.writableEnded) res.end()
             }
             return

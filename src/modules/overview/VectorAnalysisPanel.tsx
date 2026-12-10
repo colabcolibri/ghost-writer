@@ -67,7 +67,11 @@ export function VectorAnalysisPanel({
     void vectorRepository
       .getAnalysis(bookId)
       .then((res) => {
-        if (active) setReport(res)
+        if (!active) return
+        setReport(res)
+        if (res.activeJob?.running) {
+          void handleSync()
+        }
       })
       .catch(() => {
         // ignore initial load error
@@ -75,6 +79,7 @@ export function VectorAnalysisPanel({
     return () => {
       active = false
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [bookId])
 
   async function handleSync() {

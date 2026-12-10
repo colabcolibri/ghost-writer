@@ -81,6 +81,14 @@ export interface VectorIndexProgress {
   label?: string
 }
 
+export interface VectorActiveJob {
+  running: boolean
+  phase: 'scanning' | 'embedding' | 'saving'
+  current: number
+  total: number
+  label?: string
+}
+
 export interface VectorAnalysisReport {
   indexed: boolean
   model?: string
@@ -88,6 +96,7 @@ export interface VectorAnalysisReport {
   updatedAt?: string
   chunkCount: number
   staleCount: number
+  activeJob?: VectorActiveJob
   bySourceType: Record<VectorSourceType, number>
   conceptCoverage: VectorConceptCoverageHit[]
   redundancies: VectorRedundancyPair[]

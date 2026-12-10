@@ -12,6 +12,7 @@ import {
   type VectorModelPresetId,
 } from './providers/transformers-provider.ts'
 import type {
+  VectorActiveJob,
   VectorAnalysisReport,
   VectorChunk,
   VectorChunkSummary,
@@ -114,6 +115,66 @@ async function collectBookSourceChunks(
   return chunks
 }
 
+interface ActiveSyncJob {
+  progress: VectorActiveJob
+  listeners: Set<(progress: VectorIndexProgress) => void>
+  promise: Promise<VectorAnalysisReport>
+}
+
+const activeSyncJobs = new Map<string, ActiveSyncJob>()
+
+export function subscribeToBookVectorSync(
+  booksRoot: string,
+  bookId: string,
+  presetId: VectorModelPresetId,
+  onProgress: (progress: VectorIndexProgress) => void,
+): { promise: Promise<VectorAnalysisReport>; unsubscribe: () => void } {
+  const existing = activeSyncJobs.get(bookId)
+  if (existing) {
+    existing.listeners.add(onProgress)
+    onProgress({
+      phase: existing.progress.phase,
+      current: existing.progress.current,
+      total: existing.progress.total,
+      label: existing.progress.label,
+    })
+    return {
+      promise: existing.promise,
+      unsubscribe: () => {
+        existing.listeners.delete(onProgress)
+      },
+    }
+  }
+
+  const listeners = new Set<(progress: VectorIndexProgress) => void>([onProgress])
+  const job: ActiveSyncJob = {
+    progress: { running: true, phase: 'scanning', current: 0, total: 1 },
+    listeners,
+    promise: Promise.resolve({} as VectorAnalysisReport),
+  }
+
+  job.promise = (async () => {
+    try {
+      return await syncBookVectorIndex(booksRoot, bookId, presetId, (prog) => {
+        job.progress = { running: true, ...prog }
+        for (const cb of job.listeners) {
+          cb(prog)
+        }
+      })
+    } finally {
+      activeSyncJobs.delete(bookId)
+    }
+  })()
+
+  activeSyncJobs.set(bookId, job)
+  return {
+    promise: job.promise,
+    unsubscribe: () => {
+      job.listeners.delete(onProgress)
+    },
+  }
+}
+
 export async function syncBookVectorIndex(
   booksRoot: string,
   bookId: string,
@@ -162,11 +223,14 @@ export async function analyzeBookVectors(
     bySourceType[chunk.sourceType] = (bySourceType[chunk.sourceType] || 0) + 1
   }
 
+  const activeJob = activeSyncJobs.get(bookId)?.progress
+
   if (index.chunks.length === 0) {
     return {
       indexed: false,
       chunkCount: 0,
       staleCount: liveChunks.length,
+      ...(activeJob ? { activeJob } : {}),
       bySourceType,
       conceptCoverage: [],
       redundancies: [],
@@ -255,6 +319,7 @@ export async function analyzeBookVectors(
     updatedAt: index.updatedAt,
     chunkCount: index.chunks.length,
     staleCount,
+    ...(activeJob ? { activeJob } : {}),
     bySourceType,
     conceptCoverage: conceptCoverage.slice(0, 120),
     redundancies: redundancies.slice(0, 25),
