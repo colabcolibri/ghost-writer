@@ -225,6 +225,7 @@ function measureChapterPagesInDom(
     paragraphGap: layout.paragraphGap,
     avoidOrphanHeadings: rules.avoidOrphanHeadings,
     avoidOrphanDividers: rules.avoidOrphanDividers,
+    allowParagraphSplit: rules.allowParagraphSplit,
   })
   return Math.max(1, pages.length)
 }

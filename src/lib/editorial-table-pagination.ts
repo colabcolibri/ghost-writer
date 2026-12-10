@@ -1,4 +1,5 @@
 import type { EditorialBlock } from '@/lib/markdown-utils'
+import { splitParagraphElementForPage } from '@/lib/editorial-paragraph-split'
 
 const CONTINUATION_LABEL_HEIGHT_PX = 24
 const MIN_TABLE_ROWS_BEFORE_BREAK = 2
@@ -150,6 +151,7 @@ export function paginateMeasuredBlocks(params: {
   paragraphGap: number
   avoidOrphanHeadings?: boolean
   avoidOrphanDividers?: boolean
+  allowParagraphSplit?: boolean
 }): EditorialBlock[][] {
   const {
     blocks,
@@ -158,6 +160,7 @@ export function paginateMeasuredBlocks(params: {
     paragraphGap,
     avoidOrphanHeadings = true,
     avoidOrphanDividers = true,
+    allowParagraphSplit = false,
   } = params
   if (elements.length === 0 || maxBodyHeight <= 0) {
     return [blocks]
@@ -405,6 +408,30 @@ export function paginateMeasuredBlocks(params: {
           onPushBlock: pushBlock,
           onFlushPage: flushPage,
         })
+        continue
+      }
+    }
+
+    // 5. Continuous prose flow across page breaks (opt-in via allowParagraphSplit)
+    if (
+      allowParagraphSplit &&
+      block.type === 'paragraph' &&
+      !block.text.includes('\n') &&
+      currentPage.length > 0 &&
+      usedHeight + effectiveGapBefore + elHeight > maxBodyHeight
+    ) {
+      const availableHeight = maxBodyHeight - usedHeight - effectiveGapBefore
+      const splitResult = splitParagraphElementForPage({
+        el,
+        markdownText: block.text,
+        availableHeight,
+      })
+      if (splitResult) {
+        pushBlock({ ...block, text: splitResult.beforeText, continuesNext: true }, splitResult.usedHeight)
+        flushPage()
+        const remainingHeight = Math.max(24, elHeight - splitResult.usedHeight)
+        currentPage.push({ ...block, text: splitResult.afterText, continued: true })
+        usedHeight = remainingHeight
         continue
       }
     }

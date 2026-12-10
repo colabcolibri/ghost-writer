@@ -257,14 +257,19 @@ function renderSingleBlock(
     )
   }
 
-  const applyDropCap = Boolean(options?.applyDropCap)
+  const isContinued = block.type === 'paragraph' && Boolean(block.continued)
+  const continuesNext = block.type === 'paragraph' && Boolean(block.continuesNext)
+  const applyDropCap = Boolean(options?.applyDropCap) && !isContinued
   const indentPx =
     applyDropCap ||
+    isContinued ||
     options?.suppressIndent ||
     block.align === 'center' ||
     block.align === 'right'
       ? 0
       : layoutConfig.firstLineIndent
+  const shouldJustifyLastLine =
+    continuesNext && !block.align && layoutConfig.textAlign !== 'left'
   return (
     <p
       key={idx}
@@ -272,7 +277,10 @@ function renderSingleBlock(
         block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass,
         applyDropCap && DROP_CAP_CLASS,
       )}
-      style={{ textIndent: `${indentPx}px` }}
+      style={{
+        textIndent: `${indentPx}px`,
+        ...(shouldJustifyLastLine ? { textAlignLast: 'justify' as const } : {}),
+      }}
     >
       {renderInlineMarkdown(block.text)}
     </p>
@@ -448,6 +456,7 @@ export function EditorialPageEngine({
         paragraphGap: layoutConfig.paragraphGap,
         avoidOrphanHeadings: editorialRules.avoidOrphanHeadings,
         avoidOrphanDividers: editorialRules.avoidOrphanDividers,
+        allowParagraphSplit: editorialRules.allowParagraphSplit,
       })
       setPaginatedPages(nextPages)
     }

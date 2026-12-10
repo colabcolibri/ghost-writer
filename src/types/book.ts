@@ -118,6 +118,8 @@ export interface BookEditorialRules {
   dropCap?: boolean
   /** Always start chapters on an odd (right-hand / recto) page by inserting a blank verso page when needed */
   startChaptersOnOddPage?: boolean
+  /** Allow long prose paragraphs to flow across page breaks (min 2 orphan/widow lines) instead of moving the whole paragraph */
+  allowParagraphSplit?: boolean
 }
 
 export const DEFAULT_EDITORIAL_RULES: Required<BookEditorialRules> = {
@@ -127,6 +129,7 @@ export const DEFAULT_EDITORIAL_RULES: Required<BookEditorialRules> = {
   hideOpeningHeader: false,
   dropCap: false,
   startChaptersOnOddPage: false,
+  allowParagraphSplit: false,
 }
 
 export interface BookLayoutConfig {

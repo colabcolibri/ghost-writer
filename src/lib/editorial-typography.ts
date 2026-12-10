@@ -101,6 +101,10 @@ export function resolveEditorialRules(
       raw?.startChaptersOnOddPage !== undefined
         ? Boolean(raw.startChaptersOnOddPage)
         : DEFAULT_EDITORIAL_RULES.startChaptersOnOddPage,
+    allowParagraphSplit:
+      raw?.allowParagraphSplit !== undefined
+        ? Boolean(raw.allowParagraphSplit)
+        : DEFAULT_EDITORIAL_RULES.allowParagraphSplit,
   }
 }
 

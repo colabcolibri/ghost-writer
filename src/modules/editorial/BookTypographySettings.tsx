@@ -65,6 +65,13 @@ const EDITORIAL_RULE_TOGGLES: EditorialRuleToggleOption[] = [
     hintPt: 'Insere página em branco no verso quando necessário — padrão para impressão física.',
     hintEn: 'Inserts a blank verso page when needed so every chapter opens on the right-hand page.',
   },
+  {
+    key: 'allowParagraphSplit',
+    labelPt: 'Fluxo contínuo de parágrafos entre páginas',
+    labelEn: 'Allow long paragraphs to flow across pages',
+    hintPt: 'Quando ligado, parágrafos longos continuam na página seguinte (mín. 2 linhas por lado), evitando espaços vazios no pé da página.',
+    hintEn: 'When enabled, long paragraphs continue onto the next page (min 2 orphan/widow lines) instead of leaving bottom gaps.',
+  },
 ]
 
 interface BookTypographySettingsProps {

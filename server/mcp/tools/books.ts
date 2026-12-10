@@ -129,6 +129,7 @@ const layoutSchema = z.object({
       hideOpeningHeader: z.boolean().optional(),
       dropCap: z.boolean().optional(),
       startChaptersOnOddPage: z.boolean().optional(),
+      allowParagraphSplit: z.boolean().optional(),
     })
     .optional(),
 })

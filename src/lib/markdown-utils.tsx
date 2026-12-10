@@ -28,7 +28,13 @@ export type EditorialBlock =
     }
   | { type: 'image'; image: ParsedImageBlock }
   | { type: 'image-beside'; image: ParsedImageBlock; paragraphs: string[] }
-  | { type: 'paragraph'; text: string; align?: TextAlign }
+  | {
+      type: 'paragraph'
+      text: string
+      align?: TextAlign
+      continued?: boolean
+      continuesNext?: boolean
+    }
 
 export const TEXT_ALIGN_CLASS: Record<TextAlign, string> = {
   left: 'text-left',
