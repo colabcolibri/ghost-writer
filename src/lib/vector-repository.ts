@@ -23,6 +23,11 @@ export interface VectorConceptCoverageHit {
   score: number
 }
 
+export interface VectorUncoveredConcept {
+  conceptId: string
+  conceptName: string
+}
+
 export interface VectorRedundancyPair {
   sourceChapterId: string
   sourceHeading?: string
@@ -71,6 +76,7 @@ export interface VectorAnalysisReport {
     knowledge: number
   }
   conceptCoverage: VectorConceptCoverageHit[]
+  uncoveredConcepts: VectorUncoveredConcept[]
   redundancies: VectorRedundancyPair[]
   chunks: VectorChunkSummary[]
 }
@@ -203,10 +209,22 @@ export const vectorRepository = {
     }
     return finalReport
   },
-  search(bookId: string, query: string, topK = 8): Promise<{ hits: VectorSearchHit[] }> {
+  search(
+    bookId: string,
+    query: string,
+    topK = 8,
+    sourceTypes?: Array<'chapter' | 'concept' | 'knowledge'>,
+  ): Promise<{ hits: VectorSearchHit[] }> {
     return requestJson<{ hits: VectorSearchHit[] }>(
       `/api/books/${encodeURIComponent(bookId)}/vectors/search`,
-      { method: 'POST', body: JSON.stringify({ query, topK }) },
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          query,
+          topK,
+          ...(sourceTypes && sourceTypes.length > 0 ? { sourceTypes } : {}),
+        }),
+      },
     )
   },
 }

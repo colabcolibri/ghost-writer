@@ -53,6 +53,11 @@ export interface VectorConceptCoverageHit {
   score: number
 }
 
+export interface VectorUncoveredConcept {
+  conceptId: string
+  conceptName: string
+}
+
 export interface VectorRedundancyPair {
   sourceChapterId: string
   sourceHeading?: string
@@ -99,6 +104,7 @@ export interface VectorAnalysisReport {
   activeJob?: VectorActiveJob
   bySourceType: Record<VectorSourceType, number>
   conceptCoverage: VectorConceptCoverageHit[]
+  uncoveredConcepts: VectorUncoveredConcept[]
   redundancies: VectorRedundancyPair[]
   chunks: VectorChunkSummary[]
 }

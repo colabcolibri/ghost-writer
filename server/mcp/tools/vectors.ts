@@ -13,7 +13,7 @@ export function registerVectorTools(server: McpServer, booksRoot: string): void 
     {
       title: 'Busca semântica por vetores (Não-Ficção)',
       description:
-        'Busca trechos por significado nos capítulos, conceitos e base de conhecimento de um livro de Não-Ficção usando embeddings locais (bge-m3 1024d).',
+        'Busca por SIGNIFICADO nos capítulos, conceitos e base de conhecimento de um livro de Não-Ficção usando embeddings locais (1024d). Use para encontrar ideias, temas ou argumentos mesmo sem repetir as palavras exatas (para match literal antes de editar, use gw_search_book).',
       inputSchema: {
         bookId: z.string().min(1),
         query: z.string().min(1),
@@ -48,19 +48,24 @@ export function registerVectorTools(server: McpServer, booksRoot: string): void 
     {
       title: 'Analisar cobertura e redundância vetorial (Não-Ficção)',
       description:
-        'Retorna o cruzamento determinístico por cosseno entre conceitos×capítulos e capítulo×capítulo (trechos repetidos). Se sync=true, reindexa antes.',
+        'Retorna o cruzamento determinístico por cosseno entre conceitos×capítulos (conceptCoverage), conceitos sem cobertura (uncoveredConcepts) e trechos repetidos capítulo×capítulo (redundancies ≥ 80%). Por padrão omite a lista bruta de chunks para economizar contexto (passe includeChunks=true se precisar inspecionar). Se sync=true, sincroniza blocos alterados antes.',
       inputSchema: {
         bookId: z.string().min(1),
         sync: z.boolean().optional(),
+        includeChunks: z.boolean().optional(),
       },
       annotations: { readOnlyHint: false, openWorldHint: false },
     },
-    async ({ bookId, sync }) => {
+    async ({ bookId, sync, includeChunks }) => {
       try {
         const report = sync
           ? await syncBookVectorIndex(booksRoot, bookId)
           : await analyzeBookVectors(booksRoot, bookId)
-        return jsonResult(report)
+        if (includeChunks) {
+          return jsonResult(report)
+        }
+        const { chunks: _omitted, ...compact } = report
+        return jsonResult(compact)
       } catch (err) {
         return errorResult(err)
       }

@@ -213,14 +213,15 @@ export function BookOverviewView({
                   ? 'Narrative Pacing'
                   : 'Ritmo Narrativo'}
             </TabsTrigger>
-            <TabsTrigger value="characters" className="gap-1.5">
-              <Users className="size-3.5" />
-              {kindLabels.charactersTab}
-            </TabsTrigger>
-            {bookKind === 'nonfiction' && (
+            {bookKind === 'fiction' ? (
+              <TabsTrigger value="characters" className="gap-1.5">
+                <Users className="size-3.5" />
+                {kindLabels.charactersTab}
+              </TabsTrigger>
+            ) : (
               <TabsTrigger value="vectors" className="gap-1.5">
                 <Cpu className="size-3.5" />
-                {locale === 'en' ? 'Vectors & Semantics' : 'Vetores & Semântica'}
+                {locale === 'en' ? 'Coverage & Semantics' : 'Cobertura & Semântica'}
               </TabsTrigger>
             )}
             <TabsTrigger value="agents" className="gap-1.5">
@@ -260,7 +261,9 @@ export function BookOverviewView({
               <VectorAnalysisPanel
                 bookId={meta.id}
                 bodyChapters={bodyChapters}
+                presenceRows={presenceRows}
                 onOpenChapter={onOpenChapter}
+                onInspectEntity={(entity) => setDossierCharacter(entity)}
               />
             </TabsContent>
           )}
@@ -302,34 +305,32 @@ export function BookOverviewView({
             </Card>
           </TabsContent>
 
-          <TabsContent value="characters">
-            <Card className="editorial-sheet">
-              <CardHeader>
-                <AppSectionHeader
-                  title={kindLabels.charactersTitle}
-                  subtitle={kindLabels.charactersSubtitle}
-                />
-              </CardHeader>
-              <CardContent>
-                <AppPresenceMatrix
-                  bookId={meta.id}
-                  bookKind={bookKind}
-                  chapters={orderedChapters}
-                  totalBodyChapters={bodyChapters.length}
-                  rows={presenceRows}
-                  locale={locale}
-                  showFilters
-                  emptyMessage={
-                    bookKind === 'nonfiction'
-                      ? 'Nenhum conceito, prática ou estudo de caso cadastrado ainda.'
-                      : t('overview.charactersEmpty')
-                  }
-                  onOpenChapter={onOpenChapter}
-                  onInspectEntity={(entity) => setDossierCharacter(entity)}
-                />
-              </CardContent>
-            </Card>
-          </TabsContent>
+          {bookKind === 'fiction' && (
+            <TabsContent value="characters">
+              <Card className="editorial-sheet">
+                <CardHeader>
+                  <AppSectionHeader
+                    title={kindLabels.charactersTitle}
+                    subtitle={kindLabels.charactersSubtitle}
+                  />
+                </CardHeader>
+                <CardContent>
+                  <AppPresenceMatrix
+                    bookId={meta.id}
+                    bookKind={bookKind}
+                    chapters={orderedChapters}
+                    totalBodyChapters={bodyChapters.length}
+                    rows={presenceRows}
+                    locale={locale}
+                    showFilters
+                    emptyMessage={t('overview.charactersEmpty')}
+                    onOpenChapter={onOpenChapter}
+                    onInspectEntity={(entity) => setDossierCharacter(entity)}
+                  />
+                </CardContent>
+              </Card>
+            </TabsContent>
+          )}
 
           <TabsContent value="knowledge" className="space-y-6">
             <BookKnowledgeSection bookId={meta.id} />

@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
   BookOpen,
@@ -32,6 +32,7 @@ import {
 } from '@/lib/book-kind-modules'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { buildEntityPresenceRows, partitionChapters } from '@/lib/editorial-metrics'
+import { vectorRepository, type VectorConceptCoverageHit } from '@/lib/vector-repository'
 import { ConceptEditorDialog } from './ConceptEditorDialog'
 import type { BookBundle, CharacterProfile, EntityKind } from '@/types/book'
 
@@ -81,6 +82,20 @@ export function BookConceptsView({
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingConcept, setEditingConcept] = useState<CharacterProfile | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CharacterProfile | null>(null)
+  const [semanticCoverage, setSemanticCoverage] = useState<VectorConceptCoverageHit[]>([])
+
+  useEffect(() => {
+    let active = true
+    void vectorRepository
+      .getAnalysis(meta.id)
+      .then((res) => {
+        if (active) setSemanticCoverage(res.conceptCoverage || [])
+      })
+      .catch(() => undefined)
+    return () => {
+      active = false
+    }
+  }, [meta.id])
 
   const { bodyChapters } = useMemo(() => partitionChapters(meta.chapters), [meta.chapters])
 
@@ -114,6 +129,16 @@ export function BookConceptsView({
   }, [focusedConceptId, concepts, filteredConcepts])
 
   const selectedRow = selected ? rowById.get(selected.id) : undefined
+  const selectedSemanticHits = useMemo(() => {
+    if (!selected) return []
+    return semanticCoverage
+      .filter((hit) => hit.conceptId === selected.id)
+      .sort((a, b) => b.score - a.score)
+  }, [selected, semanticCoverage])
+  const chapterIndexById = useMemo(
+    () => new Map(bodyChapters.map((ch, idx) => [ch.id, { ch, num: idx + 1 }])),
+    [bodyChapters],
+  )
   const selectedKind = selected ? resolveEntityKind(selected, 'nonfiction') : 'concept'
   const introChapterIdx = selected?.introducedInChapterId
     ? bodyChapters.findIndex((c) => c.id === selected.introducedInChapterId)
@@ -385,18 +410,54 @@ export function BookConceptsView({
                   </div>
 
                   {/* Chapter Occurrences */}
-                  <div className="space-y-2.5 border-t pt-4">
+                  <div className="space-y-3 border-t pt-4">
                     <div className="flex items-center justify-between">
                       <span className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
                         <Sparkles className="size-3.5" />
                         {isEn ? 'Chapter coverage' : 'Cobertura nos capítulos'}
                       </span>
                       <span className="text-muted-foreground text-xs tabular-nums">
+                        {selectedSemanticHits.length > 0
+                          ? `${selectedSemanticHits.length} ${isEn ? 'semantic' : 'semânticos'} · `
+                          : ''}
                         {selectedRow?.bodyTotalMentions ?? 0}{' '}
-                        {isEn ? 'mentions' : 'menções'} · {selectedRow?.bodyChaptersCount ?? 0}/
+                        {isEn ? 'exact' : 'exatas'} · {selectedRow?.bodyChaptersCount ?? 0}/
                         {bodyChapters.length} {isEn ? 'chapters' : 'capítulos'}
                       </span>
                     </div>
+
+                    {selectedSemanticHits.length > 0 && (
+                      <div className="bg-primary/5 space-y-2 rounded-lg border border-primary/20 p-3">
+                        <div className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold uppercase">
+                          <Sparkles className="text-primary size-3" />
+                          {isEn ? 'Semantic affinity (vectors)' : 'Afinidade semântica (vetores)'}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedSemanticHits.slice(0, 6).map((hit) => {
+                            const info = chapterIndexById.get(hit.chapterId)
+                            const label = info
+                              ? `Cap. ${info.num} · ${info.ch.title}`
+                              : hit.chapterId
+                            return (
+                              <button
+                                key={`sem-${hit.chapterId}`}
+                                type="button"
+                                onClick={() => onJumpToLocation(hit.chapterId, 0)}
+                                title={hit.heading ? `${label} · ${hit.heading}` : label}
+                                className="bg-background hover:bg-primary/15 hover:text-primary inline-flex cursor-pointer items-center gap-1.5 rounded-md border px-2 py-1 text-xs transition-colors"
+                              >
+                                <span className="font-medium">
+                                  {info ? `C${info.num}` : hit.chapterId}
+                                </span>
+                                <span className="text-muted-foreground font-mono text-[11px]">
+                                  {Math.round(hit.score * 100)}%
+                                </span>
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
 
                     {selectedRow && selectedRow.entry.chapters.length > 0 ? (
                       <div className="space-y-2">

@@ -21,6 +21,7 @@ import type {
   VectorRedundancyPair,
   VectorSearchHit,
   VectorSearchOptions,
+  VectorUncoveredConcept,
 } from './types.ts'
 import {
   chunkMarkdownBySection,
@@ -233,6 +234,7 @@ export async function analyzeBookVectors(
       ...(activeJob ? { activeJob } : {}),
       bySourceType,
       conceptCoverage: [],
+      uncoveredConcepts: [],
       redundancies: [],
       chunks: [],
     }
@@ -247,6 +249,7 @@ export async function analyzeBookVectors(
 
   // Deterministic crossing 1: Concepts x Chapters (semantic coverage)
   const conceptCoverage: VectorConceptCoverageHit[] = []
+  const uncoveredConcepts: VectorUncoveredConcept[] = []
   for (const concept of conceptChunks) {
     const bestByChapter = new Map<string, VectorConceptCoverageHit>()
     for (const ch of chapterChunks) {
@@ -263,7 +266,14 @@ export async function analyzeBookVectors(
         })
       }
     }
-    conceptCoverage.push(...bestByChapter.values())
+    if (bestByChapter.size === 0) {
+      uncoveredConcepts.push({
+        conceptId: concept.sourceId,
+        conceptName: concept.heading || concept.sourceId,
+      })
+    } else {
+      conceptCoverage.push(...bestByChapter.values())
+    }
   }
   conceptCoverage.sort((a, b) => b.score - a.score)
 
@@ -322,6 +332,7 @@ export async function analyzeBookVectors(
     ...(activeJob ? { activeJob } : {}),
     bySourceType,
     conceptCoverage: conceptCoverage.slice(0, 120),
+    uncoveredConcepts,
     redundancies: redundancies.slice(0, 25),
     chunks: chunkSummaries,
   }
