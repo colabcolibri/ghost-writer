@@ -27,6 +27,12 @@ export interface PageTemplateProps {
   startPage?: number
   chapterStartPages?: Record<string, number>
   onSelectChapter: (chapterId: string) => void
+  /** Optional custom asset URL resolver (used by standalone Web Reader) */
+  resolveAssetUrl?: (rawSrc: string) => string
+  /** When set in paginated mode, renders only this 0-based page index */
+  activePageIndex?: number
+  /** Reports total paginated page count whenever layout/content changes */
+  onPageCountChange?: (count: number) => void
 }
 
 export interface PageChromeContext {

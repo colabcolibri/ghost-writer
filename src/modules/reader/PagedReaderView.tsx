@@ -1,115 +1,105 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CheckCircle2, ChevronLeft, ChevronRight, Circle, Loader2 } from 'lucide-react'
-import { cn } from '@/lib/utils'
-import type { BookImageStyleConfig } from '@/types/book'
-import { ChapterProse, type ReaderThemePalette } from './ChapterProse'
+import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
+import { BookPageRenderer } from '@/modules/editorial/page-templates'
+import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookLayoutConfig, type BookMeta } from '@/types/book'
+import type { ReaderThemePalette } from './ChapterProse'
 import type { ReaderDataSource } from './reader-types'
 
-const COLUMN_GAP = 48
+// A5 sheet dimensions in CSS pixels at 96dpi (14.8cm x 21cm)
+const A5_WIDTH_PX = 559
+const A5_HEIGHT_PX = 794
 
 interface PagedReaderViewProps {
-  chapterId: string
-  chapterTitle: string
-  partTitle?: string
+  meta: BookMeta
+  chapter: BookChapter
   content: string
   loading: boolean
-  readingMin: number
   isRead: boolean
   onToggleRead: () => void
   hasPrevChapter: boolean
   hasNextChapter: boolean
   onPrevChapter: () => void
   onNextChapter: () => void
+  onSelectChapter: (chapterId: string) => void
   initialRatio?: number
   onProgressRatioChange?: (ratio: number) => void
-  measureClass: string
   dataSource: ReaderDataSource
-  alignClass: string
-  proseStyle: React.CSSProperties
-  fontFamily: string
-  fontSize: number
-  firstLineIndent: number
-  imageStyle: BookImageStyleConfig
-  showCaptions: boolean
+  layoutConfigOverride?: BookLayoutConfig
   palette: ReaderThemePalette
-  overrideTextAlign?: 'left' | 'center' | 'right'
   isEn: boolean
 }
 
 export function PagedReaderView({
-  chapterId,
-  chapterTitle,
-  partTitle,
+  meta,
+  chapter,
   content,
   loading,
-  readingMin,
   isRead,
   onToggleRead,
   hasPrevChapter,
   hasNextChapter,
   onPrevChapter,
   onNextChapter,
+  onSelectChapter,
   initialRatio = 0,
   onProgressRatioChange,
-  measureClass,
   dataSource,
-  alignClass,
-  proseStyle,
-  fontFamily,
-  fontSize,
-  firstLineIndent,
-  imageStyle,
-  showCaptions,
+  layoutConfigOverride,
   palette,
-  overrideTextAlign,
   isEn,
 }: PagedReaderViewProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null)
-  const columnsRef = useRef<HTMLDivElement | null>(null)
-  const [pageWidth, setPageWidth] = useState(0)
+  const [scale, setScale] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
   const [pageIndex, setPageIndex] = useState(0)
   const appliedInitialRef = useRef<string | null>(null)
 
-  const measurePages = useCallback(() => {
-    const vp = viewportRef.current
-    const cols = columnsRef.current
-    if (!vp || !cols) return
-    const width = vp.clientWidth
-    if (width <= 0) return
-    setPageWidth(width)
-    const stride = width + COLUMN_GAP
-    const computedPages = Math.max(1, Math.round((cols.scrollWidth + COLUMN_GAP) / stride))
-    setTotalPages(computedPages)
-    setPageIndex((prev) => {
-      if (appliedInitialRef.current !== chapterId) {
-        appliedInitialRef.current = chapterId
-        if (initialRatio > 0.02 && computedPages > 1) {
-          return Math.min(computedPages - 1, Math.round(initialRatio * (computedPages - 1)))
-        }
-        return 0
-      }
-      return Math.min(prev, computedPages - 1)
-    })
-  }, [chapterId, initialRatio])
+  const paragraphs = useMemo(() => splitMarkdownParagraphs(content), [content])
 
-  useLayoutEffect(() => {
-    if (loading) return
-    const raf = requestAnimationFrame(() => {
-      measurePages()
-    })
-    return () => cancelAnimationFrame(raf)
-  }, [loading, content, fontSize, fontFamily, measureClass, measurePages])
+  // Reset page index when switching chapters
+  useEffect(() => {
+    appliedInitialRef.current = null
+    setPageIndex(0)
+  }, [chapter.id])
+
+  const handlePageCountChange = useCallback(
+    (count: number) => {
+      const safeCount = Math.max(1, count)
+      setTotalPages(safeCount)
+      setPageIndex((prev) => {
+        if (appliedInitialRef.current !== chapter.id) {
+          appliedInitialRef.current = chapter.id
+          if (initialRatio > 0.02 && safeCount > 1) {
+            return Math.min(safeCount - 1, Math.round(initialRatio * (safeCount - 1)))
+          }
+          return 0
+        }
+        return Math.min(prev, safeCount - 1)
+      })
+    },
+    [chapter.id, initialRatio],
+  )
 
   useEffect(() => {
     const vp = viewportRef.current
-    if (!vp || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => {
-      requestAnimationFrame(measurePages)
-    })
+    if (!vp) return
+    const updateScale = () => {
+      const availW = vp.clientWidth
+      const availH = vp.clientHeight
+      if (availW <= 0 || availH <= 0) return
+      const nextScale = Math.max(
+        0.4,
+        Math.min(1.12, (availW - 32) / A5_WIDTH_PX, (availH - 24) / A5_HEIGHT_PX),
+      )
+      setScale(nextScale)
+    }
+    updateScale()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(updateScale)
     observer.observe(vp)
     return () => observer.disconnect()
-  }, [measurePages])
+  }, [])
 
   useEffect(() => {
     if (!onProgressRatioChange) return
@@ -133,7 +123,6 @@ export function PagedReaderView({
     }
   }, [pageIndex, totalPages, hasNextChapter, onNextChapter])
 
-  // Keyboard page turning in paged mode
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null
@@ -150,15 +139,16 @@ export function PagedReaderView({
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [goNextPage, goPrevPage])
 
-  const stride = pageWidth + COLUMN_GAP
   const canGoPrev = pageIndex > 0 || hasPrevChapter
   const canGoNext = pageIndex < totalPages - 1 || hasNextChapter
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      {/* Paged viewport */}
-      <div className="relative min-h-0 flex-1 overflow-hidden">
-        {/* Subtle edge click zones on desktop */}
+      {/* Print-accurate scaled A5 sheet viewport */}
+      <div
+        ref={viewportRef}
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3"
+      >
         <button
           type="button"
           disabled={!canGoPrev}
@@ -197,66 +187,49 @@ export function PagedReaderView({
           </span>
         </button>
 
-        <div className={cn('mx-auto h-full px-5 pt-6 pb-2 sm:px-8 sm:pt-8', measureClass)}>
-          {loading ? (
-            <div className="flex h-full items-center justify-center">
-              <Loader2 className="size-5 animate-spin opacity-50" />
+        {loading ? (
+          <div className="flex items-center justify-center">
+            <Loader2 className="size-5 animate-spin opacity-50" />
+          </div>
+        ) : (
+          <div
+            className="relative shrink-0 shadow-xl"
+            style={{
+              width: Math.round(A5_WIDTH_PX * scale),
+              height: Math.round(A5_HEIGHT_PX * scale),
+            }}
+          >
+            <div
+              style={{
+                width: A5_WIDTH_PX,
+                height: A5_HEIGHT_PX,
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+              }}
+            >
+              <BookPageRenderer
+                templateId={meta.pageTemplate}
+                bookId={meta.id}
+                bookTitle={meta.title}
+                bookSubtitle={meta.subtitle || ''}
+                bookAuthor={meta.author || ''}
+                bookLanguage={meta.language}
+                parts={meta.parts}
+                allChapters={meta.chapters}
+                chapter={chapter}
+                paragraphs={paragraphs}
+                layoutMode="paginated"
+                layoutConfig={layoutConfigOverride || meta.layoutConfig || DEFAULT_BOOK_LAYOUT}
+                coverConfig={meta.coverConfig}
+                catalogData={meta.catalogData}
+                onSelectChapter={onSelectChapter}
+                resolveAssetUrl={(raw) => dataSource.resolveAssetUrl(raw)}
+                activePageIndex={pageIndex}
+                onPageCountChange={handlePageCountChange}
+              />
             </div>
-          ) : (
-            <div ref={viewportRef} className="box-border h-full w-full overflow-hidden py-1.5">
-              <div
-                ref={columnsRef}
-                className="h-full transition-transform duration-300 ease-out [&_p]:orphans-2 [&_p]:widows-2"
-                style={{
-                  width: pageWidth > 0 ? `${pageWidth}px` : undefined,
-                  columnWidth: pageWidth > 0 ? `${pageWidth}px` : undefined,
-                  columnGap: `${COLUMN_GAP}px`,
-                  columnFill: 'auto',
-                  transform: `translateX(-${pageIndex * stride}px)`,
-                }}
-              >
-                <header className="mb-8 space-y-2.5 text-center break-inside-avoid break-after-avoid">
-                  {partTitle && (
-                    <p
-                      className="text-[11px] font-medium tracking-[0.24em] uppercase"
-                      style={{ color: palette.muted }}
-                    >
-                      {partTitle}
-                    </p>
-                  )}
-                  <h1 className="font-serif text-2xl font-semibold tracking-tight text-balance sm:text-3xl">
-                    {chapterTitle}
-                  </h1>
-                  {readingMin > 0 && (
-                    <p className="text-xs" style={{ color: palette.muted }}>
-                      ~{readingMin} {isEn ? 'min read' : 'min de leitura'}
-                    </p>
-                  )}
-                  <div
-                    className="mx-auto mt-4 h-px w-14"
-                    style={{ backgroundColor: palette.border }}
-                  />
-                </header>
-
-                <ChapterProse
-                  content={content}
-                  chapterTitle={chapterTitle}
-                  dataSource={dataSource}
-                  alignClass={alignClass}
-                  proseStyle={proseStyle}
-                  fontFamily={fontFamily}
-                  fontSize={fontSize}
-                  firstLineIndent={firstLineIndent}
-                  imageStyle={imageStyle}
-                  showCaptions={showCaptions}
-                  palette={palette}
-                  overrideTextAlign={overrideTextAlign}
-                  isPaged
-                />
-              </div>
-            </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Compact paged footer bar */}
@@ -264,7 +237,7 @@ export function PagedReaderView({
         className="shrink-0 px-4 py-2.5"
         style={{ borderTop: `1px solid ${palette.border}` }}
       >
-        <div className={cn('mx-auto flex items-center justify-between gap-3 text-xs', measureClass)}>
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3 text-xs">
           <button
             type="button"
             disabled={!canGoPrev}

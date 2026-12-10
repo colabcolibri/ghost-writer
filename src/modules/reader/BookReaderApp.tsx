@@ -1368,31 +1368,21 @@ export function BookReaderApp({
       {!showCoverLanding && readingMode === 'paged' && activeChapter ? (
         <main className="min-h-0 flex-1">
           <PagedReaderView
-            chapterId={activeChapter.id}
-            chapterTitle={chapterPayload?.title || activeChapter.title}
-            partTitle={activePart?.title}
+            meta={meta}
+            chapter={activeChapter}
             content={chapterPayload?.content || ''}
             loading={loadingChapter}
-            readingMin={chapterReadingMin}
             isRead={isActiveChapterRead}
             onToggleRead={() => toggleChapterCompleted(activeChapter.id)}
             hasPrevChapter={Boolean(prevChapter)}
             hasNextChapter={Boolean(nextChapter)}
             onPrevChapter={() => prevChapter && navigateToChapter(prevChapter.id, false)}
             onNextChapter={() => nextChapter && navigateToChapter(nextChapter.id, true)}
+            onSelectChapter={(id) => navigateToChapter(id)}
             initialRatio={progress.scrollRatio}
             onProgressRatioChange={setScrollRatio}
-            measureClass={MEASURE_CLASS[progress.measure]}
             dataSource={dataSource}
-            alignClass={typography.alignClass}
-            proseStyle={typography.proseStyle}
-            fontFamily={activeFontCss}
-            fontSize={progress.fontSize}
-            firstLineIndent={meta.layoutConfig?.firstLineIndent ?? 24}
-            imageStyle={effectiveImageStyle}
-            showCaptions={showCaptions}
             palette={palette}
-            overrideTextAlign={activeAlignment.textAlign}
             isEn={isEn}
           />
         </main>

@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   groupEditorialBlocks,
   renderInlineMarkdown,
@@ -64,6 +64,7 @@ function renderSingleBlock(
     suppressIndent?: boolean
     applyDropCap?: boolean
     overrideTextAlign?: 'left' | 'center' | 'right'
+    resolveAssetUrl?: (rawSrc: string) => string
   },
 ) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
@@ -73,10 +74,12 @@ function renderSingleBlock(
     : undefined
   const showCaptions = imageStyle.showCaptions !== false
   const { styles } = spec
+  const resolveAsset = (rawSrc: string) =>
+    options?.resolveAssetUrl ? options.resolveAssetUrl(rawSrc) : resolveBookAssetUrl(bookId, rawSrc)
 
   if (block.type === 'image-beside') {
     const { image, paragraphs } = block
-    const src = resolveBookAssetUrl(bookId, image.rawSrc)
+    const src = resolveAsset(image.rawSrc)
     const isRight = image.mode === 'right'
     const sizePres = resolveImageSizePresentation(image, 'editorial')
     return (
@@ -120,7 +123,7 @@ function renderSingleBlock(
 
   if (block.type === 'image') {
     const { image } = block
-    const src = resolveBookAssetUrl(bookId, image.rawSrc)
+    const src = resolveAsset(image.rawSrc)
     const isFull = image.mode === 'full-page'
     const isOpening = image.mode === 'opening'
     const sizePres = resolveImageSizePresentation(image, 'editorial')
@@ -339,6 +342,7 @@ function renderProseBlocks(
     isFirstPageOfChapter?: boolean
     prevPageLastBlockType?: EditorialBlock['type'] | null
     overrideTextAlign?: 'left' | 'center' | 'right'
+    resolveAssetUrl?: (rawSrc: string) => string
   },
 ) {
   const typography = resolveParagraphTypography(layoutConfig)
@@ -374,6 +378,7 @@ function renderProseBlocks(
           suppressIndent,
           applyDropCap: idx === dropCapIdx,
           overrideTextAlign: options?.overrideTextAlign,
+          resolveAssetUrl: options?.resolveAssetUrl,
         })
       })}
     </div>
@@ -407,6 +412,9 @@ export function EditorialPageEngine({
   startPage = 1,
   chapterStartPages = {},
   onSelectChapter,
+  resolveAssetUrl,
+  activePageIndex,
+  onPageCountChange,
 }: EditorialPageEngineProps) {
   const isCover = chapter.kind === 'cover'
   const isToc = chapter.kind === 'toc'
@@ -539,6 +547,18 @@ export function EditorialPageEngine({
   const pageTypography = resolveParagraphTypography(layoutConfig)
   const pageAlignment = resolveChapterPageAlignment(chapter)
 
+  const reportedCount = isCover || isCatalog
+    ? 1
+    : needsTocPagination
+      ? Math.max(1, tocPages.length)
+      : needsPagination
+        ? Math.max(1, paginatedPages.length)
+        : 1
+
+  useEffect(() => {
+    onPageCountChange?.(reportedCount)
+  }, [onPageCountChange, reportedCount])
+
   if (isCover) {
     return (
       <CoverPageRenderer
@@ -550,6 +570,7 @@ export function EditorialPageEngine({
         coverConfig={coverConfig}
         imageStyle={resolveBookImageStyle(layoutConfig)}
         paperColor={pageTypography.paperColor}
+        resolveAssetUrl={resolveAssetUrl}
       />
     )
   }
@@ -614,6 +635,7 @@ export function EditorialPageEngine({
         {/* Rendered A5 TOC pages */}
         <div className="space-y-8">
           {tocPages.map((pageEntries, pageIdx) => {
+            if (activePageIndex !== undefined && pageIdx !== activePageIndex) return null
             const pageNumber = startPage + pageIdx
             const chromeCtx = {
               bookTitle,
@@ -835,6 +857,7 @@ export function EditorialPageEngine({
                   editorialRules.noIndentAfterHeading,
                 ),
                 applyDropCap: idx === dropCapIdx,
+                resolveAssetUrl,
               })
             })}
           </div>
@@ -844,6 +867,7 @@ export function EditorialPageEngine({
       {/* Rendered A5 pages */}
       <div className="space-y-8">
         {paginatedPages.map((pageBlocks, pageIdx) => {
+          if (activePageIndex !== undefined && pageIdx !== activePageIndex) return null
           const pageNumber = startPage + pageIdx
           const chromeCtx = {
             bookTitle,
@@ -872,6 +896,7 @@ export function EditorialPageEngine({
                       ? paginatedPages[pageIdx - 1][paginatedPages[pageIdx - 1].length - 1].type
                       : null,
                   overrideTextAlign: pageAlignment.textAlign,
+                  resolveAssetUrl,
                 })}
               </div>
 

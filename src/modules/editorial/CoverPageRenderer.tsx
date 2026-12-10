@@ -27,6 +27,7 @@ interface CoverPageRendererProps {
   coverConfig?: BookCoverConfig
   imageStyle?: BookImageStyleConfig
   paperColor?: string
+  resolveAssetUrl?: (rawSrc: string) => string
 }
 
 const SLOT_TEXT_ALIGN_CLASS: Record<CoverSlotAlign, string> = {
@@ -127,6 +128,7 @@ export function CoverPageRenderer({
   coverConfig,
   imageStyle,
   paperColor,
+  resolveAssetUrl,
 }: CoverPageRendererProps) {
   const effectiveCoverStyle = imageStyle?.applyToCover ? imageStyle : undefined
   const theme = resolveCoverTheme(coverConfig, paperColor)
@@ -157,12 +159,15 @@ export function CoverPageRenderer({
     .map((line) => line.trim())
     .filter(Boolean)
 
+  const resolveImg = (rawSrc: string) =>
+    resolveAssetUrl ? resolveAssetUrl(rawSrc) : resolveBookAssetUrl(bookId, rawSrc)
+
   const imageSrc = coverConfig?.imageName
-    ? resolveBookAssetUrl(bookId, coverConfig.imageName)
+    ? resolveImg(coverConfig.imageName)
     : fallbackImg
-      ? resolveBookAssetUrl(bookId, fallbackImg.rawSrc)
+      ? resolveImg(fallbackImg.rawSrc)
       : null
-  const logoSrc = coverConfig?.logoName ? resolveBookAssetUrl(bookId, coverConfig.logoName) : null
+  const logoSrc = coverConfig?.logoName ? resolveImg(coverConfig.logoName) : null
   const textTone: 'light' | 'dark' =
     (coverConfig?.textTone || 'light') === 'dark' ? 'dark' : 'light'
 
