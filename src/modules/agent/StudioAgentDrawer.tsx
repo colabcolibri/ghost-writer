@@ -6,6 +6,7 @@ import {
   Check,
   CheckCircle2,
   Clock,
+  CornerUpLeft,
   Eye,
   EyeOff,
   History,
@@ -38,6 +39,8 @@ import {
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
 import {
+  buildMessageExcerpt,
+  buildQuotedMessagesPrompt,
   deriveThreadTitle,
   loadAgentPrefs,
   loadAgentThreads,
@@ -47,6 +50,7 @@ import {
   saveAgentThreads,
   saveCachedModels,
   type ChatMessage,
+  type QuotedChatMessage,
   type SavedAgentThread,
 } from '@/lib/agent-chat-store'
 import {
@@ -70,6 +74,7 @@ import {
   type PendingChatAttachment,
 } from './ChatAttachmentStrip'
 import { ChatMarkdown } from './ChatMarkdown'
+import { ChatQuotedMessagesStrip } from './ChatQuotedMessagesStrip'
 import { ProviderConnectDialog } from './ProviderConnectDialog'
 import { SubtaskActivityBar } from './SubtaskActivityBar'
 import { ToolActivityList } from './ToolActivityList'
@@ -263,6 +268,7 @@ export function StudioAgentDrawer({
   const [pendingDeliverBatch, setPendingDeliverBatch] = useState<AgentSubtaskRecord[] | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [quotedMessages, setQuotedMessages] = useState<QuotedChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [interimSpeech, setInterimSpeech] = useState('')
   const [dictationListening, setDictationListening] = useState(false)
@@ -724,11 +730,17 @@ export function StudioAgentDrawer({
       promptText: string,
       displayLabel?: string,
       attachments?: AgentChatAttachment[],
+      quotes?: QuotedChatMessage[],
     ) => {
       const clean = promptText.trim()
       const validAttachments = attachments && attachments.length > 0 ? attachments : undefined
+      const validQuotes = quotes && quotes.length > 0 ? quotes : undefined
       if ((!clean && !validAttachments) || streaming) return
-      const effectivePrompt = clean || t('agent.imageOnlyPrompt')
+      const effectivePrompt = buildQuotedMessagesPrompt(
+        validQuotes,
+        clean || t('agent.imageOnlyPrompt'),
+        isEn,
+      )
 
       // Handle /model slash command right inside the chat
       if (!validAttachments && (clean === '/model' || clean === '/models')) {
@@ -768,6 +780,7 @@ export function StudioAgentDrawer({
           role: 'user',
           content: clean,
           displayLabel,
+          quotedMessages: validQuotes,
           attachments: validAttachments,
         },
         {
@@ -1177,7 +1190,9 @@ export function StudioAgentDrawer({
         }
       }
       setPendingAttachments([])
-      void sendMessage(combined, undefined, attachmentsToSend)
+      const quotesToSend = quotedMessages.length > 0 ? [...quotedMessages] : undefined
+      setQuotedMessages([])
+      void sendMessage(combined, undefined, attachmentsToSend, quotesToSend)
     } else {
       setConnectOpen(true)
     }
@@ -1604,17 +1619,67 @@ export function StudioAgentDrawer({
                       </div>
                     )
                   }
+                  const isQuoted = quotedMessages.some((q) => q.id === msg.id)
+                  const canQuote = !msg.streaming && Boolean(msg.displayLabel || msg.content)
                   return (
                   <div
                     key={msg.id}
+                    data-msg-id={msg.id}
                     className={
                       msg.role === 'user'
-                        ? 'bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
-                        : 'bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
+                        ? 'group relative bg-primary/10 ml-6 rounded-2xl rounded-br-sm border border-primary/20 px-3.5 py-2.5'
+                        : 'group relative bg-card mr-2 space-y-2.5 rounded-2xl rounded-bl-sm border px-4 py-3'
                     }
                   >
+                    {canQuote && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setQuotedMessages((prev) =>
+                            prev.some((q) => q.id === msg.id)
+                              ? prev.filter((q) => q.id !== msg.id)
+                              : [
+                                  ...prev,
+                                  {
+                                    id: msg.id,
+                                    role: msg.role,
+                                    excerpt: buildMessageExcerpt(msg.displayLabel || msg.content),
+                                  },
+                                ],
+                          )
+                          textareaRef.current?.focus()
+                        }}
+                        title={
+                          isQuoted
+                            ? isEn
+                              ? 'Remove reply reference'
+                              : 'Remover referência'
+                            : isEn
+                              ? 'Reply / tag this message'
+                              : 'Responder / marcar esta mensagem'
+                        }
+                        className={`absolute top-2 right-2 cursor-pointer rounded-md border p-1 transition-opacity ${
+                          isQuoted
+                            ? 'border-primary/40 bg-primary/15 text-primary opacity-100'
+                            : 'bg-background/90 text-muted-foreground hover:text-foreground border-border/70 opacity-0 group-hover:opacity-100'
+                        }`}
+                      >
+                        <CornerUpLeft className="size-3.5" />
+                      </button>
+                    )}
                     {msg.role === 'user' ? (
                       <div className="space-y-2">
+                        {msg.quotedMessages && msg.quotedMessages.length > 0 && (
+                          <ChatQuotedMessagesStrip
+                            compact
+                            quotes={msg.quotedMessages}
+                            isEn={isEn}
+                            onJumpToMessage={(targetId) => {
+                              const el = document.querySelector(`[data-msg-id="${targetId}"]`)
+                              el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                            }}
+                          />
+                        )}
                         {msg.attachments && msg.attachments.length > 0 && (
                           <ChatAttachmentStrip
                             compact
@@ -1794,6 +1859,18 @@ export function StudioAgentDrawer({
               dictationListening ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-input'
             }`}
           >
+            {quotedMessages.length > 0 && (
+              <div className="px-3 pt-2.5 pb-1">
+                <ChatQuotedMessagesStrip
+                  quotes={quotedMessages}
+                  isEn={isEn}
+                  onRemove={(id) =>
+                    setQuotedMessages((prev) => prev.filter((q) => q.id !== id))
+                  }
+                />
+              </div>
+            )}
+
             {pendingAttachments.length > 0 && (
               <div className="px-3 pt-2.5 pb-1">
                 <ChatAttachmentStrip
