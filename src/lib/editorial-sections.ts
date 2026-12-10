@@ -210,6 +210,31 @@ export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
   return 'text'
 }
 
+export function resolveChapterPageAlignment(chapter: {
+  kind?: ChapterKind
+  pageVerticalAlign?: 'top' | 'center' | 'bottom'
+  pageTextAlign?: 'default' | 'left' | 'center' | 'right'
+}): {
+  verticalClass: string
+  textAlign?: 'left' | 'center' | 'right'
+} {
+  const isMatter = chapter.kind === 'frontmatter' || chapter.kind === 'backmatter'
+  if (!isMatter) {
+    return { verticalClass: 'justify-start', textAlign: undefined }
+  }
+  const verticalClass =
+    chapter.pageVerticalAlign === 'center'
+      ? 'justify-center'
+      : chapter.pageVerticalAlign === 'bottom'
+        ? 'justify-end'
+        : 'justify-start'
+  const textAlign =
+    chapter.pageTextAlign && chapter.pageTextAlign !== 'default'
+      ? chapter.pageTextAlign
+      : undefined
+  return { verticalClass, textAlign }
+}
+
 export interface EditorialTocGroup<TChapter extends { id: string; kind?: ChapterKind; partId: string; order: number }> {
   id: string
   /** Null for frontmatter/backmatter so technical labels like "Pré-textuais" never appear as book headers. */

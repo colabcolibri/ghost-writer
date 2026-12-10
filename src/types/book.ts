@@ -170,11 +170,16 @@ export interface BookPart {
   order: number
 }
 
+export type PageVerticalAlign = 'top' | 'center' | 'bottom'
+export type PageTextAlign = 'default' | 'left' | 'center' | 'right'
+
 export interface BookChapter {
   id: string
   partId: string
   kind?: ChapterKind
   hideChrome?: boolean
+  pageVerticalAlign?: PageVerticalAlign
+  pageTextAlign?: PageTextAlign
   title: string
   status: ChapterStatus
   order: number

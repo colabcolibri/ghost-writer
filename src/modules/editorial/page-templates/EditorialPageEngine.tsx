@@ -12,6 +12,7 @@ import {
   buildEditorialTocGroups,
   flattenEditorialTocEntries,
   paginateMeasuredTocEntries,
+  resolveChapterPageAlignment,
   type FlatTocEntry,
 } from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
@@ -62,10 +63,14 @@ function renderSingleBlock(
   options?: {
     suppressIndent?: boolean
     applyDropCap?: boolean
+    overrideTextAlign?: 'left' | 'center' | 'right'
   },
 ) {
   const imageStyle = resolveBookImageStyle(layoutConfig)
   const typography = resolveParagraphTypography(layoutConfig)
+  const overrideAlignClass = options?.overrideTextAlign
+    ? TEXT_ALIGN_CLASS[options.overrideTextAlign]
+    : undefined
   const showCaptions = imageStyle.showCaptions !== false
   const { styles } = spec
 
@@ -158,7 +163,9 @@ function renderSingleBlock(
         <h1
           className={cn(
             styles.h1,
-            block.align ? TEXT_ALIGN_CLASS[block.align] : styles.h1DefaultAlign,
+            block.align
+              ? TEXT_ALIGN_CLASS[block.align]
+              : (overrideAlignClass ?? styles.h1DefaultAlign),
           )}
         >
           {renderInlineMarkdown(block.text)}
@@ -173,7 +180,9 @@ function renderSingleBlock(
         key={idx}
         className={cn(
           styles.h2,
-          block.align ? TEXT_ALIGN_CLASS[block.align] : styles.h2DefaultAlign,
+          block.align
+            ? TEXT_ALIGN_CLASS[block.align]
+            : (overrideAlignClass ?? styles.h2DefaultAlign),
         )}
       >
         {renderInlineMarkdown(block.text)}
@@ -186,7 +195,9 @@ function renderSingleBlock(
         key={idx}
         className={cn(
           styles.h3,
-          block.align ? TEXT_ALIGN_CLASS[block.align] : styles.h3DefaultAlign,
+          block.align
+            ? TEXT_ALIGN_CLASS[block.align]
+            : (overrideAlignClass ?? styles.h3DefaultAlign),
         )}
       >
         {renderInlineMarkdown(block.text)}
@@ -199,7 +210,9 @@ function renderSingleBlock(
         key={idx}
         className={cn(
           styles.h4,
-          block.align ? TEXT_ALIGN_CLASS[block.align] : styles.h4DefaultAlign,
+          block.align
+            ? TEXT_ALIGN_CLASS[block.align]
+            : (overrideAlignClass ?? styles.h4DefaultAlign),
         )}
       >
         {renderInlineMarkdown(block.text)}
@@ -208,7 +221,9 @@ function renderSingleBlock(
   }
 
   if (block.type === 'blockquote') {
-    const alignClass = block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass
+    const alignClass = block.align
+      ? TEXT_ALIGN_CLASS[block.align]
+      : (overrideAlignClass ?? typography.alignClass)
     return (
       <blockquote key={idx} className={styles.blockquote}>
         {block.lines.map((line, lineIdx) => (
@@ -260,22 +275,23 @@ function renderSingleBlock(
 
   const isContinued = block.type === 'paragraph' && Boolean(block.continued)
   const continuesNext = block.type === 'paragraph' && Boolean(block.continuesNext)
+  const effectiveAlign = block.align ?? options?.overrideTextAlign
   const applyDropCap = Boolean(options?.applyDropCap) && !isContinued
   const indentPx =
     applyDropCap ||
     isContinued ||
     options?.suppressIndent ||
-    block.align === 'center' ||
-    block.align === 'right'
+    effectiveAlign === 'center' ||
+    effectiveAlign === 'right'
       ? 0
       : layoutConfig.firstLineIndent
   const shouldJustifyLastLine =
-    continuesNext && !block.align && layoutConfig.textAlign !== 'left'
+    continuesNext && !effectiveAlign && layoutConfig.textAlign !== 'left'
   return (
     <p
       key={idx}
       className={cn(
-        block.align ? TEXT_ALIGN_CLASS[block.align] : typography.alignClass,
+        effectiveAlign ? TEXT_ALIGN_CLASS[effectiveAlign] : typography.alignClass,
         applyDropCap && DROP_CAP_CLASS,
       )}
       style={{
@@ -297,6 +313,7 @@ function renderProseBlocks(
   options?: {
     isFirstPageOfChapter?: boolean
     prevPageLastBlockType?: EditorialBlock['type'] | null
+    overrideTextAlign?: 'left' | 'center' | 'right'
   },
 ) {
   const typography = resolveParagraphTypography(layoutConfig)
@@ -326,6 +343,7 @@ function renderProseBlocks(
         return renderSingleBlock(block, idx, bookId, layoutConfig, spec, bookLanguage, {
           suppressIndent,
           applyDropCap: idx === dropCapIdx,
+          overrideTextAlign: options?.overrideTextAlign,
         })
       })}
     </div>
@@ -489,6 +507,7 @@ export function EditorialPageEngine({
 
   const effectiveLang = bookLanguage?.trim() || 'pt-BR'
   const pageTypography = resolveParagraphTypography(layoutConfig)
+  const pageAlignment = resolveChapterPageAlignment(chapter)
 
   if (isCover) {
     return (
@@ -670,7 +689,7 @@ export function EditorialPageEngine({
       >
         {renderPageHeader(continuousChromeCtx)}
 
-        <div className="flex-1">
+        <div className={cn('flex flex-1 flex-col', !isToc && pageAlignment.verticalClass)}>
           {isToc ? (
             <div className="space-y-8 font-serif">
               <div className={styles.tocHeaderWrapperClass}>
@@ -814,13 +833,14 @@ export function EditorialPageEngine({
             >
               {renderPageHeader(chromeCtx)}
 
-              <div className="min-h-0 flex-1 overflow-hidden">
+              <div className={cn('min-h-0 flex flex-1 flex-col overflow-hidden', pageAlignment.verticalClass)}>
                 {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang, {
                   isFirstPageOfChapter: pageIdx === 0,
                   prevPageLastBlockType:
                     pageIdx > 0 && paginatedPages[pageIdx - 1]?.length
                       ? paginatedPages[pageIdx - 1][paginatedPages[pageIdx - 1].length - 1].type
                       : null,
+                  overrideTextAlign: pageAlignment.textAlign,
                 })}
               </div>
 

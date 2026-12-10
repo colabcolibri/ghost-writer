@@ -40,7 +40,14 @@ import {
 } from '@/lib/editorial-sections'
 import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
 import { cn, createId } from '@/lib/utils'
-import type { BookChapter, BookMeta, BookPart, ChapterKind } from '@/types/book'
+import type {
+  BookChapter,
+  BookMeta,
+  BookPart,
+  ChapterKind,
+  PageTextAlign,
+  PageVerticalAlign,
+} from '@/types/book'
 
 interface BookStructureSidebarProps {
   meta: BookMeta
@@ -103,6 +110,8 @@ export function BookStructureSidebar({
   const [editChPartId, setEditChPartId] = useState('')
   const [editChKind, setEditChKind] = useState<ChapterKind>('chapter')
   const [editChHideChrome, setEditChHideChrome] = useState(false)
+  const [editChVerticalAlign, setEditChVerticalAlign] = useState<PageVerticalAlign>('top')
+  const [editChTextAlign, setEditChTextAlign] = useState<PageTextAlign>('default')
 
   const [editingPart, setEditingPart] = useState<BookPart | null>(null)
   const [editPartTitle, setEditPartTitle] = useState('')
@@ -277,12 +286,15 @@ export function BookStructureSidebar({
     setEditChPartId(chapter.partId)
     setEditChKind(chapter.kind || 'chapter')
     setEditChHideChrome(Boolean(chapter.hideChrome))
+    setEditChVerticalAlign(chapter.pageVerticalAlign || 'top')
+    setEditChTextAlign(chapter.pageTextAlign || 'default')
   }
 
   async function handleSaveChapterEdit(event: React.FormEvent) {
     event.preventDefault()
     if (!editingChapter || !editChTitle.trim()) return
     const group = getChapterSectionGroup(editChKind)
+    const isMatter = editChKind === 'frontmatter' || editChKind === 'backmatter'
     const resolvedPartId =
       group === 'pre'
         ? 'pre-textuais'
@@ -300,6 +312,10 @@ export function BookStructureSidebar({
               partId: resolvedPartId,
               kind: editChKind,
               hideChrome: editChHideChrome || undefined,
+              pageVerticalAlign:
+                isMatter && editChVerticalAlign !== 'top' ? editChVerticalAlign : undefined,
+              pageTextAlign:
+                isMatter && editChTextAlign !== 'default' ? editChTextAlign : undefined,
             }
           : ch,
       ),
@@ -973,6 +989,7 @@ export function BookStructureSidebar({
                 <SelectContent>
                   <SelectItem value="cover">{t('sidebar.kindCover')}</SelectItem>
                   <SelectItem value="toc">{t('sidebar.kindToc')}</SelectItem>
+                  <SelectItem value="catalog">Ficha Catalográfica</SelectItem>
                   <SelectItem value="frontmatter">{t('sidebar.kindFrontmatter')}</SelectItem>
                   <SelectItem value="chapter">{t('sidebar.kindChapter')}</SelectItem>
                   <SelectItem value="backmatter">{t('sidebar.kindBackmatter')}</SelectItem>
@@ -990,6 +1007,63 @@ export function BookStructureSidebar({
             />
             <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
+          {(editChKind === 'frontmatter' || editChKind === 'backmatter') && (
+            <div className="bg-muted/35 space-y-3 rounded-lg border p-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Alinhamento vertical na página</Label>
+                <div className="bg-muted grid grid-cols-3 gap-1 rounded-md p-1">
+                  {(
+                    [
+                      { id: 'top', label: 'Topo' },
+                      { id: 'center', label: 'Centro' },
+                      { id: 'bottom', label: 'Base' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setEditChVerticalAlign(opt.id)}
+                      className={cn(
+                        'h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer',
+                        editChVerticalAlign === opt.id
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Alinhamento horizontal do conteúdo</Label>
+                <div className="bg-muted grid grid-cols-4 gap-1 rounded-md p-1">
+                  {(
+                    [
+                      { id: 'default', label: 'Padrão' },
+                      { id: 'left', label: 'Esquerda' },
+                      { id: 'center', label: 'Centro' },
+                      { id: 'right', label: 'Direita' },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.id}
+                      type="button"
+                      onClick={() => setEditChTextAlign(opt.id)}
+                      className={cn(
+                        'h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer',
+                        editChTextAlign === opt.id
+                          ? 'bg-background text-foreground shadow-2xs'
+                          : 'text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
         </form>
       </AppDialog>
 
