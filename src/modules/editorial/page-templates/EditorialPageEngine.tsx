@@ -564,7 +564,7 @@ export function EditorialPageEngine({
                 lang={effectiveLang}
                 style={{ backgroundColor: pageTypography.paperColor }}
                 className={cn(
-                  'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
+                  'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
                   geometry.pagePaddingClass,
                 )}
               >
@@ -604,7 +604,7 @@ export function EditorialPageEngine({
                           )}
                         >
                           <span
-                            className="relative z-10 pr-1.5"
+                            className="bg-paper dark:!bg-paper relative z-10 pr-1.5"
                             style={{ backgroundColor: pageTypography.paperColor }}
                           >
                             {entry.chapter.title}
@@ -614,7 +614,7 @@ export function EditorialPageEngine({
                             className="border-border/70 pointer-events-none absolute inset-x-0 bottom-[6px] border-b border-dotted"
                           />
                           <span
-                            className="text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
+                            className="bg-paper dark:!bg-paper text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
                             style={{ backgroundColor: pageTypography.paperColor }}
                           >
                             {chapterStartPages[entry.chapter.id] || entry.chapter.order}
@@ -648,7 +648,7 @@ export function EditorialPageEngine({
         lang={effectiveLang}
         style={{ backgroundColor: pageTypography.paperColor }}
         className={cn(
-          'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border',
+          'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border',
           geometry.pagePaddingClass,
         )}
       >
@@ -685,7 +685,7 @@ export function EditorialPageEngine({
                           )}
                         >
                           <span
-                            className="relative z-10 pr-1.5"
+                            className="bg-paper dark:!bg-paper relative z-10 pr-1.5"
                             style={{ backgroundColor: pageTypography.paperColor }}
                           >
                             {ch.title}
@@ -695,7 +695,7 @@ export function EditorialPageEngine({
                             className="border-border/70 pointer-events-none absolute inset-x-0 bottom-[6px] border-b border-dotted"
                           />
                           <span
-                            className="text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
+                            className="bg-paper dark:!bg-paper text-muted-foreground absolute right-0 bottom-0.5 z-10 pl-1.5 text-xs leading-snug tabular-nums"
                             style={{ backgroundColor: pageTypography.paperColor }}
                           >
                             {chapterStartPages[ch.id] || ch.order}
@@ -792,7 +792,7 @@ export function EditorialPageEngine({
               lang={effectiveLang}
               style={{ backgroundColor: pageTypography.paperColor }}
               className={cn(
-                'book-page editorial-sheet bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
+                'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
                 geometry.pagePaddingClass,
               )}
             >

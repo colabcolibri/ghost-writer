@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
+import { readEngineConfig, writeEngineConfig } from '@ghost/engine'
 
 export interface GwAppConfig {
   booksDir?: string
@@ -19,12 +20,19 @@ export function getDefaultBooksRoot(projectRoot: string): string {
 }
 
 export async function readAppConfig(projectRoot: string): Promise<GwAppConfig> {
+  let appCfg: GwAppConfig = {}
   try {
     const raw = await fs.readFile(getConfigFilePath(projectRoot), 'utf-8')
     const parsed = JSON.parse(raw) as GwAppConfig
-    return parsed && typeof parsed === 'object' ? parsed : {}
+    if (parsed && typeof parsed === 'object') appCfg = parsed
   } catch {
-    return {}
+    appCfg = {}
+  }
+
+  const engineCfg = await readEngineConfig().catch(() => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }))
+  return {
+    ...appCfg,
+    vectorModelPreset: engineCfg.vectorModelPreset ?? appCfg.vectorModelPreset,
   }
 }
 
@@ -32,27 +40,34 @@ export async function writeAppConfig(
   projectRoot: string,
   next: GwAppConfig,
 ): Promise<GwAppConfig> {
-  const cleaned: GwAppConfig = {}
+  const cleanedApp: Omit<GwAppConfig, 'vectorModelPreset'> = {}
   if (next.booksDir?.trim()) {
-    cleaned.booksDir = path.resolve(next.booksDir.trim())
+    cleanedApp.booksDir = path.resolve(next.booksDir.trim())
   }
   if (next.defaultAuthor?.trim()) {
-    cleaned.defaultAuthor = next.defaultAuthor.trim()
+    cleanedApp.defaultAuthor = next.defaultAuthor.trim()
   }
   if (typeof next.defaultTargetWords === 'number' && next.defaultTargetWords > 0) {
-    cleaned.defaultTargetWords = Math.round(next.defaultTargetWords)
+    cleanedApp.defaultTargetWords = Math.round(next.defaultTargetWords)
   }
+
+  let vectorModelPreset: GwAppConfig['vectorModelPreset']
   if (
     next.vectorModelPreset === 'bge-m3' ||
     next.vectorModelPreset === 'multilingual-e5-base' ||
     next.vectorModelPreset === 'multilingual-e5-small'
   ) {
-    cleaned.vectorModelPreset = next.vectorModelPreset
+    vectorModelPreset = next.vectorModelPreset
+    await writeEngineConfig({ vectorModelPreset })
   }
 
   const filePath = getConfigFilePath(projectRoot)
-  await fs.writeFile(filePath, JSON.stringify(cleaned, null, 2) + '\n', 'utf-8')
-  return cleaned
+  await fs.writeFile(filePath, JSON.stringify(cleanedApp, null, 2) + '\n', 'utf-8')
+  const engineCfg = await readEngineConfig().catch(() => ({} as { vectorModelPreset?: GwAppConfig['vectorModelPreset'] }))
+  return {
+    ...cleanedApp,
+    vectorModelPreset: vectorModelPreset ?? engineCfg.vectorModelPreset,
+  }
 }
 
 export async function resolveEffectiveBooksRoot(projectRoot: string): Promise<string> {

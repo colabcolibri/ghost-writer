@@ -139,7 +139,7 @@ export function PdfPreviewDialog({
                 <article
                   aria-label="Página em branco (verso)"
                   style={{ backgroundColor: resolveBookPaperColor(layoutConfig) }}
-                  className="book-page editorial-sheet bg-paper mx-auto flex h-[21cm] w-[14.8cm] max-w-full items-center justify-center rounded-sm border"
+                  className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full items-center justify-center rounded-sm border"
                 />
               )}
               <BookPageRenderer
