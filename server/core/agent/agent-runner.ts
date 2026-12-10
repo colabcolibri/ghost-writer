@@ -231,7 +231,7 @@ function buildContextEnvelope(
       'Você está operando dentro do Ghost Writer Studio com acesso ao servidor MCP "ghost-writer" (tools gw_*).',
       'Antes de editar qualquer capítulo .md, proponha opções ao autor — a menos que o autor peça explicitamente para editar agora. Ao editar, use gw_mutate_chapter (action: "replace").',
       'Formatação & Imagens (leia gw://guide/formatting): use sempre 2 Enters (\\n\\n) entre parágrafos normais e 1 Enter (\\n) apenas para estrofes/cartas/listas curtas. Para imagens: centralizada padrão ![Legenda](assets/arq.webp); lateral ao lado do parágrafo seguinte ![Legenda|esquerda,pequena](assets/arq.webp) ou ![Legenda|direita,media](assets/arq.webp); abertura ![Legenda|abertura](assets/arq.webp); página inteira ![Legenda|pagina-inteira](assets/arq.webp).',
-      'Sub-tasks paralelas em background (OBRIGATÓRIO para tarefas longas): para geração de imagens, auditorias longas ou pesquisa em vários capítulos, SEMPRE delegue via `gw_spawn_subtask` (passando o `threadId` atual) em vez de chamar `invoke_subagent` diretamente no turno principal — assim a conversa principal fica livre na hora para o autor continuar falando enquanto os sub-agentes trabalham em paralelo e devolvem os resultados acumulados na fila da thread.',
+      'Sub-tasks paralelas em background (OBRIGATÓRIO para tarefas longas): para geração de imagens, auditorias longas ou pesquisa em vários capítulos, SEMPRE delegue via `gw_mutate_subtask` (action: "spawn", passando o `threadId` atual) em vez de chamar `invoke_subagent` diretamente no turno principal — assim a conversa principal fica livre na hora para o autor continuar falando enquanto os sub-agentes trabalham em paralelo e devolvem os resultados acumulados na fila da thread.',
       'Links clicáveis no Studio: sempre que mencionar um item específico do livro, prefira criar links Markdown internos `gw://` para que o autor clique e abra direto na tela:',
       '  - Capítulo: [Nome do Capítulo](gw://chapter/<chapterId>)',
       '  - Personagem: [Nome](gw://character/<characterId>)',
@@ -241,7 +241,7 @@ function buildContextEnvelope(
   } else {
     lines.push(
       '[Contexto atual da tela do autor]',
-      '- Lembrete de paralelismo: para tarefas longas ou geração de imagens, delegue via `gw_spawn_subtask` (passando o `threadId` abaixo) em vez de `invoke_subagent` no turno principal, e encerre o turno logo em seguida para deixar o chat livre.',
+      '- Lembrete de paralelismo: para tarefas longas ou geração de imagens, delegue via `gw_mutate_subtask` (action: "spawn", passando o `threadId` abaixo) em vez de `invoke_subagent` no turno principal, e encerre o turno logo em seguida para deixar o chat livre.',
     )
   }
 

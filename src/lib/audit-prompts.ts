@@ -178,13 +178,13 @@ export function buildWritingReviewPrompt(
       `Act as Lead Ghost-Writer Editor and run a **Full Writing Review** on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.`,
       `First, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (including \`agentContext\`), and \`gw_get_threads\`.`,
       ``,
-      `Orchestrate the 4 specialist writing reviewers **in parallel using \`gw_spawn_subtask\`** (passing \`bookId\`, \`threadId\`, and instructing each subagent to read \`gw://guide/writing-review\` and inspect chapters with \`gw_get_chapter\`):`,
+      `Orchestrate the 4 specialist writing reviewers **in parallel using \`gw_mutate_subtask (action: "spawn")\`** (passing \`bookId\`, \`threadId\`, and instructing each subagent to read \`gw://guide/writing-review\` and inspect chapters with \`gw_get_chapter\`):`,
       `1. **Prose Continuity & Logical Jumps (\`prose_flow\`)**`,
       `2. **Redundancy & Conciseness (\`redundancy_conciseness\`)**`,
       `3. **Clarity, Rhythm & Readability (\`clarity_rhythm\`)**`,
       `4. **Copy-Editing & Grammar (\`style_grammar\`)**`,
       ``,
-      `Keep .md files read-only by default (report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\`), then finalize with \`gw_record_audit_run\` (\`passId: "writing_full"\`) and present a prioritized editorial action plan.`,
+      `Keep .md files read-only by default (report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\`), then finalize with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "writing_full"\`) and present a prioritized editorial action plan.`,
     ].join('\n')
   }
 
@@ -192,13 +192,13 @@ export function buildWritingReviewPrompt(
     `Atue como **Editor-Chefe & Revisor Ghost Writer** e execute uma **Revisão Completa de Escrita** em "${title}" (bookId: "${bookId}", tipo: ${bookKind === 'nonfiction' ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.`,
     `Antes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\`.`,
     ``,
-    `Dispare os **4 revisores especialistas em paralelo via \`gw_spawn_subtask\`** (passando \`bookId\`, \`threadId\` e instruindo cada subagente a seguir \`gw://guide/writing-review\` e ler os capítulos com \`gw_get_chapter\`):`,
+    `Dispare os **4 revisores especialistas em paralelo via \`gw_mutate_subtask (action: "spawn")\`** (passando \`bookId\`, \`threadId\` e instruindo cada subagente a seguir \`gw://guide/writing-review\` e ler os capítulos com \`gw_get_chapter\`):`,
     `1. **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)** — caça transições bruscas e saltos lógicos entre parágrafos/seções, sugerindo pontes naturais.`,
     `2. **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)** — caça repetições internas e entre capítulos (em Não-Ficção, use \`gw_vector_analysis\`).`,
     `3. **Revisor de Clareza, Ritmo & Fluidez (\`clarity_rhythm\`)** — caça blocos densos sem respiro e frases labirínticas.`,
     `4. **Revisor de Copidesque & Ortografia (\`style_grammar\`)** — caça erros de ortografia, pontuação, crase e concordância mantendo a voz do autor.`,
     ``,
-    `Não edite os arquivos \`.md\` sem aprovação (registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\`), finalize com \`gw_record_audit_run\` (\`passId: "writing_full"\`) e entregue o plano priorizado.`,
+    `Não edite os arquivos \`.md\` sem aprovação (registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\`), finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "writing_full"\`) e entregue o plano priorizado.`,
   ].join('\n')
 }
 
@@ -213,7 +213,7 @@ export function buildFullAuditPrompt(
     if (isNonFiction) {
       return [
         `Run a **Full Non-Fiction Editorial Audit & Cleanup** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
-        `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters during audit, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_record_audit_run\` using \`passId: "full"\` and a prioritized \`summary\`).`,
+        `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters during audit, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_mutate_thread (target: "audit_run")\` using \`passId: "full"\` and a prioritized \`summary\`).`,
         ``,
         `1. **Inspect current state:** Call \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\`, and \`gw_get_threads\`${collectionId ? ` (and \`gw_get_collection_overview\` for "${collectionId}")` : ''}.`,
         `2. **Clean up & structure Non-Fiction Entities (\`characters.json\`):**`,
@@ -222,30 +222,30 @@ export function buildFullAuditPrompt(
         `   - Add missing core concepts and practices that structure the book.`,
         `3. **Read all chapters in order** with \`gw_get_chapter\`.`,
         `4. **Audit across all Non-Fiction lenses (parallelize if supported):**`,
-        `   - If your runtime supports parallel subagents (\`invoke_subagent\` or \`gw_spawn_subtask\`), dispatch specialized subagents in parallel by lens (they share the book safely via server-side mutex) and consolidate at the end; otherwise run sequentially.`,
+        `   - If your runtime supports parallel subagents (\`invoke_subagent\` or \`gw_mutate_subtask (action: "spawn")\`), dispatch specialized subagents in parallel by lens (they share the book safely via server-side mutex) and consolidate at the end; otherwise run sequentially.`,
         `   - **Thesis & Open Loops:** map core arguments via \`gw_mutate_thread (target: "thread", action: "upsert")\` and flag unanswered promises.`,
         `   - **Conceptual Rigor & Terminology:** save canonical principles via \`gw_mutate_thread (target: "canon", action: "upsert")\` and flag concepts used BEFORE they are introduced or conflicting terms.`,
         `   - **Cases, Practices & Applicability:** flag overly abstract chapters lacking examples or practices.`,
         `   - **Logical Progression, Voice & Clarity:** flag prerequisite gaps, density spikes, and unexplained jargon.`,
         `   - Clean up legacy fiction-style alerts (e.g. "character absent") by marking them \`"resolved"\` via \`gw_mutate_thread (target: "issue", action: "update_status")\`, and upgrade valid alerts with a concrete \`suggestion\`.`,
-        `5. **Record the run:** Call \`gw_record_audit_run\` with \`passId: "full"\`, \`issuesReported\`, and an executive \`summary\` with a prioritized action plan.`,
+        `5. **Record the run:** Call \`gw_mutate_thread (target: "audit_run")\` with \`passId: "full"\`, \`issuesReported\`, and an executive \`summary\` with a prioritized action plan.`,
       ].join('\n')
     }
     return [
       `Run a **Full Fiction Editorial Audit** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
-      `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_record_audit_run\` using \`passId: "full"\` and a prioritized \`summary\`).`,
+      `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_mutate_thread (target: "audit_run")\` using \`passId: "full"\` and a prioritized \`summary\`).`,
       ``,
       `1. Call \`gw_get_book_overview\`, \`gw_get_characters\`, and \`gw_get_threads\`.`,
       `2. Read all chapters in order with \`gw_get_chapter\`.`,
-      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice** (if your runtime supports \`invoke_subagent\` / \`gw_spawn_subtask\`, you may run lenses in parallel and consolidate).`,
-      `4. Finish with \`gw_record_audit_run\` (\`passId: "full"\`) and deliver a prioritized editorial plan.`,
+      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice** (if your runtime supports \`invoke_subagent\` / \`gw_mutate_subtask (action: "spawn")\`, you may run lenses in parallel and consolidate).`,
+      `4. Finish with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "full"\`) and deliver a prioritized editorial plan.`,
     ].join('\n')
   }
 
   if (isNonFiction) {
     return [
       `Faça uma **Auditoria Completa de Não-Ficção (com Limpeza Estrutural)** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
-      `Antes de começar, leia o resource \`gw://guide/auditing\` e siga rigorosamente todas as Regras de Ouro (NUNCA edite arquivos .md durante a auditoria, preencha OBRIGATORIAMENTE uma \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_record_audit_run\` usando \`passId: "full"\` e um \`summary\` com plano de ação priorizado).`,
+      `Antes de começar, leia o resource \`gw://guide/auditing\` e siga rigorosamente todas as Regras de Ouro (NUNCA edite arquivos .md durante a auditoria, preencha OBRIGATORIAMENTE uma \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_mutate_thread (target: "audit_run")\` usando \`passId: "full"\` e um \`summary\` com plano de ação priorizado).`,
       ``,
       `1. **Diagnóstico inicial:** Chame \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\` e \`gw_get_threads\`${collectionId ? ` (e \`gw_get_collection_overview\` para "${collectionId}")` : ''}.`,
       `2. **Limpeza e estruturação da Base Conceitual (\`characters.json\`):**`,
@@ -254,24 +254,24 @@ export function buildFullAuditPrompt(
       `   - Cadastre os conceitos-chave e práticas centrais que realmente estruturam a obra.`,
       `3. **Leitura integral em ordem:** Leia todos os capítulos textuais com \`gw_get_chapter\`.`,
       `4. **Auditoria nas 5 lentes de Não-Ficção (paralelize se disponível):**`,
-      `   - Se o seu ambiente suportar subagentes paralelos (\`invoke_subagent\` ou \`gw_spawn_subtask\`), dispare subagentes especialistas por lente em paralelo (o servidor já protege gravações concorrentes via mutex) e consolide tudo ao final; caso contrário, execute em sequência.`,
+      `   - Se o seu ambiente suportar subagentes paralelos (\`invoke_subagent\` ou \`gw_mutate_subtask (action: "spawn")\`), dispare subagentes especialistas por lente em paralelo (o servidor já protege gravações concorrentes via mutex) e consolide tudo ao final; caso contrário, execute em sequência.`,
       `   - **Tese, Argumentos & Pontas Soltas:** mapeie pilares e promessas didáticas via \`gw_mutate_thread (target: "thread", action: "upsert")\` e aponte argumentos sem fechamento.`,
       `   - **Rigor Conceitual & Terminologia:** registre definições canônicas via \`gw_mutate_thread (target: "canon", action: "upsert")\` e flagre termos conflitantes ou conceitos citados ANTES de serem apresentados.`,
       `   - **Casos, Práticas & Aplicabilidade:** aponte capítulos abstratos demais sem exemplos/quadros/exercícios.`,
       `   - **Progressão Lógica, Densidade & Voz Editorial:** aponte saltos de pré-requisito, capítulos densos sem respiro e jargões sem explicação.`,
       `   - **Limpeza de alertas antigos:** marque alertas obsoletos de ficção (ex.: "personagem ausente" em caso pontual) como \`"resolved"\` via \`gw_mutate_thread (target: "issue", action: "update_status")\` e atualize alertas válidos garantindo \`suggestion\` prática.`,
-      `5. **Fechamento obrigatório:** Chame \`gw_record_audit_run\` com \`passId: "full"\`, \`issuesReported\` e um \`summary\` executivo com o plano de ação priorizado.`,
+      `5. **Fechamento obrigatório:** Chame \`gw_mutate_thread (target: "audit_run")\` com \`passId: "full"\`, \`issuesReported\` e um \`summary\` executivo com o plano de ação priorizado.`,
     ].join('\n')
   }
 
   return [
     `Faça uma **Auditoria Completa de Ficção** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
-    `Antes de começar, leia \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (NUNCA edite .md durante a auditoria, preencha OBRIGATORIAMENTE \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_record_audit_run\` usando \`passId: "full"\` e um \`summary\` priorizado).`,
+    `Antes de começar, leia \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (NUNCA edite .md durante a auditoria, preencha OBRIGATORIAMENTE \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_mutate_thread (target: "audit_run")\` usando \`passId: "full"\` e um \`summary\` priorizado).`,
     ``,
     `1. Chame \`gw_get_book_overview\`, \`gw_get_characters\` e \`gw_get_threads\`.`,
     `2. Leia os capítulos em ordem com \`gw_get_chapter\`.`,
-    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo** (se o ambiente suportar \`invoke_subagent\` / \`gw_spawn_subtask\`, você pode rodar as lentes em paralelo e consolidar ao final).`,
-    `4. Finalize com \`gw_record_audit_run\` (\`passId: "full"\`) e entregue o plano de ação priorizado.`,
+    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo** (se o ambiente suportar \`invoke_subagent\` / \`gw_mutate_subtask (action: "spawn")\`, você pode rodar as lentes em paralelo e consolidar ao final).`,
+    `4. Finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "full"\`) e entregue o plano de ação priorizado.`,
   ].join('\n')
 }
 
@@ -290,7 +290,7 @@ export function buildSpecificAuditPrompt(
 
   if (locale === 'en') {
     if (isWritingPass) {
-      const wHeader = `Run a focused **${writingMeta?.titleEn || passId}** writing review on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (read \`agentContext\`), and \`gw_get_threads\`. Keep .md files read-only, report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\` (with \`auditPassId: "${passId}"\`), and finish with \`gw_record_audit_run\` (\`passId: "${passId}"\`). If helpful on long books, dispatch chapter batches in parallel via \`gw_spawn_subtask\`.\n\n`
+      const wHeader = `Run a focused **${writingMeta?.titleEn || passId}** writing review on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (read \`agentContext\`), and \`gw_get_threads\`. Keep .md files read-only, report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\` (with \`auditPassId: "${passId}"\`), and finish with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). If helpful on long books, dispatch chapter batches in parallel via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
       switch (passId) {
         case 'prose_flow':
           return `${wHeader}Read chapters paragraph by paragraph with \`gw_get_chapter\`. Flag logical jumps and abrupt transitions between paragraphs or sections where a natural bridge is missing, and propose 1–2 bridge options in \`suggestion\`.`
@@ -303,7 +303,7 @@ export function buildSpecificAuditPrompt(
       }
     }
 
-    const header = `Run a focused **${passMeta?.titleEn || passId}** audit on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read the MCP resource \`gw://guide/auditing\` and strictly follow all Golden Rules (read-only on .md chapters, quote real textual evidence, never duplicate existing items, respect issues marked "intentional", ALWAYS provide a concrete actionable \`suggestion\` on EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\` call, ALWAYS pass \`auditPassId: "${passId}"\`, and ALWAYS call \`gw_record_audit_run\` with \`passId: "${passId}"\` and a prioritized \`summary\` at the end). Stay laser-focused on this single lens.\n\n`
+    const header = `Run a focused **${passMeta?.titleEn || passId}** audit on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read the MCP resource \`gw://guide/auditing\` and strictly follow all Golden Rules (read-only on .md chapters, quote real textual evidence, never duplicate existing items, respect issues marked "intentional", ALWAYS provide a concrete actionable \`suggestion\` on EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\` call, ALWAYS pass \`auditPassId: "${passId}"\`, and ALWAYS call \`gw_mutate_thread (target: "audit_run")\` with \`passId: "${passId}"\` and a prioritized \`summary\` at the end). Stay laser-focused on this single lens.\n\n`
 
     if (isNonFiction) {
       switch (passId) {
@@ -343,7 +343,7 @@ export function buildSpecificAuditPrompt(
   }
 
   if (isWritingPass) {
-    const wHeader = `Faça uma revisão de escrita focada em **${writingMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (leia \`agentContext\`) e \`gw_get_threads\`. Não altere arquivos \`.md\` sem aprovação, registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\` (\`auditPassId: "${passId}"\`) e finalize com \`gw_record_audit_run\` (\`passId: "${passId}"\`). Em livros longos, você pode paralelizar lotes de capítulos via \`gw_spawn_subtask\`.\n\n`
+    const wHeader = `Faça uma revisão de escrita focada em **${writingMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (leia \`agentContext\`) e \`gw_get_threads\`. Não altere arquivos \`.md\` sem aprovação, registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\` (\`auditPassId: "${passId}"\`) e finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). Em livros longos, você pode paralelizar lotes de capítulos via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
     switch (passId) {
       case 'prose_flow':
         return `${wHeader}Leia os capítulos parágrafo por parágrafo com \`gw_get_chapter\`. Identifique saltos lógicos e transições bruscas entre parágrafos ou seções onde falta uma ponte natural de raciocínio, propondo 1–2 opções de frase-ponte em \`suggestion\`.`
@@ -356,7 +356,7 @@ export function buildSpecificAuditPrompt(
     }
   }
 
-  const header = `Faça uma auditoria focada de **${passMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia o resource MCP \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (não altere arquivos .md durante a auditoria, cite evidências reais do texto, não duplique alertas existentes, respeite itens marcados como "intentional", preencha OBRIGATORIAMENTE uma sugestão prática em \`suggestion\` em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "${passId}"\`, e finalize chamando \`gw_record_audit_run\` com \`passId: "${passId}"\` e um \`summary\` objetivo com plano de ação). Mantenha foco cirúrgico apenas nesta lente.\n\n`
+  const header = `Faça uma auditoria focada de **${passMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia o resource MCP \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (não altere arquivos .md durante a auditoria, cite evidências reais do texto, não duplique alertas existentes, respeite itens marcados como "intentional", preencha OBRIGATORIAMENTE uma sugestão prática em \`suggestion\` em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "${passId}"\`, e finalize chamando \`gw_mutate_thread (target: "audit_run")\` com \`passId: "${passId}"\` e um \`summary\` objetivo com plano de ação). Mantenha foco cirúrgico apenas nesta lente.\n\n`
 
   if (isNonFiction) {
     switch (passId) {

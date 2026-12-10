@@ -82,26 +82,33 @@ GW_BOOKS_DIR=/Users/seu-usuario/Documents/MeusLivros pnpm run dev
 - **Resources:**
   - `gw://guide/formatting` — manual de sintaxe Markdown editorial (imagens laterais, tamanhos, `[center]`/`[right]`/`[left]`, citações `>`, listas) e fluxo recomendado.
   - `gw://guide/auditing` — protocolo editorial detalhado para os 6 passes especializados de auditoria (regras de ouro, evidência obrigatória, respeito a alertas `intentional` e checklist por lente).
+  - `gw://guide/writing-review` — protocolo para revisores especialistas de prosa (saltos lógicos, redundância, clareza/ritmo e copidesque) com subagentes paralelos.
   - `gw://guide/book-creation` — playbook guiado em 4 estações para começar livros do zero (Ficção e Não-Ficção).
 - **Livros & Busca (`server/mcp/tools/books.ts`):**
-  - `gw_list_books`, `gw_create_book`, `gw_get_book_overview`, `gw_search_book`
-  - `gw_update_book_meta`, `gw_upsert_part`, `gw_delete_part`, `gw_update_translation_meta`
+  - Leitura (`readOnlyHint: true`): `gw_list_books`, `gw_get_book_overview`, `gw_search_book`
+  - Mutação: `gw_mutate_book` (`target: 'book' | 'meta' | 'taxonomy' | 'agent_context' | 'layout' | 'cover' | 'part' | 'translation'`)
 - **Capítulos & Seções (`server/mcp/tools/chapters.ts`):**
-  - `gw_get_chapter`, `gw_save_chapter` (com `kind`, `hideChrome`, `preset`, `lang`), `gw_replace_in_chapter`, `gw_delete_chapter`
-- **Mundo, Notas & Arte (`server/mcp/tools/world.ts`):**
-  - `gw_get_characters`, `gw_upsert_character`, `gw_delete_character`, `gw_save_characters`
-  - `gw_get_tags`, `gw_add_mark`, `gw_update_mark`, `gw_delete_mark`, `gw_upsert_tag_category`, `gw_delete_tag_category`, `gw_save_tags`
-  - `gw_get_illustrations`, `gw_upsert_illustration`, `gw_delete_illustration`, `gw_save_illustrations`
-  - `gw_list_images`, `gw_save_image` *(lista e salva imagens em `assets/` e `referencias/imagens/`, incluindo fotos 3×4)*
+  - Leitura (`readOnlyHint: true`): `gw_get_chapter`
+  - Mutação: `gw_mutate_chapter` (`action: 'save' | 'replace' | 'delete'`)
+- **Mundo, Conceitos, Notas & Arte (`server/mcp/tools/world.ts`):**
+  - Leitura (`readOnlyHint: true`): `gw_get_characters`, `gw_get_concepts`, `gw_get_tags`, `gw_get_illustrations`, `gw_list_images`
+  - Mutação: `gw_mutate_entity` (1 ou N itens), `gw_mutate_tags`, `gw_mutate_illustration` (1 ou N itens + `save_image`)
 - **Base de Conhecimento (`server/mcp/tools/knowledge.ts`):**
-  - `gw_list_knowledge_files`, `gw_read_knowledge_file`, `gw_save_knowledge_file`, `gw_delete_knowledge_file`, `gw_search_knowledge` *(arquivos `.md`, `.txt`, `.csv`, `.json` em `conhecimento/` do livro e da coleção)*
+  - Leitura (`readOnlyHint: true`): `gw_list_knowledge_files`, `gw_read_knowledge_file`, `gw_search_knowledge`
+  - Mutação: `gw_mutate_knowledge` (`action: 'save' | 'delete'`)
 - **Histórico & Rollback por livro (`server/mcp/tools/history.ts`):**
   - Cada mutação MCP grava automaticamente um snapshot no Git interno do livro (`books/<id>/.git`) ou da coleção (`books/<collectionId>/.git`).
-  - `gw_history_log`, `gw_history_snapshot`, `gw_history_diff`, `gw_history_restore` *(cria safety snapshot antes de reverter)*
+  - Leitura (`readOnlyHint: true`): `gw_history_log`, `gw_history_diff`
+  - Mutação: `gw_history_mutate` (`action: 'snapshot' | 'restore'`)
 - **Coleções & Livros (`server/mcp/tools/collections.ts`):**
-  - `gw_list_collections`, `gw_create_collection`, `gw_promote_book_to_collection`, `gw_add_tome`, `gw_update_collection`, `gw_reorder_collection_books`, `gw_attach_book_to_collection`, `gw_detach_book_from_collection`
-  - `gw_get_collection_overview`, `gw_search_collection`, `gw_get_collection_characters`, `gw_upsert_collection_character`
-- **Fios Invisíveis, Cânone & Coerência (`server/mcp/tools/threads.ts`):**
-  - `gw_get_threads`, `gw_upsert_thread`, `gw_delete_thread`
-  - `gw_upsert_canon_fact`, `gw_delete_canon_fact`
-  - `gw_report_coherence_issue`, `gw_update_coherence_issue`, `gw_record_audit_run`
+  - Leitura (`readOnlyHint: true`): `gw_list_collections`, `gw_get_collection_overview`, `gw_search_collection`, `gw_get_collection_characters`
+  - Mutação: `gw_mutate_collection` (`create | update | promote | add_tome | attach | detach | reorder | upsert_character`)
+- **Fios Invisíveis, Cânone & Auditoria (`server/mcp/tools/threads.ts`):**
+  - Leitura (`readOnlyHint: true`): `gw_get_threads`
+  - Mutação: `gw_mutate_thread` (`target: 'thread' | 'canon' | 'issue' | 'audit_run'`)
+- **Vetores & Busca Semântica (`server/mcp/tools/vectors.ts`):**
+  - Leitura (`readOnlyHint: true`): `gw_semantic_search`, `gw_vector_analysis`
+  - Mutação: `gw_mutate_vectors` (`action: 'sync'`)
+- **Subagentes Paralelos (`server/mcp/tools/subtasks.ts`):**
+  - Leitura (`readOnlyHint: true`): `gw_get_subtasks`
+  - Mutação: `gw_mutate_subtask` (`action: 'spawn' | 'cancel'`)

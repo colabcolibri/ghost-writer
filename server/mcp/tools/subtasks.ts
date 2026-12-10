@@ -7,59 +7,13 @@ import {
   spawnSubtask,
 } from '../../core/agent/subtask-manager.ts'
 import type { AgentProviderId } from '../../core/agent/types.ts'
-import { errorResult, jsonResult } from '../helpers.ts'
+import { errorResult, jsonResult, requireField } from '../helpers.ts'
 
 export function registerSubtaskTools(
   server: McpServer,
   booksRoot: string,
   mcpUrl = 'http://127.0.0.1:6010/mcp',
 ): void {
-  server.registerTool(
-    'gw_spawn_subtask',
-    {
-      title: 'Disparar sub-task em paralelo (background)',
-      description:
-        'Lança um sub-agente especialista em paralelo em background sem bloquear a conversa principal (ex: geração de imagem, auditoria, revisão de escrita). Retorna imediatamente com o taskId.',
-      inputSchema: {
-        threadId: z.string().min(1).describe('ID da thread atual do Studio'),
-        bookId: z.string().optional().describe('ID do livro em foco'),
-        title: z.string().min(1).describe('Título curto da tarefa'),
-        role: z.string().min(1).describe('Papel especialista do sub-agente'),
-        prompt: z.string().min(1).describe('Instruções completas e autocontidas para o sub-agente'),
-        providerId: z.enum(['agy', 'claude', 'gemini', 'codex']).optional(),
-        model: z.string().optional(),
-      },
-      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
-    },
-    async ({ threadId, bookId, title, role, prompt, providerId, model }) => {
-      try {
-        const record = await spawnSubtask({
-          threadId,
-          bookId,
-          title,
-          role,
-          prompt,
-          providerId: providerId as AgentProviderId | undefined,
-          model,
-          booksRoot,
-          mcpUrl,
-        })
-        return jsonResult({
-          ok: true,
-          taskId: record.id,
-          status: record.status,
-          providerId: record.providerId,
-          title: record.title,
-          role: record.role,
-          message:
-            'Sub-task iniciada em background. Você pode continuar conversando com o autor; o resultado será entregue automaticamente assim que concluir.',
-        })
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
   server.registerTool(
     'gw_get_subtasks',
     {
@@ -108,20 +62,59 @@ export function registerSubtaskTools(
   )
 
   server.registerTool(
-    'gw_cancel_subtask',
+    'gw_mutate_subtask',
     {
-      title: 'Cancelar sub-task em execução',
-      description: 'Interrompe uma sub-task em andamento pelo taskId.',
+      title: 'Disparar ou cancelar sub-task em paralelo',
+      description:
+        'Mutação unificada de subagentes em background: action="spawn" (lança sub-agente paralelo e retorna taskId imediatamente) ou action="cancel" (interrompe por taskId).',
       inputSchema: {
-        taskId: z.string().min(1),
+        action: z.enum(['spawn', 'cancel']),
+        taskId: z.string().optional().describe('[cancel] ID da sub-task'),
+        threadId: z.string().optional().describe('[spawn] ID da thread atual do Studio'),
+        bookId: z.string().optional().describe('[spawn] ID do livro em foco'),
+        title: z.string().optional().describe('[spawn] Título curto da tarefa'),
+        role: z.string().optional().describe('[spawn] Papel especialista do sub-agente'),
+        prompt: z.string().optional().describe('[spawn] Instruções completas e autocontidas'),
+        providerId: z.enum(['agy', 'claude', 'gemini', 'codex']).optional(),
+        model: z.string().optional(),
       },
-      annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: true },
     },
-    async ({ taskId }) => {
+    async ({ action, taskId, threadId, bookId, title, role, prompt, providerId, model }) => {
       try {
-        const task = await cancelSubtask(taskId)
-        if (!task) throw new Error(`Sub-task "${taskId}" não encontrada.`)
-        return jsonResult({ ok: true, id: task.id, status: task.status })
+        if (action === 'cancel') {
+          const id = requireField(taskId, 'taskId', 'action="cancel"')
+          const task = await cancelSubtask(id)
+          if (!task) throw new Error(`Sub-task "${id}" não encontrada.`)
+          return jsonResult({ ok: true, taskId: task.id, status: task.status })
+        }
+
+        const reqThreadId = requireField(threadId, 'threadId', 'action="spawn"')
+        const reqTitle = requireField(title, 'title', 'action="spawn"')
+        const reqRole = requireField(role, 'role', 'action="spawn"')
+        const reqPrompt = requireField(prompt, 'prompt', 'action="spawn"')
+
+        const record = await spawnSubtask({
+          threadId: reqThreadId,
+          bookId,
+          title: reqTitle,
+          role: reqRole,
+          prompt: reqPrompt,
+          providerId: providerId as AgentProviderId | undefined,
+          model,
+          booksRoot,
+          mcpUrl,
+        })
+        return jsonResult({
+          ok: true,
+          taskId: record.id,
+          status: record.status,
+          providerId: record.providerId,
+          title: record.title,
+          role: record.role,
+          message:
+            'Sub-task iniciada em background. Você pode continuar conversando com o autor; o resultado será entregue automaticamente assim que concluir.',
+        })
       } catch (err) {
         return errorResult(err)
       }

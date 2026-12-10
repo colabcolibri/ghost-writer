@@ -26,6 +26,18 @@ export function errorResult(error: unknown) {
   }
 }
 
+export function requireField<T>(value: T | undefined | null, name: string, context?: string): T {
+  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
+    throw new Error(context ? `Parâmetro "${name}" é obrigatório para ${context}.` : `Parâmetro "${name}" é obrigatório.`)
+  }
+  return value
+}
+
+export function toArray<T>(value: T | T[] | undefined | null): T[] {
+  if (value === undefined || value === null) return []
+  return Array.isArray(value) ? value : [value]
+}
+
 /**
  * Executes a book mutation and automatically records a snapshot commit inside
  * that book's isolated internal `.git` repository so every agent change is reversible.

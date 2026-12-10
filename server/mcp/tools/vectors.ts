@@ -48,19 +48,43 @@ export function registerVectorTools(server: McpServer, booksRoot: string): void 
     {
       title: 'Analisar cobertura e redundância vetorial (Não-Ficção)',
       description:
-        'Retorna o cruzamento determinístico por cosseno entre conceitos×capítulos (conceptCoverage), conceitos sem cobertura (uncoveredConcepts) e trechos repetidos capítulo×capítulo (redundancies ≥ 80%). Por padrão omite a lista bruta de chunks para economizar contexto (passe includeChunks=true se precisar inspecionar). Se sync=true, sincroniza blocos alterados antes.',
+        'Consulta somente leitura do cruzamento determinístico por cosseno entre conceitos×capítulos (conceptCoverage), conceitos sem cobertura (uncoveredConcepts) e trechos repetidos capítulo×capítulo (redundancies ≥ 80%). Para sincronizar blocos alterados antes, use gw_mutate_vectors (action="sync").',
       inputSchema: {
         bookId: z.string().min(1),
-        sync: z.boolean().optional(),
         includeChunks: z.boolean().optional(),
       },
-      annotations: { readOnlyHint: false, openWorldHint: false },
+      annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, sync, includeChunks }) => {
+    async ({ bookId, includeChunks }) => {
       try {
-        const report = sync
-          ? await syncBookVectorIndex(booksRoot, bookId)
-          : await analyzeBookVectors(booksRoot, bookId)
+        const report = await analyzeBookVectors(booksRoot, bookId)
+        if (includeChunks) {
+          return jsonResult(report)
+        }
+        const { chunks: _omitted, ...compact } = report
+        return jsonResult(compact)
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_mutate_vectors',
+    {
+      title: 'Sincronizar índice vetorial (Não-Ficção)',
+      description:
+        'Mutação do índice vetorial do livro: action="sync" reindexa apenas blocos alterados e retorna o relatório atualizado de cobertura e redundância.',
+      inputSchema: {
+        action: z.enum(['sync']),
+        bookId: z.string().min(1),
+        includeChunks: z.boolean().optional(),
+      },
+      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, includeChunks }) => {
+      try {
+        const report = await syncBookVectorIndex(booksRoot, bookId)
         if (includeChunks) {
           return jsonResult(report)
         }

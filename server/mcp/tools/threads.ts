@@ -10,7 +10,7 @@ import {
   upsertCoherenceIssue,
   upsertThread,
 } from '../../core/threads-service.ts'
-import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
+import { errorResult, jsonResult, requireField, withBookSnapshot } from '../helpers.ts'
 
 const SCOPE_SCHEMA = z.enum(['book', 'collection']).optional()
 
@@ -53,17 +53,21 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
   server.registerTool(
     'gw_mutate_thread',
     {
-      title: 'Gerenciar fios, cânone e alertas de coerência',
+      title: 'Gerenciar fios, cânone, alertas e auditorias',
       description:
-        'Mutação unificada de auditoria: target="thread" (action="upsert"|"delete"), target="canon" (action="upsert"|"delete"), ou target="issue" (action="upsert"|"update_status"). Preencha `suggestion` e `auditPassId` ao reportar alertas.',
+        'Mutação unificada de auditoria: target="thread" (action="upsert"|"delete"), target="canon" (action="upsert"|"delete"), target="issue" (action="upsert"|"update_status") ou target="audit_run" (action="upsert" com passId, summary, issuesReported). Preencha `suggestion` e `auditPassId` ao reportar alertas.',
       inputSchema: {
-        target: z.enum(['thread', 'canon', 'issue']),
-        action: z.enum(['upsert', 'update_status', 'delete']),
+        target: z.enum(['thread', 'canon', 'issue', 'audit_run']),
+        action: z.enum(['upsert', 'update_status', 'delete']).optional().describe('Padrão: upsert'),
         bookId: z.string().min(1),
         id: z.string().optional().describe('ID do item (obrigatório para delete ou update_status)'),
         scope: SCOPE_SCHEMA,
         auditPassId: z.string().optional().describe(`Passada: ${AUDIT_PASS_IDS.join(', ')}`),
         auditRunAt: z.string().optional(),
+        // audit_run
+        passId: z.enum(AUDIT_PASS_IDS).optional().describe('[audit_run] ID do passe executado'),
+        summary: z.string().optional().describe('[audit_run] Síntese executiva e plano de ação priorizado'),
+        issuesReported: z.number().int().min(0).optional().describe('[audit_run] Total de alertas reportados'),
         // thread
         title: z.string().optional(),
         kind: z.string().optional().describe('[thread] plot|character_arc|mystery|theme|object | [canon] rule|fact|relationship|object|world_law|thesis|principle|evidence|case_study|terminology'),
@@ -89,7 +93,6 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         relatedCharacterIds: z.array(z.string()).optional(),
         relatedThreadIds: z.array(z.string()).optional(),
         tags: z.array(z.string()).optional(),
-        supersededBy: z.string().optional(),
         // issue
         suggestion: z.string().optional().describe('[issue] OBRIGATÓRIO: sugestão prática de correção'),
         severity: z.enum(['inconsistency', 'warning', 'suggestion']).optional(),
@@ -108,12 +111,15 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
     },
     async ({
       target,
-      action,
+      action: rawAction,
       bookId,
       id,
       scope,
       auditPassId,
       auditRunAt,
+      passId,
+      summary,
+      issuesReported,
       title,
       kind,
       status,
@@ -131,8 +137,17 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
       category,
       locations,
     }) => {
+      const action = rawAction || 'upsert'
       try {
         return await withBookSnapshot(booksRoot, bookId, `[mcp] ${target}.${action}`, async () => {
+          if (target === 'audit_run') {
+            return recordAuditRun(booksRoot, bookId, {
+              passId: requireField(passId, 'passId', 'audit_run'),
+              summary: requireField(summary, 'summary', 'audit_run'),
+              issuesReported,
+              scope,
+            })
+          }
           if (target === 'thread') {
             if (action === 'delete') {
               if (!id) throw new Error('id é obrigatório para delete thread.')
@@ -206,35 +221,6 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             locations: locations || [],
           })
         })
-      } catch (err) {
-        return errorResult(err)
-      }
-    },
-  )
-
-  server.registerTool(
-    'gw_record_audit_run',
-    {
-      title: 'Registrar execução de auditoria/revisão',
-      description:
-        'Registra no histórico do livro qual passada de auditoria/revisão foi executada, com síntese executiva e total de alertas.',
-      inputSchema: {
-        bookId: z.string().min(1),
-        passId: z.enum(AUDIT_PASS_IDS).describe('ID do passe executado'),
-        summary: z.string().min(1).describe('OBRIGATÓRIO: síntese executiva e plano de ação priorizado.'),
-        issuesReported: z.number().int().min(0).optional(),
-        scope: SCOPE_SCHEMA,
-      },
-      annotations: { readOnlyHint: false, openWorldHint: false },
-    },
-    async ({ bookId, ...input }) => {
-      try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] record_audit_run: ${input.passId}`,
-          async () => recordAuditRun(booksRoot, bookId, input),
-        )
       } catch (err) {
         return errorResult(err)
       }

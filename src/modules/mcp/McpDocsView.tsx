@@ -331,7 +331,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                     <AppStatCard
                       label={isEn ? 'Subagents' : 'Subagentes'}
                       value={isEn ? 'Parallel' : 'Paralelo'}
-                      hint="gw_spawn_subtask"
+                      hint="gw_mutate_subtask"
                       icon={<Cpu className="size-4" />}
                     />
                     <AppStatCard

@@ -38,7 +38,7 @@ Ao criar seções com \`gw_mutate_chapter\` (\`action: "save"\`), use os tipos e
 - **Abertura de capítulo:** \`![Legenda|abertura](assets/arquivo.webp)\` — cabeçalho visual no início do capítulo.
 - **Página inteira dedicada:** \`![Legenda|pagina-inteira](assets/arquivo.webp)\` — ocupa uma folha A5 inteira sem texto ao lado.
 - **Tamanhos aceitos:** \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`) — ou **medidas customizadas** em percentual (\`45%\`), centímetros (\`4.2cm\`) ou pixels (\`260px\`), ex.: \`![Legenda|esquerda,4.2cm](assets/arquivo.webp)\`.
-- **Estilo visual global do livro (\`gw_update_book_layout\`):** você pode configurar tipografia (\`fontFamily\`: \`newsreader\` | \`eb-garamond\` | \`lora\` | \`merriweather\` | \`inter\`, \`fontSize\`, \`lineHeight\`, \`paragraphGap\`, \`firstLineIndent\`, \`textAlign\`: \`justify\` | \`left\`, \`hyphenation\`: \`true\` | \`false\`, \`paperColor\`: hex do papel na prévia e no PDF) e filtros não-destrutivos para todas as ilustrações (prévia + PDF): \`mode\` (\`none\` | \`duotone\` | \`grayscale\`), \`preset\` (\`ink-paper\`, \`classic-sepia\`, \`burgundy-ivory\`, \`night-indigo\`, \`moss-parchment\`, \`antique-gold\`), \`shadowColor\`, \`highlightColor\`, \`matchPaperHighlight\`, \`intensity\`, \`contrast\`, \`blendWithPaper\`, \`border\` (\`none\` | \`thin\` | \`double\`), \`corners\` (\`sharp\` | \`subtle\`), \`showCaptions\` (mostrar/ocultar legendas) e \`applyToCover\`.
+- **Estilo visual global do livro (\`gw_mutate_book (target: "layout")\`):** você pode configurar tipografia (\`fontFamily\`: \`newsreader\` | \`eb-garamond\` | \`lora\` | \`merriweather\` | \`inter\`, \`fontSize\`, \`lineHeight\`, \`paragraphGap\`, \`firstLineIndent\`, \`textAlign\`: \`justify\` | \`left\`, \`hyphenation\`: \`true\` | \`false\`, \`paperColor\`: hex do papel na prévia e no PDF) e filtros não-destrutivos para todas as ilustrações (prévia + PDF): \`mode\` (\`none\` | \`duotone\` | \`grayscale\`), \`preset\` (\`ink-paper\`, \`classic-sepia\`, \`burgundy-ivory\`, \`night-indigo\`, \`moss-parchment\`, \`antique-gold\`), \`shadowColor\`, \`highlightColor\`, \`matchPaperHighlight\`, \`intensity\`, \`contrast\`, \`blendWithPaper\`, \`border\` (\`none\` | \`thin\` | \`double\`), \`corners\` (\`sharp\` | \`subtle\`), \`showCaptions\` (mostrar/ocultar legendas) e \`applyToCover\`.
 
 ## Consistência Visual (Obrigatório antes de gerar imagens)
 1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.
@@ -66,11 +66,11 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 6. **Sugestão prática obrigatória em TODO alerta e síntese na auditoria:**
    - Em **toda** chamada de \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`), preencha **OBRIGATORIAMENTE** o campo \`suggestion\` com uma ação concreta do que o autor pode fazer para resolver ou lapidar o ponto.
    - Informe **OBRIGATORIAMENTE** \`auditPassId\` (ex.: \`loose_threads\`, \`continuity\`, \`characters\`, \`timeline\`, \`voice\`, \`collection\`, \`full\`) em **todas** as chamadas de \`gw_mutate_thread\` (\`target: "thread" | "canon" | "issue"\`).
-   - Ao concluir qualquer passe, chame \`gw_record_audit_run\` informando \`passId\`, \`summary\` (obrigatório: plano de ação priorizado) e \`issuesReported\`.
+   - Ao concluir qualquer passe, chame \`gw_mutate_thread (target: "audit_run")\` informando \`passId\`, \`summary\` (obrigatório: plano de ação priorizado) e \`issuesReported\`.
 
 ## Regra por Tipo de Livro (\`bookKind\`)
 - **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens (\`entityKind: "character"\`).
-- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_mutate_entity\` com \`target: "concept"\`, \`action: "upsert"\`) = **respeite a taxonomia estruturante em \`nonfictionTaxonomy\`** retornada por \`gw_get_book_overview\` (tipos padrão configuráveis como \`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\` ou tipos customizados definidos com o autor, além dos \`verificationCriteria\` extras da obra). Se o livro ainda não personalizou \`nonfictionTaxonomy\`, proponha junto com o autor e salve via \`gw_update_nonfiction_taxonomy\`. NUNCA cadastre nomes próprios descartáveis de exemplos de um parágrafo (ex.: "Joaquim", "Marina") como \`case_study\` — para exemplos pontuais use marcações em \`gw_mutate_tags\` (\`target: "mark"\`, \`action: "add"\`, categoria \`Caso / Exemplo\`). Nunca cobre "ausência contínua" de casos pontuais em não-ficção.
+- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_mutate_entity\` com \`target: "concept"\`, \`action: "upsert"\`) = **respeite a taxonomia estruturante em \`nonfictionTaxonomy\`** retornada por \`gw_get_book_overview\` (tipos padrão configuráveis como \`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\` ou tipos customizados definidos com o autor, além dos \`verificationCriteria\` extras da obra). Se o livro ainda não personalizou \`nonfictionTaxonomy\`, proponha junto com o autor e salve via \`gw_mutate_book (target: "taxonomy")\`. NUNCA cadastre nomes próprios descartáveis de exemplos de um parágrafo (ex.: "Joaquim", "Marina") como \`case_study\` — para exemplos pontuais use marcações em \`gw_mutate_tags\` (\`target: "mark"\`, \`action: "add"\`, categoria \`Caso / Exemplo\`). Nunca cobre "ausência contínua" de casos pontuais em não-ficção.
   - **Análise Vetorial Determinística (Não-Ficção):** antes de concluir qualquer auditoria de Não-Ficção, chame \`gw_vector_analysis\` (com \`sync: true\` se \`staleCount > 0\`) para obter \`conceptCoverage\`, \`uncoveredConcepts\` (conceitos cadastrados sem afinidade em nenhum capítulo) e \`redundancies\` (pares de capítulos com sobreposição ≥ 80%). Use \`gw_semantic_search\` quando precisar localizar onde uma ideia ou argumento aparece sem depender de palavras exatas.
 
 ### Limpeza de Livros Migrados para Não-Ficção
@@ -125,12 +125,12 @@ Leia este protocolo ANTES de executar revisões de prosa, fluidez, saltos lógic
 1. **Somente leitura no manuscrito por padrão:** NUNCA altere arquivos \`.md\` sem pedido explícito do autor. Registre achados via \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`) com \`chapterId\`, \`quote\` exata presente no capítulo e uma \`suggestion\` concreta (ex.: frase-ponte sugerida, corte ou reescrita pontual).
 2. **Preserve a voz do autor:** corrija saltos lógicos, vícios e ruídos sem pasteurizar o estilo pessoal declarado em \`agentContext\`.
 3. **Sem excesso nem perfeccionismo mecânico:** não exija que todo parágrafo tenha conectivo artificial ("além disso", "portanto"); sinalize apenas quando houver **salto lógico real** ou quebra de compreensão.
-4. **Rastreabilidade obrigatória:** informe \`auditPassId\` (\`prose_flow\`, \`redundancy_conciseness\`, \`clarity_rhythm\`, \`style_grammar\` ou \`writing_full\`) em todo alerta (\`gw_mutate_thread\` com \`target: "issue"\`) e finalize com \`gw_record_audit_run\`.
+4. **Rastreabilidade obrigatória:** informe \`auditPassId\` (\`prose_flow\`, \`redundancy_conciseness\`, \`clarity_rhythm\`, \`style_grammar\` ou \`writing_full\`) em todo alerta (\`gw_mutate_thread\` com \`target: "issue"\`) e finalize com \`gw_mutate_thread (target: "audit_run")\`.
 
-## Como Orquestrar com Subagentes (\`gw_spawn_subtask\`)
+## Como Orquestrar com Subagentes (\`gw_mutate_subtask (action: "spawn")\`)
 Quando o autor pedir uma revisão de escrita completa (ou multi-capítulo):
 1. Leia \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\` (para não repetir alertas já existentes ou \`intentional\`).
-2. Atue como **Editor-Chefe** e dispare os revisores especialistas em paralelo via \`gw_spawn_subtask\` (1 sub-task por lente abaixo, passando \`bookId\`, \`threadId\` e instruções para consultar \`gw://guide/writing-review\`):
+2. Atue como **Editor-Chefe** e dispare os revisores especialistas em paralelo via \`gw_mutate_subtask (action: "spawn")\` (1 sub-task por lente abaixo, passando \`bookId\`, \`threadId\` e instruções para consultar \`gw://guide/writing-review\`):
    - **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)**
    - **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)**
    - **Revisor de Clareza & Ritmo (\`clarity_rhythm\`)**
@@ -171,7 +171,7 @@ Faça 4 perguntas curtas ao autor:
 3. Quem é o leitor ideal e qual tom/voz narrativa combina com a obra?
 4. É livro único ou parte de uma coleção?
 
-Com as respostas, salve \`agentContext\` via \`gw_update_agent_context\` e crie \`conhecimento/briefing.md\` via \`gw_mutate_knowledge\` (\`action: "save"\`).
+Com as respostas, salve \`agentContext\` via \`gw_mutate_book (target: "agent_context")\` e crie \`conhecimento/briefing.md\` via \`gw_mutate_knowledge\` (\`action: "save"\`).
 
 ## Estação 2 — Núcleo do Livro (ramifica pelo tipo)
 
@@ -181,14 +181,14 @@ Com as respostas, salve \`agentContext\` via \`gw_update_agent_context\` e crie 
 - **Fios Iniciais:** trama central, arcos de personagem e mistérios → \`gw_mutate_thread\` (\`target: "thread"\`, \`action: "upsert"\`).
 
 ### Se for Não-Ficção (Ensaio, Técnico, Negócios, Guia/Método)
-- **Taxonomia Estruturante (\`gw_update_nonfiction_taxonomy\`):** defina junto com o autor quais tipos de ficha padrão ficam ativos (\`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\`), se vale adicionar algum tipo customizado e quais \`verificationCriteria\` extras importam para esta obra.
+- **Taxonomia Estruturante (\`gw_mutate_book (target: "taxonomy")\`):** defina junto com o autor quais tipos de ficha padrão ficam ativos (\`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\`), se vale adicionar algum tipo customizado e quais \`verificationCriteria\` extras importam para esta obra.
 - **Tese & Promessa:** o que o leitor transforma do início ao fim → \`conhecimento/tese-e-estrutura.md\`.
 - **Princípios & Definições Imutáveis:** registre conceitos-chave e regras do método em \`gw_mutate_thread\` (\`target: "canon"\`, \`action: "upsert"\`) (assim a auditoria garante que nenhum capítulo contradiz outro).
 - **Pilares / Argumentos / Casos:** registre grandes linhas de raciocínio em \`gw_mutate_thread\` (\`target: "thread"\`, \`action: "upsert"\`, \`kind: "theme"\` ou \`"plot"\`, usando \`status: "ongoing"\` se continuar em outro livro da coleção).
 
 ## Estação 3 — Escaleta / Mapa de Capítulos
 - Proponha a estrutura de **Partes** e **Capítulos** (na ficção: conflito e fios de cada capítulo; na não-ficção: tese do capítulo, pontos-chave e exemplos/práticas).
-- Só crie os capítulos (\`gw_upsert_part\` + \`gw_mutate_chapter\` com \`action: "save"\`, \`status: "ideia"\`) após o autor aprovar a escaleta.
+- Só crie os capítulos (\`gw_mutate_book (target: "part", action: "upsert")\` + \`gw_mutate_chapter\` com \`action: "save"\`, \`status: "ideia"\`) após o autor aprovar a escaleta.
 
 ## Estação 4 — Escrita & Lapidação
 - Trabalhe capítulo a capítulo com \`gw_get_chapter\` e \`gw_mutate_chapter\` (\`action: "replace"\`), sempre consultando \`conhecimento/\`, \`agentContext\` e os fios previstos para aquele capítulo.
@@ -241,7 +241,7 @@ export function registerEditorialResources(server: McpServer): void {
     {
       title: 'Ghost Writer Writing Review & Subagent Orchestration Guide',
       description:
-        'Protocolo para revisores profissionais de escrita (continuidade/saltos lógicos, redundância, clareza/ritmo e copidesque) com disparo paralelo via gw_spawn_subtask.',
+        'Protocolo para revisores profissionais de escrita (continuidade/saltos lógicos, redundância, clareza/ritmo e copidesque) com disparo paralelo via gw_mutate_subtask (action: "spawn").',
       mimeType: 'text/markdown',
     },
     async (uri) => ({

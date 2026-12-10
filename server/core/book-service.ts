@@ -1119,15 +1119,39 @@ export async function upsertCharacter(
   bookId: string,
   character: Record<string, unknown>,
 ) {
-  const list = (await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>
-  const existing = list.find((c) => String(c.id || '') === String(character.id || ''))
-  const normalized = normalizeCharacterRecord({
-    ...existing,
-    ...character,
-  })
-  const { next, action } = upsertRecordById(list, normalized)
+  return upsertCharactersBatch(booksRoot, bookId, [character])
+}
+
+export async function upsertCharactersBatch(
+  booksRoot: string,
+  bookId: string,
+  characters: Array<Record<string, unknown>>,
+  replaceAll = false,
+) {
+  const baseList = replaceAll ? [] : ((await readCharacters(booksRoot, bookId)) as Array<Record<string, unknown>>)
+  let next = [...baseList]
+  let inserted = 0
+  let updated = 0
+
+  for (const character of characters) {
+    const existing = next.find((c) => String(c.id || '') === String(character.id || ''))
+    const normalized = normalizeCharacterRecord({
+      ...existing,
+      ...character,
+    })
+    const res = upsertRecordById(next, normalized)
+    next = res.next
+    if (res.action === 'inserted') inserted++
+    else updated++
+  }
+
   await saveCharacters(booksRoot, bookId, next)
-  return { action, count: next.length }
+  return {
+    action: characters.length === 1 ? (inserted === 1 ? 'inserted' : 'updated') : 'batch',
+    inserted,
+    updated,
+    count: next.length,
+  }
 }
 
 export async function deleteCharacter(booksRoot: string, bookId: string, characterId: string) {
@@ -1142,10 +1166,34 @@ export async function upsertIllustration(
   bookId: string,
   illustration: Record<string, unknown>,
 ) {
-  const list = (await readIllustrations(booksRoot, bookId)) as Array<Record<string, unknown>>
-  const { next, action } = upsertRecordById(list, illustration)
+  return upsertIllustrationsBatch(booksRoot, bookId, [illustration])
+}
+
+export async function upsertIllustrationsBatch(
+  booksRoot: string,
+  bookId: string,
+  illustrations: Array<Record<string, unknown>>,
+  replaceAll = false,
+) {
+  const baseList = replaceAll ? [] : ((await readIllustrations(booksRoot, bookId)) as Array<Record<string, unknown>>)
+  let next = [...baseList]
+  let inserted = 0
+  let updated = 0
+
+  for (const illustration of illustrations) {
+    const res = upsertRecordById(next, illustration)
+    next = res.next
+    if (res.action === 'inserted') inserted++
+    else updated++
+  }
+
   await saveIllustrations(booksRoot, bookId, next)
-  return { action, count: next.length }
+  return {
+    action: illustrations.length === 1 ? (inserted === 1 ? 'inserted' : 'updated') : 'batch',
+    inserted,
+    updated,
+    count: next.length,
+  }
 }
 
 export async function deleteIllustration(booksRoot: string, bookId: string, illustrationId: string) {
