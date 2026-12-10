@@ -1,4 +1,7 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
+import { FilesystemSkillStore, registerSkillDirectoryTools } from '@ghost/engine'
 import { registerEditorialResources } from './resources.ts'
 import { registerBookTools } from './tools/books.ts'
 import { registerChapterTools } from './tools/chapters.ts'
@@ -54,7 +57,11 @@ const SERVER_INSTRUCTIONS = [
   'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',
   'Consulte o resource gw://guide/writing-review antes de executar revisões de escrita/prosa (saltos lógicos e transições, redundância, clareza/ritmo ou copidesque) — e dispare os revisores especialistas em paralelo via gw_mutate_subtask (action: "spawn") sempre que possível.',
   'Consulte o resource gw://guide/book-creation quando o autor quiser começar ou estruturar um livro do zero (Ficção ou Não-Ficção) passo a passo.',
+  'Use gw_list_skills, gw_read_skill e gw_read_skill_reference para consultar skills editoriais no padrão agentskills.io (SKILL.md) sob demanda.',
 ]
+
+const __mcpDirname = path.dirname(fileURLToPath(import.meta.url))
+const BUILTIN_SKILLS_DIR = path.resolve(__mcpDirname, '../../skills')
 
 export function createGhostWriterMcpServer(
   booksRoot: string,
@@ -98,6 +105,14 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   registerHistoryTools(server, booksRoot)
   onCategory?.('Subagentes em Paralelo')
   registerSubtaskTools(server, booksRoot)
+  onCategory?.('Skills (agentskills.io)')
+  registerSkillDirectoryTools(server, {
+    prefix: 'gw',
+    store: new FilesystemSkillStore({
+      builtinDir: BUILTIN_SKILLS_DIR,
+      customDir: path.join(booksRoot, '.skills'),
+    }),
+  })
 }
 
 export async function getMcpDocsSnapshot(

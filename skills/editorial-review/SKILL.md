@@ -1,0 +1,30 @@
+---
+name: editorial-review
+description: Revisão editorial profunda de prosa, clareza, costura lógica entre parágrafos e capítulos, eliminação de redundâncias e copidesque preservando a voz do autor. Use ao revisar capítulos ou executar auditorias de escrita no Ghost Writer.
+category: Editorial & Prosa
+allowed-tools: gw_get_book_overview gw_get_chapter gw_search_book gw_mutate_chapter gw_mutate_subtask
+metadata:
+  id: editorial_review
+  title: Revisão Editorial & Costura de Prosa
+  version: "2.0"
+---
+
+# Revisão Editorial & Costura de Prosa
+
+## Quando usar esta skill
+Ative quando o autor pedir revisão de estilo, copidesque, checagem de saltos lógicos, redundâncias ou fluidez de transição em um ou mais capítulos.
+
+## Procedimento obrigatório
+1. **Leia o contexto do livro**: consulte `gw_get_book_overview` para respeitar `agentContext` (voz, público-alvo, tom e regras do autor).
+2. **Leia o capítulo-alvo e suas fronteiras**: use `gw_get_chapter` no capítulo atual, no final do capítulo anterior e na abertura do próximo para validar continuidade e transição.
+3. **Audite em 4 camadas**:
+   - **Costura lógica**: há saltos de raciocínio entre parágrafos ou afirmações sem ponte?
+   - **Redundância**: ideias repetidas com palavras diferentes no mesmo capítulo ou em capítulos vizinhos?
+   - **Clareza e ritmo**: períodos longos demais, voz passiva excessiva, jargões sem explicação ou clichês?
+   - **Fidelidade à voz**: preserve vocabulário autoral, metáforas marcantes e intenção emocional.
+4. **Aplique correções cirúrgicas**: prefira `gw_mutate_chapter` (`action: "replace"`) para edições pontuais em vez de reescrever capítulos inteiros sem necessidade.
+5. **Escale com subagentes se o escopo for grande**: para revisar vários capítulos, dispare revisores em paralelo via `gw_mutate_subtask` (`action: "spawn"`).
+
+## Anti-padrões (evitar)
+- Pasteurizar a voz do autor trocando frases vivas por texto corporativo genérico.
+- Alterar fatos de cânone, nomes de personagens ou conceitos sem checar o restante do livro via `gw_search_book`.
