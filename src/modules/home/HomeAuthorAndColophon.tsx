@@ -28,7 +28,7 @@ export function HomeAuthorAndColophon({
       <section className="border-border/60 border-t py-14 md:py-18">
         <div className="grid gap-10 md:grid-cols-12 md:items-start">
           <div className="space-y-4 md:col-span-5">
-            <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+            <p className="text-primary text-sm font-medium tracking-[0.18em] uppercase">
               {t('home.authorNoteEyebrow')}
             </p>
             <h2 className="font-serif text-3xl leading-[1.14] font-normal tracking-tight text-balance">
@@ -37,10 +37,10 @@ export function HomeAuthorAndColophon({
           </div>
 
           <div className="border-border/70 space-y-5 md:col-span-7 md:border-l md:pl-10">
-            <p className="text-foreground/90 text-base leading-[1.8]">
+            <p className="text-foreground/90 text-lg leading-[1.8]">
               {t('home.authorNoteP1')}
             </p>
-            <p className="text-muted-foreground text-base leading-[1.8]">
+            <p className="text-muted-foreground text-lg leading-[1.8]">
               {t('home.authorNoteP2')}
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2 text-sm">
@@ -81,7 +81,7 @@ export function HomeAuthorAndColophon({
           <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl">
             {t('home.finalCtaTitle')}
           </h2>
-          <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+          <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
             {t('home.finalCtaDesc')}
           </p>
           <div className="flex flex-wrap items-center justify-center gap-4 pt-2">

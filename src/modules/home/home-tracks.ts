@@ -38,126 +38,126 @@ export function getHomeTrackContent(track: HomeTrack, isEn: boolean): HomeTrackC
       id: 'nonfiction',
       label: isEn ? 'Non-Fiction' : 'Não-Ficção',
       tagline: isEn
-        ? 'Technical books, guides, essays, and methods — structured with theses, evidence, and research files.'
-        : 'Livros técnicos, guias, ensaios e métodos — estruturados com teses, evidências e base de pesquisa.',
+        ? 'Guides, essays, and practical books — turning your notes and research into clear chapters.'
+        : 'Guias, ensaios e livros práticos — transforme suas notas e pesquisas em capítulos claros.',
       highlights: isEn
-        ? ['Pillars & Theses', 'Evidence & Sources', 'referencias/ (CSV & MD)', '6 AI Audits']
-        : ['Pilares & Teses', 'Evidências & Fontes', 'referencias/ (CSV e MD)', '6 Auditorias de IA'],
+        ? ['Clear Structure', 'Notes & Research', 'Consistency Review', 'Print-Ready PDF']
+        : ['Estrutura Clara', 'Notas & Pesquisas', 'Revisão de Coerência', 'Pronto para Imprimir'],
       studioEyebrow: isEn ? 'Non-Fiction Studio' : 'O Ateliê · Não-Ficção',
       studioTitle: isEn
-        ? 'Turn research, frameworks, and field notes into a cohesive book.'
-        : 'Transforme pesquisa, frameworks e notas de campo em um livro coeso.',
+        ? 'Turn your experience, notes, and research into a real book.'
+        : 'Transforme sua experiência, notas e pesquisas em um livro de verdade.',
       studioSubtitle: isEn
-        ? 'Organize arguments by Parts, connect principles to empirical sources, drop CSV/Markdown research into the knowledge folder, and audit clarity and consistency across every chapter.'
-        : 'Organize argumentos por Partes, conecte princípios a fontes e dados reais, guarde pesquisas em CSV/Markdown na base de conhecimento e audite clareza e coerência em cada capítulo.',
-      nonfictionEyebrow: isEn ? 'Built for Non-Fiction Authors' : 'Estrutura para Não-Ficção',
+        ? 'Organize chapters by theme, keep your spreadsheets and reference notes right inside the book, write side by side with AI, and review clarity from start to finish.'
+        : 'Organize capítulos por tema, guarde suas planilhas e anotações dentro do próprio livro, escreva lado a lado com a IA e revise a clareza do começo ao fim.',
+      nonfictionEyebrow: isEn ? 'Built for Non-Fiction Authors' : 'Feito para quem escreve Não-Ficção',
       nonfictionTitle: isEn
-        ? 'From raw research and frameworks to a print-ready book.'
-        : 'Da pesquisa bruta e frameworks ao livro pronto para publicar.',
+        ? 'From scattered notes and spreadsheets to a print-ready book.'
+        : 'Das anotações soltas ao livro diagramado e pronto para publicar.',
       nonfictionDesc: isEn
-        ? 'Every layer adapts its vocabulary and AI playbooks automatically when your book is set to Non-Fiction.'
-        : 'Toda a interface e os playbooks de IA se adaptam automaticamente quando o livro está no modo Não-Ficção.',
+        ? 'When you choose Non-Fiction, the entire studio adapts its vocabulary and AI guidance to books of ideas, methods, and guides.'
+        : 'Ao escolher Não-Ficção, toda a interface e o apoio da IA se adaptam automaticamente para livros de ideias, guias e métodos.',
       nonfictionCards: [
         {
-          eyebrow: isEn ? 'Guided Playbook' : 'Playbook Guiado',
+          eyebrow: isEn ? 'Guided Start' : 'Começo Guiado',
           title: isEn
-            ? 'Start from thesis, audience, and structure'
-            : 'Comece pela tese, público e estrutura',
+            ? 'Start from your core idea, reader, and outline'
+            : 'Comece pela ideia central, leitor e sumário',
           desc: isEn
-            ? 'The AI interviews you on promise, core thesis, target reader, and chapter outline before drafting a single page.'
-            : 'A IA conduz uma entrevista sobre promessa, tese central, leitor ideal e estrutura de capítulos antes da primeira página.',
-          tags: isEn ? ['bookKind: nonfiction', 'Outline & Parts'] : ['Modo Não-Ficção', 'Partes & Capítulos'],
+            ? 'Before you write page one, the AI interviews you about your book’s promise, target reader, and chapter plan so you never feel lost.'
+            : 'Antes da primeira página, a IA conversa com você sobre a promessa do livro, quem vai ler e a ordem dos capítulos para você escrever com clareza.',
+          tags: isEn ? ['Non-Fiction Mode', 'Parts & Chapters'] : ['Modo Não-Ficção', 'Partes & Capítulos'],
         },
         {
-          eyebrow: isEn ? 'Knowledge Base · referencias/' : 'Base de Conhecimento · referencias/',
+          eyebrow: isEn ? 'Your Research Folder' : 'Pasta de Pesquisas',
           title: isEn
-            ? 'Markdown, TXT, and CSV files your AI reads'
-            : 'Arquivos Markdown, TXT e CSV que a IA consulta',
+            ? 'Drop tables, transcripts, and notes for the AI to read'
+            : 'Guarde tabelas, entrevistas e notas que a IA consulta',
           desc: isEn
-            ? 'Keep interview transcripts, skill matrices, tables, and research notes inside the book folder — searchable via MCP.'
-            : 'Guarde transcrições, matrizes de habilidades, tabelas e notas de pesquisa na pasta do livro — consultáveis via MCP.',
-          tags: ['CSV', 'Markdown', 'MCP Search'],
+            ? 'Put your spreadsheets, lesson notes, and research documents inside the book folder — your AI reads your real material instead of making things up.'
+            : 'Coloque planilhas, roteiros de aula e notas de pesquisa na pasta do livro — a IA consulta seu material real em vez de inventar informação.',
+          tags: isEn ? ['Tables & Spreadsheets', 'Notes', 'Direct Lookup'] : ['Planilhas', 'Anotações', 'Consulta Direta'],
         },
         {
-          eyebrow: isEn ? 'Principles & Evidence' : 'Princípios & Evidências',
+          eyebrow: isEn ? 'Ideas & Examples' : 'Ideias & Exemplos',
           title: isEn
-            ? 'Connect theses, case studies, and citations'
-            : 'Conecte teses, casos de estudo e fontes',
+            ? 'Keep principles, case studies, and sources connected'
+            : 'Conecte princípios, casos reais e fontes',
           desc: isEn
-            ? 'Record theses, principles, data points, and case studies with external references, linked didactic personas, and pillar tags.'
-            : 'Registre teses, princípios, dados e casos com referência bibliográfica, personas didáticas vinculadas e tags transversais.',
-          tags: isEn ? ['Thesis', 'Principle', 'Evidence', 'Case study'] : ['Tese', 'Princípio', 'Dado', 'Caso'],
+            ? 'Save your key ideas, data points, and real-life stories with their references so the whole book stays aligned from first chapter to last.'
+            : 'Registre suas teses, dados e histórias reais com as fontes para manter o livro inteiro coerente do primeiro ao último capítulo.',
+          tags: isEn ? ['Key Idea', 'Principle', 'Data', 'Case Study'] : ['Ideia-chave', 'Princípio', 'Dado', 'Caso Real'],
         },
       ],
-      chaptersEyebrow: isEn ? 'Non-Fiction Workflow' : 'Para quem escreve Não-Ficção',
+      chaptersEyebrow: isEn ? 'In your daily writing' : 'No dia a dia de quem escreve',
       chaptersTitle: isEn
-        ? 'What changes when your ideas have structure, sources, and living memory.'
-        : 'O que muda quando suas ideias ganham estrutura, fontes e memória viva.',
+        ? 'What changes when your book has a studio built for real writing.'
+        : 'O que muda quando o seu livro ganha um estúdio feito para escrever de verdade.',
       chapters: [
         {
           roman: 'I',
-          eyebrow: isEn ? 'Drafting, Voice & Live Sync' : 'Escrita, Ditado & Tempo Real',
+          eyebrow: isEn ? 'Writing, Voice & Live Edits' : 'Escrita, Voz & Edição ao Vivo',
           title: isEn
-            ? 'Write, dictate frameworks by voice, and watch edits land live'
-            : 'Escreva, dite ideias por voz e veja a IA lapidar o texto ao vivo',
+            ? 'Write, speak your ideas out loud, and watch edits appear live'
+            : 'Escreva, fale suas ideias no microfone e veja o texto evoluir ao vivo',
           desc: isEn
-            ? 'Move from frontmatter to afterword in continuous Mapped Mode. Chat with your AI in the floating studio drawer, dictate thoughts in real time, and see changes appear live.'
-            : 'Do pré-textual ao posfácio em sequência contínua. Converse com seu agente no chat flutuante, dite conceitos em tempo real e acompanhe as edições surgirem no texto sem recarregar.',
+            ? 'Move from cover to afterword in one continuous flow. Talk to your AI in the side chat, dictate thoughts by voice, and see refinements appear right in the chapter.'
+            : 'Da abertura ao posfácio em sequência contínua. Converse com a IA no chat lateral, dite ideias por voz e acompanhe os ajustes aparecerem direto no texto.',
           note: isEn
             ? 'Zero copy-paste between chat windows and your manuscript.'
             : 'Zero copia-e-cola entre janelas de chat e o manuscrito.',
         },
         {
           roman: 'II',
-          eyebrow: isEn ? 'Pillars, Principles & 6 Audits' : 'Pilares, Princípios & 6 Auditorias',
+          eyebrow: isEn ? 'Coherence & Smart Review' : 'Coerência & Revisão Inteligente',
           title: isEn
-            ? 'Keep every thesis, definition, and argument consistent'
-            : 'Mantenha cada tese, definição e argumento coerente do início ao fim',
+            ? 'Keep every argument, definition, and promise consistent'
+            : 'Mantenha cada ideia, definição e promessa coerente do início ao fim',
           desc: isEn
-            ? 'Track book pillars across chapters, lock core principles and empirical evidence into the Canon with external references, and run 6 AI audits with full provenance on every card.'
-            : 'Acompanhe pilares do livro capítulo a capítulo, consolide princípios e evidências no Cânone com fonte externa e rode 6 auditorias de IA com rastreabilidade em cada card.',
+            ? 'Track main themes across chapters, save core principles with their sources, and run specialized AI reviews that point to the exact paragraph whenever something conflicts.'
+            : 'Acompanhe os pilares do livro capítulo a capítulo, guarde princípios com suas fontes e rode revisões de IA que mostram o parágrafo exato quando algo não bate.',
           note: isEn
             ? 'Spot contradicting claims or forgotten promises before publishing.'
-            : 'Detecte afirmações conflitantes ou promessas esquecidas antes de publicar.',
+            : 'Encontre contradições ou promessas esquecidas antes de publicar.',
         },
         {
           roman: 'III',
-          eyebrow: isEn ? 'Knowledge Base & Personas' : 'Base de Conhecimento & Personas',
+          eyebrow: isEn ? 'Your Real Research' : 'Suas Pesquisas Reais',
           title: isEn
-            ? 'Drop research CSVs and Markdown docs straight into the book'
-            : 'Coloque planilhas CSV e documentos de pesquisa direto no livro',
+            ? 'Put your spreadsheets and study notes straight into the book'
+            : 'Coloque suas planilhas e anotações de pesquisa direto no livro',
           desc: isEn
-            ? 'Store datasets, syllabi, and reference notes in referencias/, and optionally define didactic personas or recurring case studies with dedicated dossiers.'
-            : 'Guarde tabelas, ementas e notas de apoio em referencias/, e opcionalmente cadastre personas didáticas ou casos recorrentes com dossiê próprio.',
+            ? 'Keep tables, outlines, and interview notes inside your book’s reference folder, and optionally create reader profiles or recurring case studies.'
+            : 'Guarde tabelas, ementas e entrevistas na pasta de referências do livro e, se quiser, crie perfis de leitor ou casos recorrentes com ficha própria.',
           note: isEn
             ? 'Your AI reads your actual research instead of guessing.'
             : 'Sua IA consulta sua pesquisa real em vez de improvisar.',
         },
         {
           roman: 'IV',
-          eyebrow: isEn ? 'Multi-Volume Series' : 'Séries & Coleções de Manuais',
+          eyebrow: isEn ? 'Multi-Volume Series' : 'Séries & Coleções',
           title: isEn
-            ? 'Scale one method into a multi-book collection'
-            : 'Transforme um método em uma coleção de vários volumes',
+            ? 'Grow one method into a multi-book collection'
+            : 'Transforme um método em uma coleção de vários livros',
           desc: isEn
-            ? 'Group handbooks, workbooks, and sequels into one collection with shared principles, terminology, and cross-book coherence checks.'
-            : 'Agrupe manuais, guias práticos e continuações na mesma coleção com princípios, terminologia e auditoria compartilhados entre volumes.',
+            ? 'Group guides, workbooks, and sequels into one collection with shared principles, terms, and consistency checks across volumes.'
+            : 'Agrupe manuais, livros práticos e continuações na mesma coleção compartilhando conceitos, termos e revisões entre volumes.',
           note: isEn
-            ? 'Volume 1, Volume 2, and unified glossary across all of them.'
-            : 'Volume 1, Volume 2 e glossário unificado entre todos eles.',
+            ? 'Volume 1, Volume 2, and one unified voice across all of them.'
+            : 'Volume 1, Volume 2 e a mesma voz unificada em todos eles.',
         },
         {
           roman: 'V',
-          eyebrow: isEn ? 'Git Safety & A5 Print' : 'Segurança Git & Diagramação A5',
+          eyebrow: isEn ? '1-Click Undo & A5 Print' : 'Voltar Atrás em 1 Clique & PDF A5',
           title: isEn
-            ? 'Test bold structural edits and export print-ready A5 PDFs'
-            : 'Teste reestruturações sem medo e exporte PDF A5 pronto para imprimir',
+            ? 'Try bold rewrites without fear and export a print-ready A5 PDF'
+            : 'Teste reestruturações sem medo e exporte o PDF pronto para imprimir',
           desc: isEn
-            ? 'Every AI or manual change saves an automatic snapshot you can restore in one click — and when ready, preview and export a clean A5 typeset edition.'
-            : 'Cada alteração salva um snapshot automático para voltar atrás com 1 clique — e, ao finalizar, visualize e exporte seu livro diagramado em A5.',
+            ? 'Every manual or AI edit saves an automatic backup point you can restore in one click — and when finished, preview and export a clean A5 typeset book.'
+            : 'Cada alteração salva uma cópia de segurança automática para voltar atrás com 1 clique — e, ao finalizar, veja a prévia e baixe seu livro diagramado em A5.',
           note: isEn
-            ? 'Local Markdown and JSON files you own forever.'
-            : 'Arquivos locais em Markdown e JSON que pertencem a você.',
+            ? 'Simple files on your computer that belong to you forever.'
+            : 'Arquivos simples no seu computador que pertencem a você para sempre.',
         },
       ],
     }
@@ -167,61 +167,61 @@ export function getHomeTrackContent(track: HomeTrack, isEn: boolean): HomeTrackC
     id: 'fiction',
     label: isEn ? 'Fiction' : 'Ficção',
     tagline: isEn
-      ? 'Novels, short stories, and series — with living characters, story threads, world canon, and artwork.'
-      : 'Romances, contos e séries — com elenco vivo, fios narrativos, regras do universo e ilustrações.',
+      ? 'Novels, short stories, and series — with characters, plot clues, and artwork always in sync.'
+      : 'Romances, contos e séries — com personagens, trama e ilustrações sempre em sintonia.',
     highlights: isEn
-      ? ['Story Threads', 'World Canon', 'Cast Dossiers & 3×4', 'Illustrations & Series']
-      : ['Fios da História', 'Cânone do Universo', 'Dossiês & 3×4', 'Ilustrações & Séries'],
+      ? ['Characters & Cast', 'Plot Memory', 'Consistency Review', 'Illustrations & Series']
+      : ['Personagens & Elenco', 'Memória da Trama', 'Revisão de Coerência', 'Ilustrações & Séries'],
     studioEyebrow: isEn ? 'Fiction Studio' : 'O Ateliê · Ficção',
     studioTitle: isEn
-      ? 'The writer’s desk, built for creating worlds in partnership with AI.'
-      : 'A mesa do escritor, preparada para criar mundos em parceria com a IA.',
+      ? 'Write your story alongside an AI that remembers every detail.'
+      : 'Escreva sua história ao lado de uma IA que lembra de cada detalhe.',
     studioSubtitle: isEn
-      ? 'GW pairs an embedded AI studio chat (with voice dictation and live sync) with living story threads, world canon, character dossiers, 3×4 portraits, and 6 editorial audits.'
-      : 'O GW une um chat de IA integrado (com ditado por voz e atualização ao vivo no texto) a uma estrutura viva de fios narrativos, cânone, dossiês de elenco, retratos 3×4 e 6 auditorias editoriais.',
-    chaptersEyebrow: isEn ? 'For fiction writers' : 'Para quem escreve Ficção',
+      ? 'Write or dictate scenes while chatting with AI right beside your text — with character sheets, plot clues, illustrations, and automatic coherence reviews all in one place.'
+      : 'Escreva ou dite cenas conversando com a IA ao lado do texto — com fichas de personagens, pistas da trama, ilustrações e revisão automática de coerência no mesmo lugar.',
+    chaptersEyebrow: isEn ? 'In your daily writing' : 'No dia a dia de quem escreve',
     chaptersTitle: isEn
-      ? 'What changes when your story has a true editorial atelier.'
-      : 'O que muda quando sua história ganha um ateliê de verdade.',
+      ? 'What changes when your story has a studio built for real writing.'
+      : 'O que muda quando sua história ganha um estúdio feito para escrever de verdade.',
     chapters: [
       {
         roman: 'I',
-        eyebrow: isEn ? 'Flow, Voice & Live Sync' : 'Ritmo, Voz & Tempo Real',
+        eyebrow: isEn ? 'Writing, Voice & Live Edits' : 'Escrita, Voz & Edição ao Vivo',
         title: isEn
-          ? 'Write, dictate by voice, and watch AI edits land live'
-          : 'Escreva, dite por voz e veja a IA editar a cena ao vivo',
+          ? 'Write, dictate scenes by voice, and watch edits appear live'
+          : 'Escreva, dite cenas por voz e veja a IA lapidar o texto ao vivo',
         desc: isEn
-          ? 'From cover to afterword, every section stays in place. Chat with your AI in the floating studio drawer, dictate scenes in real time, and see changes appear live without refreshing.'
-          : 'Do pré-textual ao posfácio, cada parte fica no seu lugar. Converse com seu agente no chat flutuante, dite ideias em tempo real e acompanhe as mudanças surgirem no texto sem recarregar.',
+          ? 'From cover to afterword, every chapter stays in order. Chat with your AI beside the page, speak ideas into the mic, and watch changes land right in the scene.'
+          : 'Da capa ao posfácio, cada parte fica no seu lugar. Converse com a IA ao lado do texto, dite ideias no microfone e acompanhe as mudanças surgirem direto na cena.',
         note: isEn
-          ? 'No lost tabs, no broken focus in the middle of a scene.'
-          : 'Sem abas perdidas, sem quebrar o foco no meio de uma cena.',
+          ? 'No lost tabs, no copy-paste breaking your flow.'
+          : 'Sem abas perdidas, sem copia-e-cola quebrando o foco.',
       },
       {
         roman: 'II',
-        eyebrow: isEn ? 'Threads, Canon & 6 Audits' : 'Fios, Cânone & 6 Auditorias',
+        eyebrow: isEn ? 'Plot Memory & Smart Review' : 'Memória da Trama & Revisão',
         title: isEn
-          ? 'Never lose a planted clue, rule, or timeline beat'
-          : 'Nunca perca uma pista plantada, regra do mundo ou linha do tempo',
+          ? 'Never forget a planted clue, world rule, or timeline detail'
+          : 'Nunca esqueça uma pista plantada, regra do mundo ou detalhe do tempo',
         desc: isEn
-          ? 'Track story threads beat by beat, build a living world canon linked to characters and chapters, and run 6 specialized AI audits with provenance on every card.'
-          : 'Acompanhe fios narrativos cena a cena, mantenha um cânone vivo ligado a personagens e capítulos e rode 6 auditorias de IA com rastreabilidade em cada card.',
+          ? 'Track subplots scene by scene, keep your world rules linked to characters and chapters, and ask the AI to scan the whole book for plot holes or contradictions.'
+          : 'Acompanhe tramas secundárias cena a cena, mantenha as regras do mundo ligadas aos personagens e peça para a IA revisar o livro inteiro procurando furos ou contradições.',
         note: isEn
-          ? 'Every alert quotes the real text and remembers which audit found it.'
-          : 'Cada alerta cita o texto real e registra exatamente qual auditoria o encontrou.',
+          ? 'Every alert shows the exact paragraph so you decide what to change.'
+          : 'Cada alerta aponta o trecho exato para você decidir o que ajustar.',
       },
       {
         roman: 'III',
-        eyebrow: isEn ? 'Dossiers, 3×4 Portraits & Knowledge' : 'Dossiês, 3×4 & Base de Conhecimento',
+        eyebrow: isEn ? 'Cast Sheets & Visual Consistency' : 'Fichas de Elenco & Visual Consistente',
         title: isEn
-          ? 'Deep character dossiers and visual consistency across scenes'
-          : 'Dossiês profundos de elenco e consistência visual nas ilustrações',
+          ? 'Remember how each character speaks — and how they look'
+          : 'Lembre como cada personagem fala — e qual é a aparência dele',
         desc: isEn
-          ? 'Give each character writing voice, arc, quotes, and a dedicated 3×4 portrait as visual reference — plus a referencias/ folder for lore sheets and research files.'
-          : 'Dê a cada personagem voz de escrita, arco, frases e retrato 3×4 para consistência visual — além da pasta referencias/ para fichas extensas e pesquisa.',
+          ? 'Keep each character’s voice, personality, and 3×4 reference portrait in one place so dialogues stay authentic and scene illustrations always look like the same person.'
+          : 'Guarde o jeito de falar, o arco e o retrato 3×4 de cada personagem no mesmo lugar para que os diálogos soem verdadeiros e as ilustrações mantenham sempre o mesmo rosto.',
         note: isEn
-          ? 'One source of truth for prose, dialogue, and artwork.'
-          : 'Uma fonte única de verdade para prosa, falas e ilustrações.',
+          ? 'One source of truth for dialogues, personality, and artwork.'
+          : 'Um só lugar para voz, personalidade e ilustrações.',
       },
       {
         roman: 'IV',
@@ -230,21 +230,21 @@ export function getHomeTrackContent(track: HomeTrack, isEn: boolean): HomeTrackC
           ? 'When one book asks for a sequel'
           : 'Quando um livro pede uma continuação',
         desc: isEn
-          ? 'A growing story should never start from scratch. Group books into a collection and carry shared characters, ongoing threads, and canon across every volume.'
-          : 'Uma história que cresce não precisa recomeçar do zero. Agrupe livros em uma coleção e leve elenco compartilhado, fios em aberto e cânone de um volume ao outro.',
+          ? 'A growing story should never start from scratch. Group books into a collection and carry shared characters, open plot threads, and world rules into every new volume.'
+          : 'Uma história que cresce não precisa recomeçar do zero. Agrupe livros em uma coleção e leve elenco, pistas em aberto e regras do mundo de um volume ao outro.',
         note: isEn
           ? 'Book 1, Book 2, and as many books as your story asks for.'
           : 'Livro 1, Livro 2 e quantos livros a sua história pedir.',
       },
       {
         roman: 'V',
-        eyebrow: isEn ? 'Freedom to Experiment & Print' : 'Liberdade & Diagramação A5',
+        eyebrow: isEn ? '1-Click Undo & A5 Print' : 'Voltar Atrás em 1 Clique & PDF A5',
         title: isEn
-          ? 'Test bold rewrites safely and export a print-ready A5 book'
+          ? 'Try bold rewrites without fear and export a print-ready A5 book'
           : 'Teste reescritas sem medo e exporte seu livro diagramado em A5',
         desc: isEn
-          ? 'Every edit creates an automatic Git snapshot for 1-click rollback, and when the manuscript is ready you can read in paper/night mode and export an A5 PDF.'
-          : 'Cada edição cria um snapshot automático para voltar atrás com 1 clique — e, quando estiver pronto, leia em modo papel ou noturno e exporte em PDF A5.',
+          ? 'Every edit saves an automatic backup point so you can undo in 1 click — and when your story is ready, preview it in paper or night mode and download an A5 PDF.'
+          : 'Cada edição salva um ponto de segurança automático para voltar atrás com 1 clique — e, quando estiver pronto, leia em modo papel ou noturno e baixe o PDF em A5.',
         note: isEn
           ? 'Page-by-page preview faithful to the printed edition.'
           : 'Prévia fiel ao livro impresso, página por página.',

@@ -4,14 +4,13 @@ import { Button, ScrollArea } from '@/components'
 import { useI18n } from '@/i18n'
 import { fetchPublishedCatalog, type PublishedCatalogItem } from '@/lib/published-stories'
 import { HomeAuthorAndColophon } from '@/modules/home/HomeAuthorAndColophon'
-import { HomeEditorialChapters } from '@/modules/home/HomeEditorialChapters'
 import { HomeFictionGallery } from '@/modules/home/HomeFictionGallery'
 import { HomeHeader } from '@/modules/home/HomeHeader'
+import { HomeHowItWorks } from '@/modules/home/HomeHowItWorks'
 import { HomeMcpSection } from '@/modules/home/HomeMcpSection'
 import { HomeNonFictionShowcase } from '@/modules/home/HomeNonFictionShowcase'
 import { HomeOpeningThreshold } from '@/modules/home/HomeOpeningThreshold'
 import { HomeProviderStrip } from '@/modules/home/HomeProviderStrip'
-import { HomeStudioShowcase } from '@/modules/home/HomeStudioShowcase'
 import { getHomeTrackContent, type HomeTrack } from '@/modules/home/home-tracks'
 
 interface PublicHomeViewProps {
@@ -50,7 +49,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
   return (
     <div className="dark bg-background text-foreground relative flex h-full flex-col overflow-hidden">
       {/* Subtle tactile paper grain + warm top light */}
-      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-40" />
+      <div aria-hidden className="paper-grain pointer-events-none fixed inset-0 z-0 opacity-70" />
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 top-0 h-[620px] transition-all duration-700"
@@ -93,13 +92,13 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
           >
             {/* PORTAL OPENING HEADER */}
             <section className="pt-14 pb-10 text-center md:pt-20 md:pb-12">
-              <div className="mx-auto max-w-3xl space-y-5">
+              <div className="mx-auto max-w-4xl space-y-5">
                 <div className="inline-flex items-center gap-3">
                   <span className="font-serif text-primary text-2xl italic">
                     {activePortal === 'fiction' ? 'I' : 'II'}
                   </span>
                   <span className="bg-primary/50 h-px w-6" aria-hidden />
-                  <span className="text-primary text-xs font-medium tracking-[0.22em] uppercase">
+                  <span className="text-primary text-sm font-medium tracking-[0.18em] uppercase">
                     {portalContent!.studioEyebrow}
                   </span>
                 </div>
@@ -108,12 +107,12 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
                   {portalContent!.studioTitle}
                 </h1>
 
-                <p className="text-muted-foreground mx-auto max-w-2xl text-base leading-relaxed sm:text-lg">
+                <p className="text-muted-foreground mx-auto max-w-3xl text-lg leading-relaxed sm:text-xl">
                   {portalContent!.studioSubtitle}
                 </p>
 
-                <div className="flex flex-wrap items-center justify-center gap-4 pt-2">
-                  <Button size="lg" className="h-12 rounded-full px-7" onClick={onOpenStudio}>
+                <div className="flex flex-wrap items-center justify-center gap-4 pt-3">
+                  <Button size="lg" className="h-12 rounded-full px-8 text-base" onClick={onOpenStudio}>
                     <PenTool className="size-4" />
                     {t('home.openStudioLocal')}
                   </Button>
@@ -121,7 +120,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
                     <Button
                       size="lg"
                       variant="outline"
-                      className="h-12 rounded-full px-7"
+                      className="h-12 rounded-full px-8 text-base"
                       onClick={() => onOpenStory(featuredStory.id)}
                     >
                       <BookOpen className="size-4" />
@@ -129,16 +128,17 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
                     </Button>
                   )}
                 </div>
+
+                <div className="pt-4">
+                  <HomeProviderStrip isEn={isEn} compact />
+                </div>
               </div>
             </section>
 
-            {/* THE ATELIER — LIVE INTERACTIVE STUDIO STAGE + AI LOGOS */}
-            <section id="atelie" className="pb-12 md:pb-18">
-              <HomeStudioShowcase track={activePortal} />
-              <HomeProviderStrip isEn={isEn} compact />
-            </section>
+            {/* HOW IT WORKS IN 4 HUMAN STEPS + BEFORE/AFTER COMPARISON */}
+            <HomeHowItWorks track={activePortal} isEn={isEn} />
 
-            {/* TRACK-SPECIFIC SHOWCASE */}
+            {/* TRACK-SPECIFIC REAL RESULT SHOWCASE */}
             {activePortal === 'fiction' ? (
               <HomeFictionGallery
                 isEn={isEn}
@@ -150,14 +150,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
               <HomeNonFictionShowcase isEn={isEn} content={portalContent!} />
             )}
 
-            {/* TRACK-SPECIFIC EDITORIAL CHAPTERS */}
-            <HomeEditorialChapters
-              eyebrow={portalContent!.chaptersEyebrow}
-              title={portalContent!.chaptersTitle}
-              chapters={portalContent!.chapters}
-            />
-
-            {/* SHARED MCP + BUILT-IN AI BRIDGE */}
+            {/* PRIVACY, OWNERSHIP & COMPATIBLE AIS */}
             <HomeMcpSection />
 
             {/* SHARED AUTHOR NOTE + COLOPHON */}

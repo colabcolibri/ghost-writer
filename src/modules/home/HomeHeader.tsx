@@ -28,9 +28,9 @@ export function HomeHeader({
             <button
               type="button"
               onClick={onBackToOpening}
-              className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-xs font-medium tracking-wider uppercase transition-colors"
+              className="text-muted-foreground hover:text-foreground inline-flex cursor-pointer items-center gap-1.5 text-sm font-medium tracking-wider uppercase transition-colors"
             >
-              <ArrowLeft className="size-3.5" />
+              <ArrowLeft className="size-4" />
               {isEn ? 'Opening' : 'Abertura'}
             </button>
           ) : (
@@ -39,15 +39,15 @@ export function HomeHeader({
         </div>
 
         {activePortal && (
-          <nav className="text-muted-foreground hidden items-center gap-8 text-xs tracking-wider uppercase md:flex">
-            <a href="#atelie" className="hover:text-foreground transition-colors">
-              {t('home.studioSectionEyebrow')}
+          <nav className="text-muted-foreground hidden items-center gap-7 text-sm font-medium md:flex">
+            <a href="#como-funciona" className="hover:text-foreground transition-colors">
+              {isEn ? 'How it works' : 'Como funciona'}
             </a>
             <a href="#galeria" className="hover:text-foreground transition-colors">
-              {t('home.navResources')}
+              {isEn ? 'In practice' : 'Na prática'}
             </a>
             <a href="#mcp" className="hover:text-foreground transition-colors">
-              MCP
+              {isEn ? 'Your AI' : 'Sua IA'}
             </a>
             {activePortal === 'fiction' && (
               <a href="#edicao" className="hover:text-foreground transition-colors">

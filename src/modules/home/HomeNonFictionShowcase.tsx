@@ -12,14 +12,14 @@ export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcase
     <section id="galeria" className="space-y-12 py-16 md:py-24">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         <div className="max-w-xl space-y-3">
-          <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+          <p className="text-primary text-sm font-medium tracking-[0.18em] uppercase">
             {content.nonfictionEyebrow}
           </p>
           <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
             {content.nonfictionTitle}
           </h2>
         </div>
-        <p className="text-muted-foreground max-w-md text-base leading-relaxed">
+        <p className="text-muted-foreground max-w-md text-lg leading-relaxed">
           {content.nonfictionDesc}
         </p>
       </div>
@@ -147,12 +147,12 @@ export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcase
             className="editorial-sheet bg-card/85 flex flex-col justify-between gap-5 rounded-2xl border p-6"
           >
             <div className="space-y-3">
-              <p className="text-primary inline-flex items-center gap-1.5 text-xs font-medium tracking-[0.16em] uppercase">
-                <Sparkles className="size-3" />
+              <p className="text-primary inline-flex items-center gap-1.5 text-sm font-medium tracking-[0.14em] uppercase">
+                <Sparkles className="size-3.5" />
                 {card.eyebrow}
               </p>
-              <h3 className="font-serif text-xl leading-snug font-normal">{card.title}</h3>
-              <p className="text-muted-foreground text-sm leading-relaxed">{card.desc}</p>
+              <h3 className="font-serif text-2xl leading-snug font-normal">{card.title}</h3>
+              <p className="text-muted-foreground text-base leading-relaxed">{card.desc}</p>
             </div>
             <div className="flex flex-wrap gap-1.5 border-t pt-4">
               {card.tags.map((tg) => (

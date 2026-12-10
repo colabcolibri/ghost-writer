@@ -51,7 +51,7 @@ export function HomeOpeningThreshold({
       </div>
 
       {/* PURE NEUTRAL EDITORIAL HERO — ESSENTIAL & BREATHABLE */}
-      <section className="mx-auto max-w-3xl space-y-5 text-center">
+      <section className="mx-auto max-w-4xl space-y-5 text-center">
         <div className="animate-gw-fade-up flex items-center justify-center gap-4 sm:gap-5">
           <span className="text-muted-foreground/90 font-serif text-base tracking-[0.28em] uppercase sm:text-lg">
             Ghost
@@ -66,23 +66,23 @@ export function HomeOpeningThreshold({
           </span>
         </div>
 
-        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.02] font-normal tracking-[-0.025em]">
+        <h1 className="animate-gw-fade-up gw-delay-1 font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.04] font-normal tracking-[-0.025em]">
           <span className="block">{t('home.heroTitle')}</span>
           <span className="from-primary via-rose-400 to-primary block bg-gradient-to-r bg-clip-text italic text-transparent">
             {t('home.heroTitleAccent')}
           </span>
         </h1>
 
-        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-xl text-base leading-relaxed sm:text-lg">
+        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-3xl text-lg leading-relaxed sm:text-xl">
           <span className="block">
             {isEn
-              ? 'A local-first editorial atelier for writing'
-              : 'Um ateliê editorial local-first para escrever'}
+              ? 'A quiet studio on your computer for writing fiction or non-fiction'
+              : 'Um estúdio no seu computador para escrever ficção ou não-ficção'}
           </span>
           <span className="block">
             {isEn
-              ? 'fiction or non-fiction books alongside your favorite AI'
-              : 'livros de ficção ou não-ficção ao lado da sua IA favorita'}
+              ? 'alongside your AI — without ever losing the thread.'
+              : 'ao lado da sua IA — sem nunca perder o fio da história.'}
           </span>
         </p>
       </section>
@@ -131,37 +131,27 @@ export function HomeOpeningThreshold({
                 />
               </div>
 
-              <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Feather className="text-primary size-3.5" />
-                  <span className="text-primary text-[11px] font-medium tracking-[0.2em] uppercase">
+                  <Feather className="text-primary size-4" />
+                  <span className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
                     Portal I
                   </span>
                 </div>
-                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-[2.1rem]">
+                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-4xl">
                   {fictionMeta.label}
                 </h2>
-                <p className="text-muted-foreground text-sm leading-relaxed">
+                <p className="text-foreground/85 text-base leading-relaxed sm:text-lg">
                   {fictionMeta.tagline}
                 </p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {fictionMeta.highlights.map((chip) => (
-                    <span
-                      key={chip}
-                      className="border-border/70 bg-background/65 text-foreground/80 rounded-full border px-2.5 py-0.5 text-[11px] backdrop-blur-xs"
-                    >
-                      {chip}
-                    </span>
-                  ))}
-                </div>
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-xs font-medium tracking-[0.16em] uppercase">
+            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-sm font-semibold tracking-[0.12em] uppercase">
               <span className="text-primary">
                 {isEn ? 'Step into Fiction' : 'Entrar em Ficção'}
               </span>
-              <span className="border-primary/40 bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-8 items-center justify-center rounded-full border transition-all duration-300 group-hover:translate-x-1">
+              <span className="border-primary/40 bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground flex size-9 items-center justify-center rounded-full border transition-all duration-300 group-hover:translate-x-1">
                 <ArrowRight className="size-4" />
               </span>
             </div>
@@ -236,37 +226,27 @@ export function HomeOpeningThreshold({
                 </div>
               </div>
 
-              <div className="min-w-0 flex-1 space-y-2.5">
+              <div className="min-w-0 flex-1 space-y-3">
                 <div className="flex items-center gap-2">
-                  <Compass className="size-3.5 text-rose-400" />
-                  <span className="text-[11px] font-medium tracking-[0.2em] text-rose-400 uppercase">
+                  <Compass className="size-4 text-rose-400" />
+                  <span className="text-xs font-semibold tracking-[0.18em] text-rose-400 uppercase">
                     Portal II
                   </span>
                 </div>
-                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-[2.1rem]">
+                <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-4xl">
                   {nonfictionMeta.label}
                 </h2>
-                <p className="text-muted-foreground text-sm leading-relaxed">
+                <p className="text-foreground/85 text-base leading-relaxed sm:text-lg">
                   {nonfictionMeta.tagline}
                 </p>
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {nonfictionMeta.highlights.map((chip) => (
-                    <span
-                      key={chip}
-                      className="border-border/70 bg-background/65 text-foreground/80 rounded-full border px-2.5 py-0.5 text-[11px] backdrop-blur-xs"
-                    >
-                      {chip}
-                    </span>
-                  ))}
-                </div>
               </div>
             </div>
 
-            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-xs font-medium tracking-[0.16em] uppercase">
+            <div className="relative flex items-center justify-between border-t border-border/50 pt-4 text-sm font-semibold tracking-[0.12em] uppercase">
               <span className="text-rose-400">
                 {isEn ? 'Step into Non-Fiction' : 'Entrar em Não-Ficção'}
               </span>
-              <span className="flex size-8 items-center justify-center rounded-full border border-rose-400/40 bg-rose-400/12 text-rose-300 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-rose-500 group-hover:text-white">
+              <span className="flex size-9 items-center justify-center rounded-full border border-rose-400/40 bg-rose-400/12 text-rose-300 transition-all duration-300 group-hover:translate-x-1 group-hover:bg-rose-500 group-hover:text-white">
                 <ArrowRight className="size-4" />
               </span>
             </div>

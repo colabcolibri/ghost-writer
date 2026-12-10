@@ -88,14 +88,14 @@ export function HomeProviderStrip({ isEn, compact = false }: HomeProviderStripPr
   if (compact) {
     return (
       <div className="mt-8 flex flex-col items-center gap-3 text-center">
-        <span className="text-muted-foreground text-[11px] font-medium tracking-[0.2em] uppercase">
+        <span className="text-muted-foreground text-xs font-medium tracking-[0.18em] uppercase">
           {isEn ? 'Works natively with your favorite AI' : 'Funciona nativamente com sua IA favorita'}
         </span>
-        <div className="flex flex-wrap items-center justify-center gap-2">
+        <div className="flex flex-wrap items-center justify-center gap-2.5">
           {providers.map((p) => (
             <div
               key={p.id}
-              className={`group border-border/60 bg-card/55 hover:border-border hover:bg-card inline-flex items-center gap-2 rounded-full border px-3.5 py-1.5 text-xs transition-all ${p.dashed ? 'border-dashed' : ''}`}
+              className={`group border-border/60 bg-card/55 hover:border-border hover:bg-card inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm transition-all ${p.dashed ? 'border-dashed' : ''}`}
             >
               <span className={`text-muted-foreground transition-colors ${p.accentClass}`}>
                 {p.icon}
@@ -110,23 +110,23 @@ export function HomeProviderStrip({ isEn, compact = false }: HomeProviderStripPr
 
   return (
     <div className="space-y-3">
-      <p className="text-muted-foreground text-[11px] font-medium tracking-[0.2em] uppercase">
+      <p className="text-muted-foreground text-xs font-medium tracking-[0.18em] uppercase">
         {isEn ? 'Compatible models & AI agents' : 'Modelos e agentes compatíveis'}
       </p>
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {providers.map((p) => (
           <div
             key={p.id}
             className={`group border-border/65 bg-card/65 hover:border-primary/40 hover:bg-card flex flex-col items-center justify-center gap-2 rounded-xl border px-3 py-4 text-center transition-all duration-300 hover:-translate-y-0.5 ${p.dashed ? 'border-dashed' : ''}`}
           >
             <span
-              className={`border-border/60 bg-background/80 text-muted-foreground flex size-9 items-center justify-center rounded-lg border transition-colors ${p.accentClass}`}
+              className={`border-border/60 bg-background/80 text-muted-foreground flex size-10 items-center justify-center rounded-lg border transition-colors ${p.accentClass}`}
             >
               {p.icon}
             </span>
             <div className="space-y-0.5">
-              <p className="text-foreground text-xs font-medium">{p.name}</p>
-              <p className="text-muted-foreground font-mono text-[10px]">{p.mode}</p>
+              <p className="text-foreground text-sm font-medium">{p.name}</p>
+              <p className="text-muted-foreground font-mono text-xs">{p.mode}</p>
             </div>
           </div>
         ))}

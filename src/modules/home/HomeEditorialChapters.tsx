@@ -16,8 +16,8 @@ export function HomeEditorialChapters({
 }: HomeEditorialChaptersProps) {
   return (
     <section className="py-12 md:py-18">
-      <div className="mb-10 max-w-xl space-y-2.5">
-        <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">{eyebrow}</p>
+      <div className="mb-10 max-w-2xl space-y-2.5">
+        <p className="text-primary text-sm font-medium tracking-[0.18em] uppercase">{eyebrow}</p>
         <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
           {title}
         </h2>
@@ -44,19 +44,19 @@ export function HomeEditorialChapters({
 
               <div className={`relative space-y-3 ${isFeatured ? 'md:flex-1' : ''}`}>
                 <div className="flex items-center gap-2.5">
-                  <span className="border-primary/25 bg-primary/10 text-primary flex size-8 shrink-0 items-center justify-center rounded-lg border">
-                    <Icon className="size-4" />
+                  <span className="border-primary/25 bg-primary/10 text-primary flex size-9 shrink-0 items-center justify-center rounded-lg border">
+                    <Icon className="size-4.5" />
                   </span>
-                  <span className="text-muted-foreground text-xs font-medium tracking-[0.16em] uppercase">
+                  <span className="text-muted-foreground text-sm font-medium tracking-[0.14em] uppercase">
                     {item.eyebrow}
                   </span>
                 </div>
 
-                <h3 className="font-serif text-2xl leading-snug font-normal tracking-tight">
+                <h3 className="font-serif text-2xl leading-snug font-normal tracking-tight sm:text-[1.65rem]">
                   {item.title}
                 </h3>
 
-                <p className="text-muted-foreground text-sm leading-relaxed sm:text-base">
+                <p className="text-muted-foreground text-base leading-relaxed sm:text-lg">
                   {item.desc}
                 </p>
               </div>

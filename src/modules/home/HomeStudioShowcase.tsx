@@ -79,7 +79,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                   role="tab"
                   aria-selected={selected}
                   onClick={() => setActiveTab(tab.id)}
-                  className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-all ${
+                  className={`flex cursor-pointer items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-all ${
                     selected
                       ? 'bg-background text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -248,7 +248,9 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                 </div>
 
                 <div className="text-muted-foreground mt-5 flex items-center justify-between border-t pt-2.5 text-xs">
-                  <span>{isEn ? 'Scroll-spy synced with sidebar' : 'Scroll-spy sincronizado no sumário'}</span>
+                  <span>
+                    {isEn ? 'Table of contents synced as you scroll' : 'Sumário sincronizado enquanto você escreve'}
+                  </span>
                   <span className="font-mono">1.840 {t('common.words')}</span>
                 </div>
               </div>
@@ -315,8 +317,8 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                   <div className="flex items-center justify-between border-b pb-2.5">
                     <div className="flex items-center gap-2">
                       <BookMarked className="text-primary size-4" />
-                      <span className="text-xs font-semibold">
-                        {isEn ? 'Living Canon & Principles' : 'Cânone & Princípios Vivos'}
+                      <span className="text-sm font-semibold">
+                        {isEn ? 'Story Memory & Rules' : 'Memória da Obra & Regras'}
                       </span>
                     </div>
                     <Badge variant="outline" className="text-[11px]">
@@ -337,7 +339,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                         {isEn ? 'Audit' : 'Auditoria'}
                       </Badge>
                     </div>
-                    <p className="font-serif text-sm leading-relaxed">
+                    <p className="font-serif text-base leading-relaxed">
                       {isNf
                         ? isEn
                           ? '“Listening without premature synthesis reduces diagnostic error across high-stakes interviews.”'
@@ -368,8 +370,8 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                   <div className="flex items-center justify-between border-b pb-2.5">
                     <div className="flex items-center gap-2">
                       <ShieldAlert className="text-primary size-4" />
-                      <span className="text-xs font-semibold">
-                        {isEn ? '6 AI Coherence Audit Lenses' : '6 Auditorias Especializadas de IA'}
+                      <span className="text-sm font-semibold">
+                        {isEn ? '6 AI Review Lenses' : '6 Lentes de Revisão da IA'}
                       </span>
                     </div>
                     <Badge variant="secondary" className="text-[11px]">
@@ -389,7 +391,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                     ))}
                   </div>
 
-                  <div className="bg-background/90 rounded-lg border border-l-4 border-l-amber-500 p-3 text-xs">
+                  <div className="bg-background/90 rounded-lg border border-l-4 border-l-amber-500 p-3.5 text-sm">
                     <div className="mb-1 flex items-center gap-1.5">
                       <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-[11px] text-amber-800 dark:text-amber-300">
                         {isEn ? 'Warning · Timeline' : 'Atenção · Cronologia'}
@@ -411,41 +413,42 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
 
           {activeTab === 'mcp' && (
             <div className="grid gap-4 md:grid-cols-2">
-              {/* MCP live call panel */}
+              {/* AI surgical edit preview panel */}
               <div className="bg-card flex flex-col justify-between rounded-xl border p-4">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between border-b pb-2.5">
                     <div className="flex items-center gap-2">
-                      <Cpu className="text-primary size-4" />
-                      <span className="text-xs font-semibold">MCP · 127.0.0.1:6010/mcp</span>
+                      <Sparkles className="text-primary size-4" />
+                      <span className="text-sm font-semibold">
+                        {isEn ? 'Studio AI · Live Edit' : 'IA no Estúdio · Edição ao Vivo'}
+                      </span>
                     </div>
                     <Badge variant="secondary" className="text-xs">
-                      Streamable HTTP
+                      {isEn ? 'Paragraph only' : 'Só o trecho pedido'}
                     </Badge>
                   </div>
 
-                  <div className="bg-background/90 space-y-2 rounded-lg border p-3 font-mono text-xs">
-                    <div className="text-primary font-semibold">
-                      → gw_mutate_chapter (replace)
+                  <div className="bg-background/90 space-y-2.5 rounded-lg border p-3.5 text-sm">
+                    <div className="text-primary font-medium">
+                      {isEn
+                        ? 'You: “Make the square’s silence feel more vivid in Ch. 2.”'
+                        : 'Você: “Deixe o silêncio da praça mais vivo no Cap. 2.”'}
                     </div>
-                    <div className="text-muted-foreground">
-                      bookId: &quot;a-arte-da-escuta&quot; · chapter: &quot;cap-02&quot;
-                    </div>
-                    <div className="rounded bg-rose-500/10 px-2 py-1 text-rose-700 dark:text-rose-300">
+                    <div className="rounded bg-rose-500/10 px-2.5 py-1.5 font-serif text-base text-rose-700 dark:text-rose-300">
                       - &ldquo;A praça estava silenciosa.&rdquo;
                     </div>
-                    <div className="rounded bg-emerald-500/10 px-2 py-1 text-emerald-700 dark:text-emerald-300">
+                    <div className="rounded bg-emerald-500/10 px-2.5 py-1.5 font-serif text-base text-emerald-700 dark:text-emerald-300">
                       + &ldquo;O silêncio da praça vibrava antes da primeira nota.&rdquo;
                     </div>
                   </div>
                 </div>
 
-                <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2 text-xs text-emerald-700 dark:text-emerald-300">
+                <div className="mt-4 flex items-center gap-2 rounded-lg bg-emerald-500/10 px-3 py-2.5 text-sm text-emerald-700 dark:text-emerald-300">
                   <CheckCircle2 className="size-4 shrink-0" />
                   <span>
                     {isEn
-                      ? 'Auto-snapshot #a4f8c1 saved to internal .git'
-                      : 'Snapshot automático #a4f8c1 salvo no .git interno'}
+                      ? 'Automatic backup point saved — undo in 1 click'
+                      : 'Cópia de segurança salva automaticamente — volte atrás em 1 clique'}
                   </span>
                 </div>
               </div>
@@ -456,30 +459,32 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                   <div className="flex items-center justify-between border-b pb-2.5">
                     <div className="flex items-center gap-2">
                       <History className="text-primary size-4" />
-                      <span className="text-xs font-semibold">
-                        {isEn ? 'Version History (Visual)' : 'Histórico de Versões (Visual)'}
+                      <span className="text-sm font-semibold">
+                        {isEn ? 'Version History' : 'Histórico de Versões'}
                       </span>
                     </div>
-                    <span className="text-muted-foreground text-xs">.git</span>
+                    <span className="text-muted-foreground text-xs">
+                      {isEn ? 'Auto-backup' : 'Backup automático'}
+                    </span>
                   </div>
 
                   <div className="space-y-2">
                     {[
                       {
                         hash: 'a4f8c1',
-                        msg: isEn ? 'MCP: revised opening of Ch. 2' : 'MCP: revisão da abertura do Cap. 2',
+                        msg: isEn ? 'AI: revised opening of Ch. 2' : 'IA: revisão da abertura do Cap. 2',
                         time: isEn ? 'just now' : 'agora mesmo',
                         active: true,
                       },
                       {
                         hash: '7b2e90',
-                        msg: isEn ? 'Manual save point before Part II' : 'Ponto salvo antes da Parte II',
+                        msg: isEn ? 'Saved version before Part II' : 'Ponto salvo antes da Parte II',
                         time: isEn ? '18 min ago' : 'há 18 min',
                         active: false,
                       },
                       {
                         hash: '3d91c4',
-                        msg: isEn ? 'Safety snapshot before restore' : 'Safety snapshot antes de restaurar',
+                        msg: isEn ? 'Automatic backup before restore' : 'Backup automático antes de restaurar',
                         time: isEn ? 'yesterday' : 'ontem',
                         active: false,
                       },
@@ -529,8 +534,8 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                     {isEn ? '6 shared cast' : '6 compartilhados'}
                   </Badge>
                 </div>
-                <span className="text-muted-foreground font-mono text-xs">
-                  books/cronicas-de-nexalia/.git
+                <span className="text-muted-foreground text-xs">
+                  {isEn ? 'Local collection folder' : 'Pasta local da coleção'}
                 </span>
               </div>
 
@@ -551,8 +556,8 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                       </h5>
                       <p className="text-muted-foreground mt-1 text-xs">
                         {isEn
-                          ? 'Promoted from standalone book preserving full Git history.'
-                          : 'Promovido de livro avulso preservando todo o histórico Git.'}
+                          ? 'Grown from a standalone book keeping its entire version history.'
+                          : 'Promovido de livro avulso preservando todo o histórico de versões.'}
                       </p>
                     </div>
                     <span className="text-muted-foreground font-mono text-xs">
@@ -581,7 +586,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                       </p>
                     </div>
                     <span className="text-primary text-xs font-medium">
-                      {isEn ? 'Shared cast & unified history active' : 'Elenco compartilhado & Git unificado'}
+                      {isEn ? 'Shared cast & unified history active' : 'Elenco compartilhado & histórico unificado'}
                     </span>
                   </div>
                 </div>
@@ -634,7 +639,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                 </div>
 
                 <div className="text-muted-foreground border-t pt-2 text-center font-serif text-xs italic">
-                  1:1 DOM → PDF A5
+                  {isEn ? 'Print-ready · A5 PDF' : 'Pronto para imprimir · PDF A5'}
                 </div>
               </div>
             </div>

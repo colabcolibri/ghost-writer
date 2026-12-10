@@ -27,14 +27,14 @@ export function HomeFictionGallery({
       <section id="galeria" className="space-y-12 py-16 md:py-24">
         <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
           <div className="max-w-xl space-y-3">
-            <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+            <p className="text-primary text-sm font-medium tracking-[0.18em] uppercase">
               {t('home.galleryEyebrow')}
             </p>
             <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight sm:text-4xl">
               {t('home.galleryTitle')}
             </h2>
           </div>
-          <p className="text-muted-foreground max-w-md text-base leading-relaxed">
+          <p className="text-muted-foreground max-w-md text-lg leading-relaxed">
             {t('home.galleryDesc')}
           </p>
         </div>
@@ -155,7 +155,7 @@ export function HomeFictionGallery({
                 </div>
 
                 <div className="space-y-6 md:col-span-7">
-                  <p className="text-primary text-xs font-medium tracking-[0.2em] uppercase">
+                  <p className="text-primary text-sm font-medium tracking-[0.18em] uppercase">
                     {t('home.featuredBadge')} · {t('home.exampleBilingual')}
                   </p>
                   <div className="space-y-2">
@@ -169,11 +169,11 @@ export function HomeFictionGallery({
                     )}
                   </div>
                   {displayDescription && (
-                    <p className="text-muted-foreground max-w-xl text-sm leading-relaxed sm:text-base">
+                    <p className="text-muted-foreground max-w-xl text-base leading-relaxed sm:text-lg">
                       {displayDescription}
                     </p>
                   )}
-                  <div className="text-muted-foreground flex flex-wrap items-center gap-5 font-mono text-xs">
+                  <div className="text-muted-foreground flex flex-wrap items-center gap-5 font-mono text-sm">
                     <span>
                       {featuredStory.chapterCount} {t('common.sections')}
                     </span>
