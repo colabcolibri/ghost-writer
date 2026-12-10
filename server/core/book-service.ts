@@ -47,6 +47,14 @@ export interface BookMetaFile {
   bookKind?: 'fiction' | 'nonfiction'
   agentContext?: BookAgentContextFile
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
+  promoPage?: {
+    enabled: boolean
+    eyebrow?: string
+    title: string
+    body: string
+    ctaLabel?: string
+    ctaUrl?: string
+  }
   targetWords: number
   createdAt: string
   updatedAt: string
