@@ -102,7 +102,7 @@ export function VectorIndexInspectorDialog({
                   <div key={chunk.id} className="space-y-1 p-3 text-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Badge variant="outline" className="text-[11px]">
+                        <Badge variant="outline" className="text-xs">
                           {sourceLabel(chunk.sourceType)}
                         </Badge>
                         {chunk.sourceType === 'chapter' ? (

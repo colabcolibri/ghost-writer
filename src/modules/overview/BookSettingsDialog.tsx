@@ -381,7 +381,7 @@ export function BookSettingsDialog({
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <div className="text-muted-foreground px-2 py-1 text-[10px] font-semibold tracking-wider uppercase">
+                        <div className="text-muted-foreground px-2 py-1 text-xs font-semibold tracking-wider uppercase">
                           {t('overview.bookKindFiction')}
                         </div>
                         {Object.values(PAGE_TEMPLATES)
@@ -391,7 +391,7 @@ export function BookSettingsDialog({
                               {tpl.name}
                             </SelectItem>
                           ))}
-                        <div className="text-muted-foreground mt-1 border-t px-2 pt-2 pb-1 text-[10px] font-semibold tracking-wider uppercase">
+                        <div className="text-muted-foreground mt-1 border-t px-2 pt-2 pb-1 text-xs font-semibold tracking-wider uppercase">
                           {t('overview.bookKindNonfiction')}
                         </div>
                         {Object.values(PAGE_TEMPLATES)
@@ -404,7 +404,7 @@ export function BookSettingsDialog({
                       </SelectContent>
                     </Select>
                     {PAGE_TEMPLATES[pageTemplate]?.description && (
-                      <p className="text-muted-foreground text-[11px] leading-snug">
+                      <p className="text-muted-foreground text-xs leading-snug">
                         {PAGE_TEMPLATES[pageTemplate].description}
                       </p>
                     )}

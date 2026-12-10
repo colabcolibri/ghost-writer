@@ -30,6 +30,14 @@ export interface BookPartMeta {
   order: number
 }
 
+export interface BookAgentContextFile {
+  genreAndAudience?: string
+  writingVoice?: string
+  imageStyleGuide?: string
+  worldRules?: string
+  editorialGuidelines?: string
+}
+
 export interface BookMetaFile {
   id: string
   title: string
@@ -37,6 +45,7 @@ export interface BookMetaFile {
   author: string
   description: string
   bookKind?: 'fiction' | 'nonfiction'
+  agentContext?: BookAgentContextFile
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   createdAt: string
@@ -542,6 +551,7 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
     author: meta.author,
     description: meta.description,
     bookKind,
+    agentContext: meta.agentContext || {},
     ...(bookKind === 'nonfiction'
       ? {
           nonfictionTaxonomy: resolveNonfictionTaxonomy(
@@ -602,6 +612,38 @@ export async function updateNonfictionTaxonomy(
       existingEntities as Array<{ entityKind?: string }>,
     ),
   }
+}
+
+export async function updateBookAgentContext(
+  booksRoot: string,
+  bookId: string,
+  patch: BookAgentContextFile,
+): Promise<{ updatedAt: string; agentContext: BookAgentContextFile }> {
+  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+  const metaPath = path.join(bookDir, 'book.json')
+  const meta = await readJson<BookMetaFile | null>(metaPath, null)
+  if (!meta) throw new Error(`Livro "${bookId}" não encontrado.`)
+
+  const merged: BookAgentContextFile = { ...(meta.agentContext || {}) }
+  const keys: Array<keyof BookAgentContextFile> = [
+    'genreAndAudience',
+    'writingVoice',
+    'imageStyleGuide',
+    'worldRules',
+    'editorialGuidelines',
+  ]
+  for (const key of keys) {
+    if (patch[key] !== undefined) {
+      const val = patch[key]?.trim()
+      if (val) merged[key] = val
+      else delete merged[key]
+    }
+  }
+
+  meta.agentContext = Object.keys(merged).length > 0 ? merged : undefined
+  meta.updatedAt = new Date().toISOString()
+  await writeJson(metaPath, meta)
+  return { updatedAt: meta.updatedAt, agentContext: meta.agentContext || {} }
 }
 
 export async function updateBookMeta(

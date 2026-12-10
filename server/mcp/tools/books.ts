@@ -7,6 +7,7 @@ import {
   listBooks,
   loadBookBundle,
   searchBook,
+  updateBookAgentContext,
   updateBookMeta,
   updateNonfictionTaxonomy,
   updateTranslationMeta,
@@ -160,6 +161,40 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
           const result = await updateNonfictionTaxonomy(booksRoot, bookId, {
             entityTypes,
             verificationCriteria,
+          })
+          return { ok: true, ...result }
+        })
+      } catch (err) {
+        return errorResult(err)
+      }
+    },
+  )
+
+  server.registerTool(
+    'gw_update_agent_context',
+    {
+      title: 'Atualizar diretrizes de agentes IA do livro',
+      description:
+        'Atualiza os campos de contexto editorial para agentes IA (genreAndAudience, writingVoice, imageStyleGuide, worldRules, editorialGuidelines) em book.json sem sobrescrever o restante do arquivo.',
+      inputSchema: {
+        bookId: z.string().min(1).describe('ID do livro'),
+        genreAndAudience: z.string().optional().describe('Gênero e público-alvo'),
+        writingVoice: z.string().optional().describe('Tom e voz narrativa'),
+        imageStyleGuide: z.string().optional().describe('Guia de estilo visual e ilustrações'),
+        worldRules: z.string().optional().describe('Regras do mundo (ficção) ou tese/princípios (não-ficção)'),
+        editorialGuidelines: z.string().optional().describe('Diretrizes e restrições editoriais'),
+      },
+      annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async ({ bookId, genreAndAudience, writingVoice, imageStyleGuide, worldRules, editorialGuidelines }) => {
+      try {
+        return await withBookSnapshot(booksRoot, bookId, '[mcp] update_agent_context', async () => {
+          const result = await updateBookAgentContext(booksRoot, bookId, {
+            genreAndAudience,
+            writingVoice,
+            imageStyleGuide,
+            worldRules,
+            editorialGuidelines,
           })
           return { ok: true, ...result }
         })

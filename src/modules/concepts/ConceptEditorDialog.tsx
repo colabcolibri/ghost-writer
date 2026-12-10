@@ -207,7 +207,7 @@ export function ConceptEditorDialog({
               const currentSpec = activeTaxonomy.entityTypes.find((t) => t.id === entityKind)
               if (!currentSpec?.criteria) return null
               return (
-                <p className="text-muted-foreground text-[11px] leading-snug">
+                <p className="text-muted-foreground text-xs leading-snug">
                   {currentSpec.criteria}
                 </p>
               )

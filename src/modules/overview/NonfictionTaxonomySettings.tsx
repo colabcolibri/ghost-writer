@@ -122,12 +122,12 @@ export function NonfictionTaxonomySettings({
                         </span>
                         <Badge
                           variant="outline"
-                          className={`font-mono text-[10px] ${getEntityTypeBadgeClass(item.id)}`}
+                          className={`font-mono text-xs ${getEntityTypeBadgeClass(item.id)}`}
                         >
                           {item.id}
                         </Badge>
                         {item.isReference && (
-                          <Badge variant="outline" className="text-muted-foreground text-[10px]">
+                          <Badge variant="outline" className="text-muted-foreground text-xs">
                             {isEn ? 'Reference' : 'Padrão'}
                           </Badge>
                         )}
@@ -174,7 +174,7 @@ export function NonfictionTaxonomySettings({
                 {isExpanded && (
                   <div className="bg-muted/30 grid gap-2.5 rounded-lg border p-3 sm:grid-cols-2">
                     <div className="space-y-1">
-                      <Label className="text-[11px]">{isEn ? 'Display label' : 'Nome exibido'}</Label>
+                      <Label className="text-xs">{isEn ? 'Display label' : 'Nome exibido'}</Label>
                       <Input
                         value={item.label}
                         onChange={(e) => updateTypeField(item.id, 'label', e.target.value)}
@@ -182,7 +182,7 @@ export function NonfictionTaxonomySettings({
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-[11px]">{isEn ? 'Description' : 'Descrição'}</Label>
+                      <Label className="text-xs">{isEn ? 'Description' : 'Descrição'}</Label>
                       <Input
                         value={item.description || ''}
                         onChange={(e) => updateTypeField(item.id, 'description', e.target.value)}
@@ -191,7 +191,7 @@ export function NonfictionTaxonomySettings({
                       />
                     </div>
                     <div className="space-y-1 sm:col-span-2">
-                      <Label className="text-[11px]">
+                      <Label className="text-xs">
                         {isEn ? 'Inclusion criteria (for you & AI)' : 'Critério de inclusão (para você e a IA)'}
                       </Label>
                       <Input
@@ -330,7 +330,7 @@ export function NonfictionTaxonomySettings({
 
         {/* Reference suggestions */}
         <div className="space-y-1.5">
-          <span className="text-muted-foreground text-[11px] font-medium">
+          <span className="text-muted-foreground text-xs font-medium">
             {isEn ? 'Reference suggestions (click to add):' : 'Sugestões de referência (clique para adicionar):'}
           </span>
           <div className="flex flex-wrap gap-1.5">
@@ -341,7 +341,7 @@ export function NonfictionTaxonomySettings({
                 key={ref}
                 type="button"
                 onClick={() => handleAddVerification(ref)}
-                className="bg-muted/40 hover:bg-primary/10 hover:text-primary cursor-pointer rounded-md border px-2 py-1 text-left text-[11px] transition-colors"
+                className="bg-muted/40 hover:bg-primary/10 hover:text-primary cursor-pointer rounded-md border px-2 py-1 text-left text-xs transition-colors"
               >
                 + {ref}
               </button>
