@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   BookmarkPlus,
+  BookOpen,
   BookOpenCheck,
+  ChevronDown,
   Eye,
   EyeOff,
+  FileText,
   Image,
   PenLine,
   Printer,
@@ -16,6 +19,9 @@ import {
   Badge,
   Button,
   Input,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
   ScrollArea,
   Select,
   SelectContent,
@@ -188,6 +194,7 @@ export function ChapterEditorView({
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
   const [editorialScope, setEditorialScope] = useState<'chapter' | 'book'>('chapter')
+  const [pdfMenuOpen, setPdfMenuOpen] = useState(false)
   const [selectedMention, setSelectedMention] = useState<ActiveMentionSelection | null>(null)
   const [selectedQuote, setSelectedQuote] = useState('')
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
@@ -412,11 +419,18 @@ export function ChapterEditorView({
     },
   })
 
+  const wasBookScopeRef = useRef(false)
+
   useEffect(() => {
     if (!isBookScopeActive) {
+      wasBookScopeRef.current = false
       onSyncActiveChapterRef.current?.(null)
       return
     }
+    const enteringBookScope = !wasBookScopeRef.current
+    wasBookScopeRef.current = true
+    const behavior: ScrollBehavior = enteringBookScope ? 'auto' : 'smooth'
+
     if (mode === 'mapped' && mappedScope === 'book') {
       const timer = window.setTimeout(() => {
         const target = mappedContainerRef.current?.querySelector(
@@ -424,9 +438,9 @@ export function ChapterEditorView({
         )
         if (target) {
           suppressFor(550)
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          target.scrollIntoView({ behavior, block: 'start' })
         }
-      }, 60)
+      }, enteringBookScope ? 20 : 60)
       return () => window.clearTimeout(timer)
     }
     if (mode === 'editorial' && editorialScope === 'book') {
@@ -436,9 +450,9 @@ export function ChapterEditorView({
         )
         if (target) {
           suppressEditorialFor(550)
-          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+          target.scrollIntoView({ behavior, block: 'start' })
         }
-      }, 60)
+      }, enteringBookScope ? 20 : 60)
       return () => window.clearTimeout(timer)
     }
   }, [isBookScopeActive, mode, mappedScope, editorialScope, chapter.id, suppressFor, suppressEditorialFor])
@@ -664,6 +678,22 @@ export function ChapterEditorView({
 
             {mode === 'editorial' && (
               <>
+                <SegmentedControl
+                  value={editorialScope}
+                  onChange={setEditorialScope}
+                  options={[
+                    { value: 'chapter', label: t('editor.mappedScopeChapter') },
+                    { value: 'book', label: t('editor.mappedScopeBook') },
+                  ]}
+                />
+                <SegmentedControl
+                  value={layoutMode}
+                  onChange={onChangeLayoutMode}
+                  options={[
+                    { value: 'paginated', label: t('editor.layoutPaginated') },
+                    { value: 'continuous', label: t('editor.layoutContinuous') },
+                  ]}
+                />
                 {chapter.kind === 'cover' && (
                   <Button
                     variant="outline"
@@ -684,64 +714,45 @@ export function ChapterEditorView({
                   <SlidersHorizontal className="size-3.5" />
                   {t('editor.masterLayout')}
                 </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 shrink-0 text-xs"
-                  onClick={() => {
-                    flushDraftNow()
-                    onOpenPdfPreview('chapter')
-                  }}
-                  title={t('editor.pdfPreviewTitle')}
-                >
-                  <Printer className="size-3.5" />
-                  {t('editor.pdfChapterButton')}
-                </Button>
-                <Button
-                  variant="default"
-                  size="sm"
-                  className="h-8 shrink-0 text-xs"
-                  onClick={() => {
-                    flushDraftNow()
-                    onOpenPdfPreview('book')
-                  }}
-                  title={t('editor.pdfBookTitle')}
-                >
-                  <Printer className="size-3.5" />
-                  {t('editor.pdfBookButton')}
-                </Button>
+                <Popover open={pdfMenuOpen} onOpenChange={setPdfMenuOpen}>
+                  <PopoverTrigger asChild>
+                    <Button variant="default" size="sm" className="h-8 shrink-0 gap-1 text-xs">
+                      <Printer className="size-3.5" />
+                      PDF
+                      <ChevronDown className="size-3 opacity-80" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent align="end" className="w-56 space-y-1 p-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPdfMenuOpen(false)
+                        flushDraftNow()
+                        onOpenPdfPreview('chapter')
+                      }}
+                      className="hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs transition-colors"
+                    >
+                      <FileText className="text-muted-foreground size-3.5 shrink-0" />
+                      <span>{t('editor.pdfChapterButton')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPdfMenuOpen(false)
+                        flushDraftNow()
+                        onOpenPdfPreview('book')
+                      }}
+                      className="hover:bg-accent hover:text-accent-foreground flex w-full cursor-pointer items-center gap-2 rounded-sm px-2.5 py-2 text-left text-xs font-medium transition-colors"
+                    >
+                      <BookOpen className="text-primary size-3.5 shrink-0" />
+                      <span>{t('editor.pdfBookButton')}</span>
+                    </button>
+                  </PopoverContent>
+                </Popover>
               </>
             )}
           </div>
         </div>
-
-        {mode === 'editorial' && (
-          <div className="border-border/40 flex flex-wrap items-center justify-between gap-2 border-t pt-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <SegmentedControl
-                value={editorialScope}
-                onChange={setEditorialScope}
-                options={[
-                  { value: 'chapter', label: t('editor.mappedScopeChapter') },
-                  { value: 'book', label: t('editor.mappedScopeBook') },
-                ]}
-              />
-              <SegmentedControl
-                value={layoutMode}
-                onChange={onChangeLayoutMode}
-                options={[
-                  { value: 'paginated', label: t('editor.layoutPaginated') },
-                  { value: 'continuous', label: t('editor.layoutContinuous') },
-                ]}
-              />
-            </div>
-            <span className="text-muted-foreground text-xs">
-              {editorialScope === 'book'
-                ? `${bookMeta.chapters.length} seções`
-                : chapter.title}
-            </span>
-          </div>
-        )}
       </div>
 
       {/* Main Canvas */}
