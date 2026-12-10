@@ -639,6 +639,10 @@ export const en: TranslationDict = {
     pdfBookButton: 'Book PDF',
     pdfBookTitle: 'Preview and export PDF for the full book',
     dismissMention: 'Not {name}',
+    ignoredMentionsBadge: 'Ignored ({count})',
+    ignoredMentionsTitle: 'Ignored mentions in this chapter',
+    restoreMention: 'Restore',
+    restoreAllMentions: 'Restore all',
     footerStats: '{words} words · ~{min} min read',
     writePlaceholder:
       'Write this chapter here... Select any passage and click "Mark Passage" to tag it.',

@@ -638,6 +638,10 @@ export const ptBR = {
     pdfBookButton: 'PDF Livro',
     pdfBookTitle: 'Pré-visualizar e exportar PDF do livro inteiro',
     dismissMention: 'Não é {name}',
+    ignoredMentionsBadge: 'Ignoradas ({count})',
+    ignoredMentionsTitle: 'Menções ignoradas neste capítulo',
+    restoreMention: 'Restaurar',
+    restoreAllMentions: 'Restaurar todas',
     footerStats: '{words} palavras · ~{min} min de leitura',
     writePlaceholder:
       'Escreva este capítulo aqui... Selecione qualquer trecho e clique em "Marcar Trecho" para etiquetar.',

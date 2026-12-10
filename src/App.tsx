@@ -401,6 +401,20 @@ export function App() {
     void updateTags(nextTags)
   }
 
+  function handleRestoreIgnoredMention(mentionId?: string, chapterId?: string) {
+    if (!bundle) return
+    const existing = bundle.tags.ignoredMentions || []
+    const nextIgnored = mentionId
+      ? existing.filter((m) => m.id !== mentionId)
+      : chapterId
+        ? existing.filter((m) => m.chapterId !== chapterId)
+        : existing
+    void updateTags({
+      ...bundle.tags,
+      ignoredMentions: nextIgnored,
+    })
+  }
+
   return (
     <TooltipProvider>
       <AppShell
@@ -671,6 +685,7 @@ export function App() {
             onUpdateChapterMeta={(patch) => handleUpdateChapterMeta(activeChapter.id, patch)}
             onAddPassageMark={(mark) => handleAddPassageMark(activeChapter.id, mark)}
             onDismissMention={(mention) => handleDismissMention(activeChapter.id, mention)}
+            onRestoreIgnoredMention={handleRestoreIgnoredMention}
             onSelectCharacter={(charId) => setFocusedCharacterId(charId)}
             onSelectChapter={(id) => {
               setScrollSpyChapterId(null)

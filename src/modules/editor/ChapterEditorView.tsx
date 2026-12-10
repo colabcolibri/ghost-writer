@@ -11,9 +11,11 @@ import {
   PenLine,
   Printer,
   Redo2,
+  RotateCcw,
   SlidersHorizontal,
   Undo2,
   User,
+  X,
 } from 'lucide-react'
 import {
   Badge,
@@ -141,6 +143,7 @@ interface ChapterEditorViewProps {
   onUpdateChapterMeta: (patch: Partial<BookChapter>) => void
   onAddPassageMark: (mark: { categoryId: string; quote: string; note: string }) => void
   onDismissMention: (mention: { characterId: string; snippet: string }) => void
+  onRestoreIgnoredMention?: (mentionId?: string, chapterId?: string) => void
   onSelectCharacter: (characterId: string) => void
   onSelectChapter: (chapterId: string) => void
   onSyncActiveChapter?: (chapterId: string | null) => void
@@ -170,6 +173,7 @@ export function ChapterEditorView({
   onUpdateChapterMeta,
   onAddPassageMark,
   onDismissMention,
+  onRestoreIgnoredMention,
   onSelectCharacter,
   onSelectChapter,
   onSyncActiveChapter,
@@ -824,12 +828,77 @@ export function ChapterEditorView({
                   ))
                 )}
               </div>
-              <Badge variant="outline">
-                {t('editor.mappedMarksCount', {
-                  count:
-                    mappedScope === 'book' && allMarks ? allMarks.length : chapterMarks.length,
-                })}
-              </Badge>
+              <div className="flex items-center gap-1.5">
+                {(() => {
+                  const chapterIgnored = ignoredMentions.filter((m) => m.chapterId === chapter.id)
+                  if (chapterIgnored.length === 0 || !onRestoreIgnoredMention) return null
+                  return (
+                    <Popover>
+                      <PopoverTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        >
+                          <EyeOff className="size-3" />
+                          {t('editor.ignoredMentionsBadge', { count: chapterIgnored.length })}
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent align="end" className="w-80 p-3">
+                        <div className="mb-2 flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold">
+                            {t('editor.ignoredMentionsTitle')}
+                          </span>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            className="h-6 px-2 text-[11px]"
+                            onClick={() => onRestoreIgnoredMention(undefined, chapter.id)}
+                          >
+                            <RotateCcw className="size-3" />
+                            {t('editor.restoreAllMentions')}
+                          </Button>
+                        </div>
+                        <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
+                          {chapterIgnored.map((ign) => {
+                            const char = characters.find((c) => c.id === ign.characterId)
+                            return (
+                              <div
+                                key={ign.id}
+                                className="bg-muted/40 flex items-start justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
+                              >
+                                <div className="min-w-0 flex-1 space-y-0.5">
+                                  <div className="font-medium" style={{ color: char?.color }}>
+                                    {char?.name || ign.characterId}
+                                  </div>
+                                  <p className="text-muted-foreground line-clamp-2 text-[11px] italic">
+                                    “{ign.snippet}”
+                                  </p>
+                                </div>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  className="h-6 shrink-0 px-2 text-[11px]"
+                                  onClick={() => onRestoreIgnoredMention(ign.id)}
+                                >
+                                  <RotateCcw className="size-3" />
+                                  {t('editor.restoreMention')}
+                                </Button>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </PopoverContent>
+                    </Popover>
+                  )
+                })()}
+                <Badge variant="outline">
+                  {t('editor.mappedMarksCount', {
+                    count:
+                      mappedScope === 'book' && allMarks ? allMarks.length : chapterMarks.length,
+                  })}
+                </Badge>
+              </div>
             </div>
 
             <ChapterContextStrip
@@ -844,30 +913,40 @@ export function ChapterEditorView({
 
             {selectedMention && (
               <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-xs">
-                <div className="flex items-center gap-2">
-                  <User className="size-3.5" style={{ color: selectedMention.character.color }} />
-                  <span>
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <User className="size-3.5 shrink-0" style={{ color: selectedMention.character.color }} />
+                  <span className="shrink-0">
                     <strong>{selectedMention.character.name}</strong>
                   </span>
-                  <span className="text-muted-foreground hidden sm:inline">
+                  <span className="text-muted-foreground hidden truncate sm:inline">
                     “{selectedMention.snippet}”
                   </span>
                 </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="h-7 text-xs"
-                  onClick={() => {
-                    onDismissMention({
-                      characterId: selectedMention.character.id,
-                      snippet: selectedMention.snippet,
-                    })
-                    setSelectedMention(null)
-                  }}
-                >
-                  <EyeOff className="size-3.5" />
-                  {selectedMention.character.name}
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="h-7 text-xs"
+                    onClick={() => {
+                      onDismissMention({
+                        characterId: selectedMention.character.id,
+                        snippet: selectedMention.snippet,
+                      })
+                      setSelectedMention(null)
+                    }}
+                  >
+                    <EyeOff className="size-3.5" />
+                    {t('editor.dismissMention', { name: selectedMention.character.name })}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="size-7"
+                    onClick={() => setSelectedMention(null)}
+                  >
+                    <X className="size-3.5" />
+                  </Button>
+                </div>
               </div>
             )}
 
