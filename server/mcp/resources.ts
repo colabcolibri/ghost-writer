@@ -10,12 +10,13 @@ const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial 
 5. Consulte personagens (\`gw_get_characters\`), base de conhecimento (\`gw_list_knowledge_files\`, \`gw_read_knowledge_file\`, \`gw_search_knowledge\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
 6. Para salvar novas ilustrações ou retratos 3×4 de personagens, use \`gw_save_image\` (\`kind: "assets"\` ou \`"references"\`) e vincule \`avatarImage\` / \`referenceImages\` via \`gw_upsert_character\`.
 
-## Seções pré-textuais, textuais e pós-textuais
+## Seções pré-textuais, textuais, pós-textuais e convite
 Ao criar seções com \`gw_save_chapter\`, use os tipos estruturais padronizados (\`kind\`) e/ou \`preset\`:
 - **Pré-textual (\`frontmatter\`, \`cover\`, \`toc\`):** \`capa\`, \`folha-rosto\`, \`dedicatoria\`, \`epigrafe\`, \`agradecimentos\`, \`prefacio\`, \`sumario\`
 - **Textual (\`chapter\`):** \`capitulo\`
-- **Pós-textual (\`backmatter\`):** \`posfacio\`, \`notas\`, \`glossario\`, \`bibliografia\`, \`sobre-autor\`, \`colofao\`
-- Use \`hideChrome: true\` para seções sem cabeçalho/numeração no PDF (ex: capa, dedicatória, epígrafe, agradecimentos, colofão).
+- **Pós-textual (\`backmatter\`):** \`posfacio\`, \`notas\`, \`glossario\`, \`bibliografia\`, \`sobre-autor\`, \`colofao\` (Ficha Técnica / Expediente)
+- **Convite / Divulgação (\`promo\`):** \`convite\` — páginas soltas opcionais ao final do PDF (sem número de página e fora do Sumário, ligáveis/desligáveis por página com \`promoEnabled\`, ideais para amostras parciais).
+- Use \`hideChrome: true\` para seções sem cabeçalho/numeração no PDF (ex: capa, dedicatória, epígrafe, agradecimentos, ficha técnica, convite).
 
 ## Sintaxe Markdown suportada (Leitor Web + PDF A5)
 - **Parágrafos vs. quebras de linha (Importante):**

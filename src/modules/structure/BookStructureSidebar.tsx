@@ -752,11 +752,12 @@ export function BookStructureSidebar({
         </div>
       </ScrollArea>
 
-      {/* Novo Item (Pré-textual / Textual / Pós-textual) */}
+      {/* Novo Item (Pré-textual / Textual / Pós-textual / Convite) */}
       <AppDialog
         open={chapterDialogOpen}
         onOpenChange={setChapterDialogOpen}
         title={t('sidebar.newChapter')}
+        maxWidthClass="max-w-xl"
         footer={
           <>
             <Button variant="outline" onClick={() => setChapterDialogOpen(false)}>
@@ -771,7 +772,7 @@ export function BookStructureSidebar({
         <form id="add-chapter-form" onSubmit={handleAddChapter} className="space-y-4">
           <div className="space-y-1.5">
             <Label>{t('sidebar.sectionGroupLabel')}</Label>
-            <div className="bg-muted grid grid-cols-2 gap-1 rounded-md p-0.5 sm:grid-cols-4">
+            <div className="bg-muted flex flex-wrap gap-1 rounded-md p-1">
               {(
                 [
                   { id: 'pre', label: t('sidebar.groupPre') },
@@ -785,7 +786,7 @@ export function BookStructureSidebar({
                   type="button"
                   onClick={() => handleSelectNewGroup(grp.id)}
                   className={cn(
-                    'h-7 rounded-sm text-xs font-medium transition-colors cursor-pointer',
+                    'h-7 flex-1 whitespace-nowrap rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
                     newChapterGroup === grp.id
                       ? 'bg-background text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground',

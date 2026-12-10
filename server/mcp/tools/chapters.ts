@@ -50,9 +50,9 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         partId: z.string().optional().describe('ID da parte no book.json'),
         status: z.string().optional().describe('Status do capítulo (ex: rascunho, revisao, pronto)'),
         kind: z
-          .enum(['cover', 'toc', 'frontmatter', 'chapter', 'backmatter'])
+          .enum(['cover', 'toc', 'frontmatter', 'chapter', 'backmatter', 'promo'])
           .optional()
-          .describe('Categoria estrutural: cover, toc, frontmatter (pré-textual), chapter (textual), backmatter (pós-textual)'),
+          .describe('Categoria estrutural: cover, toc, frontmatter (pré-textual), chapter (textual), backmatter (pós-textual), promo (convite/divulgação sem numeração no final do PDF)'),
         hideChrome: z
           .boolean()
           .optional()
@@ -60,7 +60,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         preset: z
           .enum(PRESET_IDS)
           .optional()
-          .describe('Modelo editorial padronizado (ex: dedicatoria, epigrafe, agradecimentos, prefacio, capitulo, posfacio, sobre-autor)'),
+          .describe('Modelo editorial padronizado (ex: dedicatoria, epigrafe, agradecimentos, prefacio, capitulo, posfacio, sobre-autor, colofao [Ficha Técnica], convite)'),
         lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Salva em translations/<lang>/chapters/.'),
         knowledgeRefs: z
           .array(z.string())
