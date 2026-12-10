@@ -240,6 +240,7 @@ export function BookOverviewView({
 
           <TabsContent value="pacing" className="space-y-6">
             <BookPacingSection
+              bookId={meta.id}
               bookKind={bookKind}
               bodyChapters={bodyChapters}
               chaptersContent={chaptersContent}

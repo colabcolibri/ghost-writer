@@ -42,4 +42,34 @@ export interface EmbeddingProvider {
   readonly model: string
   readonly dimensions: number
   embed(texts: string[]): Promise<number[][]>
+  embedQuery?(text: string): Promise<number[]>
+}
+
+export interface VectorConceptCoverageHit {
+  conceptId: string
+  conceptName: string
+  chapterId: string
+  heading?: string
+  score: number
+}
+
+export interface VectorRedundancyPair {
+  sourceChapterId: string
+  sourceHeading?: string
+  sourceSnippet: string
+  targetChapterId: string
+  targetHeading?: string
+  targetSnippet: string
+  score: number
+}
+
+export interface VectorAnalysisReport {
+  indexed: boolean
+  model?: string
+  dimensions?: number
+  updatedAt?: string
+  chunkCount: number
+  bySourceType: Record<VectorSourceType, number>
+  conceptCoverage: VectorConceptCoverageHit[]
+  redundancies: VectorRedundancyPair[]
 }

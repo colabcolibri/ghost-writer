@@ -83,6 +83,8 @@ function friendlyToolName(
     save_knowledge_file: ['Salvou arquivo de conhecimento', 'Saved knowledge file'],
     delete_knowledge_file: ['Removeu arquivo de conhecimento', 'Deleted knowledge file'],
     search_knowledge: ['Buscou no conhecimento', 'Searched knowledge'],
+    semantic_search: ['Busca semântica vetorial', 'Semantic vector search'],
+    vector_analysis: ['Analisou vetores do livro', 'Analyzed book vectors'],
     read_file: ['Leu arquivo', 'Read file'],
     write_file: ['Escreveu arquivo', 'Wrote file'],
     list_resources: ['Consultou guias MCP', 'Checked MCP guides'],

@@ -30,6 +30,12 @@ import {
   type BookMetaFile,
 } from './core/book-service.ts'
 import {
+  analyzeBookVectors,
+  searchBookVectors,
+  syncBookVectorIndex,
+} from './core/vectors/vector-index-service.ts'
+import type { VectorModelPresetId } from './core/vectors/providers/transformers-provider.ts'
+import {
   deleteKnowledgeFile,
   listKnowledgeFiles,
   readKnowledgeBinaryFile,
@@ -768,6 +774,45 @@ export function booksApiPlugin(): Plugin {
             res.setHeader('Content-Length', String(buffer.length))
             res.end(buffer)
             return
+          }
+
+          // GET /api/books/:bookId/vectors
+          if (method === 'GET' && parts.length === 2 && parts[1] === 'vectors') {
+            const report = await analyzeBookVectors(booksRoot, bookId)
+            return sendJson(res, 200, report)
+          }
+
+          // POST /api/books/:bookId/vectors/sync
+          if (
+            method === 'POST' &&
+            parts.length === 3 &&
+            parts[1] === 'vectors' &&
+            parts[2] === 'sync'
+          ) {
+            const body = await readBody<{ presetId?: VectorModelPresetId }>(req).catch(
+              () => ({}) as { presetId?: VectorModelPresetId },
+            )
+            const report = await syncBookVectorIndex(booksRoot, bookId, body.presetId)
+            return sendJson(res, 200, report)
+          }
+
+          // POST /api/books/:bookId/vectors/search
+          if (
+            method === 'POST' &&
+            parts.length === 3 &&
+            parts[1] === 'vectors' &&
+            parts[2] === 'search'
+          ) {
+            const body = await readBody<{
+              query: string
+              topK?: number
+              sourceTypes?: Array<'chapter' | 'concept' | 'knowledge'>
+            }>(req)
+            const hits = await searchBookVectors(booksRoot, bookId, body.query, {
+              topK: body.topK,
+              sourceTypes: body.sourceTypes,
+            })
+            return sendJson(res, 200, { hits })
           }
 
           // PUT /api/books/:bookId/illustrations

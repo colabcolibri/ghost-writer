@@ -15,9 +15,11 @@ import { AppStatCard, Badge, Button, Card, CardContent, CardHeader } from '@/com
 import { useI18n } from '@/i18n'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
 import { countWords, estimateReadingMinutes, formatNumber } from '@/lib/text-metrics'
+import { VectorAnalysisPanel } from './VectorAnalysisPanel'
 import type { BookChapter, BookKind } from '@/types/book'
 
 interface BookPacingSectionProps {
+  bookId: string
   bookKind: BookKind
   bodyChapters: BookChapter[]
   chaptersContent: Record<string, string>
@@ -50,6 +52,7 @@ function countDidacticSignals(markdown: string): {
 }
 
 export function BookPacingSection({
+  bookId,
   bookKind,
   bodyChapters,
   chaptersContent,
@@ -274,9 +277,15 @@ export function BookPacingSection({
         </CardContent>
       </Card>
 
-      {/* Non-Fiction Pedagogical Density Card */}
+      {/* Non-Fiction Pedagogical Density & Semantic Vector Index */}
       {isNonFiction && (
-        <Card className="editorial-sheet">
+        <>
+          <VectorAnalysisPanel
+            bookId={bookId}
+            bodyChapters={bodyChapters}
+            onOpenChapter={onOpenChapter}
+          />
+          <Card className="editorial-sheet">
           <CardHeader className="border-b pb-3.5">
             <h3 className="font-serif text-lg font-semibold">
               {isEn ? 'Didactic Density per Chapter' : 'Densidade Didática por Capítulo'}
@@ -337,6 +346,7 @@ export function BookPacingSection({
             })}
           </CardContent>
         </Card>
+        </>
       )}
     </div>
   )
