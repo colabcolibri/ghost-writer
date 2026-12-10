@@ -99,6 +99,7 @@ function estimateMinBlockStartHeight(
   block: EditorialBlock,
   el: HTMLElement,
   maxBodyHeight: number,
+  allowParagraphSplit = false,
 ): number {
   const fullHeight = getElementOuterHeight(el)
   const verticalMargin = getVerticalMargin(el)
@@ -108,7 +109,8 @@ function estimateMinBlockStartHeight(
     const rowEls = Array.from(el.querySelectorAll('tbody > tr')) as HTMLElement[]
     if (rowEls.length > 0) {
       const theadHeight = theadEl ? theadEl.getBoundingClientRect().height : 32
-      const minRows = Math.min(MIN_TABLE_ROWS_BEFORE_BREAK, rowEls.length)
+      const firstRowHeight = Math.max(20, rowEls[0].getBoundingClientRect().height)
+      const minRows = firstRowHeight >= 80 ? 1 : Math.min(MIN_TABLE_ROWS_BEFORE_BREAK, rowEls.length)
       const rowsHeight = rowEls
         .slice(0, minRows)
         .reduce((sum, tr) => sum + Math.max(20, tr.getBoundingClientRect().height), 0)
@@ -131,8 +133,14 @@ function estimateMinBlockStartHeight(
     }
   }
 
-  if (block.type === 'paragraph' && block.text.includes('\n')) {
-    return Math.min(fullHeight, Math.max(36, verticalMargin + 36))
+  if (block.type === 'paragraph') {
+    if (allowParagraphSplit && !block.text.includes('\n')) {
+      const lineH = parseFloat(window.getComputedStyle(el).lineHeight) || 22
+      return Math.min(fullHeight, verticalMargin + Math.ceil(lineH * 2.1))
+    }
+    if (block.text.includes('\n')) {
+      return Math.min(fullHeight, Math.max(36, verticalMargin + 36))
+    }
   }
 
   return Math.min(fullHeight, Math.max(40, Math.floor(maxBodyHeight * 0.55)))
@@ -215,7 +223,7 @@ export function paginateMeasuredBlocks(params: {
         if (nextEl.dataset.fullPage === '1') {
           flushPage()
         } else {
-          const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight)
+          const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight, allowParagraphSplit)
           if (usedHeight + gapBefore + groupHeight + paragraphGap + minFollowHeight > maxBodyHeight) {
             flushPage()
           }
@@ -233,7 +241,7 @@ export function paginateMeasuredBlocks(params: {
     ) {
       const nextBlock = blocks[i + 1]
       const nextEl = elements[i + 1]
-      const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight)
+      const minFollowHeight = estimateMinBlockStartHeight(nextBlock, nextEl, maxBodyHeight, allowParagraphSplit)
       if (usedHeight + gapBefore + elHeight + paragraphGap + minFollowHeight > maxBodyHeight) {
         flushPage()
       }
