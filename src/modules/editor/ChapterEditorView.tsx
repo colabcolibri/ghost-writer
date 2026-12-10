@@ -32,7 +32,10 @@ import { useLiveSync } from '@/hooks/use-live-sync'
 import { useScrollSpy } from '@/hooks/use-scroll-spy'
 import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
-import { getChapterSectionGroup } from '@/lib/editorial-sections'
+import {
+  getChapterSectionGroup,
+  normalizeBookChapterOrders,
+} from '@/lib/editorial-sections'
 import { knowledgeRepository } from '@/lib/knowledge-repository'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
@@ -149,6 +152,7 @@ export function ChapterEditorView({
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
+  const [editorialScope, setEditorialScope] = useState<'chapter' | 'book'>('chapter')
   const [selectedMention, setSelectedMention] = useState<ActiveMentionSelection | null>(null)
   const [selectedQuote, setSelectedQuote] = useState('')
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
@@ -181,6 +185,7 @@ export function ChapterEditorView({
 
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
+  const editorialContainerRef = useRef<HTMLDivElement>(null)
   const syncTimerRef = useRef<number | null>(null)
   const maxWaitTimerRef = useRef<number | null>(null)
   const lastCommittedRef = useRef(content)
@@ -346,6 +351,10 @@ export function ChapterEditorView({
   const onSyncActiveChapterRef = useRef(onSyncActiveChapter)
   onSyncActiveChapterRef.current = onSyncActiveChapter
 
+  const isBookScopeActive =
+    (mode === 'mapped' && mappedScope === 'book') ||
+    (mode === 'editorial' && editorialScope === 'book')
+
   const { suppressFor } = useScrollSpy({
     enabled: mode === 'mapped' && mappedScope === 'book' && Boolean(onSyncActiveChapter),
     containerRef: mappedContainerRef,
@@ -357,22 +366,47 @@ export function ChapterEditorView({
     },
   })
 
+  const { suppressFor: suppressEditorialFor } = useScrollSpy({
+    enabled: mode === 'editorial' && editorialScope === 'book' && Boolean(onSyncActiveChapter),
+    containerRef: editorialContainerRef,
+    itemSelector: '[data-editorial-chapter-id]',
+    itemAttribute: 'data-editorial-chapter-id',
+    activeId: chapter.id,
+    onActiveChange: (nextId) => {
+      onSyncActiveChapterRef.current?.(nextId)
+    },
+  })
+
   useEffect(() => {
-    if (mode !== 'mapped' || mappedScope !== 'book') {
+    if (!isBookScopeActive) {
       onSyncActiveChapterRef.current?.(null)
       return
     }
-    const timer = window.setTimeout(() => {
-      const target = mappedContainerRef.current?.querySelector(
-        `[data-mapped-chapter-id="${chapter.id}"]`,
-      )
-      if (target) {
-        suppressFor(550)
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' })
-      }
-    }, 60)
-    return () => window.clearTimeout(timer)
-  }, [mode, mappedScope, chapter.id, suppressFor])
+    if (mode === 'mapped' && mappedScope === 'book') {
+      const timer = window.setTimeout(() => {
+        const target = mappedContainerRef.current?.querySelector(
+          `[data-mapped-chapter-id="${chapter.id}"]`,
+        )
+        if (target) {
+          suppressFor(550)
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      }, 60)
+      return () => window.clearTimeout(timer)
+    }
+    if (mode === 'editorial' && editorialScope === 'book') {
+      const timer = window.setTimeout(() => {
+        const target = editorialContainerRef.current?.querySelector(
+          `[data-editorial-chapter-id="${chapter.id}"]`,
+        )
+        if (target) {
+          suppressEditorialFor(550)
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        }
+      }, 60)
+      return () => window.clearTimeout(timer)
+    }
+  }, [isBookScopeActive, mode, mappedScope, editorialScope, chapter.id, suppressFor, suppressEditorialFor])
 
   const words = useMemo(() => countWords(draftContent), [draftContent])
   const readingMin = useMemo(() => estimateReadingMinutes(words), [words])
@@ -613,6 +647,32 @@ export function ChapterEditorView({
 
             {mode === 'editorial' && (
               <>
+                <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setEditorialScope('chapter')}
+                    className={cn(
+                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                      editorialScope === 'chapter'
+                        ? 'bg-background text-foreground shadow-2xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {t('editor.mappedScopeChapter')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditorialScope('book')}
+                    className={cn(
+                      'h-7 rounded-sm px-2.5 text-xs font-medium transition-colors cursor-pointer',
+                      editorialScope === 'book'
+                        ? 'bg-background text-foreground shadow-2xs'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {t('editor.mappedScopeBook')}
+                  </button>
+                </div>
                 <div className="bg-muted flex h-8 items-center rounded-md p-0.5">
                   <button
                     type="button"
@@ -906,25 +966,56 @@ export function ChapterEditorView({
         )}
 
         {mode === 'editorial' && (
-          <div className="print-wrapper min-h-full px-4 py-10">
-            <BookPageRenderer
-              templateId={bookMeta.pageTemplate}
-              bookId={bookMeta.id}
-              bookTitle={bookMeta.title}
-              bookSubtitle={bookMeta.subtitle}
-              bookAuthor={bookMeta.author}
-              bookLanguage={bookMeta.language}
-              parts={bookMeta.parts}
-              allChapters={bookMeta.chapters}
-              chapter={chapter}
-              paragraphs={paragraphs}
-              layoutMode={layoutMode}
-              layoutConfig={layoutConfig}
-              coverConfig={bookMeta.coverConfig}
-              startPage={chapterStartPages[chapter.id] || 1}
-              chapterStartPages={chapterStartPages}
-              onSelectChapter={onSelectChapter}
-            />
+          <div ref={editorialContainerRef} className="print-wrapper min-h-full px-4 py-10">
+            {editorialScope === 'book' ? (
+              <div className="space-y-8">
+                {normalizeBookChapterOrders(bookMeta.parts, bookMeta.chapters).map((ch) => {
+                  const chText =
+                    ch.id === chapter.id ? draftContent : chaptersContent?.[ch.id] ?? ''
+                  return (
+                    <div key={ch.id} data-editorial-chapter-id={ch.id}>
+                      <BookPageRenderer
+                        templateId={bookMeta.pageTemplate}
+                        bookId={bookMeta.id}
+                        bookTitle={bookMeta.title}
+                        bookSubtitle={bookMeta.subtitle}
+                        bookAuthor={bookMeta.author}
+                        bookLanguage={bookMeta.language}
+                        parts={bookMeta.parts}
+                        allChapters={bookMeta.chapters}
+                        chapter={ch}
+                        paragraphs={splitMarkdownParagraphs(chText)}
+                        layoutMode={layoutMode}
+                        layoutConfig={layoutConfig}
+                        coverConfig={bookMeta.coverConfig}
+                        startPage={chapterStartPages[ch.id] || 1}
+                        chapterStartPages={chapterStartPages}
+                        onSelectChapter={onSelectChapter}
+                      />
+                    </div>
+                  )
+                })}
+              </div>
+            ) : (
+              <BookPageRenderer
+                templateId={bookMeta.pageTemplate}
+                bookId={bookMeta.id}
+                bookTitle={bookMeta.title}
+                bookSubtitle={bookMeta.subtitle}
+                bookAuthor={bookMeta.author}
+                bookLanguage={bookMeta.language}
+                parts={bookMeta.parts}
+                allChapters={bookMeta.chapters}
+                chapter={chapter}
+                paragraphs={paragraphs}
+                layoutMode={layoutMode}
+                layoutConfig={layoutConfig}
+                coverConfig={bookMeta.coverConfig}
+                startPage={chapterStartPages[chapter.id] || 1}
+                chapterStartPages={chapterStartPages}
+                onSelectChapter={onSelectChapter}
+              />
+            )}
           </div>
         )}
       </ScrollArea>
