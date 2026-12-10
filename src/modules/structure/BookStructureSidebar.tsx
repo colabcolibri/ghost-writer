@@ -609,26 +609,22 @@ export function BookStructureSidebar({
 
       <ScrollArea className="min-h-0 flex-1 px-2.5 py-2.5">
         <div className="space-y-4">
-          {/* 1. PRÉ-TEXTUAL */}
-          <div className="space-y-1.5">
-            {renderSectionGroupHeader({
-              groupId: 'group-pre',
-              label: t('sidebar.groupPre'),
-              count: preChapters.length,
-              onAddChapter: () => openNewChapterDialog('pre'),
-            })}
-            {!collapsedIds.includes('group-pre') && (
-              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
-                {preChapters.length === 0 ? (
-                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                    {t('sidebar.noChapters')}
-                  </p>
-                ) : (
-                  preChapters.map((ch, idx) => renderChapterRow(ch, preChapters, idx))
-                )}
-              </div>
-            )}
-          </div>
+          {/* 1. PRÉ-TEXTUAL (recolhido visualmente quando vazio) */}
+          {preChapters.length > 0 ? (
+            <div className="space-y-1.5">
+              {renderSectionGroupHeader({
+                groupId: 'group-pre',
+                label: t('sidebar.groupPre'),
+                count: preChapters.length,
+                onAddChapter: () => openNewChapterDialog('pre'),
+              })}
+              {!collapsedIds.includes('group-pre') && (
+                <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                  {preChapters.map((ch, idx) => renderChapterRow(ch, preChapters, idx))}
+                </div>
+              )}
+            </div>
+          ) : null}
 
           {/* 2. TEXTUAL / CORPO (Partes gerenciáveis) */}
           <div className="space-y-2">
@@ -736,47 +732,75 @@ export function BookStructureSidebar({
             )}
           </div>
 
-          {/* 3. PÓS-TEXTUAL */}
-          <div className="space-y-1.5">
-            {renderSectionGroupHeader({
-              groupId: 'group-post',
-              label: t('sidebar.groupPost'),
-              count: postChapters.length,
-              onAddChapter: () => openNewChapterDialog('post'),
-            })}
-            {!collapsedIds.includes('group-post') && (
-              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
-                {postChapters.length === 0 ? (
-                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                    {t('sidebar.noChapters')}
-                  </p>
-                ) : (
-                  postChapters.map((ch, idx) => renderChapterRow(ch, postChapters, idx))
-                )}
-              </div>
-            )}
-          </div>
+          {/* 3. PÓS-TEXTUAL (só exibe árvore quando houver itens) */}
+          {postChapters.length > 0 ? (
+            <div className="space-y-1.5">
+              {renderSectionGroupHeader({
+                groupId: 'group-post',
+                label: t('sidebar.groupPost'),
+                count: postChapters.length,
+                onAddChapter: () => openNewChapterDialog('post'),
+              })}
+              {!collapsedIds.includes('group-post') && (
+                <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                  {postChapters.map((ch, idx) => renderChapterRow(ch, postChapters, idx))}
+                </div>
+              )}
+            </div>
+          ) : null}
 
-          {/* 4. DIVULGAÇÃO / CONVITE */}
-          <div className="space-y-1.5">
-            {renderSectionGroupHeader({
-              groupId: 'group-promo',
-              label: t('sidebar.groupPromo'),
-              count: promoChapters.length,
-              onAddChapter: () => openNewChapterDialog('promo'),
-            })}
-            {!collapsedIds.includes('group-promo') && (
-              <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
-                {promoChapters.length === 0 ? (
-                  <p className="text-muted-foreground/60 px-2 py-1 text-xs italic">
-                    {t('sidebar.noChapters')}
-                  </p>
-                ) : (
-                  promoChapters.map((ch, idx) => renderChapterRow(ch, promoChapters, idx))
-                )}
-              </div>
-            )}
-          </div>
+          {/* 4. DIVULGAÇÃO / CONVITE (só exibe árvore quando houver itens) */}
+          {promoChapters.length > 0 ? (
+            <div className="space-y-1.5">
+              {renderSectionGroupHeader({
+                groupId: 'group-promo',
+                label: t('sidebar.groupPromo'),
+                count: promoChapters.length,
+                onAddChapter: () => openNewChapterDialog('promo'),
+              })}
+              {!collapsedIds.includes('group-promo') && (
+                <div className="border-border/60 ml-2 space-y-0.5 border-l pl-2">
+                  {promoChapters.map((ch, idx) => renderChapterRow(ch, promoChapters, idx))}
+                </div>
+              )}
+            </div>
+          ) : null}
+
+          {/* Atalhos discretos para seções opcionais ainda vazias */}
+          {(preChapters.length === 0 || postChapters.length === 0 || promoChapters.length === 0) && (
+            <div className="border-border/40 flex flex-wrap gap-1 border-t pt-2.5">
+              {preChapters.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openNewChapterDialog('pre')}
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3" />
+                  <span>{t('sidebar.groupPre')}</span>
+                </button>
+              )}
+              {postChapters.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openNewChapterDialog('post')}
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3" />
+                  <span>{t('sidebar.groupPost')}</span>
+                </button>
+              )}
+              {promoChapters.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => openNewChapterDialog('promo')}
+                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
+                >
+                  <Plus className="size-3" />
+                  <span>{t('sidebar.groupPromo')}</span>
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </ScrollArea>
 

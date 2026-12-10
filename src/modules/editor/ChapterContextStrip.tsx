@@ -79,14 +79,13 @@ export function ChapterContextStrip({
 
   const allDisplayRefs = [...directRefs, ...canonSourceRefs]
 
-  const hasAnything =
+  const hasLinkedContext =
     allDisplayRefs.length > 0 ||
     chapterCanon.length > 0 ||
     chapterThreads.length > 0 ||
-    chapterOpenIssues.length > 0 ||
-    knowledgeFiles.length > 0
+    chapterOpenIssues.length > 0
 
-  if (!hasAnything) return null
+  if (!hasLinkedContext && knowledgeFiles.length === 0) return null
 
   const refOptions = knowledgeFiles.map((f) => ({
     value: f.path,
@@ -94,10 +93,18 @@ export function ChapterContextStrip({
   }))
 
   return (
-    <div className="bg-card/75 mb-4 flex flex-wrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs">
-      <span className="text-muted-foreground text-[11px] font-medium">
-        {t('editor.ctxLinkedLabel')}
-      </span>
+    <div
+      className={
+        hasLinkedContext
+          ? 'bg-card/75 mb-4 flex flex-wrap items-center gap-2 rounded-xl border px-3.5 py-2 text-xs'
+          : 'mb-2.5 flex flex-wrap items-center justify-end gap-2 text-xs'
+      }
+    >
+      {hasLinkedContext && (
+        <span className="text-muted-foreground text-[11px] font-medium">
+          {t('editor.ctxLinkedLabel')}
+        </span>
+      )}
 
       {/* Knowledge references (direct chapter.knowledgeRefs + canon sourceRefs) */}
       {(allDisplayRefs.length > 0 || knowledgeFiles.length > 0) && (

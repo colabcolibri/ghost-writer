@@ -540,7 +540,7 @@ export function App() {
                 title={t('history.title')}
               >
                 <History className="size-3.5" />
-                <span className="hidden sm:inline">{t('app.historyButton')}</span>
+                <span className="hidden md:inline">{t('app.historyButton')}</span>
               </Button>
               <Button
                 variant="outline"
@@ -549,7 +549,7 @@ export function App() {
                 onClick={() => openReaderInNewTab(bundle.meta.id)}
               >
                 <ExternalLink className="size-3.5" />
-                <span className="hidden sm:inline">{t('app.openReader')}</span>
+                <span className="hidden md:inline">{t('app.openReader')}</span>
               </Button>
               <div className="bg-border/70 mx-0.5 h-4 w-px shrink-0" />
               <UpdateCheckerControl variant="badge" />
