@@ -1,14 +1,10 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, BookOpen, Lightbulb, Search, Sparkles, Wrench } from 'lucide-react'
 import {
+  AppMultiSelect,
   Badge,
   Button,
   Input,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@/components'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
 import {
@@ -48,7 +44,7 @@ export function HybridConceptCoverageSection({
   isEn,
 }: HybridConceptCoverageSectionProps) {
   const [query, setQuery] = useState('')
-  const [kindFilter, setKindFilter] = useState<'all' | EntityKind>('all')
+  const [selectedKinds, setSelectedKinds] = useState<EntityKind[]>([])
   const [coverageFilter, setCoverageFilter] = useState<CoverageFilter>('all')
 
   const activeTaxonomy = useMemo(
@@ -99,7 +95,7 @@ export function HybridConceptCoverageSection({
   const filtered = useMemo(() => {
     const q = query.trim().toLocaleLowerCase('pt-BR')
     return items.filter((item) => {
-      if (kindFilter !== 'all' && item.row.entityKind !== kindFilter) return false
+      if (selectedKinds.length > 0 && !selectedKinds.includes(item.row.entityKind)) return false
       if (coverageFilter === 'uncovered' && !item.isUncovered) return false
       if (coverageFilter === 'covered' && item.isUncovered) return false
       if (!q) return true
@@ -107,7 +103,7 @@ export function HybridConceptCoverageSection({
       const hay = `${c.name} ${c.role || ''} ${(c.aliases || []).join(' ')}`.toLocaleLowerCase('pt-BR')
       return hay.includes(q)
     })
-  }, [items, kindFilter, coverageFilter, query])
+  }, [items, selectedKinds, coverageFilter, query])
 
   const kindMeta = (kind: EntityKind) => {
     const spec = findNonfictionEntityType(activeTaxonomy, kind)
@@ -149,27 +145,22 @@ export function HybridConceptCoverageSection({
           />
         </div>
 
-        <Select
-          value={kindFilter}
-          onValueChange={(v) => setKindFilter(v as 'all' | EntityKind)}
-        >
-          <SelectTrigger className="h-8 w-[200px] text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">
-              {isEn ? `All types (${items.length})` : `Todos os tipos (${items.length})`}
-            </SelectItem>
-            {activeTaxonomy.entityTypes.map((typeSpec) => {
-              const count = items.filter((i) => i.row.entityKind === typeSpec.id).length
-              return (
-                <SelectItem key={typeSpec.id} value={typeSpec.id}>
-                  {typeSpec.label} ({count})
-                </SelectItem>
-              )
-            })}
-          </SelectContent>
-        </Select>
+        <AppMultiSelect
+          options={activeTaxonomy.entityTypes.map((typeSpec) => {
+            const count = items.filter((i) => i.row.entityKind === typeSpec.id).length
+            return {
+              value: typeSpec.id as EntityKind,
+              label: `${typeSpec.label} (${count})`,
+            }
+          })}
+          value={selectedKinds}
+          onChange={setSelectedKinds}
+          placeholder={
+            isEn ? `All types (${items.length})` : `Todos os tipos (${items.length})`
+          }
+          clearLabel={isEn ? 'Clear selection' : 'Limpar seleção'}
+          className="w-[220px]"
+        />
 
         <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
           {(

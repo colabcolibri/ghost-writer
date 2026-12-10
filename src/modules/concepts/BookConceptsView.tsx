@@ -15,6 +15,7 @@ import {
 import {
   AppConfirmDialog,
   AppEmptyState,
+  AppMultiSelect,
   AppPageHeader,
   Badge,
   Button,
@@ -23,11 +24,6 @@ import {
   CardHeader,
   Input,
   ScrollArea,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
 } from '@/components'
 import { useI18n } from '@/i18n'
 import {
@@ -87,7 +83,7 @@ export function BookConceptsView({
   const { meta, characters: concepts, chaptersContent, tags } = bundle
 
   const [query, setQuery] = useState('')
-  const [kindFilter, setKindFilter] = useState<'all' | EntityKind>('all')
+  const [selectedKinds, setSelectedKinds] = useState<EntityKind[]>([])
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingConcept, setEditingConcept] = useState<CharacterProfile | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CharacterProfile | null>(null)
@@ -124,12 +120,12 @@ export function BookConceptsView({
     const q = query.trim().toLocaleLowerCase('pt-BR')
     return concepts.filter((item) => {
       const kind = resolveEntityKind(item, 'nonfiction')
-      if (kindFilter !== 'all' && kind !== kindFilter) return false
+      if (selectedKinds.length > 0 && !selectedKinds.includes(kind)) return false
       if (!q) return true
       const hay = `${item.name} ${item.role || ''} ${item.summary || ''} ${(item.aliases || []).join(' ')}`.toLocaleLowerCase('pt-BR')
       return hay.includes(q)
     })
-  }, [concepts, query, kindFilter])
+  }, [concepts, query, selectedKinds])
 
   const selected = useMemo(() => {
     if (focusedConceptId) {
@@ -225,24 +221,19 @@ export function BookConceptsView({
             />
           </div>
 
-          <Select
-            value={kindFilter}
-            onValueChange={(v) => setKindFilter(v as 'all' | EntityKind)}
-          >
-            <SelectTrigger className="h-8 w-[220px] text-xs">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">
-                {isEn ? `All types (${concepts.length})` : `Todos os tipos (${concepts.length})`}
-              </SelectItem>
-              {activeTaxonomy.entityTypes.map((typeSpec) => (
-                <SelectItem key={typeSpec.id} value={typeSpec.id}>
-                  {typeSpec.label} ({countsByType.get(typeSpec.id) || 0})
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <AppMultiSelect
+            options={activeTaxonomy.entityTypes.map((typeSpec) => ({
+              value: typeSpec.id as EntityKind,
+              label: `${typeSpec.label} (${countsByType.get(typeSpec.id) || 0})`,
+            }))}
+            value={selectedKinds}
+            onChange={setSelectedKinds}
+            placeholder={
+              isEn ? `All types (${concepts.length})` : `Todos os tipos (${concepts.length})`
+            }
+            clearLabel={isEn ? 'Clear selection' : 'Limpar seleção'}
+            className="w-[230px]"
+          />
         </div>
 
         {concepts.length === 0 ? (
