@@ -64,6 +64,16 @@ interface CoverConfigDialogProps {
   onSave: (coverConfig: BookCoverConfig) => void
 }
 
+export interface CoverConfigEditorProps {
+  bookMeta: BookMeta
+  onChange?: (coverConfig: BookCoverConfig) => void
+  formId?: string
+  onSubmit?: (coverConfig: BookCoverConfig) => void
+  onBusyChange?: (busy: boolean) => void
+  resetKey?: boolean | number
+  className?: string
+}
+
 const SLOT_EDITOR_ITEMS: Array<{ key: CoverSlotKey; label: string; hint: string }> = [
   { key: 'titleBlock', label: 'Título, Subtítulo & Selo', hint: 'Bloco principal do título' },
   { key: 'author', label: 'Autor (quem escreveu)', hint: 'Nome do autor ou autores' },
@@ -191,14 +201,20 @@ function AssetUploadField({
   )
 }
 
-export function CoverConfigDialog({
-  open,
-  onOpenChange,
+export function CoverConfigEditor({
   bookMeta,
-  onSave,
-}: CoverConfigDialogProps) {
+  onChange,
+  formId = 'cover-config-form',
+  onSubmit,
+  onBusyChange,
+  resetKey = true,
+  className,
+}: CoverConfigEditorProps) {
   const existing = bookMeta.coverConfig
-  const wasOpenRef = useRef(false)
+  const wasActiveRef = useRef(false)
+  const lastBookIdRef = useRef(bookMeta.id)
+  const onChangeRef = useRef(onChange)
+  onChangeRef.current = onChange
   const [assets, setAssets] = useState<BookAsset[]>([])
   const [uploadingTarget, setUploadingTarget] = useState<'image' | 'logo' | null>(null)
   const [pickingFile, setPickingFile] = useState(false)
@@ -224,35 +240,78 @@ export function CoverConfigDialog({
   )
   const [textTone, setTextTone] = useState<'light' | 'dark'>(existing?.textTone || 'light')
   const [slots, setSlots] = useState<BookCoverSlots>(existing?.slots || {})
+  const lastEmittedRef = useRef<string>('')
 
   useEffect(() => {
-    if (!open) {
-      wasOpenRef.current = false
+    onBusyChange?.(uploadingTarget !== null || pickingFile)
+  }, [uploadingTarget, pickingFile, onBusyChange])
+
+  useEffect(() => {
+    if (!resetKey) {
+      wasActiveRef.current = false
       setPickingFile(false)
       return
     }
-    if (wasOpenRef.current) return
-    wasOpenRef.current = true
+    const bookChanged = lastBookIdRef.current !== bookMeta.id
+    if (wasActiveRef.current && !bookChanged) return
+    wasActiveRef.current = true
+    lastBookIdRef.current = bookMeta.id
     setUploadError(null)
-    setLayout(existing?.layout || 'imagem-central')
-    setTitle(existing?.title || bookMeta.title)
-    setSubtitle(existing?.subtitle || bookMeta.subtitle)
-    setAuthor(existing?.author || bookMeta.author)
-    setEyebrow(existing?.eyebrow || '')
-    setPublisher(existing?.publisher || '')
-    setTagline(existing?.tagline || '')
-    setImageName(existing?.imageName || '')
-    setLogoName(existing?.logoName || '')
-    setLogoSize(existing?.logoSize || 'md')
-    setLogoInvert(Boolean(existing?.logoInvert))
-    setBackgroundColor(existing?.backgroundColor || '')
-    setTextColor(existing?.textColor || '')
-    setFrameStyle(existing?.frameStyle || 'none')
-    setOverlayStrength(existing?.overlayStrength || 'medium')
-    setTextTone(existing?.textTone || 'light')
-    setSlots(existing?.slots || {})
+    const nextLayout = existing?.layout || 'imagem-central'
+    const nextTitle = existing?.title || bookMeta.title
+    const nextSubtitle = existing?.subtitle || bookMeta.subtitle
+    const nextAuthor = existing?.author || bookMeta.author
+    const nextEyebrow = existing?.eyebrow || ''
+    const nextPublisher = existing?.publisher || ''
+    const nextTagline = existing?.tagline || ''
+    const nextImageName = existing?.imageName || ''
+    const nextLogoName = existing?.logoName || ''
+    const nextLogoSize = existing?.logoSize || 'md'
+    const nextLogoInvert = Boolean(existing?.logoInvert)
+    const nextBg = existing?.backgroundColor || ''
+    const nextTextColor = existing?.textColor || ''
+    const nextFrame = existing?.frameStyle || 'none'
+    const nextOverlay = existing?.overlayStrength || 'medium'
+    const nextTone = existing?.textTone || 'light'
+    const nextSlots = existing?.slots || {}
+    lastEmittedRef.current = JSON.stringify({
+      layout: nextLayout,
+      title: nextTitle.trim(),
+      subtitle: nextSubtitle.trim(),
+      author: nextAuthor.trim(),
+      eyebrow: nextEyebrow.trim(),
+      publisher: nextPublisher.trim(),
+      tagline: nextTagline.trim(),
+      imageName: nextImageName === '__none__' ? '' : nextImageName,
+      logoName: nextLogoName === '__none__' ? '' : nextLogoName,
+      logoSize: nextLogoSize,
+      logoInvert: nextLogoInvert,
+      backgroundColor: nextBg.trim(),
+      textColor: nextTextColor.trim(),
+      frameStyle: nextFrame,
+      overlayStrength: nextOverlay,
+      textTone: nextTone,
+      slots: nextSlots,
+    })
+    setLayout(nextLayout)
+    setTitle(nextTitle)
+    setSubtitle(nextSubtitle)
+    setAuthor(nextAuthor)
+    setEyebrow(nextEyebrow)
+    setPublisher(nextPublisher)
+    setTagline(nextTagline)
+    setImageName(nextImageName)
+    setLogoName(nextLogoName)
+    setLogoSize(nextLogoSize)
+    setLogoInvert(nextLogoInvert)
+    setBackgroundColor(nextBg)
+    setTextColor(nextTextColor)
+    setFrameStyle(nextFrame)
+    setOverlayStrength(nextOverlay)
+    setTextTone(nextTone)
+    setSlots(nextSlots)
     void bookRepository.listAssets(bookMeta.id).then(setAssets)
-  }, [open, bookMeta, existing])
+  }, [resetKey, bookMeta, existing])
 
   useEffect(() => {
     if (!pickingFile) return
@@ -313,13 +372,25 @@ export function CoverConfigDialog({
     }))
   }
 
+  const draftCover = buildCoverConfig()
+
+  useEffect(() => {
+    if (!onChangeRef.current) return
+    const serialized = JSON.stringify(draftCover)
+    if (!lastEmittedRef.current) {
+      lastEmittedRef.current = serialized
+      return
+    }
+    if (serialized === lastEmittedRef.current) return
+    lastEmittedRef.current = serialized
+    onChangeRef.current(draftCover)
+  })
+
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
-    onSave(buildCoverConfig())
-    onOpenChange(false)
+    onSubmit?.(draftCover)
   }
 
-  const draftCover = buildCoverConfig()
   const resolvedSlots = resolveCoverSlots(draftCover)
   const isFullBleed = layout === 'imagem-cheia' || layout === 'arte-pronta'
   const supportsCustomPalette =
@@ -327,28 +398,7 @@ export function CoverConfigDialog({
   const selectedLayoutMeta = COVER_LAYOUT_OPTIONS.find((opt) => opt.id === layout)
 
   return (
-    <AppDialog
-      open={open}
-      onOpenChange={(next) => {
-        if (!next && (uploadingTarget !== null || pickingFile)) return
-        onOpenChange(next)
-      }}
-      preventOutsideDismiss={uploadingTarget !== null || pickingFile}
-      title="Estúdio da Capa"
-      description="Escolha o layout, suba a arte e o logo inferior e ajuste a posição de cada elemento ao vivo."
-      maxWidthClass="max-w-5xl"
-      footer={
-        <>
-          <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
-          </Button>
-          <Button type="submit" form="cover-config-form">
-            Aplicar na Capa
-          </Button>
-        </>
-      }
-    >
-      <form id="cover-config-form" onSubmit={handleSubmit} className="space-y-4">
+    <form id={formId} onSubmit={handleSubmit} className={className ? `space-y-4 ${className}` : 'space-y-4'}>
         {uploadError && (
           <p className="bg-destructive/10 text-destructive rounded-lg px-3 py-2 text-xs">
             {uploadError}
@@ -820,6 +870,49 @@ export function CoverConfigDialog({
           </Tabs>
         </div>
       </form>
+  )
+}
+
+export function CoverConfigDialog({
+  open,
+  onOpenChange,
+  bookMeta,
+  onSave,
+}: CoverConfigDialogProps) {
+  const [busy, setBusy] = useState(false)
+
+  return (
+    <AppDialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next && busy) return
+        onOpenChange(next)
+      }}
+      preventOutsideDismiss={busy}
+      title="Estúdio da Capa"
+      description="Escolha o layout, suba a arte e o logo inferior e ajuste a posição de cada elemento ao vivo."
+      maxWidthClass="max-w-5xl"
+      footer={
+        <>
+          <Button variant="outline" onClick={() => onOpenChange(false)}>
+            Cancelar
+          </Button>
+          <Button type="submit" form="cover-config-form">
+            Aplicar na Capa
+          </Button>
+        </>
+      }
+    >
+      <CoverConfigEditor
+        bookMeta={bookMeta}
+        formId="cover-config-form"
+        resetKey={open}
+        onBusyChange={setBusy}
+        onSubmit={(next) => {
+          onSave(next)
+          onOpenChange(false)
+        }}
+      />
     </AppDialog>
   )
 }

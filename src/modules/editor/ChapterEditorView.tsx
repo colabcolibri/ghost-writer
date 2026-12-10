@@ -55,7 +55,7 @@ import {
 import { threadsRepository } from '@/lib/threads-repository'
 import { cn } from '@/lib/utils'
 import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
-import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
+import { CoverConfigDialog, CoverConfigEditor } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
 import { CatalogEditorView } from '@/modules/editor/CatalogEditorView'
 import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
@@ -632,7 +632,7 @@ export function ChapterEditorView({
           </Tabs>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            {mode === 'write' && chapter.kind !== 'catalog' && (
+            {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
               <>
                 <Button
                   variant="ghost"
@@ -779,7 +779,13 @@ export function ChapterEditorView({
           />
         )}
 
-        {mode === 'write' && chapter.kind !== 'catalog' && (
+        {mode === 'write' && chapter.kind === 'cover' && (
+          <div className="mx-auto max-w-5xl px-6 py-8">
+            <CoverConfigEditor bookMeta={bookMeta} onChange={onUpdateCoverConfig} />
+          </div>
+        )}
+
+        {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
           <div className="mx-auto max-w-3xl px-6 py-8">
             <ChapterContextStrip
               bookMeta={bookMeta}
