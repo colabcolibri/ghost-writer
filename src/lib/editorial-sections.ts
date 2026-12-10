@@ -26,6 +26,8 @@ export interface SectionPreset {
   label: string
   defaultTitle: string
   hideChrome: boolean
+  defaultVerticalAlign?: 'top' | 'center' | 'bottom'
+  defaultTextAlign?: 'default' | 'left' | 'center' | 'right'
   template: (title: string) => string
 }
 
@@ -72,7 +74,9 @@ export const SECTION_PRESETS: SectionPreset[] = [
     label: 'Folha de Rosto',
     defaultTitle: 'Folha de Rosto',
     hideChrome: true,
-    template: (title) => `[center] # ${title}\n\n[center] Edição do Autor\n`,
+    defaultVerticalAlign: 'center',
+    defaultTextAlign: 'center',
+    template: (title) => `# ${title}\n\nEdição do Autor\n`,
   },
   {
     id: 'ficha-catalografica',
@@ -90,7 +94,9 @@ export const SECTION_PRESETS: SectionPreset[] = [
     label: 'Dedicatória',
     defaultTitle: 'Dedicatória',
     hideChrome: true,
-    template: () => `[right] *Para...*\n`,
+    defaultVerticalAlign: 'bottom',
+    defaultTextAlign: 'right',
+    template: () => `*Para...*\n`,
   },
   {
     id: 'epigrafe',
@@ -99,7 +105,9 @@ export const SECTION_PRESETS: SectionPreset[] = [
     label: 'Epígrafe',
     defaultTitle: 'Epígrafe',
     hideChrome: true,
-    template: () => `[right] > "Escreva aqui a citação de abertura."\n\n[right] — Autor\n`,
+    defaultVerticalAlign: 'center',
+    defaultTextAlign: 'right',
+    template: () => `> "Escreva aqui a citação de abertura."\n\n— Autor\n`,
   },
   {
     id: 'agradecimentos',
