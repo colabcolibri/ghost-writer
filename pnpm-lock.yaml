@@ -9,11 +9,11 @@ importers:
   .:
     dependencies:
       '@ghost/engine':
-        specifier: github:colabcolibri/ghost-engine#path:packages/engine&v1.8.0
-        version: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/engine(@types/node@22.20.7)
+        specifier: github:colabcolibri/ghost-engine#path:packages/engine&v1.9.0
+        version: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/engine(@types/node@22.20.7)
       '@ghost/ui':
-        specifier: github:colabcolibri/ghost-engine#path:packages/ui&v1.8.0
-        version: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/ui(@tiptap/core@2.27.3(@tiptap/pm@2.27.3))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: github:colabcolibri/ghost-engine#path:packages/ui&v1.9.0
+        version: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/ui(@tiptap/core@2.27.3(@tiptap/pm@2.27.3))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@huggingface/transformers':
         specifier: ^4.3.2
         version: 4.3.2(@types/node@22.20.7)
@@ -369,12 +369,12 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@ghost/engine@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/engine':
-    resolution: {gitHosted: true, integrity: sha512-fe33yDQUB9nWBIsFyI09HYFte+gSAHiuVdGYuDA0il0PZ1NnivZ5a5zweMf5xqI8Z6Q9SSCGC/Pu8oLXfMxkqA==, path: packages/engine, tarball: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de}
+  '@ghost/engine@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/engine':
+    resolution: {gitHosted: true, integrity: sha512-MabEDf0BiZCMVNOhwzUyVmwcwpU9YkzTLTogKykiMcYUEAmo1jKRDP5InTwSX5/bad6A48UefG7eHPhOY2B9VA==, path: packages/engine, tarball: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632}
     version: 0.1.0
 
-  '@ghost/ui@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/ui':
-    resolution: {gitHosted: true, integrity: sha512-fe33yDQUB9nWBIsFyI09HYFte+gSAHiuVdGYuDA0il0PZ1NnivZ5a5zweMf5xqI8Z6Q9SSCGC/Pu8oLXfMxkqA==, path: packages/ui, tarball: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de}
+  '@ghost/ui@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/ui':
+    resolution: {gitHosted: true, integrity: sha512-MabEDf0BiZCMVNOhwzUyVmwcwpU9YkzTLTogKykiMcYUEAmo1jKRDP5InTwSX5/bad6A48UefG7eHPhOY2B9VA==, path: packages/ui, tarball: https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632}
     version: 0.1.0
     peerDependencies:
       react: ^19.0.0
@@ -3326,7 +3326,7 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@ghost/engine@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/engine(@types/node@22.20.7)':
+  '@ghost/engine@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/engine(@types/node@22.20.7)':
     dependencies:
       '@huggingface/transformers': 4.3.2(@types/node@22.20.7)
       '@modelcontextprotocol/sdk': 1.32.2(zod@4.6.7)
@@ -3339,7 +3339,7 @@ snapshots:
       - pdfjs-dist
       - supports-color
 
-  '@ghost/ui@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/717c14fb544b97a296b1108fcbc6afddb0d9c1de#path:packages/ui(@tiptap/core@2.27.3(@tiptap/pm@2.27.3))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@ghost/ui@https://codeload.github.com/colabcolibri/ghost-engine/tar.gz/2841da337a595f11843e7f246b9adac5f72e6632#path:packages/ui(@tiptap/core@2.27.3(@tiptap/pm@2.27.3))(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@radix-ui/react-dialog': 1.3.3(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@radix-ui/react-popover': 1.3.4(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
