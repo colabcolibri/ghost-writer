@@ -14,9 +14,9 @@
     "mcp": "node server/mcp-server.ts"
   },
   "dependencies": {
-    "@ghost/docs": "github:colabcolibri/ghost-engine#path:packages/docs&v2.2.1",
-    "@ghost/engine": "github:colabcolibri/ghost-engine#path:packages/engine&v2.2.1",
-    "@ghost/ui": "github:colabcolibri/ghost-engine#path:packages/ui&v2.2.1",
+    "@ghost/docs": "github:colabcolibri/ghost-engine#path:packages/docs&v2.2.2",
+    "@ghost/engine": "github:colabcolibri/ghost-engine#path:packages/engine&v2.2.2",
+    "@ghost/ui": "github:colabcolibri/ghost-engine#path:packages/ui&v2.2.2",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@radix-ui/react-dialog": "^1.1.15",
