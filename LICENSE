@@ -1,0 +1,44 @@
+GHOST WRITER — NON-COMMERCIAL LICENSE
+=====================================
+
+Copyright (c) 2026 Colab Colibri Assessoria Ltda - ME
+CNPJ: 26.787.235/0001-69 — Brazil
+Commercial Licensing & Inquiries: contato@colabcolibri.com
+
+1. Governing License (Non-Commercial Only)
+   Except for the proprietary Vendor Runtime in `vendor/` (governed by
+   `vendor/LICENSE`), the source code in this repository is licensed under the
+   PolyForm Noncommercial License 1.0.0:
+   https://polyformproject.org/licenses/noncommercial/1.0.0/
+   SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+
+   Summary of key restrictions (see full PolyForm-Noncommercial-1.0.0 terms):
+   - Permitted: Strictly non-commercial personal use, study, research, and
+     individual evaluation.
+   - Prohibited: Any commercial use, including internal business, corporate,
+     agency, consultancy, commercial publishing, paid freelance production,
+     or offering the software as a hosted/managed service (SaaS), without a
+     separate written commercial license from Colab Colibri Assessoria Ltda - ME.
+
+2. Proprietary Vendor Runtime (`vendor/`)
+   The compiled runtime packages located in `vendor/` (including
+   `vendor/ghost-engine.tgz` and `vendor/ghost-ui.tgz`) are proprietary
+   software of Colab Colibri Assessoria Ltda - ME, licensed exclusively under
+   `vendor/LICENSE` to execute Ghost Writer within the non-commercial limits
+   above. Separate redistribution, extraction, use in other projects, and
+   reverse engineering (including automated or AI-assisted reconstruction) are
+   strictly prohibited.
+
+3. Trademarks & Branding
+   This license does not grant any rights to use the names "Ghost Suite",
+   "Ghost Core", "Ghost Writer", "Ghost Counsel", "Ghost Analyst", "Colab
+   Colibri", or associated logos and visual marks in forks, derivative works,
+   or third-party services without prior written consent.
+
+4. Commercial Licensing (Dual Licensing)
+   Want to use Ghost Writer or Ghost Core in a company, publishing house,
+   consultancy, or commercial product? Contact: contato@colabcolibri.com
+
+5. No Warranty
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+   IMPLIED.

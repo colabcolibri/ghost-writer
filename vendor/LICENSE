@@ -1,0 +1,43 @@
+GHOST CORE RUNTIME — PROPRIETARY LICENSE
+=========================================
+
+Copyright (c) 2026 Colab Colibri Assessoria Ltda - ME
+CNPJ: 26.787.235/0001-69 — Brazil
+Commercial Licensing & Inquiries: contato@colabcolibri.com
+
+ALL RIGHTS RESERVED.
+
+The compiled runtime bundles, type definitions, and stylesheets contained in
+this directory ("Vendor Runtime") are proprietary software owned exclusively
+by Colab Colibri Assessoria Ltda - ME.
+
+1. Limited Grant of Use
+   You are granted a limited, revocable, non-exclusive, non-transferable,
+   non-sublicensable license to install and execute the Vendor Runtime
+   EXCLUSIVELY as an unmodified dependency of Ghost Writer, and strictly for
+   non-commercial personal, educational, or evaluation use in accordance with
+   the PolyForm Noncommercial License 1.0.0 governing Ghost Writer.
+
+2. Strict Prohibitions
+   You may NOT:
+   (a) Use the Vendor Runtime for any commercial purpose, including internal
+       business, corporate, agency, consultancy, publishing, or SaaS use,
+       without a separate written commercial license from Colab Colibri
+       Assessoria Ltda - ME;
+   (b) Extract, repurpose, link, or embed the Vendor Runtime in any software
+       other than Ghost Writer;
+   (c) Redistribute, sell, sublicense, rent, lease, or publish the Vendor
+       Runtime separately from Ghost Writer;
+   (d) Decompile, disassemble, deobfuscate, reverse engineer, or attempt to
+       reconstruct source code, architecture, or algorithms from the Vendor
+       Runtime, whether manually or via automated/AI-assisted tools, except
+       to the minimal extent expressly required by non-waivable applicable law;
+   (e) Remove or alter any copyright, trademark, or license notices.
+
+3. Commercial Licensing
+   To license Ghost Core or Ghost Writer for commercial, corporate, or
+   production use, contact: contato@colabcolibri.com
+
+4. Disclaimer
+   THE VENDOR RUNTIME IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+   EXPRESS OR IMPLIED.

@@ -2,6 +2,7 @@
   "name": "atelie-livros",
   "private": true,
   "version": "0.1.0",
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -14,9 +15,8 @@
     "mcp": "node server/mcp-server.ts"
   },
   "dependencies": {
-    "@ghost/docs": "github:colabcolibri/ghost-engine#path:packages/docs&v2.2.2",
-    "@ghost/engine": "github:colabcolibri/ghost-engine#path:packages/engine&v2.2.2",
-    "@ghost/ui": "github:colabcolibri/ghost-engine#path:packages/ui&v2.2.2",
+    "@ghost/engine": "file:./vendor/ghost-engine.tgz",
+    "@ghost/ui": "file:./vendor/ghost-ui.tgz",
     "@huggingface/transformers": "^4.3.2",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@radix-ui/react-dialog": "^1.1.15",
