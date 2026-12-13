@@ -3,7 +3,7 @@ import {
   buildDuotoneColorMatrix,
   getEditorialFrameClasses,
 } from '@/lib/image-filter-engine'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 import type { BookImageStyleConfig } from '@/types/book'
 
 interface EditorialImageProps {

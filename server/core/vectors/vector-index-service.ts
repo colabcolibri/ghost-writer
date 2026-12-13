@@ -8,27 +8,23 @@ import {
 } from '../book-service.ts'
 import {
   DEFAULT_VECTOR_MODEL_PRESET,
+  LocalVectorStore,
   TransformersEmbeddingProvider,
-  type VectorModelPresetId,
-} from './providers/transformers-provider.ts'
-import type {
-  VectorActiveJob,
-  VectorAnalysisReport,
-  VectorChunk,
-  VectorChunkSummary,
-  VectorConceptCoverageHit,
-  VectorIndexProgress,
-  VectorRedundancyPair,
-  VectorSearchHit,
-  VectorSearchOptions,
-  VectorUncoveredConcept,
-} from './types.ts'
-import {
   chunkMarkdownBySection,
   cosineSimilarity,
-  LocalVectorStore,
   sha256,
-} from './vector-store.ts'
+  type VectorActiveJob,
+  type VectorAnalysisReport,
+  type VectorChunk,
+  type VectorChunkSummary,
+  type VectorConceptCoverageHit,
+  type VectorIndexProgress,
+  type VectorModelPresetId,
+  type VectorRedundancyPair,
+  type VectorSearchHit,
+  type VectorSearchOptions,
+  type VectorUncoveredConcept,
+} from '@ghost/engine'
 
 async function collectKnowledgeTextFiles(dir: string, rootDir: string): Promise<Array<{ relPath: string; content: string }>> {
   const results: Array<{ relPath: string; content: string }> = []

@@ -4,9 +4,9 @@ import {
   cancelSubtask,
   getSubtask,
   listSubtasks,
-  spawnSubtask,
-} from '../../core/agent/subtask-manager.ts'
-import type { AgentProviderId } from '../../core/agent/types.ts'
+  type AgentProviderId,
+} from '@ghost/engine'
+import { spawnBookSubtask as spawnSubtask } from '../../core/book-agent.ts'
 import { errorResult, jsonResult, requireField } from '../helpers.ts'
 
 export function registerSubtaskTools(

@@ -26,8 +26,14 @@ import {
   buildEditableNonfictionEntityTypes,
   type EditableNonfictionEntityType,
 } from '@/lib/nonfiction-taxonomy'
+import { DocumentLayoutSettingsForm } from '@ghost/ui'
+import {
+  BOOK_LAYOUT_FEATURES,
+  DEFAULT_BOOK_DOCUMENT_LAYOUT,
+  applyDocumentLayoutToBookLayout,
+  bookLayoutToDocumentLayout,
+} from '@/lib/book-layout'
 import { BookImageStyleSettings } from '@/modules/editorial/BookImageStyleSettings'
-import { BookTypographySettings } from '@/modules/editorial/BookTypographySettings'
 import { NonfictionTaxonomySettings } from './NonfictionTaxonomySettings'
 import { DEFAULT_PAGE_TEMPLATE_ID, PAGE_TEMPLATES } from '@/modules/editorial/page-templates'
 import {
@@ -514,7 +520,14 @@ export function BookSettingsDialog({
 
             {/* TAB 2: Typography & Paragraph Layout */}
             <TabsContent value="layout" className="m-0">
-              <BookTypographySettings value={layoutConfig} onChange={setLayoutConfig} />
+              <DocumentLayoutSettingsForm
+                value={bookLayoutToDocumentLayout(layoutConfig)}
+                onChange={(next) =>
+                  setLayoutConfig((prev) => applyDocumentLayoutToBookLayout(next, prev))
+                }
+                features={BOOK_LAYOUT_FEATURES}
+                defaultValue={DEFAULT_BOOK_DOCUMENT_LAYOUT}
+              />
             </TabsContent>
 
             {/* TAB 3: Editorial Image Style */}

@@ -1,5 +1,5 @@
-import { resolveBookPaperColor } from '@/lib/editorial-typography'
-import { cn } from '@/lib/utils'
+import { resolveBookPaperColor } from '@/lib/book-layout'
+import { cn } from '@ghost/ui'
 import type { BookCatalogData, BookLayoutConfig } from '@/types/book'
 
 export interface ResolvedCatalogFields {

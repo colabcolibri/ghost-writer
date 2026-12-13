@@ -1,37 +1,92 @@
-// UI Base (shadcn primitives)
-export * from './ui/badge'
-export * from './ui/button'
-export * from './ui/card'
-export * from './ui/dialog'
-export * from './ui/input'
-export * from './ui/popover'
-export * from './ui/progress'
-export * from './ui/scroll-area'
-export * from './ui/select'
-export * from './ui/separator'
-export * from './ui/tabs'
-export * from './ui/tooltip'
+// UI Base & Shared Templates (@ghost/ui)
+export {
+  AppButton,
+  AppCard,
+  AppConfirmDialog,
+  AppDialog,
+  AppEmptyState,
+  AppFilterBar,
+  AppImageLightbox,
+  AppMultiSelect,
+  AppPageHeader,
+  AppPanelSection,
+  AppPopover,
+  AppSectionHeader,
+  AppSegmentedControl,
+  AppSelect,
+  AppShell,
+  AppSplitDetail,
+  AppStatCard,
+  AppThemeToggle,
+  Badge,
+  Button,
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  Input,
+  Label,
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+  Progress,
+  ScrollArea,
+  ScrollBar,
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+  Separator,
+  Switch,
+  Tabs,
+  TabsContent,
+  TabsList,
+  TabsTrigger,
+  Textarea,
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+  badgeVariants,
+  buttonVariants,
+  type AppButtonProps,
+  type AppCardProps,
+  type AppConfirmDialogProps,
+  type AppDialogProps,
+  type AppEmptyStateProps,
+  type AppFilterBarProps,
+  type AppFilterOption,
+  type AppImageLightboxProps,
+  type AppMultiSelectProps,
+  type AppPageHeaderProps,
+  type AppPanelSectionProps,
+  type AppPopoverProps,
+  type AppSectionHeaderProps,
+  type AppShellProps,
+  type AppSplitDetailProps,
+  type AppStatCardProps,
+  type AppThemeToggleProps,
+  type BadgeProps,
+  type ButtonProps,
+  type MultiSelectOption,
+  type ProgressProps,
+  type ScrollAreaProps,
+} from '@ghost/ui'
 
-// Templates compostos sobre o base
-export * from './templates/app-button'
-export * from './templates/app-card'
-export * from './templates/app-confirm-dialog'
-export * from './templates/app-dictation-button'
-export * from './templates/app-dialog'
-export * from './templates/app-empty-state'
-export * from './templates/app-filter-bar'
-export * from './templates/app-image-lightbox'
-export * from './templates/app-multi-select'
-export * from './templates/app-page-header'
-export * from './templates/app-panel-section'
-export * from './templates/app-popover'
+// Book-domain composed templates
 export * from './templates/app-presence-matrix'
 export * from './templates/app-reference-picker'
-export * from './templates/app-section-header'
-export * from './templates/app-shell'
-export * from './templates/app-split-detail'
-export * from './templates/app-stat-card'
-export * from './templates/app-theme-toggle'
 
-// Identidade visual
+// Brand identity
 export * from './brand/BrandLogo'

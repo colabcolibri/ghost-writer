@@ -1,6 +1,6 @@
 import { getEditorialStrings } from '@/lib/editorial-strings'
 import { renderInlineMarkdown, TEXT_ALIGN_CLASS, type TextAlign } from '@/lib/markdown-utils'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 
 interface EditorialTableProps {
   headers: string[]

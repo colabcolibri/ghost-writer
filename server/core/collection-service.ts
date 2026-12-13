@@ -1,6 +1,6 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { ensureBookGitRepo, recordBookSnapshot } from './book-history.ts'
+import { ensureBookGitRepo, recordBookSnapshot } from '@ghost/engine'
 import {
   countWords,
   defaultTagCategoriesForBookKind,

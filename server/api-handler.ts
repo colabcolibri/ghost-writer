@@ -3,15 +3,56 @@ import fs from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'node:path'
 import { promisify } from 'node:util'
-import type { Plugin } from 'vite'
-import { getMcpDocsSnapshot } from './mcp/create-server.ts'
 import {
+  BYOK_PROVIDER_PRESETS,
+  DEFAULT_VECTOR_MODEL_PRESET,
+  VECTOR_MODEL_PRESETS,
+  cancelSubtask,
+  deleteByokModelProfile,
+  deleteByokProvider,
+  deleteSubtask,
   diffBookHistory,
+  disconnectAgentProvider,
+  emitLiveTopics,
+  ensureBooksWatcher,
   getBookWorkingChanges,
+  handleAttachAgentRunStream,
+  handleLiveEventsRequest,
+  installAgentProvider,
+  invalidateByokModelsCache,
+  isVectorModelCached,
+  listAgentProviders,
   listBookHistory,
+  listByokModelProfiles,
+  listByokProviders,
+  listProviderModels,
+  listSubtasks,
+  loginAgentProvider,
+  prepareVectorModel,
+  queryLlmUsageSummary,
+  readChatImageAttachment,
+  readPersistedAgentPrefs,
+  readRecentAgentLogs,
   recordBookSnapshot,
   restoreBookSnapshot,
-} from './core/book-history.ts'
+  saveChatImageAttachment,
+  stopAgentRun,
+  testByokConnection,
+  testByokModelProfile,
+  upsertByokModelProfile,
+  upsertByokProvider,
+  writePersistedAgentPrefs,
+  type AgentChatAttachment,
+  type AgentProviderId,
+  type ByokModelPricing,
+  type ByokProtocol,
+  type ByokReasoningEffort,
+  type ByokStructuredOutputMode,
+  type StudioContextPayload,
+  type VectorModelPresetId,
+} from '@ghost/engine'
+import { handleBookAgentChatStream as handleAgentChatStream } from './core/book-agent.ts'
+import { getMcpDocsSnapshot } from './mcp/create-server.ts'
 import {
   ASSET_MIME_TYPES,
   collectImagesRecursive,
@@ -36,13 +77,6 @@ import {
   subscribeToBookVectorSync,
   syncBookVectorIndex,
 } from './core/vectors/vector-index-service.ts'
-import {
-  DEFAULT_VECTOR_MODEL_PRESET,
-  isVectorModelCached,
-  prepareVectorModel,
-  VECTOR_MODEL_PRESETS,
-  type VectorModelPresetId,
-} from './core/vectors/providers/transformers-provider.ts'
 import {
   deleteKnowledgeFile,
   listKnowledgeFiles,
@@ -77,40 +111,6 @@ import {
   writeAppConfig,
   type GwAppConfig,
 } from './core/config-store.ts'
-import {
-  readChatImageAttachment,
-  saveChatImageAttachment,
-} from './core/agent/chat-attachments.ts'
-import {
-  readPersistedAgentPrefs,
-  writePersistedAgentPrefs,
-} from './core/agent/agent-prefs-store.ts'
-import {
-  disconnectAgentProvider,
-  handleAgentChatStream,
-  handleAttachAgentRunStream,
-  installAgentProvider,
-  listAgentProviders,
-  listProviderModels,
-  loginAgentProvider,
-  readRecentAgentLogs,
-  stopAgentRun,
-} from './core/agent/agent-runner.ts'
-import {
-  cancelSubtask,
-  deleteSubtask,
-  listSubtasks,
-} from './core/agent/subtask-manager.ts'
-import type {
-  AgentChatAttachment,
-  AgentProviderId,
-  StudioContextPayload,
-} from './core/agent/types.ts'
-import {
-  emitLiveTopics,
-  ensureBooksWatcher,
-  handleLiveEventsRequest,
-} from './core/live-events.ts'
 import {
   applyGitPullUpdate,
   checkForUpdates,
@@ -233,13 +233,28 @@ async function handleImageDirectoryRoute(
   return false
 }
 
-export function booksApiPlugin(): Plugin {
-  return {
-    name: 'atelie-books-api',
-    configureServer(server) {
-      const projectRoot = server.config.root
+type RouteHandler = (req: IncomingMessage, res: ServerResponse) => Promise<void> | void
 
-      server.middlewares.use('/api/system', async (req, res) => {
+export interface WriterApiDispatcher {
+  handleRequest: (req: IncomingMessage, res: ServerResponse) => Promise<boolean>
+}
+
+export function createWriterApiDispatcher(options: {
+  projectRoot: string
+  apiBaseUrl: string
+}): WriterApiDispatcher {
+  const { projectRoot, apiBaseUrl } = options
+  const mounts: Array<{ prefix: string; handler: RouteHandler }> = []
+
+  const use = (prefix: string, handler: RouteHandler) => {
+    mounts.push({ prefix, handler })
+  }
+
+  use('/api/health', (_req, res) => {
+    sendJson(res, 200, { ok: true, service: 'ghost-writer-api' })
+  })
+
+  use('/api/system', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
           const parts = url.pathname.split('/').filter(Boolean)
@@ -270,7 +285,7 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/api/events', async (req, res) => {
+      use('/api/events', async (req, res) => {
         try {
           await handleLiveEventsRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
         } catch (error) {
@@ -281,13 +296,137 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/api/agent', async (req, res) => {
+      use('/api/agent', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
           const parts = url.pathname.split('/').filter(Boolean)
           const method = req.method || 'GET'
-          const host = req.headers.host || '127.0.0.1:6010'
-          const mcpUrl = `http://${host}/mcp`
+          const mcpUrl = `${apiBaseUrl}/mcp`
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'usage') {
+            const daysParam = url.searchParams.get('days')
+            const dateParam = url.searchParams.get('date') || undefined
+            const days = daysParam ? Number.parseInt(daysParam, 10) : 7
+            const summary = await queryLlmUsageSummary({
+              days: Number.isFinite(days) && days > 0 ? days : 7,
+              date: dateParam,
+              recentLimit: 80,
+            })
+            return sendJson(res, 200, summary)
+          }
+
+          if (method === 'GET' && parts.length === 1 && parts[0] === 'byok') {
+            const [byokProviders, byokModels] = await Promise.all([
+              listByokProviders(),
+              listByokModelProfiles(),
+            ])
+            return sendJson(res, 200, {
+              byokProviders,
+              byokModels,
+              byokPresets: BYOK_PROVIDER_PRESETS,
+            })
+          }
+
+          if (method === 'GET' && parts.length === 2 && parts[0] === 'byok' && parts[1] === 'models') {
+            const models = await listByokModelProfiles()
+            return sendJson(res, 200, { models })
+          }
+
+          if (method === 'POST' && parts.length === 2 && parts[0] === 'byok' && parts[1] === 'models') {
+            const body = await readBody<{
+              id?: string
+              label: string
+              modelId: string
+              credentialId: string
+              protocol: ByokProtocol
+              baseUrlOverride?: string
+              reasoningEffort?: ByokReasoningEffort
+              thinkingBudgetTokens?: number
+              supportsTemperature?: boolean
+              defaultTemperature?: number
+              maxOutputTokens?: number
+              structuredOutputMode?: ByokStructuredOutputMode
+              supportsTools?: boolean
+              minProbabilityThreshold?: number
+              pricing?: ByokModelPricing
+              enabled?: boolean
+            }>(req)
+            if (!body?.modelId?.trim() || !body?.credentialId?.trim()) {
+              return sendJson(res, 400, { error: 'Informe o ID do modelo e a chave API vinculada.' })
+            }
+            const saved = await upsertByokModelProfile({
+              ...body,
+              label: body.label?.trim() || body.modelId.trim(),
+              modelId: body.modelId.trim(),
+              credentialId: body.credentialId.trim(),
+              protocol: body.protocol || 'openai-compatible',
+            })
+            return sendJson(res, 200, saved)
+          }
+
+          if (
+            method === 'POST' &&
+            parts.length === 3 &&
+            parts[0] === 'byok' &&
+            parts[1] === 'models' &&
+            parts[2] === 'test'
+          ) {
+            const body = await readBody<{ id: string }>(req)
+            if (!body?.id?.trim()) {
+              return sendJson(res, 400, { error: 'Informe o ID do modelo BYOK para testar.' })
+            }
+            const result = await testByokModelProfile(body.id)
+            return sendJson(res, 200, result)
+          }
+
+          if (method === 'DELETE' && parts.length === 3 && parts[0] === 'byok' && parts[1] === 'models') {
+            const result = await deleteByokModelProfile(decodeURIComponent(parts[2]))
+            return sendJson(res, 200, result)
+          }
+
+          if (method === 'POST' && parts.length === 1 && parts[0] === 'byok') {
+            const body = await readBody<{
+              id?: string
+              name: string
+              protocol: ByokProtocol
+              baseUrl?: string
+              apiKey?: string
+              clearApiKey?: boolean
+              defaultModel?: string
+              enabled?: boolean
+            }>(req)
+            if (!body?.name?.trim() && !body?.id?.trim()) {
+              return sendJson(res, 400, { error: 'Informe o nome ou identificador do provedor BYOK.' })
+            }
+            const saved = await upsertByokProvider({
+              id: body.id,
+              name: body.name || body.id || 'Provedor BYOK',
+              protocol: body.protocol || 'openai-compatible',
+              baseUrl: body.baseUrl,
+              apiKey: body.apiKey,
+              clearApiKey: body.clearApiKey,
+              defaultModel: body.defaultModel,
+              enabled: body.enabled,
+            })
+            invalidateByokModelsCache(saved.provider.id)
+            return sendJson(res, 200, saved)
+          }
+
+          if (method === 'POST' && parts.length === 2 && parts[0] === 'byok' && parts[1] === 'test') {
+            const body = await readBody<{ id: string }>(req)
+            if (!body?.id?.trim()) {
+              return sendJson(res, 400, { error: 'Informe o ID do provedor BYOK para testar.' })
+            }
+            const result = await testByokConnection(body.id)
+            return sendJson(res, 200, result)
+          }
+
+          if (method === 'DELETE' && parts.length === 2 && parts[0] === 'byok') {
+            const targetId = decodeURIComponent(parts[1])
+            const result = await deleteByokProvider(targetId)
+            invalidateByokModelsCache(targetId)
+            return sendJson(res, 200, result)
+          }
 
           if (method === 'GET' && parts.length === 1 && parts[0] === 'providers') {
             const providers = await listAgentProviders()
@@ -315,6 +454,8 @@ export function booksApiPlugin(): Plugin {
             const body = await readBody<{
               providerId?: AgentProviderId
               modelForProvider?: { providerId: AgentProviderId; model: string }
+              userName?: string
+              userRole?: string
             }>(req)
             const prefs = await writePersistedAgentPrefs(body)
             return sendJson(res, 200, { prefs })
@@ -412,7 +553,7 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/mcp', async (req, res) => {
+      use('/mcp', async (req, res) => {
         try {
           await handleMcpHttpRequest(req, res, () => resolveEffectiveBooksRoot(projectRoot))
         } catch (error) {
@@ -423,7 +564,7 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/api/vectors', async (req, res) => {
+      use('/api/vectors', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
           const parts = url.pathname.split('/').filter(Boolean)
@@ -488,7 +629,7 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/api/collections', async (req, res) => {
+      use('/api/collections', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
           const parts = url.pathname.split('/').filter(Boolean)
@@ -569,7 +710,7 @@ export function booksApiPlugin(): Plugin {
         }
       })
 
-      server.middlewares.use('/api/books', async (req, res) => {
+      use('/api/books', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
           const parts = url.pathname.split('/').filter(Boolean)
@@ -967,6 +1108,26 @@ export function booksApiPlugin(): Plugin {
           return sendJson(res, 500, { error: message })
         }
       })
-    },
-  }
+      return {
+        async handleRequest(req, res) {
+          const rawUrl = req.url || '/'
+          const parsed = new URL(rawUrl, apiBaseUrl)
+          const pathname = parsed.pathname
+
+          for (const mount of mounts) {
+            if (pathname === mount.prefix || pathname.startsWith(`${mount.prefix}/`)) {
+              const strippedPath = pathname.slice(mount.prefix.length) || '/'
+              const prevUrl = req.url
+              req.url = `${strippedPath}${parsed.search}`
+              try {
+                await mount.handler(req, res)
+              } finally {
+                req.url = prevUrl
+              }
+              return true
+            }
+          }
+          return false
+        },
+      }
 }

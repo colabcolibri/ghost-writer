@@ -4,14 +4,11 @@ import {
   normalizeBookChapterOrders,
   paginateMeasuredTocEntries,
 } from '@/lib/editorial-sections'
-import {
-  getElementOuterHeight,
-  paginateMeasuredBlocks,
-} from '@/lib/editorial-table-pagination'
+import { getElementOuterHeight, paginateMeasuredBlocks } from '@ghost/docs'
 import {
   resolveEditorialRules,
   resolveParagraphTypography,
-} from '@/lib/editorial-typography'
+} from '@/lib/book-layout'
 import {
   groupEditorialBlocks,
   resolveImageSizePresentation,

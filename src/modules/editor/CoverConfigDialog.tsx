@@ -39,7 +39,7 @@ import {
   resolveCoverSlots,
   type CoverSlotKey,
 } from '@/lib/editorial-cover'
-import { resolveBookPaperColor } from '@/lib/editorial-typography'
+import { resolveBookPaperColor } from '@/lib/book-layout'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { resolveBookAssetUrl } from '@/lib/markdown-utils'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'

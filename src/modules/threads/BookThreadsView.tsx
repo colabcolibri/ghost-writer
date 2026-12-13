@@ -80,7 +80,7 @@ import {
   THREAD_STATUS_VISUALS,
 } from './thread-visuals'
 import { threadsRepository } from '@/lib/threads-repository'
-import { createId } from '@/lib/utils'
+import { createId } from '@ghost/ui'
 import type {
   BookBundle,
   BookThreadsData,

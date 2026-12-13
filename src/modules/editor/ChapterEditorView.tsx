@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import {
+  DocumentLayoutDialog,
   getSelectedEditorText,
   MarkdownEditorSurface,
   MarkdownFormatToolbar,
@@ -58,12 +59,17 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog, CoverConfigEditor } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
+import {
+  BOOK_LAYOUT_FEATURES,
+  DEFAULT_BOOK_DOCUMENT_LAYOUT,
+  applyDocumentLayoutToBookLayout,
+  bookLayoutToDocumentLayout,
+} from '@/lib/book-layout'
 import { CatalogEditorView } from '@/modules/editor/CatalogEditorView'
-import { MasterLayoutDialog } from '@/modules/editor/MasterLayoutDialog'
 import { BookPageRenderer, type PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import {
   DEFAULT_BOOK_LAYOUT,
@@ -1110,11 +1116,18 @@ export function ChapterEditorView({
         onSave={onAddPassageMark}
       />
 
-      <MasterLayoutDialog
+      <DocumentLayoutDialog
         open={masterOpen}
         onOpenChange={setMasterOpen}
-        layoutConfig={layoutConfig}
-        onApply={onUpdateLayoutConfig}
+        value={bookLayoutToDocumentLayout(layoutConfig)}
+        onApply={(next) =>
+          onUpdateLayoutConfig(applyDocumentLayoutToBookLayout(next, layoutConfig))
+        }
+        features={BOOK_LAYOUT_FEATURES}
+        defaultValue={DEFAULT_BOOK_DOCUMENT_LAYOUT}
+        title={t('overview.layoutMasterTitle')}
+        description={t('overview.layoutMasterDesc')}
+        applyLabel={t('overview.layoutApplyBook')}
       />
 
       <CoverConfigDialog

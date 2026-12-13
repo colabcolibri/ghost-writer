@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
-import { createMcpHttpHandler } from '@ghost/engine'
+import { createMcpHttpHandler, verifyMcpScopeUrl } from '@ghost/engine'
 import { createGhostWriterMcpServer } from './create-server.ts'
 import { resolveMcpBookScope } from './scope-guard.ts'
 
@@ -14,7 +14,18 @@ export async function handleMcpHttpRequest(
         typeof booksRootOrResolver === 'function'
           ? await booksRootOrResolver()
           : booksRootOrResolver
-      const scopeBookId = reqUrl.searchParams.get('scopeBook')?.trim()
+      const hasSig = Boolean(reqUrl.searchParams.get('mcpSig')?.trim())
+      const verifiedScope = verifyMcpScopeUrl(reqUrl)
+
+      // Fail-closed if a forged or tampered HMAC signature was presented
+      if (hasSig && !verifiedScope.verified) {
+        throw new Error('Assinatura HMAC do escopo MCP inválida.')
+      }
+
+      const scopeBookId =
+        (verifiedScope.verified ? verifiedScope.workspaceId : undefined) ||
+        reqUrl.searchParams.get('scopeBook')?.trim() ||
+        reqUrl.searchParams.get('workspaceId')?.trim()
       const scope = scopeBookId
         ? await resolveMcpBookScope(booksRoot, scopeBookId).catch(() => undefined)
         : undefined

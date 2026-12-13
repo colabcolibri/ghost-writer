@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
+  Activity,
   AlertCircle,
   ArrowDown,
   BookOpen,
@@ -9,7 +10,7 @@ import {
   Eye,
   EyeOff,
   History,
-  ImagePlus,
+  KeyRound,
   Layers,
   Loader2,
   Maximize2,
@@ -18,15 +19,25 @@ import {
   Pin,
   Plug,
   RefreshCw,
-  Send,
   ShieldCheck,
-  Square,
   Trash2,
   X,
 } from 'lucide-react'
 import {
+  ByokSettingsPanel,
+  ChatAttachmentStrip,
+  ChatComposer,
+  ChatMarkdown,
+  ChatQuotedMessagesStrip,
+  EngineSettingsDialog,
+  ObservabilityPanel,
+  type PendingChatAttachment,
+  type UiByokModelProfile,
+  type UiByokProvider,
+  type UiByokProviderPreset,
+} from '@ghost/ui'
+import {
   AppConfirmDialog,
-  AppDictationButton,
   Badge,
   Button,
   ScrollArea,
@@ -41,6 +52,7 @@ import { useI18n } from '@/i18n'
 import {
   buildMessageExcerpt,
   buildQuotedMessagesPrompt,
+  clearCachedModels,
   deriveThreadTitle,
   loadAgentPrefs,
   loadAgentThreads,
@@ -64,18 +76,11 @@ import {
   type StudioContextPayload,
 } from '@/lib/agent-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
-import { createId } from '@/lib/utils'
+import { createId } from '@ghost/ui'
 import {
   computeThreadWorkStatus,
   type AgentWorkStatus,
 } from './agent-work-status'
-import {
-  ChatAttachmentStrip,
-  type PendingChatAttachment,
-} from './ChatAttachmentStrip'
-import { ChatMarkdown } from './ChatMarkdown'
-import { ChatQuotedMessagesStrip } from './ChatQuotedMessagesStrip'
-import { ProviderConnectDialog } from './ProviderConnectDialog'
 import { SubtaskActivityBar } from './SubtaskActivityBar'
 import { ToolActivityList } from './ToolActivityList'
 
@@ -102,20 +107,24 @@ interface PersistedActiveRun {
 }
 
 function activeThreadStorageKey(bookKey: string): string {
-  return `atelie:agent-active-thread:${bookKey}`
+  return `gw:agent-active-thread:${bookKey}`
 }
 
 function activeRunStorageKey(bookKey: string): string {
-  return `atelie:agent-active-run:${bookKey}`
+  return `gw:agent-active-run:${bookKey}`
 }
 
 function draftStorageKey(bookKey: string): string {
-  return `atelie:agent-draft:${bookKey}`
+  return `gw:agent-draft:${bookKey}`
 }
 
 function loadDraft(bookKey: string): string {
   try {
-    return window.localStorage.getItem(draftStorageKey(bookKey)) || ''
+    return (
+      window.localStorage.getItem(draftStorageKey(bookKey)) ??
+      window.localStorage.getItem(`atelie:agent-draft:${bookKey}`) ??
+      ''
+    )
   } catch {
     return ''
   }
@@ -177,7 +186,10 @@ function saveDraftAttachments(bookKey: string, items: PendingChatAttachment[]): 
 
 function loadActiveThreadId(bookKey: string): string | null {
   try {
-    return window.localStorage.getItem(activeThreadStorageKey(bookKey))
+    return (
+      window.localStorage.getItem(activeThreadStorageKey(bookKey)) ??
+      window.localStorage.getItem(`atelie:agent-active-thread:${bookKey}`)
+    )
   } catch {
     return null
   }
@@ -197,7 +209,9 @@ function saveActiveThreadId(bookKey: string, threadId: string | null): void {
 
 function loadActiveRun(bookKey: string): PersistedActiveRun | null {
   try {
-    const raw = window.localStorage.getItem(activeRunStorageKey(bookKey))
+    const raw =
+      window.localStorage.getItem(activeRunStorageKey(bookKey)) ??
+      window.localStorage.getItem(`atelie:agent-active-run:${bookKey}`)
     if (!raw) return null
     const parsed = JSON.parse(raw) as Partial<PersistedActiveRun>
     if (parsed.runId && parsed.threadId && parsed.assistantMsgId) {
@@ -270,22 +284,39 @@ export function StudioAgentDrawer({
   const [messages, setMessages] = useState<ChatMessage[]>([])
   const [quotedMessages, setQuotedMessages] = useState<QuotedChatMessage[]>([])
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
-  const [interimSpeech, setInterimSpeech] = useState('')
   const [dictationListening, setDictationListening] = useState(false)
-  const [dictationStopSignal, setDictationStopSignal] = useState(0)
-  const [speechError, setSpeechError] = useState<string | null>(null)
   const [streaming, setStreaming] = useState(false)
   const [pendingAttachments, setPendingAttachments] = useState<PendingChatAttachment[]>(() =>
     loadDraftAttachments(bookKey),
   )
-  const [dragOverComposer, setDragOverComposer] = useState(false)
+  const [userName, setUserName] = useState('')
+  const [userRole, setUserRole] = useState('')
+  const [byokProviders, setByokProviders] = useState<UiByokProvider[]>([])
+  const [byokModels, setByokModels] = useState<UiByokModelProfile[]>([])
+  const [byokPresets, setByokPresets] = useState<UiByokProviderPreset[]>([])
+
+  useEffect(() => {
+    if (!connectOpen) return
+    let cancelled = false
+    void agentRepository
+      .getByokConfig()
+      .then((res) => {
+        if (cancelled) return
+        setByokProviders(res.byokProviders)
+        setByokModels(res.byokModels)
+        setByokPresets(res.byokPresets)
+      })
+      .catch(() => undefined)
+    return () => {
+      cancelled = true
+    }
+  }, [connectOpen])
 
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const pageUnloadingRef = useRef(false)
   const bottomRef = useRef<HTMLDivElement | null>(null)
-  const textareaRef = useRef<HTMLTextAreaElement | null>(null)
-  const imageInputRef = useRef<HTMLInputElement | null>(null)
+  const composerWrapRef = useRef<HTMLDivElement | null>(null)
   const isNearBottomRef = useRef(true)
   const consumedPromptIdRef = useRef<number | null>(null)
   const scrolledThreadRef = useRef<string | null | undefined>(undefined)
@@ -298,7 +329,10 @@ export function StudioAgentDrawer({
     void agentRepository
       .getPrefs()
       .then((serverPrefs) => {
-        if (cancelled || userTouchedPrefsRef.current) return
+        if (cancelled) return
+        if (serverPrefs.userName) setUserName(serverPrefs.userName)
+        if (serverPrefs.userRole) setUserRole(serverPrefs.userRole)
+        if (userTouchedPrefsRef.current) return
         const localPrefs = loadAgentPrefs()
         const resolvedProvider = serverPrefs.providerId || localPrefs.providerId || 'agy'
         const mergedModels = {
@@ -532,25 +566,6 @@ export function StudioAgentDrawer({
   useEffect(() => {
     saveDraftAttachments(bookKey, pendingAttachments)
   }, [bookKey, pendingAttachments])
-
-  useEffect(() => {
-    const el = textareaRef.current
-    if (!el) return
-    el.style.height = 'auto'
-    el.style.height = `${Math.min(el.scrollHeight, 152)}px`
-  }, [draft, open])
-
-  useEffect(() => {
-    if (!open) return
-    const raf = window.requestAnimationFrame(() => {
-      const el = textareaRef.current
-      if (!el) return
-      el.focus()
-      const len = el.value.length
-      el.setSelectionRange(len, len)
-    })
-    return () => window.cancelAnimationFrame(raf)
-  }, [open])
 
   // Persist active thread whenever messages or sessionId change
   useEffect(() => {
@@ -1019,7 +1034,7 @@ export function StudioAgentDrawer({
   // other parallel subtasks are still running. Once idle, delivers the accumulated batch together.
   useEffect(() => {
     if (!activeThreadId || streaming || !isProviderReady || !open) return
-    if (draft.trim() || interimSpeech.trim() || dictationListening) return
+    if (draft.trim() || dictationListening) return
     if (runningThreadSubtasksCount > 0) return
 
     const unwoken = pendingInboxSubtasks.filter((st) => !wokenSubtasksRef.current.has(st.id))
@@ -1035,7 +1050,6 @@ export function StudioAgentDrawer({
     isProviderReady,
     open,
     draft,
-    interimSpeech,
     dictationListening,
     runningThreadSubtasksCount,
     pendingInboxSubtasks,
@@ -1135,36 +1149,6 @@ export function StudioAgentDrawer({
     })
   }, [])
 
-  const handleComposerPaste = useCallback(
-    (event: React.ClipboardEvent<HTMLTextAreaElement>) => {
-      const items = Array.from(event.clipboardData?.items ?? [])
-      const imageFiles = items
-        .filter((item) => item.kind === 'file' && item.type.startsWith('image/'))
-        .map((item) => item.getAsFile())
-        .filter((file): file is File => Boolean(file))
-      if (imageFiles.length === 0) return
-
-      const plainText = event.clipboardData?.getData('text/plain') || ''
-      if (!plainText.trim()) {
-        event.preventDefault()
-      }
-      handleAddImageFiles(imageFiles)
-    },
-    [handleAddImageFiles],
-  )
-
-  const handleComposerDrop = useCallback(
-    (event: React.DragEvent<HTMLDivElement>) => {
-      event.preventDefault()
-      setDragOverComposer(false)
-      const files = Array.from(event.dataTransfer?.files ?? [])
-      if (files.length > 0) {
-        handleAddImageFiles(files)
-      }
-    },
-    [handleAddImageFiles],
-  )
-
   const hasUploadingAttachments = pendingAttachments.some((a) => a.status === 'uploading')
   const readyAttachments = pendingAttachments
     .filter((a): a is PendingChatAttachment & { attachment: AgentChatAttachment } =>
@@ -1172,37 +1156,24 @@ export function StudioAgentDrawer({
     )
     .map((a) => a.attachment)
 
-  function handleSendDraft() {
-    if (hasUploadingAttachments) return
-    const combined = interimSpeech
-      ? draft.trim()
-        ? `${draft.trimEnd()} ${interimSpeech}`
-        : interimSpeech
-      : draft
-    if (!combined.trim() && readyAttachments.length === 0) return
-    setDictationStopSignal((n) => n + 1)
-    setInterimSpeech('')
-    if (isProviderReady) {
-      const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
-      for (const item of pendingAttachments) {
-        if (item.previewUrl.startsWith('blob:')) {
-          URL.revokeObjectURL(item.previewUrl)
-        }
-      }
-      setPendingAttachments([])
-      const quotesToSend = quotedMessages.length > 0 ? [...quotedMessages] : undefined
-      setQuotedMessages([])
-      void sendMessage(combined, undefined, attachmentsToSend, quotesToSend)
-    } else {
+  function handleSendFromComposer(content: string): boolean {
+    if (hasUploadingAttachments) return false
+    if (!content.trim() && readyAttachments.length === 0) return false
+    if (!isProviderReady) {
       setConnectOpen(true)
+      return false
     }
-  }
-
-  function handleKeyDown(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      handleSendDraft()
+    const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
+    for (const item of pendingAttachments) {
+      if (item.previewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(item.previewUrl)
+      }
     }
+    setPendingAttachments([])
+    const quotesToSend = quotedMessages.length > 0 ? [...quotedMessages] : undefined
+    setQuotedMessages([])
+    void sendMessage(content, undefined, attachmentsToSend, quotesToSend)
+    return true
   }
 
   const starters = isEn
@@ -1706,7 +1677,7 @@ export function StudioAgentDrawer({
                                     },
                                   ],
                             )
-                            textareaRef.current?.focus()
+                            composerWrapRef.current?.querySelector('textarea')?.focus()
                           }}
                           className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors ${
                             isQuoted
@@ -1752,37 +1723,8 @@ export function StudioAgentDrawer({
           </>
         )}
 
-        {/* Live Context Pill + Composer */}
-        <div
-          className={`bg-surface/60 space-y-2 border-t p-3 transition-colors ${
-            dragOverComposer ? 'bg-primary/5 ring-2 ring-primary/40 ring-inset' : ''
-          }`}
-          onDragOver={(e) => {
-            if (Array.from(e.dataTransfer?.types ?? []).includes('Files')) {
-              e.preventDefault()
-              setDragOverComposer(true)
-            }
-          }}
-          onDragLeave={(e) => {
-            if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
-              setDragOverComposer(false)
-            }
-          }}
-          onDrop={handleComposerDrop}
-        >
-          <input
-            ref={imageInputRef}
-            type="file"
-            accept="image/png,image/jpeg,image/webp,image/gif"
-            multiple
-            className="hidden"
-            onChange={(e) => {
-              const files = Array.from(e.target.files ?? [])
-              if (files.length > 0) handleAddImageFiles(files)
-              e.target.value = ''
-            }}
-          />
-
+        {/* Live Context Pill + Shared @ghost/ui ChatComposer */}
+        <div ref={composerWrapRef} className="bg-surface/60 space-y-2 border-t p-3">
           {context.bookTitle && (
             <div className="flex items-center justify-between gap-2">
               <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
@@ -1836,12 +1778,6 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          {dragOverComposer && (
-            <div className="border-primary/40 bg-primary/10 text-primary rounded-lg border border-dashed px-3 py-1.5 text-center text-xs font-medium">
-              {t('agent.dropImagesHint')}
-            </div>
-          )}
-
           {dictationListening && (
             <div className="bg-destructive/10 text-destructive flex items-center gap-2 rounded-md border border-destructive/25 px-2.5 py-1 text-xs">
               <span className="bg-destructive size-2 animate-pulse rounded-full" />
@@ -1849,20 +1785,17 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          {speechError && (
-            <div className="bg-destructive/10 text-destructive rounded-md border border-destructive/30 px-2.5 py-1 text-xs">
-              Ditado indisponível ({speechError}). Verifique a permissão do microfone no navegador.
-            </div>
-          )}
-
-          {/* Unified full-width composer box (single clean border, no nested wrapper) */}
-          <div
-            className={`bg-background rounded-xl border transition-all focus-within:border-primary/50 focus-within:ring-2 focus-within:ring-primary/15 ${
-              dictationListening ? 'border-destructive/50 ring-2 ring-destructive/20' : 'border-input'
-            }`}
-          >
-            {quotedMessages.length > 0 && (
-              <div className="px-3 pt-2.5 pb-1">
+          <ChatComposer
+            value={draft}
+            onChange={setDraft}
+            onSend={({ content }) => handleSendFromComposer(content)}
+            onStop={handleStop}
+            busy={streaming}
+            placeholder={t('agent.inputPlaceholder')}
+            autoFocus={open}
+            onRecordingChange={setDictationListening}
+            headerSlot={
+              quotedMessages.length > 0 ? (
                 <ChatQuotedMessagesStrip
                   quotes={quotedMessages}
                   isEn={isEn}
@@ -1870,109 +1803,27 @@ export function StudioAgentDrawer({
                     setQuotedMessages((prev) => prev.filter((q) => q.id !== id))
                   }
                 />
-              </div>
-            )}
-
-            {pendingAttachments.length > 0 && (
-              <div className="px-3 pt-2.5 pb-1">
-                <ChatAttachmentStrip
-                  items={pendingAttachments.map((item) => ({
-                    key: item.localId,
-                    name: item.name,
-                    src: item.attachment?.url || item.previewUrl,
-                    status: item.status,
-                    error: item.error,
-                  }))}
-                  onRemove={handleRemovePendingAttachment}
-                  onAddMore={
-                    pendingAttachments.length < 8
-                      ? () => imageInputRef.current?.click()
-                      : undefined
-                  }
-                  addLabel={t('agent.attachImages')}
-                  removeLabel={t('agent.removeAttachment')}
-                />
-              </div>
-            )}
-
-            <textarea
-              ref={textareaRef}
-              value={
-                interimSpeech
-                  ? draft.trim()
-                    ? `${draft.trimEnd()} ${interimSpeech}`
-                    : interimSpeech
-                  : draft
-              }
-              onChange={(e) => {
-                setInterimSpeech('')
-                setDraft(e.target.value)
-              }}
-              onPaste={handleComposerPaste}
-              onKeyDown={handleKeyDown}
-              placeholder={t('agent.inputPlaceholder')}
-              rows={1}
-              className="placeholder:text-muted-foreground block max-h-[140px] min-h-[38px] w-full resize-none overflow-y-auto bg-transparent px-3 pt-2.5 pb-1.5 text-sm leading-relaxed focus:outline-none"
-            />
-
-            <div className="flex items-center justify-between gap-2 px-2 pb-1.5">
-              <div className="flex items-center gap-0.5">
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg"
-                  title={t('agent.attachImages')}
-                  aria-label={t('agent.attachImages')}
-                  disabled={pendingAttachments.length >= 8}
-                  onClick={() => imageInputRef.current?.click()}
-                >
-                  <ImagePlus className="size-3.5" />
-                </Button>
-                <AppDictationButton
-                  variant="ghost"
-                  className="text-muted-foreground hover:text-foreground size-7 rounded-lg [&_svg]:size-3.5"
-                  stopSignal={dictationStopSignal}
-                  onTranscript={(text) => {
-                    setSpeechError(null)
-                    setDraft((prev) => (prev.trim() ? `${prev.trimEnd()} ${text}` : text))
-                  }}
-                  onInterimChange={setInterimSpeech}
-                  onListeningChange={setDictationListening}
-                  onErrorChange={setSpeechError}
-                />
-              </div>
-
-              {streaming ? (
-                <Button
-                  type="button"
-                  size="icon"
-                  variant="destructive"
-                  className="size-7 shrink-0 rounded-lg"
-                  title={t('agent.stop')}
-                  onClick={handleStop}
-                >
-                  <Square className="size-3.5" />
-                </Button>
-              ) : (
-                <Button
-                  type="button"
-                  size="icon"
-                  className="size-7 shrink-0 rounded-lg"
-                  disabled={
-                    hasUploadingAttachments ||
-                    (!draft.trim() && !interimSpeech.trim() && readyAttachments.length === 0)
-                  }
-                  title={t('agent.send')}
-                  onClick={handleSendDraft}
-                >
-                  <Send className="size-3.5" />
-                </Button>
-              )}
-            </div>
-          </div>
-          </div>
-        </aside>
+              ) : undefined
+            }
+            externalAttachments={{
+              items: pendingAttachments.map((item) => ({
+                key: item.localId,
+                name: item.name,
+                src: item.attachment?.url || item.previewUrl,
+                status: item.status,
+                error: item.error,
+              })),
+              onFilesAdded: handleAddImageFiles,
+              onRemove: handleRemovePendingAttachment,
+              maxReached: pendingAttachments.length >= 8,
+              uploading: hasUploadingAttachments,
+              hasReady: readyAttachments.length > 0,
+              addLabel: t('agent.attachImages'),
+              removeLabel: t('agent.removeAttachment'),
+            }}
+          />
+        </div>
+      </aside>
 
       {/* Floating Mascot Launcher Button (bottom-right, icon-only) */}
       <button
@@ -1998,12 +1849,80 @@ export function StudioAgentDrawer({
         )}
       </button>
 
-      <ProviderConnectDialog
+      <EngineSettingsDialog
         open={connectOpen}
         onOpenChange={setConnectOpen}
+        appName="Ghost Writer"
+        isolatedProfileLabel={isEn ? 'Isolated GW profile' : 'Perfil isolado GW'}
         providers={providers}
+        activeProviderId={providerId}
+        selectedModel={model !== 'auto' ? model : undefined}
+        models={models}
+        userName={userName}
+        userRole={userRole}
+        onSelectProvider={(id) => handleSelectProvider(id as AgentProviderId)}
+        onSelectModel={(nextModel) => handleSelectModel(nextModel || 'auto')}
+        onInstallProvider={async (id) => {
+          await agentRepository.installProvider(id as AgentProviderId)
+        }}
+        onLoginProvider={async (id) => {
+          const res = await agentRepository.loginProvider(id as AgentProviderId)
+          clearCachedModels(id as AgentProviderId)
+          return res
+        }}
+        onDisconnectProvider={async (id) => {
+          await agentRepository.logoutProvider(id as AgentProviderId)
+          clearCachedModels(id as AgentProviderId)
+        }}
         onRefresh={refreshProviders}
-        onSelectProvider={(id) => handleSelectProvider(id)}
+        onSaveUserProfile={async (profile) => {
+          setUserName(profile.userName)
+          setUserRole(profile.userRole)
+          await agentRepository.savePrefs(profile)
+        }}
+        extraTabs={[
+          {
+            id: 'byok',
+            label: isEn ? 'API Keys (BYOK)' : 'Chaves API (BYOK)',
+            icon: <KeyRound className="size-3.5" />,
+            content: (
+              <ByokSettingsPanel
+                providers={providers}
+                activeStudioProviderId={providerId}
+                byokProviders={byokProviders}
+                byokModels={byokModels}
+                byokPresets={byokPresets}
+                fetchModels={(prov, refresh) =>
+                  agentRepository.listModels(prov as AgentProviderId, refresh)
+                }
+                onSaveByokProvider={async (input) => {
+                  const res = await agentRepository.saveByokProvider(input)
+                  setByokProviders(res.providers)
+                }}
+                onTestByokProvider={(id) => agentRepository.testByokProvider(id)}
+                onDeleteByokProvider={async (id) => {
+                  const res = await agentRepository.deleteByokProvider(id)
+                  setByokProviders(res.providers)
+                }}
+                onSaveByokModel={async (input) => {
+                  const res = await agentRepository.saveByokModel(input)
+                  setByokModels(res.models)
+                }}
+                onTestByokModel={(id) => agentRepository.testByokModel(id)}
+                onDeleteByokModel={async (id) => {
+                  const res = await agentRepository.deleteByokModel(id)
+                  setByokModels(res.models)
+                }}
+              />
+            ),
+          },
+          {
+            id: 'observability',
+            label: isEn ? 'Usage & Logs' : 'Consumo & Logs',
+            icon: <Activity className="size-3.5" />,
+            content: <ObservabilityPanel loadUsage={(p) => agentRepository.getUsage(p)} />,
+          },
+        ]}
       />
 
       <AppConfirmDialog

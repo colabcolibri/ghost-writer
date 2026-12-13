@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { GhostI18nProvider, cn } from '@ghost/ui'
 import { Globe } from 'lucide-react'
 import { en } from './locales/en'
 import { ptBR, type TranslationDict } from './locales/pt-BR'
-import { cn } from '@/lib/utils'
 
 export type Locale = 'pt-BR' | 'en'
 
-const STORAGE_KEY = 'atelie:locale'
+const STORAGE_KEY = 'ghost:locale'
+const LEGACY_STORAGE_KEY = 'atelie:locale'
 
 const DICTIONARIES: Record<Locale, TranslationDict> = {
   'pt-BR': ptBR,
@@ -31,7 +32,8 @@ const I18nContext = createContext<I18nContextValue | null>(null)
 
 function detectInitialLocale(): Locale {
   try {
-    const saved = window.localStorage.getItem(STORAGE_KEY)
+    const saved =
+      window.localStorage.getItem(STORAGE_KEY) || window.localStorage.getItem(LEGACY_STORAGE_KEY)
     if (saved === 'pt-BR' || saved === 'en') return saved
     const nav = window.navigator.language.toLowerCase()
     if (nav.startsWith('pt')) return 'pt-BR'
@@ -83,7 +85,13 @@ export function I18nProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(() => ({ locale, setLocale, t }), [locale, setLocale, t])
 
-  return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>
+  return (
+    <I18nContext.Provider value={value}>
+      <GhostI18nProvider locale={locale} onLocaleChange={setLocaleState}>
+        {children}
+      </GhostI18nProvider>
+    </I18nContext.Provider>
+  )
 }
 
 export function useI18n() {

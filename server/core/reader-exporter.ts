@@ -7,7 +7,7 @@ import {
   loadBookBundle,
   resolveBookLocation,
 } from './book-service.ts'
-import { buildZipBuffer, type ZipEntryInput } from './zip-builder.ts'
+import { buildZipBuffer, type ZipEntryInput } from '@ghost/engine'
 
 const execFileAsync = promisify(execFile)
 

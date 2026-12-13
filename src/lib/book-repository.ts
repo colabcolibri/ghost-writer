@@ -50,7 +50,12 @@ export interface BookRepository {
     workingChanges?: { dirtyCount: number; diff: string }
   }>
   createSnapshot(bookId: string, message: string): Promise<{ committed: boolean; hash?: string }>
-  getHistoryDiff(bookId: string, fromRef: string, toRef?: string): Promise<{ diff: string }>
+  getHistoryDiff(
+    bookId: string,
+    fromRef: string,
+    toRef?: string,
+    filePath?: string,
+  ): Promise<{ diff: string }>
   restoreHistory(bookId: string, ref: string, filePath?: string): Promise<{ ok: boolean }>
   listBooks(): Promise<BookSummary[]>
   createBook(input: CreateBookInput): Promise<{ id: string }>
@@ -164,9 +169,10 @@ export const bookRepository: BookRepository = {
       { method: 'POST', body: JSON.stringify({ message }) },
     )
   },
-  async getHistoryDiff(bookId, fromRef, toRef) {
+  async getHistoryDiff(bookId, fromRef, toRef, filePath) {
     const params = new URLSearchParams({ from: fromRef })
     if (toRef) params.set('to', toRef)
+    if (filePath) params.set('file', filePath)
     return requestJson<{ diff: string }>(
       `/api/books/${encodeURIComponent(bookId)}/history/diff?${params.toString()}`,
     )

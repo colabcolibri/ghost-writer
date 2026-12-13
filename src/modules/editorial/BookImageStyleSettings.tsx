@@ -1,6 +1,6 @@
 import { Link2, Lock, Sparkles } from 'lucide-react'
 import { useI18n } from '@/i18n'
-import { PAPER_COLOR_PRESETS } from '@/lib/editorial-typography'
+import { DOCUMENT_PAPER_PRESETS } from '@ghost/ui'
 import {
   DUOTONE_PRESETS,
   PAPER_HIGHLIGHT_HEX,
@@ -283,7 +283,7 @@ export function BookImageStyleSettings({
                 <span>{t('overview.imageSameAsPageBg')}</span>
               </button>
 
-              {PAPER_COLOR_PRESETS.map((preset) => {
+              {DOCUMENT_PAPER_PRESETS.map((preset) => {
                 const isSelected =
                   !value.matchPaperHighlight &&
                   value.highlightColor.toLowerCase() === preset.hex.toLowerCase()

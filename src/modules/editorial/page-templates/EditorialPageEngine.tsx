@@ -17,16 +17,13 @@ import {
   type FlatTocEntry,
 } from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
-import {
-  getElementOuterHeight,
-  paginateMeasuredBlocks,
-} from '@/lib/editorial-table-pagination'
+import { getElementOuterHeight, paginateMeasuredBlocks } from '@ghost/docs'
 import {
   resolveEditorialRules,
   resolveParagraphTypography,
-} from '@/lib/editorial-typography'
+} from '@/lib/book-layout'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { CatalogPageRenderer } from '@/modules/editorial/CatalogPageRenderer'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'

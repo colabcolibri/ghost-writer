@@ -1,42 +1,14 @@
-import { recordBookSnapshot } from '../core/book-history.ts'
-import { withBookWriteLock } from '../core/book-mutex.ts'
+import {
+  errorResult,
+  jsonResult,
+  recordBookSnapshot,
+  requireField,
+  toArray,
+  withWriteLock,
+} from '@ghost/engine'
 import { resolveBookLocation } from '../core/book-service.ts'
 
-export function jsonResult(payload: unknown) {
-  return {
-    content: [
-      {
-        type: 'text' as const,
-        text: JSON.stringify(payload, null, 2),
-      },
-    ],
-  }
-}
-
-export function errorResult(error: unknown) {
-  const message = error instanceof Error ? error.message : String(error)
-  return {
-    isError: true,
-    content: [
-      {
-        type: 'text' as const,
-        text: message,
-      },
-    ],
-  }
-}
-
-export function requireField<T>(value: T | undefined | null, name: string, context?: string): T {
-  if (value === undefined || value === null || (typeof value === 'string' && value.trim() === '')) {
-    throw new Error(context ? `Parâmetro "${name}" é obrigatório para ${context}.` : `Parâmetro "${name}" é obrigatório.`)
-  }
-  return value
-}
-
-export function toArray<T>(value: T | T[] | undefined | null): T[] {
-  if (value === undefined || value === null) return []
-  return Array.isArray(value) ? value : [value]
-}
+export { errorResult, jsonResult, requireField, toArray }
 
 /**
  * Executes a book mutation and automatically records a snapshot commit inside
@@ -58,7 +30,7 @@ export async function withBookSnapshot<T extends Record<string, unknown>>(
     // fallback to bookId lock if book does not exist yet
   }
 
-  return withBookWriteLock(lockKey, async () => {
+  return withWriteLock(lockKey, async () => {
     const result = await fn()
     try {
       const targetGitRoot = gitRoot || (await resolveBookLocation(booksRoot, bookId)).gitRoot

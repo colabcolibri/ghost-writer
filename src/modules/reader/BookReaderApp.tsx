@@ -21,21 +21,16 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { DOCUMENT_FONT_OPTIONS, ScrollArea, cn, resolveDocumentFontOption } from '@ghost/ui'
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import {
   buildEditorialTocGroups,
   normalizeBookChapterOrders,
   resolveChapterPageAlignment,
 } from '@/lib/editorial-sections'
-import {
-  BOOK_FONT_OPTIONS,
-  resolveBookFontOption,
-  resolveParagraphTypography,
-} from '@/lib/editorial-typography'
+import { resolveParagraphTypography } from '@/lib/book-layout'
 import { adaptImageStyleForTheme, resolveBookImageStyle } from '@/lib/image-filter-engine'
 import { estimateReadingMinutes } from '@/lib/text-metrics'
-import { cn } from '@/lib/utils'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { ChapterProse, type ReaderThemePalette } from './ChapterProse'
 import { PagedReaderView } from './PagedReaderView'
@@ -683,7 +678,7 @@ export function BookReaderApp({
   const typography = resolveParagraphTypography(meta.layoutConfig)
   const activeFontCss =
     progress.fontFamily && progress.fontFamily !== 'book'
-      ? resolveBookFontOption({
+      ? resolveDocumentFontOption({
           ...(meta.layoutConfig || {
             fontSize: 15,
             lineHeight: 1.38,
@@ -1078,7 +1073,7 @@ export function BookReaderApp({
                       label: isEn ? 'Book default' : 'Padrão do livro',
                       cssFamily: typography.fontFamilyCss,
                     },
-                    ...BOOK_FONT_OPTIONS.map((f) => ({
+                    ...DOCUMENT_FONT_OPTIONS.map((f) => ({
                       id: f.id as ReaderFontChoice,
                       label: f.label,
                       cssFamily: f.cssFamily,

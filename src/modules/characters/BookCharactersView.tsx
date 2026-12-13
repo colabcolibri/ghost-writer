@@ -35,7 +35,7 @@ import {
 } from '@/lib/book-kind-modules'
 import { bookRepository } from '@/lib/book-repository'
 import { buildCharacterMap } from '@/lib/character-detector'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { CharacterEditorDialog } from '@/modules/inspector/CharacterEditorDialog'

@@ -24,7 +24,7 @@ import {
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { useI18n } from '@/i18n'
 import { bookRepository } from '@/lib/book-repository'
-import { cn, createId } from '@/lib/utils'
+import { cn, createId } from '@ghost/ui'
 import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
 import type {
   BookAsset,

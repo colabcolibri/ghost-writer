@@ -55,7 +55,7 @@ import {
   type SectionPresetId,
 } from '@/lib/editorial-sections'
 import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
-import { cn, createId } from '@/lib/utils'
+import { cn, createId } from '@ghost/ui'
 import type {
   BookChapter,
   BookMeta,
@@ -84,7 +84,9 @@ interface BookStructureSidebarProps {
 
 function readCollapsedParts(bookId: string): string[] {
   try {
-    const raw = window.localStorage.getItem(`atelie:collapsed-parts:${bookId}`)
+    const raw =
+      window.localStorage.getItem(`gw:collapsed-parts:${bookId}`) ??
+      window.localStorage.getItem(`atelie:collapsed-parts:${bookId}`)
     if (!raw) return []
     const parsed = JSON.parse(raw)
     return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : []
@@ -255,7 +257,7 @@ export function BookStructureSidebar({
 
   function saveCollapsedIds(next: string[]) {
     try {
-      window.localStorage.setItem(`atelie:collapsed-parts:${meta.id}`, JSON.stringify(next))
+      window.localStorage.setItem(`gw:collapsed-parts:${meta.id}`, JSON.stringify(next))
     } catch {
       // Ignore storage quota errors
     }

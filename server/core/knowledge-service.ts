@@ -5,7 +5,7 @@ import {
   extractTextFromPdf,
   isBase64PdfString,
   normalizePdfBuffer,
-} from './pdf-text-extractor.ts'
+} from '@ghost/engine'
 
 export const KNOWLEDGE_DIR_NAME = 'conhecimento'
 const ALLOWED_EXTS = new Set([

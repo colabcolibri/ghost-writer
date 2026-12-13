@@ -30,7 +30,7 @@ import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
 import { captureMarkAnchor } from '@/lib/mark-anchoring'
-import { createId } from '@/lib/utils'
+import { GitHistoryDialog, createId } from '@ghost/ui'
 import { StudioAgentDrawer, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
@@ -44,7 +44,8 @@ import { PublicHomeView } from '@/modules/home/PublicHomeView'
 import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
-import { BookHistoryDialog } from '@/modules/history/BookHistoryDialog'
+import { useLiveSync } from '@/hooks/use-live-sync'
+import { bookRepository } from '@/lib/book-repository'
 import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StudioHeaderMenu } from '@/modules/studio/StudioHeaderMenu'
@@ -133,9 +134,21 @@ export function App() {
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0)
+
+  useLiveSync(
+    ['history', 'chapters', 'threads', 'meta', 'characters', 'tags', 'illustrations'],
+    () => {
+      setHistoryRefreshSignal((n) => n + 1)
+    },
+    { enabled: historyOpen, ignoreLocalWrites: false },
+  )
   const [agentChatOpen, setAgentChatOpen] = useState<boolean>(() => {
     try {
-      return window.localStorage.getItem('atelie:agent-chat-open') === '1'
+      const val =
+        window.localStorage.getItem('gw:agent-chat-open') ??
+        window.localStorage.getItem('atelie:agent-chat-open')
+      return val === '1'
     } catch {
       return false
     }
@@ -156,7 +169,7 @@ export function App() {
 
   useEffect(() => {
     try {
-      window.localStorage.setItem('atelie:agent-chat-open', agentChatOpen ? '1' : '0')
+      window.localStorage.setItem('gw:agent-chat-open', agentChatOpen ? '1' : '0')
     } catch {
       // ignore
     }
@@ -734,11 +747,25 @@ export function App() {
         }}
       />
 
-      <BookHistoryDialog
+      <GitHistoryDialog
         open={historyOpen}
         onOpenChange={setHistoryOpen}
-        bookId={bundle.meta.id}
-        onRestored={async () => {
+        projectLabel={bundle.meta.title}
+        refreshSignal={historyRefreshSignal}
+        onLoadHistory={async () => {
+          const res = await bookRepository.getHistory(bundle.meta.id)
+          return {
+            entries: res.entries,
+            working: res.workingChanges ?? { dirtyCount: 0, diff: '' },
+          }
+        }}
+        onLoadDiff={async ({ from, to, file }) => {
+          const res = await bookRepository.getHistoryDiff(bundle.meta.id, from, to, file)
+          return res.diff || ''
+        }}
+        onSaveSnapshot={(message) => bookRepository.createSnapshot(bundle.meta.id, message)}
+        onRestore={async ({ ref, file }) => {
+          await bookRepository.restoreHistory(bundle.meta.id, ref, file)
           await openBook(bundle.meta.id)
         }}
       />

@@ -23,7 +23,7 @@ import {
   getBookKindModule,
   resolveEntityKind,
 } from '@/lib/book-kind-modules'
-import { createId } from '@/lib/utils'
+import { createId } from '@ghost/ui'
 import type {
   BookAsset,
   BookChapter,

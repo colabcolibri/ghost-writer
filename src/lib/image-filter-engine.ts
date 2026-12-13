@@ -1,4 +1,4 @@
-import { resolveBookPaperColor } from '@/lib/editorial-typography'
+import { resolveBookPaperColor } from '@/lib/book-layout'
 import {
   DEFAULT_BOOK_IMAGE_STYLE,
   type BookImageStyleConfig,

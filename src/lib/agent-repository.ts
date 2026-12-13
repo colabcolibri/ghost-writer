@@ -1,3 +1,11 @@
+import type {
+  UiByokModelProfile,
+  UiByokProtocol,
+  UiByokProvider,
+  UiByokProviderPreset,
+  UiLlmUsageSummary,
+} from '@ghost/ui'
+
 export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
 
 export interface AgentModelOption {
@@ -110,6 +118,8 @@ export interface AgentLoginResult {
 export interface AgentPersistedPrefs {
   providerId?: AgentProviderId
   modelByProvider: Partial<Record<AgentProviderId, string>>
+  userName?: string
+  userRole?: string
 }
 
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
@@ -203,6 +213,8 @@ export const agentRepository = {
   async savePrefs(patch: {
     providerId?: AgentProviderId
     modelForProvider?: { providerId: AgentProviderId; model: string }
+    userName?: string
+    userRole?: string
   }): Promise<AgentPersistedPrefs> {
     const res = await requestJson<{ prefs: AgentPersistedPrefs }>('/api/agent/prefs', {
       method: 'PUT',
@@ -319,6 +331,96 @@ export const agentRepository = {
     await requestJson(`/api/agent/subtasks/${encodeURIComponent(taskId)}/cancel`, {
       method: 'POST',
     })
+  },
+
+  async getByokConfig(): Promise<{
+    byokProviders: UiByokProvider[]
+    byokModels: UiByokModelProfile[]
+    byokPresets: UiByokProviderPreset[]
+  }> {
+    return requestJson('/api/agent/byok')
+  },
+
+  async saveByokProvider(input: {
+    id?: string
+    name: string
+    protocol: UiByokProtocol
+    baseUrl?: string
+    apiKey?: string
+    clearApiKey?: boolean
+    defaultModel?: string
+    enabled?: boolean
+  }): Promise<{ provider: UiByokProvider; providers: UiByokProvider[] }> {
+    return requestJson('/api/agent/byok', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async testByokProvider(id: string): Promise<{
+    ok: boolean
+    latencyMs: number
+    modelCount: number
+    error?: string
+  }> {
+    return requestJson('/api/agent/byok/test', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    })
+  },
+
+  async deleteByokProvider(id: string): Promise<{
+    removed: boolean
+    providers: UiByokProvider[]
+  }> {
+    return requestJson(`/api/agent/byok/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  async saveByokModel(
+    input: Partial<UiByokModelProfile> & {
+      label: string
+      modelId: string
+      credentialId: string
+      protocol: UiByokProtocol
+    },
+  ): Promise<{ model: UiByokModelProfile; models: UiByokModelProfile[] }> {
+    return requestJson('/api/agent/byok/models', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    })
+  },
+
+  async testByokModel(id: string): Promise<{
+    ok: boolean
+    latencyMs: number
+    protocol?: string
+    model?: string
+    preview?: string
+    error?: string
+  }> {
+    return requestJson('/api/agent/byok/models/test', {
+      method: 'POST',
+      body: JSON.stringify({ id }),
+    })
+  },
+
+  async deleteByokModel(id: string): Promise<{
+    removed: boolean
+    models: UiByokModelProfile[]
+  }> {
+    return requestJson(`/api/agent/byok/models/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    })
+  },
+
+  async getUsage(params?: { days?: number; date?: string }): Promise<UiLlmUsageSummary> {
+    const qs = new URLSearchParams()
+    if (params?.days) qs.set('days', String(params.days))
+    if (params?.date) qs.set('date', params.date)
+    const suffix = qs.toString() ? `?${qs.toString()}` : ''
+    return requestJson<UiLlmUsageSummary>(`/api/agent/usage${suffix}`)
   },
 
   async deleteSubtask(taskId: string): Promise<void> {

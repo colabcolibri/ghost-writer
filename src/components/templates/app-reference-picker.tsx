@@ -1,11 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Check, Image as ImageIcon, Plus, Search, X } from 'lucide-react'
-import { AppDialog } from '@/components/templates/app-dialog'
-import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { AppDialog, Badge, Button, Input, cn } from '@ghost/ui'
 import { useI18n } from '@/i18n'
-import { cn } from '@/lib/utils'
 import type { BookAsset } from '@/types/book'
 
 export interface AppReferencePickerProps {

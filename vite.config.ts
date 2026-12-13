@@ -2,16 +2,29 @@ import path from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
-import { booksApiPlugin } from './server/books-api-plugin'
+
+const apiHost = process.env.GW_API_HOST || '127.0.0.1'
+const apiPort = process.env.GW_API_PORT || '6110'
+const apiTarget = `http://${apiHost}:${apiPort}`
 
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwindcss(), booksApiPlugin()],
+  plugins: [react(), tailwindcss()],
   server: {
     host: '127.0.0.1',
     port: 6010,
     watch: {
-      ignored: ['**/books/**'],
+      ignored: ['**/books/**', '**/server/**'],
+    },
+    proxy: {
+      '/api': {
+        target: apiTarget,
+        changeOrigin: false,
+      },
+      '/mcp': {
+        target: apiTarget,
+        changeOrigin: false,
+      },
     },
   },
   resolve: {

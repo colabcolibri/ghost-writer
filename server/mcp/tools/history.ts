@@ -5,7 +5,7 @@ import {
   listBookHistory,
   recordBookSnapshot,
   restoreBookSnapshot,
-} from '../../core/book-history.ts'
+} from '@ghost/engine'
 import { resolveBookLocation } from '../../core/book-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
 

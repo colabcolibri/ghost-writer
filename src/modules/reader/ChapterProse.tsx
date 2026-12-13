@@ -7,7 +7,7 @@ import {
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
-import { cn } from '@/lib/utils'
+import { cn } from '@ghost/ui'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import type { BookImageStyleConfig } from '@/types/book'

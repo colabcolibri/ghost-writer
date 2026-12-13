@@ -1,8 +1,15 @@
+import {
+  buildMessageExcerpt,
+  buildQuotedMessagesPrompt,
+  type QuotedChatMessage,
+} from '@ghost/ui'
 import type {
   AgentChatAttachment,
   AgentModelOption,
   AgentProviderId,
 } from './agent-repository'
+
+export { buildMessageExcerpt, buildQuotedMessagesPrompt, type QuotedChatMessage }
 
 export interface ChatToolActivity {
   id: string
@@ -15,12 +22,6 @@ export interface ChatToolActivity {
   durationMs?: number
 }
 
-export interface QuotedChatMessage {
-  id: string
-  role: 'user' | 'assistant'
-  excerpt: string
-}
-
 export interface ChatMessage {
   id: string
   role: 'user' | 'assistant'
@@ -31,29 +32,6 @@ export interface ChatMessage {
   tools?: ChatToolActivity[]
   error?: string
   streaming?: boolean
-}
-
-export function buildMessageExcerpt(raw: string, maxLen = 280): string {
-  const normalized = raw.replace(/\s+/g, ' ').trim()
-  if (normalized.length <= maxLen) return normalized
-  return `${normalized.slice(0, maxLen - 1).trimEnd()}…`
-}
-
-export function buildQuotedMessagesPrompt(
-  quotes: QuotedChatMessage[] | undefined,
-  userPrompt: string,
-  isEn: boolean,
-): string {
-  if (!quotes || quotes.length === 0) return userPrompt
-  const header = isEn
-    ? '[Referenced earlier message(s) from this conversation:]'
-    : '[Referência a mensagem(ns) anterior(es) desta conversa:]'
-  const lines = quotes.map((q) => {
-    const who =
-      q.role === 'user' ? (isEn ? 'Author' : 'Autor') : isEn ? 'Assistant' : 'Assistente'
-    return `- ${who}: "${q.excerpt}"`
-  })
-  return `${header}\n${lines.join('\n')}\n\n${userPrompt}`
 }
 
 export interface SavedAgentThread {
