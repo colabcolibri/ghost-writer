@@ -192,7 +192,7 @@ export function IllustrationEditorDialog({
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0 space-y-1.5">
                 <Label>{t('illustrations.fieldChapter')}</Label>
-                <Select value={chapterId} onValueChange={setChapterId}>
+                <Select value={chapterId} onValueChange={(v) => v !== null && setChapterId(v)}>
                   <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
                     <SelectValue />
                   </SelectTrigger>
@@ -209,7 +209,7 @@ export function IllustrationEditorDialog({
 
               <div className="min-w-0 space-y-1.5">
                 <Label>{t('illustrations.fieldPlacement')}</Label>
-                <Select value={placement} onValueChange={setPlacement}>
+                <Select value={placement} onValueChange={(v) => v !== null && setPlacement(v)}>
                   <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
                     <SelectValue />
                   </SelectTrigger>
@@ -346,7 +346,7 @@ export function IllustrationEditorDialog({
                 <div className="min-w-0 flex-1">
                   <Select
                     value={assetName || 'none'}
-                    onValueChange={(v) => setAssetName(v === 'none' ? '' : v)}
+                    onValueChange={(v) => setAssetName(!v || v === 'none' ? '' : v)}
                   >
                     <SelectTrigger className="w-full min-w-0 [&>span]:truncate">
                       <SelectValue />

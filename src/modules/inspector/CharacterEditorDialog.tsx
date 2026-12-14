@@ -385,7 +385,7 @@ export function CharacterEditorDialog({
                     </Label>
                     <Select
                       value={introducedInChapterId || '__none__'}
-                      onValueChange={(v) => setIntroducedInChapterId(v === '__none__' ? '' : v)}
+                      onValueChange={(v) => setIntroducedInChapterId(!v || v === '__none__' ? '' : v)}
                     >
                       <SelectTrigger className="w-full">
                         <SelectValue />

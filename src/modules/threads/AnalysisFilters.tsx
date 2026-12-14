@@ -232,7 +232,7 @@ export function ThreadsFilterBar({
         {chapters.length > 0 && (
           <Select
             value={value.chapterId}
-            onValueChange={(v) => onChange({ ...value, chapterId: v })}
+            onValueChange={(v) => v !== null && onChange({ ...value, chapterId: v })}
           >
             <SelectTrigger className="h-8 w-auto min-w-40 max-w-60 whitespace-nowrap text-xs">
               <SelectValue />

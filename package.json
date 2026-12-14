@@ -12,7 +12,8 @@
     "start:prod": "NODE_ENV=production node server/api-server.ts",
     "publish:stories": "node scripts/publish-stories.mjs",
     "build:reader": "vite build --config vite.reader.config.ts",
-    "build": "node scripts/publish-stories.mjs && tsc -b && vite build",
+    "build": "node server/ui-hygiene-audit.ts && node scripts/publish-stories.mjs && tsc -b && vite build",
+    "verify:ui": "node server/ui-hygiene-audit.ts",
     "preview": "vite preview",
     "type-check": "tsc --noEmit",
     "mcp": "node server/mcp-server.ts"

@@ -1061,7 +1061,7 @@ export function BookStructureSidebar({
           {newChapterGroup === 'text' && bodyParts.length > 0 && (
             <div className="space-y-1.5">
               <Label>{t('sidebar.partLabel')}</Label>
-              <Select value={newChapterPartId} onValueChange={setNewChapterPartId}>
+              <Select value={newChapterPartId} onValueChange={(v) => v !== null && setNewChapterPartId(v)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
@@ -1191,7 +1191,7 @@ export function BookStructureSidebar({
           {editChGroup === 'text' && bodyParts.length > 0 && (
             <div className="space-y-1.5">
               <Label>{t('sidebar.partLabel')}</Label>
-              <Select value={editChPartId} onValueChange={setEditChPartId}>
+              <Select value={editChPartId} onValueChange={(v) => v !== null && setEditChPartId(v)}>
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>

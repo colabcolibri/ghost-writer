@@ -446,7 +446,7 @@ export function BookSettingsDialog({
                     <Label className="text-xs">
                       {t('overview.fieldLanguage')}
                     </Label>
-                    <Select value={language} onValueChange={setLanguage}>
+                    <Select value={language} onValueChange={(v) => v !== null && setLanguage(v)}>
                       <SelectTrigger className="w-full [&>span]:truncate">
                         <SelectValue />
                       </SelectTrigger>
@@ -488,7 +488,7 @@ export function BookSettingsDialog({
                 )}
 
                 <div className="grid gap-2 sm:grid-cols-[1.15fr_1.35fr_auto]">
-                  <Select value={newLangCode} onValueChange={setNewLangCode}>
+                  <Select value={newLangCode} onValueChange={(v) => v !== null && setNewLangCode(v)}>
                     <SelectTrigger className="w-full [&>span]:truncate">
                       <SelectValue placeholder={t('overview.translationLabelPh')} />
                     </SelectTrigger>

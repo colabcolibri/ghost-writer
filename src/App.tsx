@@ -474,7 +474,7 @@ export function App() {
                       <Select
                         value={bundle.meta.id}
                         onValueChange={(nextId) => {
-                          if (nextId !== bundle.meta.id) {
+                          if (nextId && nextId !== bundle.meta.id) {
                             setActiveChapterId(null)
                             void openBook(nextId)
                           }

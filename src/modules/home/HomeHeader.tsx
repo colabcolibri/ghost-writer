@@ -62,12 +62,11 @@ export function HomeHeader({
             variant="ghost"
             size="sm"
             className="text-muted-foreground hover:text-foreground hidden text-xs sm:inline-flex"
-            asChild
+            nativeButton={false}
+            render={<a href={githubUrl} target="_blank" rel="noopener noreferrer" />}
           >
-            <a href={githubUrl} target="_blank" rel="noopener noreferrer">
-              {t('home.githubLabel')}
-              <ArrowUpRight className="size-3.5" />
-            </a>
+            {t('home.githubLabel')}
+            <ArrowUpRight className="size-3.5" />
           </Button>
           <Button
             variant="outline"

@@ -1251,11 +1251,12 @@ export function BookThreadsView({
                 <div className="grid gap-2 sm:grid-cols-[1fr_140px_32px]">
                   <Select
                     value={beat.chapterId}
-                    onValueChange={(v) =>
+                    onValueChange={(v) => {
+                      if (v === null) return
                       setThreadBeats((prev) =>
                         prev.map((b, i) => (i === idx ? { ...b, chapterId: v } : b)),
                       )
-                    }
+                    }}
                   >
                     <SelectTrigger className="h-8 text-xs">
                       <SelectValue />
@@ -1349,7 +1350,7 @@ export function BookThreadsView({
               <Label>{t('threads.canonCategoryLabel')}</Label>
               <Select
                 value={newCanonCategory || '__none__'}
-                onValueChange={(v) => setNewCanonCategory(v === '__none__' ? '' : v)}
+                onValueChange={(v) => setNewCanonCategory(!v || v === '__none__' ? '' : v)}
               >
                 <SelectTrigger>
                   <SelectValue />
@@ -1386,7 +1387,7 @@ export function BookThreadsView({
               <Label>{t('threads.canonSourceChapterLabel')}</Label>
               <Select
                 value={newCanonSourceChapterId || '__none__'}
-                onValueChange={(v) => setNewCanonSourceChapterId(v === '__none__' ? '' : v)}
+                onValueChange={(v) => setNewCanonSourceChapterId(!v || v === '__none__' ? '' : v)}
               >
                 <SelectTrigger>
                   <SelectValue />

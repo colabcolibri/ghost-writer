@@ -1479,8 +1479,11 @@ export function BookReaderApp({
         </main>
       ) : (
       <ScrollArea
-        viewportRef={scrollRef}
-        onViewportScroll={handleScroll}
+        ref={(el) => {
+          scrollRef.current =
+            el?.querySelector<HTMLDivElement>('[data-slot="scroll-area-viewport"]') ?? null
+        }}
+        onScrollCapture={handleScroll}
         className="min-h-0 flex-1"
       >
         <main className="min-h-full">

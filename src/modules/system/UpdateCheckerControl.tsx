@@ -80,24 +80,26 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
   if (variant === 'badge') {
     if (!info || info.status !== 'update_available') return null
     return (
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger asChild>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
-            title={
-              isEn
-                ? `${info.behindBy} new update(s) available on GitHub`
-                : `${info.behindBy} atualização(ões) disponível(is) no GitHub`
-            }
-          >
-            <ArrowUpCircle className="size-3.5 shrink-0" />
-            <span className="hidden md:inline">
-              {isEn ? `Update (+${info.behindBy})` : `Nova versão (+${info.behindBy})`}
-            </span>
-          </Button>
+      <Popover open={open} onOpenChange={(next) => setOpen(next)}>
+        <PopoverTrigger
+          render={
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-8 gap-1.5 border-amber-500/40 bg-amber-500/10 px-2.5 text-xs font-medium text-amber-700 hover:bg-amber-500/20 dark:text-amber-300"
+              title={
+                isEn
+                  ? `${info.behindBy} new update(s) available on GitHub`
+                  : `${info.behindBy} atualização(ões) disponível(is) no GitHub`
+              }
+            />
+          }
+        >
+          <ArrowUpCircle className="size-3.5 shrink-0" />
+          <span className="hidden md:inline">
+            {isEn ? `Update (+${info.behindBy})` : `Nova versão (+${info.behindBy})`}
+          </span>
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 space-y-3 p-3.5">
           <div className="flex items-start justify-between gap-2">

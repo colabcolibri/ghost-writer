@@ -69,7 +69,7 @@ export function MarkPassageDialog({
         </div>
         <div className="space-y-1.5">
           <Label>{t('editor.markCategoryLabel')}</Label>
-          <Select value={categoryId} onValueChange={setCategoryId}>
+          <Select value={categoryId} onValueChange={(v) => v !== null && setCategoryId(v)}>
             <SelectTrigger>
               <SelectValue />
             </SelectTrigger>

@@ -132,13 +132,11 @@ export function BookOverviewView({
               {meta.subtitle && <p className="text-muted-foreground mt-1 text-sm">{meta.subtitle}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              <Popover open={exportMenuOpen} onOpenChange={setExportMenuOpen}>
-                <PopoverTrigger asChild>
-                  <Button variant="default" size="sm" className="gap-1.5">
-                    <FileDown className="size-4" />
-                    <span>{locale === 'en' ? 'Export' : 'Exportar'}</span>
-                    <ChevronDown className="size-3.5 opacity-80" />
-                  </Button>
+              <Popover open={exportMenuOpen} onOpenChange={(next) => setExportMenuOpen(next)}>
+                <PopoverTrigger render={<Button variant="default" size="sm" className="gap-1.5" />}>
+                  <FileDown className="size-4" />
+                  <span>{locale === 'en' ? 'Export' : 'Exportar'}</span>
+                  <ChevronDown className="size-3.5 opacity-80" />
                 </PopoverTrigger>
                 <PopoverContent align="end" className="w-60 space-y-1 p-1.5">
                   <button

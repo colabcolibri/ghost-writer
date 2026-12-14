@@ -185,7 +185,7 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
                     </div>
                     <div className="space-y-1">
                       <Label>Status</Label>
-                      <Select value={selectValue} onValueChange={setSelectValue}>
+                      <Select value={selectValue} onValueChange={(v) => v !== null && setSelectValue(v)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>

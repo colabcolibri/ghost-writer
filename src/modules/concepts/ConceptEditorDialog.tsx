@@ -218,7 +218,7 @@ export function ConceptEditorDialog({
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>{isEn ? 'Introduced in chapter' : 'Capítulo introdutório'}</Label>
-            <Select value={introducedInChapterId} onValueChange={setIntroducedInChapterId}>
+            <Select value={introducedInChapterId} onValueChange={(v) => v !== null && setIntroducedInChapterId(v)}>
               <SelectTrigger className="w-full [&>span]:truncate">
                 <SelectValue />
               </SelectTrigger>

@@ -77,11 +77,7 @@ export {
   type AppSplitDetailProps,
   type AppStatCardProps,
   type AppThemeToggleProps,
-  type BadgeProps,
-  type ButtonProps,
   type MultiSelectOption,
-  type ProgressProps,
-  type ScrollAreaProps,
 } from '@ghost/ui'
 
 // Book-domain composed templates

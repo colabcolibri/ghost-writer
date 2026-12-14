@@ -671,13 +671,13 @@ export function ChapterEditorView({
                   <SlidersHorizontal className="size-3.5" />
                   {t('editor.masterLayout')}
                 </Button>
-                <Popover open={pdfMenuOpen} onOpenChange={setPdfMenuOpen}>
-                  <PopoverTrigger asChild>
-                    <Button variant="default" size="sm" className="h-8 shrink-0 gap-1 text-xs">
-                      <Printer className="size-3.5" />
-                      PDF
-                      <ChevronDown className="size-3 opacity-80" />
-                    </Button>
+                <Popover open={pdfMenuOpen} onOpenChange={(next) => setPdfMenuOpen(next)}>
+                  <PopoverTrigger
+                    render={<Button variant="default" size="sm" className="h-8 shrink-0 gap-1 text-xs" />}
+                  >
+                    <Printer className="size-3.5" />
+                    PDF
+                    <ChevronDown className="size-3 opacity-80" />
                   </PopoverTrigger>
                   <PopoverContent align="end" className="w-56 space-y-1 p-1.5">
                     <button
@@ -818,15 +818,17 @@ export function ChapterEditorView({
                   if (chapterIgnored.length === 0 || !onRestoreIgnoredMention) return null
                   return (
                     <Popover>
-                      <PopoverTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
-                        >
-                          <EyeOff className="size-3" />
-                          {t('editor.ignoredMentionsBadge', { count: chapterIgnored.length })}
-                        </Button>
+                      <PopoverTrigger
+                        render={
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            className="h-6 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          />
+                        }
+                      >
+                        <EyeOff className="size-3" />
+                        {t('editor.ignoredMentionsBadge', { count: chapterIgnored.length })}
                       </PopoverTrigger>
                       <PopoverContent align="end" className="w-80 p-3">
                         <div className="mb-2 flex items-center justify-between gap-2">

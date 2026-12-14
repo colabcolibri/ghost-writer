@@ -1330,7 +1330,9 @@ export function StudioAgentDrawer({
 
               <Select
                 value={model}
-                onValueChange={handleSelectModel}
+                onValueChange={(v) => {
+                  if (v !== null) handleSelectModel(v)
+                }}
                 disabled={loadingModels && models.length === 0}
               >
                 <SelectTrigger className="h-8 min-w-0 flex-1 overflow-hidden text-xs">

@@ -243,7 +243,7 @@ export function BookInspectorPanel({
         {/* TAB 1: TRECHOS MARCADOS */}
         <TabsContent value="marks" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="border-border/50 flex items-center justify-between gap-2 border-b px-3 py-2">
-            <Select value={selectedCategoryFilter} onValueChange={setSelectedCategoryFilter}>
+            <Select value={selectedCategoryFilter} onValueChange={(v) => v !== null && setSelectedCategoryFilter(v)}>
               <SelectTrigger className="h-7 flex-1 border-transparent bg-transparent text-xs shadow-none hover:border-input">
                 <SelectValue />
               </SelectTrigger>
@@ -421,7 +421,7 @@ export function BookInspectorPanel({
             ) : (
               <Select
                 value={activeAppearanceEntry?.character.id || ''}
-                onValueChange={setSelectedCharacterId}
+                onValueChange={(v) => v !== null && setSelectedCharacterId(v)}
               >
                 <SelectTrigger className="h-8 text-xs">
                   <SelectValue placeholder={t('inspector.selectCharacterPh')} />
@@ -546,7 +546,7 @@ export function BookInspectorPanel({
         <form id="edit-mark-form" onSubmit={handleSaveMarkEdit} className="space-y-4">
           <div className="space-y-1.5">
             <Label>{t('inspector.markCategoryLabel')}</Label>
-            <Select value={markCategoryId} onValueChange={setMarkCategoryId}>
+            <Select value={markCategoryId} onValueChange={(v) => v !== null && setMarkCategoryId(v)}>
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>

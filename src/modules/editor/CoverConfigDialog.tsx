@@ -122,7 +122,7 @@ function AssetUploadField({
         <div className="min-w-0 flex-1">
           <Select
             value={value || '__none__'}
-            onValueChange={(v) => onChange(v === '__none__' ? '' : v)}
+            onValueChange={(v) => onChange(!v || v === '__none__' ? '' : v)}
           >
             <SelectTrigger className="w-full [&>span]:truncate">
               <SelectValue />
