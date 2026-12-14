@@ -59,7 +59,7 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
-import { cn } from '@ghost/ui'
+import { cn, type EditorAiSelectionAction, type EditorMentionItem } from '@ghost/ui'
 import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog, CoverConfigEditor } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
@@ -165,6 +165,7 @@ interface ChapterEditorViewProps {
   onUpdateCatalogData?: (catalogData: BookCatalogData) => Promise<void>
   onOpenPdfPreview: (scope: 'chapter' | 'book') => void
   onOpenImagePicker?: () => void
+  onOpenInAgentChat?: (prompt: string, displayLabel?: string) => void
 }
 
 export function ChapterEditorView({
@@ -196,6 +197,7 @@ export function ChapterEditorView({
   onUpdateCatalogData,
   onOpenPdfPreview,
   onOpenImagePicker,
+  onOpenInAgentChat,
 }: ChapterEditorViewProps) {
   const { t } = useI18n()
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
@@ -304,11 +306,53 @@ export function ChapterEditorView({
     commitValue(latestDraftRef.current)
   }
 
+  const editorMentionItems = useMemo<EditorMentionItem[]>(
+    () =>
+      characters.map((c) => ({
+        id: c.id,
+        label: c.name,
+        category: c.role || undefined,
+        subtitle: c.summary || undefined,
+        aliases: c.aliases,
+      })),
+    [characters],
+  )
+
+  function handleAskAiSelection(selectedText: string, action: EditorAiSelectionAction) {
+    if (!onOpenInAgentChat) return
+    const actionInstructions: Record<EditorAiSelectionAction, { label: string; instruction: string }> = {
+      improve: {
+        label: `Melhorar trecho — ${chapter.title}`,
+        instruction:
+          'Melhore a escrita, fluidez, clareza e ritmo editorial do trecho selecionado abaixo, preservando a voz e o estilo do livro.',
+      },
+      rewrite: {
+        label: `Reescrever trecho — ${chapter.title}`,
+        instruction:
+          'Proponha 2 alternativas de reescrita para o trecho selecionado abaixo, mantendo o sentido original e elevando a qualidade literária.',
+      },
+      expand: {
+        label: `Expandir trecho — ${chapter.title}`,
+        instruction:
+          'Expanda o trecho selecionado abaixo com maior profundidade, sensorialidade ou argumentação, mantendo a coerência com o capítulo.',
+      },
+      shorten: {
+        label: `Resumir trecho — ${chapter.title}`,
+        instruction:
+          'Torne o trecho selecionado abaixo mais conciso e direto, cortando redundâncias sem perder impacto.',
+      },
+    }
+    const spec = actionInstructions[action]
+    const prompt = `${spec.instruction}\n\nCapítulo atual: "${chapter.title}" (id: ${chapter.id})\n\nTrecho selecionado:\n> ${selectedText.replace(/\n/g, '\n> ')}`
+    onOpenInAgentChat(prompt, spec.label)
+  }
+
   const { editor: tiptapEditor, setMarkdownSilently } = useMarkdownTiptap({
     documentKey: `${bookMeta.id}::${chapter.id}`,
     content,
     placeholder: t('editor.writePlaceholder'),
     editorClassName: 'ghost-tiptap text-paper-foreground text-[18px] leading-[1.8]',
+    mentionItems: editorMentionItems,
     onChangeMarkdown: (nextMarkdown) => {
       latestDraftRef.current = nextMarkdown
       setDraftContent(nextMarkdown)
@@ -776,6 +820,7 @@ export function ChapterEditorView({
                   editor={tiptapEditor}
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}
+                  onAskAiSelection={onOpenInAgentChat ? handleAskAiSelection : undefined}
                 />
               )}
             </div>

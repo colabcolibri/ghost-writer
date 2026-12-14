@@ -2,12 +2,37 @@ import type { ChapterStatus } from '@/types/book'
 
 export const CHAPTER_STATUS_META: Record<
   ChapterStatus,
-  { label: string; dotClass: string; badgeVariant: 'secondary' | 'outline' | 'default' }
+  {
+    label: string
+    dotClass: string
+    iconChipClass: string
+    badgeVariant: 'secondary' | 'outline' | 'default'
+  }
 > = {
-  ideia: { label: 'Ideia', dotClass: 'bg-stone-400', badgeVariant: 'outline' },
-  rascunho: { label: 'Rascunho', dotClass: 'bg-amber-500', badgeVariant: 'secondary' },
-  revisao: { label: 'Em revisão', dotClass: 'bg-blue-500', badgeVariant: 'secondary' },
-  pronto: { label: 'Pronto', dotClass: 'bg-emerald-600', badgeVariant: 'default' },
+  ideia: {
+    label: 'Ideia',
+    dotClass: 'bg-stone-400',
+    iconChipClass: 'bg-stone-500/12 text-stone-600 dark:text-stone-300',
+    badgeVariant: 'outline',
+  },
+  rascunho: {
+    label: 'Rascunho',
+    dotClass: 'bg-amber-500',
+    iconChipClass: 'bg-amber-500/15 text-amber-700 dark:text-amber-300',
+    badgeVariant: 'secondary',
+  },
+  revisao: {
+    label: 'Em revisão',
+    dotClass: 'bg-blue-500',
+    iconChipClass: 'bg-blue-500/15 text-blue-700 dark:text-blue-300',
+    badgeVariant: 'secondary',
+  },
+  pronto: {
+    label: 'Pronto',
+    dotClass: 'bg-emerald-600',
+    iconChipClass: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300',
+    badgeVariant: 'default',
+  },
 }
 
 export function countWords(text: string): number {

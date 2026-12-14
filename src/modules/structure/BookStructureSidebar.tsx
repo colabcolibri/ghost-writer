@@ -54,7 +54,7 @@ import {
   type SectionGroup,
   type SectionPresetId,
 } from '@/lib/editorial-sections'
-import { CHAPTER_STATUS_META, countWords, formatNumber } from '@/lib/text-metrics'
+import { CHAPTER_STATUS_META } from '@/lib/text-metrics'
 import { cn, createId } from '@ghost/ui'
 import type {
   BookChapter,
@@ -207,7 +207,7 @@ function PageAlignmentControls({
 
 export function BookStructureSidebar({
   meta,
-  chaptersContent,
+  chaptersContent: _chaptersContent,
   charactersCount,
   illustrationsCount,
   activeView,
@@ -307,11 +307,6 @@ export function BookStructureSidebar({
 
   const bodyPartIds = new Set(bodyParts.map((p) => p.id))
   const orphanTextChapters = textChapters.filter((ch) => !bodyPartIds.has(ch.partId))
-
-  const totalWords = meta.chapters.reduce(
-    (sum, ch) => sum + countWords(chaptersContent[ch.id] || ''),
-    0,
-  )
 
   function openNewChapterDialog(group: SectionGroup, preferredPartId?: string) {
     setNewChapterGroup(group)
@@ -556,18 +551,19 @@ export function BookStructureSidebar({
   }
 
   function renderChapterRow(chapter: BookChapter, list: BookChapter[], chIdx: number) {
-    const words = countWords(chaptersContent[chapter.id] || '')
     const status = CHAPTER_STATUS_META[chapter.status]
     const isActive = activeView === 'chapter' && activeChapterId === chapter.id
+    const isPromoDisabled = chapter.kind === 'promo' && chapter.promoEnabled === false
 
     return (
       <div
         key={chapter.id}
         className={cn(
-          'group relative flex items-center justify-between gap-1.5 rounded-md px-2 py-1.5 text-xs transition-colors',
+          'group relative flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs transition-colors',
           isActive
             ? 'bg-primary/10 text-primary ring-primary/25 font-medium ring-1'
-            : 'text-foreground/80 hover:bg-accent/60 hover:text-foreground',
+            : 'text-foreground/85 hover:bg-accent/60 hover:text-foreground',
+          isPromoDisabled && 'opacity-55',
         )}
       >
         <button
@@ -576,14 +572,28 @@ export function BookStructureSidebar({
           className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
         >
           <span
-            className={cn('size-1.5 shrink-0 rounded-full', status.dotClass)}
-            title={t(`status.${chapter.status}`)}
-          />
-          {renderSectionIcon(inferChapterPresetId(chapter), 'size-3.5 shrink-0 text-muted-foreground/80')}
+            className={cn(
+              'flex size-6 shrink-0 items-center justify-center rounded-md transition-colors',
+              isPromoDisabled ? 'bg-muted text-muted-foreground' : status.iconChipClass,
+            )}
+            title={
+              chapter.kind === 'promo'
+                ? `${t(`status.${chapter.status}`)} · ${isPromoDisabled ? 'Oculto no PDF' : 'Visível no PDF'}`
+                : t(`status.${chapter.status}`)
+            }
+          >
+            {renderSectionIcon(inferChapterPresetId(chapter), 'size-3.5 shrink-0')}
+          </span>
           <span className="truncate">{chapter.title}</span>
         </button>
 
-        <div className="flex shrink-0 items-center gap-1">
+        <div
+          className={cn(
+            'pointer-events-none absolute top-1/2 right-1 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md py-0.5 pr-0.5 pl-5 opacity-0 transition-opacity',
+            'from-sidebar via-sidebar/95 bg-gradient-to-l to-transparent',
+            'group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
+          )}
+        >
           {chapter.kind === 'promo' && (
             <button
               type="button"
@@ -607,39 +617,34 @@ export function BookStructureSidebar({
               {chapter.promoEnabled !== false ? 'ON' : 'OFF'}
             </button>
           )}
-          <div className="hidden items-center gap-0.5 group-hover:flex">
-            {chIdx > 0 && (
-              <button
-                type="button"
-                onClick={() => void swapChapterOrder(list, chapter.id, -1)}
-                className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                title={t('sidebar.moveUp')}
-              >
-                <ArrowUp className="size-3" />
-              </button>
-            )}
-            {chIdx < list.length - 1 && (
-              <button
-                type="button"
-                onClick={() => void swapChapterOrder(list, chapter.id, 1)}
-                className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-                title={t('sidebar.moveDown')}
-              >
-                <ArrowDown className="size-3" />
-              </button>
-            )}
+          {chIdx > 0 && (
             <button
               type="button"
-              onClick={() => openEditChapter(chapter)}
-              className="text-muted-foreground hover:text-foreground p-0.5 cursor-pointer"
-              title={t('common.edit')}
+              onClick={() => void swapChapterOrder(list, chapter.id, -1)}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
+              title={t('sidebar.moveUp')}
             >
-              <Pencil className="size-3" />
+              <ArrowUp className="size-3" />
             </button>
-          </div>
-          <span className="text-muted-foreground text-xs tabular-nums group-hover:hidden">
-            {formatNumber(words)}
-          </span>
+          )}
+          {chIdx < list.length - 1 && (
+            <button
+              type="button"
+              onClick={() => void swapChapterOrder(list, chapter.id, 1)}
+              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
+              title={t('sidebar.moveDown')}
+            >
+              <ArrowDown className="size-3" />
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => openEditChapter(chapter)}
+            className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
+            title={t('common.edit')}
+          >
+            <Pencil className="size-3" />
+          </button>
         </div>
       </div>
     )
@@ -658,7 +663,7 @@ export function BookStructureSidebar({
         <button
           type="button"
           onClick={() => toggleCollapsed(params.groupId)}
-          className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-[11px] font-bold tracking-wider uppercase transition-colors cursor-pointer"
+          className="text-muted-foreground hover:text-foreground flex min-w-0 flex-1 items-center gap-1.5 rounded px-1 py-0.5 text-left text-xs font-semibold tracking-wide uppercase transition-colors cursor-pointer"
         >
           {isCollapsed ? (
             <ChevronRight className="size-3.5 shrink-0 opacity-70" />
@@ -666,11 +671,11 @@ export function BookStructureSidebar({
             <ChevronDown className="size-3.5 shrink-0 opacity-70" />
           )}
           <span className="truncate">{params.label}</span>
-          <span className="bg-muted text-muted-foreground rounded-full px-1.5 py-px text-[10px] font-semibold tabular-nums">
+          <span className="text-muted-foreground/75 text-xs font-medium tabular-nums">
             {params.count}
           </span>
         </button>
-        <div className="flex shrink-0 items-center gap-0.5 opacity-45 transition-opacity group-hover:opacity-100">
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
           <button
             type="button"
             onClick={params.onAddChapter}
@@ -693,21 +698,21 @@ export function BookStructureSidebar({
             id: 'overview' as const,
             icon: <LayoutDashboard className="size-3.5 shrink-0" />,
             label: t('sidebar.overview'),
-            badge: `${formatNumber(totalWords)} ${t('common.words')}`,
+            badge: null,
             onClick: onSelectOverview,
           },
           {
             id: 'characters' as const,
             icon: <Users className="size-3.5 shrink-0" />,
             label: kindLabels.castNav,
-            badge: String(charactersCount),
+            badge: charactersCount > 0 ? String(charactersCount) : null,
             onClick: onSelectCharacters,
           },
           {
             id: 'illustrations' as const,
             icon: <ImageIcon className="size-3.5 shrink-0" />,
             label: kindLabels.illustrationsNav,
-            badge: String(illustrationsCount),
+            badge: illustrationsCount > 0 ? String(illustrationsCount) : null,
             onClick: onSelectIllustrations,
           },
           {
@@ -738,7 +743,7 @@ export function BookStructureSidebar({
               {nav.badge !== null && (
                 <span
                   className={cn(
-                    'shrink-0 rounded-full px-1.5 py-px text-[11px] tabular-nums',
+                    'shrink-0 rounded-full px-1.5 py-px text-xs tabular-nums',
                     active
                       ? 'bg-primary/15 text-primary'
                       : 'bg-muted/80 text-muted-foreground',
@@ -753,7 +758,7 @@ export function BookStructureSidebar({
       </div>
 
       <div className="border-border/40 flex shrink-0 items-center justify-between border-b px-3 py-2">
-        <span className="text-muted-foreground text-[11px] font-bold tracking-wider uppercase">
+        <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
           {t('sidebar.structure')}
         </span>
         <div className="flex items-center gap-0.5">
@@ -840,11 +845,11 @@ export function BookStructureSidebar({
                             <ChevronDown className="size-3.5 shrink-0 opacity-70" />
                           )}
                           <span className="truncate">{part.title}</span>
-                          <span className="text-muted-foreground text-[10px] font-normal tabular-nums">
+                          <span className="text-muted-foreground text-xs font-normal tabular-nums">
                             ({chapters.length})
                           </span>
                         </button>
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-35 transition-opacity group-hover:opacity-100">
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
                           {partIdx > 0 && (
                             <button
                               type="button"

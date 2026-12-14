@@ -426,6 +426,15 @@ export function App() {
       <AppShell
         sidebarOpen={sidebarOpen}
         inspectorOpen={inspectorOpen}
+        resizablePanels
+        sidebarDefaultWidth={272}
+        sidebarMinWidth={210}
+        sidebarMaxWidth={420}
+        inspectorDefaultWidth={348}
+        inspectorMinWidth={290}
+        inspectorMaxWidth={560}
+        minMainWidth={360}
+        panelStorageKey="ghost-writer:panels"
         header={
           <>
             <div className="flex min-w-0 items-center gap-2">
@@ -709,6 +718,10 @@ export function App() {
             }
             onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
             onOpenImagePicker={() => setImagePickerOpen(true)}
+            onOpenInAgentChat={(prompt, displayLabel) => {
+              setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
+              setAgentChatOpen(true)
+            }}
           />
         )}
       </AppShell>
