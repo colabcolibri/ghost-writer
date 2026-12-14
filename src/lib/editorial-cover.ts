@@ -205,7 +205,7 @@ export function resolveCoverTheme(
   const isDarkBackground = effectiveBg ? isHexDark(effectiveBg) : false
   const customText = coverConfig?.textColor?.trim() || ''
   const effectiveText =
-    customText || (customBg ? (isDarkBackground ? '#f8f5ef' : '#1f1b16') : undefined)
+    customText || (effectiveBg ? (isDarkBackground ? '#f8f5ef' : '#1f1b16') : undefined)
 
   return {
     backgroundColor: effectiveBg,

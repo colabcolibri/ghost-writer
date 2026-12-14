@@ -576,7 +576,7 @@ export function ChapterEditorView({
             </TabsList>
           </Tabs>
 
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
               <>
                 <Button

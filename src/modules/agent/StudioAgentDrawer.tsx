@@ -1316,7 +1316,11 @@ export function StudioAgentDrawer({
               >
                 <SelectTrigger className="h-8 w-44 shrink-0 overflow-hidden text-xs">
                   <span className="truncate">
-                    <SelectValue />
+                    <SelectValue>
+                      {activeProvider
+                        ? `${activeProvider.name} ${activeProvider.installed && activeProvider.authenticated ? '●' : '○'}`
+                        : undefined}
+                    </SelectValue>
                   </span>
                 </SelectTrigger>
                 <SelectContent>

@@ -21,7 +21,7 @@ export default defineConfig({
         target: apiTarget,
         changeOrigin: false,
       },
-      '/mcp': {
+      '^/mcp(?:/|$)': {
         target: apiTarget,
         changeOrigin: false,
       },
