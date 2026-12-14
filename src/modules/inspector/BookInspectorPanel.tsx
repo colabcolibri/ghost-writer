@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Bookmark, MapPin, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { AlertTriangle, Bookmark, MapPin, Pencil, Plus, Search, StickyNote, Tag, Trash2 } from 'lucide-react'
 import {
   AppConfirmDialog,
   AppDialog,
@@ -212,11 +212,11 @@ export function BookInspectorPanel({
   }
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-w-0 flex-col overflow-x-hidden">
       <Tabs
         value={activeTab}
         onValueChange={(v) => onTabChange(v as InspectorTab)}
-        className="flex h-full flex-col"
+        className="flex h-full min-w-0 flex-col"
       >
         <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2">
           <TabsList className="h-8 w-full p-0.5">
@@ -241,10 +241,10 @@ export function BookInspectorPanel({
         </div>
 
         {/* TAB 1: TRECHOS MARCADOS */}
-        <TabsContent value="marks" className="mt-0 flex min-h-0 flex-1 flex-col">
-          <div className="border-border/50 flex items-center justify-between gap-2 border-b px-3 py-2">
+        <TabsContent value="marks" className="mt-0 flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="border-border/50 flex min-w-0 items-center justify-between gap-1.5 border-b px-2.5 py-2">
             <Select value={selectedCategoryFilter} onValueChange={(v) => v !== null && setSelectedCategoryFilter(v)}>
-              <SelectTrigger className="h-7 flex-1 border-transparent bg-transparent text-xs shadow-none hover:border-input">
+              <SelectTrigger className="h-7 min-w-0 flex-1 border-transparent bg-transparent text-xs shadow-none hover:border-input">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -256,14 +256,30 @@ export function BookInspectorPanel({
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex shrink-0 items-center gap-1">
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={openNewChapterNoteDialog}>
-                <Plus className="size-3.5" />
-                {t('inspector.newChapterNote')}
+            <div className="flex shrink-0 items-center gap-0.5">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-0.5 px-1.5 text-xs"
+                onClick={openNewChapterNoteDialog}
+                title={t('inspector.newChapterNote')}
+                aria-label={t('inspector.newChapterNote')}
+              >
+                <Plus className="size-3" />
+                <StickyNote className="size-3.5" />
               </Button>
-              <Button variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={() => setCatDialogOpen(true)}>
-                <Plus className="size-3.5" />
-                {t('inspector.newCategory')}
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-7 gap-0.5 px-1.5 text-xs"
+                onClick={() => setCatDialogOpen(true)}
+                title={t('inspector.newCategory')}
+                aria-label={t('inspector.newCategory')}
+              >
+                <Plus className="size-3" />
+                <Tag className="size-3.5" />
               </Button>
             </div>
           </div>
