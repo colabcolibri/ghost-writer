@@ -11,6 +11,7 @@ import {
   FileText,
   Image,
   LayoutTemplate,
+  PanelRightOpen,
   PenLine,
   Printer,
   RotateCcw,
@@ -400,7 +401,7 @@ export function ChapterEditorView({
 
   const handleToggleReviewMode = useCallback((enabled: boolean) => {
     setReviewMode(enabled)
-    if (enabled) setReviewPanelOpen(true)
+    setReviewPanelOpen(enabled)
   }, [])
 
   const onChangeModeRef = useRef(onChangeMode)
@@ -665,34 +666,33 @@ export function ChapterEditorView({
               <>
                 <Button
                   type="button"
-                  variant={reviewMode || reviewPanelOpen ? 'secondary' : 'outline'}
+                  variant={reviewMode ? 'secondary' : 'outline'}
                   size="sm"
                   className={cn(
                     'h-8 shrink-0 gap-1.5 px-2.5 text-xs',
                     reviewMode && 'bg-primary/15 text-primary border-primary/30',
                   )}
-                  onClick={() => {
-                    if (!reviewPanelOpen) {
-                      setReviewPanelOpen(true)
-                      if (!reviewMode && reviewItemsCount === 0) {
-                        setReviewMode(true)
-                      }
-                    } else if (reviewMode) {
-                      setReviewMode(false)
-                    } else {
-                      setReviewPanelOpen(false)
-                    }
-                  }}
+                  onClick={() => handleToggleReviewMode(!reviewMode)}
                   title={t('editor.reviewModeTitle')}
                 >
                   <FileDiff className="size-3.5" />
                   {t('editor.reviewModeLabel')}
-                  {reviewItemsCount > 0 && (
+                </Button>
+                {!reviewPanelOpen && reviewItemsCount > 0 && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    className="h-8 shrink-0 gap-1 px-2 text-xs"
+                    onClick={() => setReviewPanelOpen(true)}
+                    title={t('editor.reviewModeTitle')}
+                  >
+                    <PanelRightOpen className="text-primary size-3.5" />
                     <span className="bg-primary/15 text-primary rounded-full px-1.5 text-xs font-semibold tabular-nums">
                       {reviewItemsCount}
                     </span>
-                  )}
-                </Button>
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="outline"
