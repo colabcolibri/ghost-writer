@@ -651,7 +651,7 @@ export const en: TranslationDict = {
     reviewModeLabel: 'Review',
     reviewModeTitle: 'Toggle Review Mode (inline Accept/Reject proposals)',
     templatesLabel: 'Templates',
-    templatesTitle: 'Insert or save structured template',
+    templatesTitle: 'Insert structured template',
     markdownModeTitle: 'Toggle Markdown source mode (.md)',
     selectPassageHint: 'Select a passage in the text before clicking “Mark Passage”.',
     charactersCitedFooter: '{count} characters cited in this chapter',

@@ -887,8 +887,6 @@ export function ChapterEditorView({
                 open={templatesOpen}
                 onOpenChange={setTemplatesOpen}
                 customTemplates={WRITER_DOMAIN_TEMPLATES}
-                currentDocumentMarkdown={latestDraftRef.current}
-                currentDocumentTitle={chapter.title}
                 onInsertTemplate={(markdown) => {
                   if (sourceMode) {
                     const next = latestDraftRef.current

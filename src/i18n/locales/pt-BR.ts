@@ -651,7 +651,7 @@ export const ptBR = {
     reviewModeLabel: 'Revisão',
     reviewModeTitle: 'Habilitar ou desabilitar Modo Revisão (propostas inline Aceitar/Rejeitar)',
     templatesLabel: 'Templates',
-    templatesTitle: 'Inserir ou salvar template estruturado',
+    templatesTitle: 'Inserir template estruturado',
     markdownModeTitle: 'Alternar modo código-fonte Markdown (.md)',
     selectPassageHint: 'Selecione um trecho no texto antes de clicar em “Marcar Trecho”.',
     charactersCitedFooter: '{count} personagens citados neste capítulo',
