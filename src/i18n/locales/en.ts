@@ -648,6 +648,13 @@ export const en: TranslationDict = {
     ignoredMentionsTitle: 'Ignored mentions in this chapter',
     restoreMention: 'Restore',
     restoreAllMentions: 'Restore all',
+    reviewModeLabel: 'Review',
+    reviewModeTitle: 'Toggle Review Mode (inline Accept/Reject proposals)',
+    templatesLabel: 'Templates',
+    templatesTitle: 'Insert or save structured template',
+    markdownModeTitle: 'Toggle Markdown source mode (.md)',
+    selectPassageHint: 'Select a passage in the text before clicking “Mark Passage”.',
+    charactersCitedFooter: '{count} characters cited in this chapter',
     footerStats: '{words} words · ~{min} min read',
     writePlaceholder:
       'Write this chapter here... Select any passage and click "Mark Passage" to tag it.',

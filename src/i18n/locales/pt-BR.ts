@@ -648,6 +648,13 @@ export const ptBR = {
     restoreMention: 'Restaurar',
     restoreAllMentions: 'Restaurar todas',
     footerStats: '{words} palavras · ~{min} min de leitura',
+    reviewModeLabel: 'Revisão',
+    reviewModeTitle: 'Habilitar ou desabilitar Modo Revisão (propostas inline Aceitar/Rejeitar)',
+    templatesLabel: 'Templates',
+    templatesTitle: 'Inserir ou salvar template estruturado',
+    markdownModeTitle: 'Alternar modo código-fonte Markdown (.md)',
+    selectPassageHint: 'Selecione um trecho no texto antes de clicar em “Marcar Trecho”.',
+    charactersCitedFooter: '{count} personagens citados neste capítulo',
     writePlaceholder:
       'Escreva este capítulo aqui... Selecione qualquer trecho e clique em "Marcar Trecho" para etiquetar.',
     markDialogTitle: 'Marcar Trecho Específico',

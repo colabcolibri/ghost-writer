@@ -7,8 +7,10 @@ import {
   Eye,
   EyeOff,
   FileCode2,
+  FileDiff,
   FileText,
   Image,
+  LayoutTemplate,
   PenLine,
   Printer,
   RotateCcw,
@@ -59,7 +61,12 @@ import {
   formatNumber,
 } from '@/lib/text-metrics'
 import { threadsRepository } from '@/lib/threads-repository'
-import { cn, type EditorMentionItem } from '@ghost/ui'
+import {
+  cn,
+  EditorTemplatePickerDialog,
+  type EditorMentionItem,
+  type EditorTemplateItem,
+} from '@ghost/ui'
 import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog, CoverConfigEditor } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
@@ -86,6 +93,48 @@ import {
   type PassageMark,
   type TagCategory,
 } from '@/types/book'
+
+const WRITER_DOMAIN_TEMPLATES: EditorTemplateItem[] = [
+  {
+    id: 'writer-scene-beat',
+    categoryPt: 'Ghost Writer · Narrativa',
+    categoryEn: 'Ghost Writer · Narrative',
+    labelPt: 'Bloco de Cena Narrativa',
+    labelEn: 'Narrative Scene Beat',
+    descriptionPt: 'Objetivo do personagem, obstáculo imediato, virada e gancho emocional.',
+    descriptionEn: 'Character goal, obstacle, turn, and emotional hook.',
+    markdown: [
+      ':::callout[tip]',
+      '**Nota de cena (remover antes da revisão final):** Objetivo · Conflito · Virada.',
+      ':::',
+      '',
+      'Comece a cena no momento em que a tensão já está em movimento...',
+    ].join('\n'),
+  },
+  {
+    id: 'writer-nonfiction-module',
+    categoryPt: 'Ghost Writer · Não-Ficção',
+    categoryEn: 'Ghost Writer · Non-Fiction',
+    labelPt: 'Seção Didática (Conceito + Prática)',
+    labelEn: 'Didactic Section (Concept + Practice)',
+    descriptionPt: 'Ideia central, exemplo real, exercício prático e resumo em callout.',
+    descriptionEn: 'Core idea, real example, practical exercise, and callout takeaway.',
+    markdown: [
+      '## Título da Seção',
+      '',
+      'Apresente o conceito central de forma clara e direta.',
+      '',
+      ':::callout[info]',
+      '**Ideia-chave:** sintetize em uma frase o que o leitor deve levar desta seção.',
+      ':::',
+      '',
+      '### Prática aplicada',
+      '',
+      '- [ ] Passo 1 — observe a situação concreta',
+      '- [ ] Passo 2 — aplique o princípio no próximo diálogo',
+    ].join('\n'),
+  },
+]
 
 export type EditorMode = 'write' | 'mapped' | 'editorial'
 export type MappedScope = 'chapter' | 'book'
@@ -204,6 +253,8 @@ export function ChapterEditorView({
 
   const [draftContent, setDraftContent] = useState(content)
   const [sourceMode, setSourceMode] = useState(false)
+  const [reviewMode, setReviewMode] = useState(false)
+  const [templatesOpen, setTemplatesOpen] = useState(false)
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
   const [mappedScope, setMappedScope] = useState<MappedScope>('chapter')
@@ -596,6 +647,31 @@ export function ChapterEditorView({
               <>
                 <Button
                   type="button"
+                  variant={reviewMode ? 'secondary' : 'outline'}
+                  size="sm"
+                  className={cn(
+                    'h-8 shrink-0 gap-1.5 px-2.5 text-xs',
+                    reviewMode && 'bg-primary/15 text-primary border-primary/30',
+                  )}
+                  onClick={() => setReviewMode((prev) => !prev)}
+                  title={t('editor.reviewModeTitle')}
+                >
+                  <FileDiff className="size-3.5" />
+                  {t('editor.reviewModeLabel')}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
+                  onClick={() => setTemplatesOpen(true)}
+                  title={t('editor.templatesTitle')}
+                >
+                  <LayoutTemplate className="size-3.5" />
+                  {t('editor.templatesLabel')}
+                </Button>
+                <Button
+                  type="button"
                   variant={sourceMode ? 'secondary' : 'outline'}
                   size="sm"
                   className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
@@ -608,7 +684,7 @@ export function ChapterEditorView({
                       setSourceMode(true)
                     }
                   }}
-                  title="Alternar modo código-fonte Markdown (.md)"
+                  title={t('editor.markdownModeTitle')}
                 >
                   <FileCode2 className="size-3.5" />
                   Markdown
@@ -791,6 +867,8 @@ export function ChapterEditorView({
                   editor={tiptapEditor}
                   documentKey={`${bookMeta.id}::${chapter.id}`}
                   documentTitle={chapter.title}
+                  reviewMode={reviewMode}
+                  onToggleReviewMode={setReviewMode}
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}
                   onSendAnnotationsToAi={
@@ -805,6 +883,29 @@ export function ChapterEditorView({
                   }
                 />
               )}
+              <EditorTemplatePickerDialog
+                open={templatesOpen}
+                onOpenChange={setTemplatesOpen}
+                customTemplates={WRITER_DOMAIN_TEMPLATES}
+                currentDocumentMarkdown={latestDraftRef.current}
+                currentDocumentTitle={chapter.title}
+                onInsertTemplate={(markdown) => {
+                  if (sourceMode) {
+                    const next = latestDraftRef.current
+                      ? `${latestDraftRef.current.trimEnd()}\n\n${markdown}`
+                      : markdown
+                    latestDraftRef.current = next
+                    setDraftContent(next)
+                    scheduleSmartSave(next)
+                  } else {
+                    tiptapEditor
+                      ?.chain()
+                      .focus()
+                      .insertContent(markdown, { contentType: 'markdown' } as Record<string, unknown>)
+                      .run()
+                  }
+                }}
+              />
             </div>
           </div>
         )}
@@ -1129,11 +1230,11 @@ export function ChapterEditorView({
           {t('editor.footerStats', { words: formatNumber(words), min: readingMin })}
         </span>
         {selectionHint ? (
-          <span className="text-primary font-medium">
-            Selecione um trecho no texto antes de clicar em “Marcar Trecho”.
-          </span>
+          <span className="text-primary font-medium">{t('editor.selectPassageHint')}</span>
         ) : (
-          <span>{detectedCharactersInChapter.length} personagens citados neste capítulo</span>
+          <span>
+            {t('editor.charactersCitedFooter', { count: detectedCharactersInChapter.length })}
+          </span>
         )}
       </div>
 
