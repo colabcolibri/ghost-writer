@@ -2,7 +2,7 @@ import { ChapterContextPanel } from '@/modules/inspector/ChapterContextPanel'
 import { useChapterContext } from '@/modules/inspector/use-chapter-context'
 import { useCoauthorPlacement } from '@/modules/agent/use-coauthor-window'
 import type { OverviewTarget } from '@/modules/overview/BookOverviewView'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -42,28 +42,35 @@ import { useI18n } from '@/i18n'
 import { captureMarkAnchor } from '@/lib/mark-anchoring'
 import { CommandMenu, GitHistoryDialog, createId, StudioTools, type StudioCommand } from '@ghost/ui'
 import { StudioAgentDrawer, type AgentView, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
-import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
-import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
+import type { EditorMode, JumpTarget } from '@/modules/editor/ChapterEditorView'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
 import { type AssetSection, BookAssetsTab } from '@/modules/inspector/BookAssetsTab'
-import { BookCharactersView } from '@/modules/characters/BookCharactersView'
-import { BookConceptsView } from '@/modules/concepts/BookConceptsView'
-import { BookIllustrationsView } from '@/modules/illustrations/BookIllustrationsView'
 import { BookInspectorPanel, type InspectorTab } from '@/modules/inspector/BookInspectorPanel'
-import { PublicHomeView } from '@/modules/home/PublicHomeView'
-import { BookLibraryView } from '@/modules/library/BookLibraryView'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { bookRepository } from '@/lib/book-repository'
-import { BookOverviewView } from '@/modules/overview/BookOverviewView'
 import { BookStructureSidebar } from '@/modules/structure/BookStructureSidebar'
 import { StudioHeaderMenu } from '@/modules/studio/StudioHeaderMenu'
-import { StylesheetView } from '@/modules/stylesheet/StylesheetView'
-import { McpDocsView } from '@/modules/mcp/McpDocsView'
-import { BookThreadsView } from '@/modules/threads/BookThreadsView'
-import { StoryViewerView } from '@/modules/viewer/StoryViewerView'
 import type { BookChapter } from '@/types/book'
+
+const BookCharactersView = lazy(() => import('@/modules/characters/BookCharactersView').then(m => ({ default: m.BookCharactersView })))
+const BookConceptsView = lazy(() => import('@/modules/concepts/BookConceptsView').then(m => ({ default: m.BookConceptsView })))
+const BookIllustrationsView = lazy(() => import('@/modules/illustrations/BookIllustrationsView').then(m => ({ default: m.BookIllustrationsView })))
+const BookThreadsView = lazy(() => import('@/modules/threads/BookThreadsView').then(m => ({ default: m.BookThreadsView })))
+const BookOverviewView = lazy(() => import('@/modules/overview/BookOverviewView').then(m => ({ default: m.BookOverviewView })))
+const ChapterEditorView = lazy(() => import('@/modules/editor/ChapterEditorView').then(m => ({ default: m.ChapterEditorView })))
+const BookLibraryView = lazy(() => import('@/modules/library/BookLibraryView').then(m => ({ default: m.BookLibraryView })))
+const PublicHomeView = lazy(() => import('@/modules/home/PublicHomeView').then(m => ({ default: m.PublicHomeView })))
+const StoryViewerView = lazy(() => import('@/modules/viewer/StoryViewerView').then(m => ({ default: m.StoryViewerView })))
+const StylesheetView = lazy(() => import('@/modules/stylesheet/StylesheetView').then(m => ({ default: m.StylesheetView })))
+const McpDocsView = lazy(() => import('@/modules/mcp/McpDocsView').then(m => ({ default: m.McpDocsView })))
+const PdfPreviewDialog = lazy(() => import('@/modules/editorial/PdfPreviewDialog').then(m => ({ default: m.PdfPreviewDialog })))
+
+function ViewLoading() {
+  const { t } = useI18n()
+  return <div role="status" className="text-muted-foreground grid h-full place-items-center p-6 text-sm">{t('common.loading')}</div>
+}
 
 function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search)
@@ -109,6 +116,10 @@ function readInitialUrlState() {
 }
 
 export function App() {
+  return <Suspense fallback={<ViewLoading />}><WriterApp /></Suspense>
+}
+
+function WriterApp() {
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const [reviewPanelOpen, setReviewPanelOpen] = useState(false)
@@ -119,12 +130,12 @@ export function App() {
   const [requestedTool, setRequestedTool] = useState<'review' | 'write' | 'markdown'>()
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<string>(() => window.location.pathname)
-  const initialUrl = useState(readInitialUrlState)[0]
+  const [initialUrl] = useState(readInitialUrlState)
+  const [openingLink, setOpeningLink] = useState(Boolean(initialUrl.book))
 
   const {
     books,
     loadingList,
-    activeBookId,
     bundle,
     loadingBook,
     saveState,
@@ -213,13 +224,12 @@ export function App() {
   }, [agentChatOpen])
 
   useEffect(() => {
-    if (initialUrl.book && !activeBookId) {
-      void openBook(initialUrl.book)
-    }
-  }, [])
+    if (!initialUrl.book) return
+    void openBook(initialUrl.book).finally(() => setOpeningLink(false))
+  }, [initialUrl.book, openBook])
 
   useEffect(() => {
-    if (route === '/stylesheet' || route === '/mcp-guide') return
+    if (openingLink || route === '/stylesheet' || route === '/mcp-guide') return
     const params = new URLSearchParams()
     if (bundle) {
       params.set('book', bundle.meta.id)
@@ -245,6 +255,7 @@ export function App() {
     }
   }, [
     route,
+    openingLink,
     bundle?.meta.id,
     publicStoryId,
     studioMode,
@@ -354,6 +365,8 @@ export function App() {
       </TooltipProvider>
     )
   }
+
+  if (!bundle && openingLink) return <ViewLoading />
 
   if (!bundle) {
     return (
@@ -785,6 +798,7 @@ export function App() {
           />
         }
       >
+        <Suspense fallback={<ViewLoading />}>
         {activeView === 'overview' ? (
           <BookOverviewView
             target={overviewTarget}
@@ -899,10 +913,12 @@ export function App() {
             }}
           />
         )}
+        </Suspense>
       </AppShell>
 
+      {pdfPreviewScope && <Suspense fallback={<div className="fixed inset-0 z-50 bg-background/70"><ViewLoading /></div>}>
       <PdfPreviewDialog
-        open={Boolean(pdfPreviewScope)}
+        open
         onOpenChange={(open) => !open && setPdfPreviewScope(null)}
         bookMeta={bundle.meta}
         chaptersToRender={
@@ -926,6 +942,7 @@ export function App() {
             : t('app.pdfTitleBook', { title: bundle.meta.title })
         }
       />
+      </Suspense>}
 
       <SettingsDialog
         open={settingsOpen}
