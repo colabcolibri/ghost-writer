@@ -818,9 +818,20 @@ export function ChapterEditorView({
               ) : (
                 <MarkdownEditorSurface
                   editor={tiptapEditor}
+                  documentTitle={chapter.title}
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}
                   onAskAiSelection={onOpenInAgentChat ? handleAskAiSelection : undefined}
+                  onSendAnnotationsToAi={
+                    onOpenInAgentChat
+                      ? (annotations, batchPrompt) => {
+                          onOpenInAgentChat(
+                            batchPrompt,
+                            `Revisar ${annotations.length} marcação(ões) — ${chapter.title}`,
+                          )
+                        }
+                      : undefined
+                  }
                 />
               )}
             </div>
