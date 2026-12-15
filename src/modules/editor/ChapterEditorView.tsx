@@ -20,10 +20,12 @@ import {
 } from 'lucide-react'
 import {
   DocumentLayoutDialog,
+  EditorReviewSidebar,
   getSelectedEditorText,
   MarkdownEditorSurface,
   MarkdownFormatToolbar,
   MarkdownSourceEditor,
+  useEditorReviewState,
   useMarkdownTiptap,
 } from '@ghost/ui'
 import {
@@ -254,6 +256,8 @@ export function ChapterEditorView({
   const [draftContent, setDraftContent] = useState(content)
   const [sourceMode, setSourceMode] = useState(false)
   const [reviewMode, setReviewMode] = useState(false)
+  const [reviewPanelOpen, setReviewPanelOpen] = useState(false)
+  const prevReviewCountRef = useRef(0)
   const [templatesOpen, setTemplatesOpen] = useState(false)
 
   const [highlightedParagraph, setHighlightedParagraph] = useState<number | null>(null)
@@ -384,6 +388,20 @@ export function ChapterEditorView({
       commitValue(latestDraftRef.current)
     },
   })
+
+  const { totalCount: reviewItemsCount } = useEditorReviewState(tiptapEditor)
+
+  useEffect(() => {
+    if (reviewItemsCount > prevReviewCountRef.current) {
+      setReviewPanelOpen(true)
+    }
+    prevReviewCountRef.current = reviewItemsCount
+  }, [reviewItemsCount])
+
+  const handleToggleReviewMode = useCallback((enabled: boolean) => {
+    setReviewMode(enabled)
+    if (enabled) setReviewPanelOpen(true)
+  }, [])
 
   const onChangeModeRef = useRef(onChangeMode)
   onChangeModeRef.current = onChangeMode
@@ -647,17 +665,33 @@ export function ChapterEditorView({
               <>
                 <Button
                   type="button"
-                  variant={reviewMode ? 'secondary' : 'outline'}
+                  variant={reviewMode || reviewPanelOpen ? 'secondary' : 'outline'}
                   size="sm"
                   className={cn(
                     'h-8 shrink-0 gap-1.5 px-2.5 text-xs',
                     reviewMode && 'bg-primary/15 text-primary border-primary/30',
                   )}
-                  onClick={() => setReviewMode((prev) => !prev)}
+                  onClick={() => {
+                    if (!reviewPanelOpen) {
+                      setReviewPanelOpen(true)
+                      if (!reviewMode && reviewItemsCount === 0) {
+                        setReviewMode(true)
+                      }
+                    } else if (reviewMode) {
+                      setReviewMode(false)
+                    } else {
+                      setReviewPanelOpen(false)
+                    }
+                  }}
                   title={t('editor.reviewModeTitle')}
                 >
                   <FileDiff className="size-3.5" />
                   {t('editor.reviewModeLabel')}
+                  {reviewItemsCount > 0 && (
+                    <span className="bg-primary/15 text-primary rounded-full px-1.5 text-xs font-semibold tabular-nums">
+                      {reviewItemsCount}
+                    </span>
+                  )}
                 </Button>
                 <Button
                   type="button"
@@ -814,8 +848,9 @@ export function ChapterEditorView({
           />
         )}
 
-      {/* Main Canvas */}
-      <ScrollArea className="min-h-0 flex-1">
+      {/* Main Canvas + Word-style Review Sidebar */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <ScrollArea className="min-h-0 flex-1">
         {mode === 'write' && chapter.kind === 'catalog' && (
           <CatalogEditorView
             bookMeta={bookMeta}
@@ -868,7 +903,8 @@ export function ChapterEditorView({
                   documentKey={`${bookMeta.id}::${chapter.id}`}
                   documentTitle={chapter.title}
                   reviewMode={reviewMode}
-                  onToggleReviewMode={setReviewMode}
+                  onToggleReviewMode={handleToggleReviewMode}
+                  hideReviewBar
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}
                   onSendAnnotationsToAi={
@@ -1221,6 +1257,31 @@ export function ChapterEditorView({
           </div>
         )}
       </ScrollArea>
+
+      {mode === 'write' &&
+        !sourceMode &&
+        chapter.kind !== 'catalog' &&
+        chapter.kind !== 'cover' && (
+          <EditorReviewSidebar
+            editor={tiptapEditor}
+            open={reviewPanelOpen}
+            onOpenChange={setReviewPanelOpen}
+            documentTitle={chapter.title}
+            reviewMode={reviewMode}
+            onToggleReviewMode={handleToggleReviewMode}
+            onSendAnnotationsToAi={
+              onOpenInAgentChat
+                ? (annotations, batchPrompt) => {
+                    onOpenInAgentChat(
+                      batchPrompt,
+                      `Revisar ${annotations.length} marcação(ões) — ${chapter.title}`,
+                    )
+                  }
+                : undefined
+            }
+          />
+        )}
+      </div>
 
       {/* Slim Footer */}
       <div className="no-print border-border/50 text-muted-foreground flex items-center justify-between border-t px-5 py-1.5 text-xs">
