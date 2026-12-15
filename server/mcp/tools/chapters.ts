@@ -40,7 +40,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
     {
       title: 'Salvar, editar trecho ou excluir capítulo',
       description:
-        'Mutação unificada de capítulo/seção: action="replace" (edita trecho exato com search/replace sem reescrever o arquivo), action="save" (cria/sobrescreve capítulo/seção com content e metadados opcionais) ou action="delete" (remove capítulo).',
+        'Mutação unificada de capítulo/seção: action="replace" (edita trecho exato com search/replace sem reescrever o arquivo), action="save" (cria/sobrescreve capítulo/seção com content e metadados opcionais) ou action="delete" (remove capítulo). Suporta Markdown completo (H1–H5, tabelas GFM, checklists, ==destaque== e :::callout[info|tip|warning|danger]\\n...\\n:::).',
       inputSchema: {
         action: z.enum(['save', 'replace', 'delete']),
         bookId: z.string().min(1).describe('ID do livro'),

@@ -789,6 +789,7 @@ export function ChapterEditorView({
               ) : (
                 <MarkdownEditorSurface
                   editor={tiptapEditor}
+                  documentKey={`${bookMeta.id}::${chapter.id}`}
                   documentTitle={chapter.title}
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}

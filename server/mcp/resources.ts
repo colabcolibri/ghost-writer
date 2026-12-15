@@ -38,6 +38,10 @@ Ao criar seções com \`gw_mutate_chapter\` (\`action: "save"\`), use os tipos e
 - **Abertura de capítulo:** \`![Legenda|abertura](assets/arquivo.webp)\` — cabeçalho visual no início do capítulo.
 - **Página inteira dedicada:** \`![Legenda|pagina-inteira](assets/arquivo.webp)\` — ocupa uma folha A5 inteira sem texto ao lado.
 - **Tamanhos aceitos:** \`pequena\` (\`sm\`), \`media\` (\`md\`), \`grande\` (\`lg\`) — ou **medidas customizadas** em percentual (\`45%\`), centímetros (\`4.2cm\`) ou pixels (\`260px\`), ex.: \`![Legenda|esquerda,4.2cm](assets/arquivo.webp)\`.
+- **Blocos editoriais avançados (editor + prévia + PDF):**
+  - **Callout (bloco de destaque):** use \`:::callout[info]\`, \`:::callout[tip]\`, \`:::callout[warning]\` ou \`:::callout[danger]\`, seguido do conteúdo Markdown e fechado com \`:::\` em linha própria.
+  - **Destaque inline:** \`==trecho destacado==\` (renderizado suavemente no editor e preservado no Markdown).
+  - **Títulos:** \`#\` até \`#####\` (H1–H5), listas, checklists (\`- [ ]\` / \`- [x]\`), tabelas GFM e blocos de código com linguagem (\`\`\`ts).
 - **Estilo visual global do livro (\`gw_mutate_book (target: "layout")\`):** você pode configurar tipografia (\`fontFamily\`: \`newsreader\` | \`eb-garamond\` | \`lora\` | \`merriweather\` | \`inter\`, \`fontSize\`, \`lineHeight\`, \`paragraphGap\`, \`firstLineIndent\`, \`textAlign\`: \`justify\` | \`left\`, \`hyphenation\`: \`true\` | \`false\`, \`paperColor\`: hex do papel na prévia e no PDF) e filtros não-destrutivos para todas as ilustrações (prévia + PDF): \`mode\` (\`none\` | \`duotone\` | \`grayscale\`), \`preset\` (\`ink-paper\`, \`classic-sepia\`, \`burgundy-ivory\`, \`night-indigo\`, \`moss-parchment\`, \`antique-gold\`), \`shadowColor\`, \`highlightColor\`, \`matchPaperHighlight\`, \`intensity\`, \`contrast\`, \`blendWithPaper\`, \`border\` (\`none\` | \`thin\` | \`double\`), \`corners\` (\`sharp\` | \`subtle\`), \`showCaptions\` (mostrar/ocultar legendas) e \`applyToCover\`.
 
 ## Consistência Visual (Obrigatório antes de gerar imagens)
