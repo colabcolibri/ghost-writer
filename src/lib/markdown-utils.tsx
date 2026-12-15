@@ -17,6 +17,7 @@ export type EditorialBlock =
   | { type: 'divider' }
   | { type: 'heading'; level: 1 | 2 | 3 | 4; text: string; align?: TextAlign }
   | { type: 'blockquote'; lines: string[]; align?: TextAlign }
+  | { type: 'callout'; tone: 'info' | 'tip' | 'warning' | 'danger'; lines: string[] }
   | { type: 'list'; items: string[]; ordered?: boolean; start?: number }
   | {
       type: 'table'
@@ -362,6 +363,37 @@ export function groupEditorialBlocks(paragraphs: string[]): EditorialBlock[] {
     const table = parseMarkdownTable(trimmed)
     if (table) {
       blocks.push({ type: 'table', ...table })
+      continue
+    }
+
+    const calloutOpenMatch = trimmed.match(/^:::callout(?:\[(info|tip|warning|danger)\])?\s*(?:\n([\s\S]*))?$/)
+    if (calloutOpenMatch) {
+      const tone = (calloutOpenMatch[1] || 'info') as 'info' | 'tip' | 'warning' | 'danger'
+      const bodyParts: string[] = []
+      const firstBody = calloutOpenMatch[2] || ''
+      if (/\n:::\s*$/.test(trimmed) || trimmed.trim().endsWith(':::')) {
+        const cleaned = firstBody.replace(/\n?:::\s*$/, '').trim()
+        if (cleaned) bodyParts.push(cleaned)
+      } else {
+        if (firstBody.trim()) bodyParts.push(firstBody.trim())
+        let j = i + 1
+        while (j < paragraphs.length) {
+          const seg = paragraphs[j].trim()
+          if (seg === ':::') {
+            i = j
+            break
+          }
+          if (seg.endsWith('\n:::') || seg.endsWith(':::')) {
+            const cleaned = seg.replace(/\n?:::\s*$/, '').trim()
+            if (cleaned) bodyParts.push(cleaned)
+            i = j
+            break
+          }
+          if (seg) bodyParts.push(seg)
+          j += 1
+        }
+      }
+      blocks.push({ type: 'callout', tone, lines: bodyParts.length > 0 ? bodyParts : [''] })
       continue
     }
 

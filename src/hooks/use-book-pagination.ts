@@ -202,6 +202,17 @@ function measureChapterPagesInDom(
       measurerEl.appendChild(el)
       continue
     }
+    if (block.type === 'callout') {
+      const aside = document.createElement('aside')
+      aside.className = 'my-3 space-y-1.5 rounded-lg border px-3.5 py-2.5 font-sans text-sm leading-relaxed'
+      for (const line of block.lines) {
+        const p = document.createElement('p')
+        p.textContent = stripMarkdownFormatting(line)
+        aside.appendChild(p)
+      }
+      measurerEl.appendChild(aside)
+      continue
+    }
     const el = document.createElement('p')
     el.className = block.align ? TEXT_ALIGN_CLASS[block.align] : 'text-justify'
     const suppressIndent =

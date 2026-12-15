@@ -235,6 +235,26 @@ export function ChapterProse({
           )
         }
 
+        if (block.type === 'callout') {
+          return (
+            <aside
+              key={idx}
+              className={cn(
+                'my-6 space-y-1.5 rounded-xl border px-4 py-3 font-sans text-sm leading-relaxed',
+                isPaged && 'break-inside-avoid',
+              )}
+              style={{
+                borderColor: palette.accent,
+                backgroundColor: `color-mix(in srgb, ${palette.accent} 10%, transparent)`,
+              }}
+            >
+              {block.lines.map((line, lIdx) => (
+                <p key={lIdx}>{renderInlineMarkdown(line)}</p>
+              ))}
+            </aside>
+          )
+        }
+
         if (block.type === 'blockquote') {
           const bqAlign = block.align || overrideTextAlign
           return (

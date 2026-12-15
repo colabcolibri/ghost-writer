@@ -232,6 +232,39 @@ function renderSingleBlock(
     )
   }
 
+  if (block.type === 'callout') {
+    const toneClass =
+      block.tone === 'tip'
+        ? 'border-emerald-600/40 bg-emerald-500/10'
+        : block.tone === 'warning'
+          ? 'border-amber-600/45 bg-amber-500/10'
+          : block.tone === 'danger'
+            ? 'border-red-600/40 bg-red-500/10'
+            : 'border-sky-600/40 bg-sky-500/10'
+    return (
+      <aside
+        key={idx}
+        className={cn(
+          'my-3 space-y-1.5 rounded-lg border px-3.5 py-2.5 font-sans text-sm leading-relaxed',
+          toneClass,
+        )}
+        style={{
+          textIndent: 0,
+          breakInside: 'avoid',
+          pageBreakInside: 'avoid',
+          WebkitPrintColorAdjust: 'exact',
+          printColorAdjust: 'exact',
+        }}
+      >
+        {block.lines.map((line, lineIdx) => (
+          <p key={lineIdx} className="my-0">
+            {renderInlineMarkdown(line)}
+          </p>
+        ))}
+      </aside>
+    )
+  }
+
   if (block.type === 'blockquote') {
     const alignClass = block.align
       ? TEXT_ALIGN_CLASS[block.align]
