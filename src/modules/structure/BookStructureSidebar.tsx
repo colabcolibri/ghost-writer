@@ -1,3 +1,6 @@
+import { useBookProgress } from '@/lib/use-book-progress'
+import { formatNumber } from '@/lib/text-metrics'
+import { CommandMenu, Progress } from '@ghost/ui'
 import { useEffect, useState } from 'react'
 import {
   ArrowDown,
@@ -10,6 +13,7 @@ import {
   ChevronRight,
   ChevronsDownUp,
   ChevronsUpDown,
+  Ellipsis,
   Feather,
   FileText,
   FolderPlus,
@@ -207,7 +211,7 @@ function PageAlignmentControls({
 
 export function BookStructureSidebar({
   meta,
-  chaptersContent: _chaptersContent,
+  chaptersContent,
   charactersCount,
   illustrationsCount,
   activeView,
@@ -221,7 +225,10 @@ export function BookStructureSidebar({
   onCreateChapterContent,
   onDeleteChapter,
 }: BookStructureSidebarProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+  const { totalWords, hasTarget, progress } = useBookProgress(meta, chaptersContent)
+  const [bookExpanded, setBookExpanded] = useState(true)
   const kindLabels = getBookKindLabels(resolveBookKind(meta), t)
   const [chapterDialogOpen, setChapterDialogOpen] = useState(false)
   const [partDialogOpen, setPartDialogOpen] = useState(false)
@@ -559,9 +566,9 @@ export function BookStructureSidebar({
       <div
         key={chapter.id}
         className={cn(
-          'group relative flex items-center gap-1.5 rounded-md px-1.5 py-1 text-xs transition-colors',
+          'group relative flex min-h-10 items-center gap-1.5 rounded-lg px-2 py-1 text-sm transition-colors',
           isActive
-            ? 'bg-primary/10 text-primary ring-primary/25 font-medium ring-1'
+            ? 'bg-primary/10 text-primary font-medium'
             : 'text-foreground/85 hover:bg-accent/60 hover:text-foreground',
           isPromoDisabled && 'opacity-55',
         )}
@@ -587,65 +594,29 @@ export function BookStructureSidebar({
           <span className="truncate">{chapter.title}</span>
         </button>
 
-        <div
-          className={cn(
-            'pointer-events-none absolute top-1/2 right-1 z-10 flex -translate-y-1/2 items-center gap-0.5 rounded-md py-0.5 pr-0.5 pl-5 opacity-0 transition-opacity',
-            'from-sidebar via-sidebar/95 bg-gradient-to-l to-transparent',
-            'group-hover:pointer-events-auto group-hover:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100',
-          )}
-        >
-          {chapter.kind === 'promo' && (
-            <button
-              type="button"
-              onClick={() => {
-                const nextEnabled = chapter.promoEnabled === false
-                void onUpdateMeta({
+        <CommandMenu title={chapter.title}
+          trigger={
+            <Button size="icon" variant="ghost"
+              aria-label={isEn ? `Actions for ${chapter.title}` : `Ações de ${chapter.title}`}
+              className={cn('size-7 max-sm:size-9', !isActive && 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 aria-expanded:opacity-100 pointer-coarse:opacity-100')}>
+              <Ellipsis />
+            </Button>
+          }
+          sections={[
+            { items: [
+              { label: t('common.edit'), icon: <Pencil />, run: () => openEditChapter(chapter) },
+              chIdx > 0 && { label: t('sidebar.moveUp'), icon: <ArrowUp />, run: () => void swapChapterOrder(list, chapter.id, -1) },
+              chIdx < list.length - 1 && { label: t('sidebar.moveDown'), icon: <ArrowDown />, run: () => void swapChapterOrder(list, chapter.id, 1) },
+              chapter.kind === 'promo' && {
+                label: isPromoDisabled ? (isEn ? 'Include in PDF' : 'Incluir no PDF') : (isEn ? 'Hide from PDF' : 'Ocultar no PDF'),
+                icon: <BookOpen />, run: () => void onUpdateMeta({
                   ...meta,
-                  chapters: meta.chapters.map((c) =>
-                    c.id === chapter.id ? { ...c, promoEnabled: nextEnabled } : c,
-                  ),
-                })
-              }}
-              className={cn(
-                'cursor-pointer rounded px-1.5 py-0.5 text-xs font-semibold transition-colors',
-                chapter.promoEnabled !== false
-                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                  : 'bg-muted text-muted-foreground',
-              )}
-              title="Habilitar/desabilitar na impressão do PDF"
-            >
-              {chapter.promoEnabled !== false ? 'ON' : 'OFF'}
-            </button>
-          )}
-          {chIdx > 0 && (
-            <button
-              type="button"
-              onClick={() => void swapChapterOrder(list, chapter.id, -1)}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
-              title={t('sidebar.moveUp')}
-            >
-              <ArrowUp className="size-3" />
-            </button>
-          )}
-          {chIdx < list.length - 1 && (
-            <button
-              type="button"
-              onClick={() => void swapChapterOrder(list, chapter.id, 1)}
-              className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
-              title={t('sidebar.moveDown')}
-            >
-              <ArrowDown className="size-3" />
-            </button>
-          )}
-          <button
-            type="button"
-            onClick={() => openEditChapter(chapter)}
-            className="text-muted-foreground hover:text-foreground hover:bg-muted rounded p-1 cursor-pointer"
-            title={t('common.edit')}
-          >
-            <Pencil className="size-3" />
-          </button>
-        </div>
+                  chapters: meta.chapters.map(item => item.id === chapter.id ? { ...item, promoEnabled: isPromoDisabled } : item),
+                }),
+              },
+            ] },
+          ]}
+        />
       </div>
     )
   }
@@ -675,7 +646,7 @@ export function BookStructureSidebar({
             {params.count}
           </span>
         </button>
-        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
           <button
             type="button"
             onClick={params.onAddChapter}
@@ -691,9 +662,22 @@ export function BookStructureSidebar({
   }
 
   return (
-    <div className="flex h-full flex-col">
-      <div className="border-border/50 flex shrink-0 flex-col gap-0.5 border-b px-2.5 py-2">
-        {[
+    <div className="desk-library flex h-full flex-col">
+      <div className="border-border/50 flex shrink-0 flex-col gap-0.5 border-b px-3 py-3">
+        <button type="button" className="library-heading" onClick={onSelectOverview} title={t('sidebar.overview')}>
+          <span className="book-spine"><Feather className="size-5" /></span>
+          <span className="min-w-0">
+            <strong className="truncate font-serif">{meta.title}</strong>
+            <span className="text-muted-foreground mt-1 block truncate text-xs">{meta.author}</span>
+          </span>
+        </button>
+        <button type="button" aria-expanded={bookExpanded}
+          onClick={() => setBookExpanded(value => !value)}
+          className="text-muted-foreground hover:text-foreground flex h-7 cursor-pointer items-center justify-between px-2.5 text-xs font-semibold tracking-wide uppercase">
+          {isEn ? 'Book' : 'Livro'}
+          {bookExpanded ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+        </button>
+        {bookExpanded && [
           {
             id: 'overview' as const,
             icon: <LayoutDashboard className="size-3.5 shrink-0" />,
@@ -730,9 +714,9 @@ export function BookStructureSidebar({
               type="button"
               onClick={nav.onClick}
               className={cn(
-                'flex w-full items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs font-medium transition-colors cursor-pointer',
+                'flex min-h-9 w-full items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-medium transition-colors cursor-pointer',
                 active
-                  ? 'bg-primary/10 text-primary ring-primary/25 font-semibold ring-1'
+                  ? 'bg-primary/10 text-primary font-semibold'
                   : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
               )}
             >
@@ -776,15 +760,20 @@ export function BookStructureSidebar({
               <ChevronsUpDown className="size-3.5" />
             )}
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="size-6"
-            title={t('sidebar.newChapter')}
-            onClick={() => openNewChapterDialog('text')}
-          >
-            <Plus className="size-3.5" />
-          </Button>
+          <CommandMenu title={t('sidebar.structure')}
+            trigger={
+              <Button variant="secondary" size="sm" className="h-7 px-2 text-xs">
+                <Plus />{isEn ? 'Add' : 'Novo'}
+              </Button>
+            }
+            sections={[{ items: [
+              { label: t('sidebar.newChapter'), icon: <Feather />, run: () => openNewChapterDialog('text') },
+              { label: t('sidebar.newPart'), icon: <FolderPlus />, run: () => setPartDialogOpen(true) },
+            ] }, { items: [
+              { label: t('sidebar.groupPre'), icon: <BookMarked />, run: () => openNewChapterDialog('pre') },
+              { label: t('sidebar.groupPost'), icon: <BookCheck />, run: () => openNewChapterDialog('post') },
+              { label: t('sidebar.groupPromo'), icon: <Megaphone />, run: () => openNewChapterDialog('promo') },
+            ] }]} />
         </div>
       </div>
 
@@ -849,7 +838,7 @@ export function BookStructureSidebar({
                             ({chapters.length})
                           </span>
                         </button>
-                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+                        <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover:opacity-100 focus-within:opacity-100 pointer-coarse:opacity-100">
                           {partIdx > 0 && (
                             <button
                               type="button"
@@ -946,44 +935,21 @@ export function BookStructureSidebar({
               )}
             </div>
           ) : null}
-
-          {/* Atalhos discretos para seções opcionais ainda vazias */}
-          {(preChapters.length === 0 || postChapters.length === 0 || promoChapters.length === 0) && (
-            <div className="border-border/40 flex flex-wrap gap-1 border-t pt-2.5">
-              {preChapters.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => openNewChapterDialog('pre')}
-                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
-                >
-                  <Plus className="size-3" />
-                  <span>{t('sidebar.groupPre')}</span>
-                </button>
-              )}
-              {postChapters.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => openNewChapterDialog('post')}
-                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
-                >
-                  <Plus className="size-3" />
-                  <span>{t('sidebar.groupPost')}</span>
-                </button>
-              )}
-              {promoChapters.length === 0 && (
-                <button
-                  type="button"
-                  onClick={() => openNewChapterDialog('promo')}
-                  className="text-muted-foreground hover:text-foreground hover:bg-accent/60 inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] transition-colors cursor-pointer"
-                >
-                  <Plus className="size-3" />
-                  <span>{t('sidebar.groupPromo')}</span>
-                </button>
-              )}
-            </div>
-          )}
         </div>
       </ScrollArea>
+      {hasTarget && activeView !== 'overview' && (
+        <button type="button" onClick={onSelectOverview} title={t('sidebar.overview')}
+          className="border-border/50 hover:bg-accent/50 shrink-0 cursor-pointer space-y-2 border-t px-4 py-4 text-left">
+          <span className="text-muted-foreground block text-xs tabular-nums">
+            {t('overview.goalProgress', {
+              progress,
+              total: formatNumber(totalWords),
+              target: formatNumber(meta.targetWords),
+            })}
+          </span>
+          <Progress value={progress} className="h-1.5" />
+        </button>
+      )}
 
       {/* Novo Item (Pré-textual / Textual / Pós-textual / Convite) */}
       <AppDialog

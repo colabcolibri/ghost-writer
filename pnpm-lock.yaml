@@ -363,7 +363,7 @@ packages:
     version: 0.1.0-writer
 
   '@ghost/ui@file:vendor/ghost-ui.tgz':
-    resolution: {integrity: sha512-08AKKABXKsHqab5GLyaIMunyR9dVW3AvZSBxeW4ZYES40XlYNoxebDy9OWow4xpZwU9/NEH1mkqeCp2jvBh2Ag==, tarball: file:vendor/ghost-ui.tgz}
+    resolution: {integrity: sha512-XyxvvKcY0PdohMmAfPgbDwCUiXMniBlOYP0T3UBLBNEKa/qaYMYc41koqasNB21/vYWsa1ceq0I1mjndJrOFTQ==, tarball: file:vendor/ghost-ui.tgz}
     version: 0.1.0-writer
     peerDependencies:
       react: ^19.0.0

@@ -59,7 +59,7 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
   const [selectValue, setSelectValue] = useState('rascunho')
 
   return (
-    <div className="bg-background flex h-screen flex-col overflow-hidden">
+    <div className="writer-guide bg-background flex h-dvh flex-col overflow-hidden">
       <AppPageHeader
         title="Stylesheet & Design System"
         subtitle="Tokens, templates compostos e padrões editoriais"

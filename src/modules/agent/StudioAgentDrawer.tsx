@@ -1,3 +1,5 @@
+import { MessagesSquare as DeskMessagesSquare, Network as DeskNetwork, Activity as DeskActivity, History as DeskHistory } from 'lucide-react'
+import { useCoauthorWindow } from './use-coauthor-window'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Activity,
@@ -9,14 +11,14 @@ import {
   Clock,
   Eye,
   EyeOff,
-  History,
   KeyRound,
-  Layers,
   Loader2,
   Maximize2,
   MessageSquarePlus,
   Minimize2,
   Pin,
+  PanelRight,
+  PanelsTopLeft,
   Plug,
   RefreshCw,
   ShieldCheck,
@@ -90,9 +92,16 @@ export interface QueuedAgentPrompt {
   displayLabel?: string
 }
 
+export type AgentView = 'chat' | 'tasks' | 'activity' | 'history'
+
 interface StudioAgentDrawerProps {
   open: boolean
+  view: AgentView
+  onViewChange: (view: AgentView) => void
+  docked: boolean
+  onDockChange: (docked: boolean) => void
   onToggle: () => void
+  focusMode: boolean
   onClose: () => void
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
@@ -241,7 +250,7 @@ function clearActiveRun(bookKey: string): void {
 
 export function StudioAgentDrawer({
   open,
-  onToggle,
+  view, onViewChange, focusMode, docked, onDockChange, onToggle,
   onClose,
   context,
   queuedPrompt,
@@ -265,12 +274,18 @@ export function StudioAgentDrawer({
   const [loadingModels, setLoadingModels] = useState(false)
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [expandedWindow, setExpandedWindow] = useState(false)
+  const floating = !docked && !expandedWindow
+  const { panel, style, handle } = useCoauthorWindow(floating)
+  const placement = docked
+    ? 'inset-y-0 right-0 w-full border-l sm:w-[420px] lg:top-12 lg:shadow-none'
+    : 'inset-0 border sm:inset-auto sm:right-5 sm:bottom-20 sm:h-[min(780px,calc(100dvh-8rem))] sm:w-[min(485px,calc(100vw-2.5rem))] sm:rounded-2xl'
+
   const [model, setModel] = useState<string>(
     initialPrefs.modelByProvider[initialPrefs.providerId || 'agy'] || 'auto',
   )
   const [connectOpen, setConnectOpen] = useState(false)
-  const [historyListOpen, setHistoryListOpen] = useState(false)
-  const [subtasksPanelOpen, setSubtasksPanelOpen] = useState(false)
+  const historyListOpen = view === 'history'
+  const subtasksPanelOpen = view === 'tasks'
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
 
@@ -630,7 +645,7 @@ export function StudioAgentDrawer({
   }, [open, refreshProviders])
 
   useEffect(() => {
-    if (!open || historyListOpen) return
+    if (!open || historyListOpen || view === 'activity') return
     const viewport = bottomRef.current?.closest('[data-slot="scroll-area-viewport"]') as
       | HTMLElement
       | null
@@ -647,10 +662,10 @@ export function StudioAgentDrawer({
     updateNearBottom()
     viewport.addEventListener('scroll', updateNearBottom, { passive: true })
     return () => viewport.removeEventListener('scroll', updateNearBottom)
-  }, [open, historyListOpen, activeThreadId, messages.length])
+  }, [open, view, historyListOpen, activeThreadId, messages.length])
 
   useEffect(() => {
-    if (!open || historyListOpen) return
+    if (!open || historyListOpen || view === 'activity') return
     const threadKey = activeThreadId ?? '__empty__'
     if (scrolledThreadRef.current !== threadKey) {
       scrolledThreadRef.current = threadKey
@@ -661,10 +676,10 @@ export function StudioAgentDrawer({
       })
       return () => window.cancelAnimationFrame(raf)
     }
-  }, [open, historyListOpen, activeThreadId])
+  }, [open, view, historyListOpen, activeThreadId])
 
   useEffect(() => {
-    if (!open || historyListOpen) return
+    if (!open || historyListOpen || view === 'activity') return
     const last = messages[messages.length - 1]
     if (!last && !streaming) return
     // Only auto-scroll if the user is already near the bottom (sticky scroll)
@@ -760,7 +775,7 @@ export function StudioAgentDrawer({
       // Handle /model slash command right inside the chat
       if (!validAttachments && (clean === '/model' || clean === '/models')) {
         setDraft('')
-        setHistoryListOpen(false)
+        onViewChange('chat')
         setModelPickerOpen(true)
         if (models.length === 0 && !loadingModels) {
           void refreshModels(providerId, true)
@@ -783,7 +798,7 @@ export function StudioAgentDrawer({
       if (!activeThreadId) {
         setActiveThreadId(threadId)
       }
-      setHistoryListOpen(false)
+      onViewChange('chat')
 
       const userMsgId = createId('msg')
       const assistantMsgId = createId('msg')
@@ -1061,7 +1076,7 @@ export function StudioAgentDrawer({
     setActiveThreadId(null)
     setSessionId(undefined)
     setMessages([])
-    setHistoryListOpen(false)
+    onViewChange('chat')
   }
 
   function handleSelectSavedThread(thread: SavedAgentThread) {
@@ -1069,7 +1084,7 @@ export function StudioAgentDrawer({
     setActiveThreadId(thread.id)
     setSessionId(thread.sessionId)
     setMessages(thread.messages)
-    setHistoryListOpen(false)
+    onViewChange('chat')
   }
 
   function handleDeleteSavedThread(id: string) {
@@ -1194,16 +1209,15 @@ export function StudioAgentDrawer({
     <>
       {/* Floating Chat Panel (kept mounted while closed to preserve exact scroll position) */}
       <aside
-        className={`bg-background fixed right-5 bottom-20 z-50 flex-col overflow-hidden rounded-2xl border shadow-2xl transition-all duration-200 ${
-          open ? 'flex' : 'hidden'
-        } ${
-          expandedWindow
-            ? 'h-[calc(100vh-6rem)] w-[min(720px,calc(100vw-2.5rem))]'
-            : 'h-[min(780px,calc(100vh-6.5rem))] w-[min(485px,calc(100vw-2.5rem))]'
-        }`}
+        ref={panel}
+        style={style}
+        aria-label={t('agent.drawerTitle')}
+        className={`bg-background fixed z-40 flex-col overflow-hidden shadow-2xl ${
+          open && !focusMode ? 'flex' : 'hidden'
+        } ${expandedWindow ? 'inset-y-0 right-0 w-[min(740px,100vw)] border-l lg:top-12' : placement}`}
       >
           {/* Top bar */}
-          <div className="bg-surface/85 flex items-center gap-2.5 border-b px-3.5 py-2.5">
+          <div className="coauthor-heading flex items-center gap-2.5 border-b px-3.5 py-2.5">
             <img
               src="./gw-mascot.jpg"
               alt="GW Mascot"
@@ -1212,46 +1226,11 @@ export function StudioAgentDrawer({
             <div className="min-w-0 flex-1 space-y-0.5">
               {/* Row 1: Title + actions */}
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-serif text-[15px] leading-tight font-semibold">
+                <span {...handle} title={floating ? t('agent.dragWindow') : undefined}
+                  className={`flex-1 truncate font-serif text-[15px] leading-tight font-semibold ${floating ? 'sm:touch-none sm:cursor-move sm:select-none' : ''}`}>
                   {t('agent.drawerTitle')}
                 </span>
                 <div className="flex shrink-0 items-center gap-0.5">
-                  <Button
-                    type="button"
-                    variant={subtasksPanelOpen ? 'secondary' : 'ghost'}
-                    size="icon"
-                    className="relative size-7"
-                    title={t('agent.subtasksToggleTitle')}
-                    onClick={() => {
-                      setHistoryListOpen(false)
-                      setSubtasksPanelOpen((v) => !v)
-                    }}
-                  >
-                    <Layers className="size-3.5" />
-                    {subtasks.length > 0 && (
-                      <span
-                        className={`absolute -top-0.5 -right-0.5 flex min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-semibold leading-3.5 ${
-                          activeWorkSummary.runningSubtasks > 0
-                            ? 'bg-sky-500 text-white'
-                            : activeWorkSummary.pendingSubtasks > 0
-                              ? 'bg-amber-500 text-white'
-                              : 'bg-muted-foreground/80 text-background'
-                        }`}
-                      >
-                        {subtasks.length}
-                      </span>
-                    )}
-                  </Button>
-                  <Button
-                    type="button"
-                    variant={historyListOpen ? 'secondary' : 'ghost'}
-                    size="icon"
-                    className="size-7"
-                    title={t('agent.savedThreads')}
-                    onClick={() => setHistoryListOpen((v) => !v)}
-                  >
-                    <History className="size-3.5" />
-                  </Button>
                   <Button
                     type="button"
                     variant="ghost"
@@ -1262,12 +1241,18 @@ export function StudioAgentDrawer({
                   >
                     <MessageSquarePlus className="size-3.5" />
                   </Button>
+                  <Button type="button" variant="ghost" size="icon" className="hidden size-7 lg:inline-flex"
+                    title={docked ? t('agent.float') : t('agent.dock')}
+                    aria-label={docked ? t('agent.float') : t('agent.dock')}
+                    onClick={() => { setExpandedWindow(false); onDockChange(!docked) }}>
+                    {docked ? <PanelsTopLeft className="size-3.5" /> : <PanelRight className="size-3.5" />}
+                  </Button>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="size-7"
-                    title={expandedWindow ? t('common.close') : t('agent.drawerTitle')}
+                    title={expandedWindow ? t('agent.restoreWindow') : t('agent.expandWindow')}
                     onClick={() => setExpandedWindow((v) => !v)}
                   >
                     {expandedWindow ? (
@@ -1387,61 +1372,89 @@ export function StudioAgentDrawer({
 
           {/* Inline /model picker panel */}
           {modelPickerOpen && (
-            <div className="bg-surface/90 max-h-60 space-y-2 overflow-y-auto border-b p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold">{t('agent.modelPickerTitle')}</span>
-                <button
-                  type="button"
-                  onClick={() => setModelPickerOpen(false)}
-                  className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
-                >
-                  <X className="size-3.5" />
-                </button>
+            <ScrollArea className="min-h-0 max-h-60">
+              <div className="bg-surface/90 space-y-2 border-b p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-semibold">{t('agent.modelPickerTitle')}</span>
+                  <button
+                    type="button"
+                    onClick={() => setModelPickerOpen(false)}
+                    className="text-muted-foreground hover:text-foreground cursor-pointer p-0.5"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+                {loadingModels ? (
+                  <div className="text-muted-foreground flex items-center gap-2 py-4 text-xs">
+                    <Loader2 className="size-3.5 animate-spin" />
+                    {t('agent.loadingModels')}
+                  </div>
+                ) : availableModels.length <= 1 ? (
+                  <p className="text-muted-foreground py-2 text-xs">{t('agent.modelPickerEmpty')}</p>
+                ) : (
+                  <div className="space-y-1">
+                    {availableModels.map((m) => {
+                      const selected = m.id === model
+                      return (
+                        <button
+                          key={m.id}
+                          type="button"
+                          onClick={() => {
+                            handleSelectModel(m.id)
+                            setModelPickerOpen(false)
+                          }}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
+                            selected
+                              ? 'border-primary/40 bg-primary/10 font-medium'
+                              : 'bg-card hover:bg-accent/50 border-transparent'
+                          }`}
+                        >
+                          <span className="truncate">{m.label}</span>
+                          <span className="flex shrink-0 items-center gap-1.5">
+                            {m.id !== 'auto' && (
+                              <span className="text-muted-foreground font-mono text-xs opacity-75">
+                                {m.id}
+                              </span>
+                            )}
+                            {selected && <Check className="text-primary size-3.5" />}
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
               </div>
-              {loadingModels ? (
-                <div className="text-muted-foreground flex items-center gap-2 py-4 text-xs">
-                  <Loader2 className="size-3.5 animate-spin" />
-                  {t('agent.loadingModels')}
-                </div>
-              ) : availableModels.length <= 1 ? (
-                <p className="text-muted-foreground py-2 text-xs">{t('agent.modelPickerEmpty')}</p>
-              ) : (
-                <div className="space-y-1">
-                  {availableModels.map((m) => {
-                    const selected = m.id === model
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        onClick={() => {
-                          handleSelectModel(m.id)
-                          setModelPickerOpen(false)
-                        }}
-                        className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-left text-xs transition-colors ${
-                          selected
-                            ? 'border-primary/40 bg-primary/10 font-medium'
-                            : 'bg-card hover:bg-accent/50 border-transparent'
-                        }`}
-                      >
-                        <span className="truncate">{m.label}</span>
-                        <span className="flex shrink-0 items-center gap-1.5">
-                          {m.id !== 'auto' && (
-                            <span className="text-muted-foreground font-mono text-xs opacity-75">
-                              {m.id}
-                            </span>
-                          )}
-                          {selected && <Check className="text-primary size-3.5" />}
-                        </span>
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
+            </ScrollArea>
           )}
 
-        {/* Saved threads list (when toggled) */}
-        {historyListOpen ? (
+        <div className="desk-tabs coauthor-tabs flex shrink-0 flex-wrap">
+          {([
+            ['chat', DeskMessagesSquare, 'Chat'],
+            ['tasks', DeskNetwork, (isEn ? 'Subagents' : 'Subagentes') + (subtasks.length ? ' · ' + subtasks.length : '')],
+            ['activity', DeskActivity, isEn ? 'Activity' : 'Atividade'],
+            ['history', DeskHistory, t('app.historyButton')],
+          ] as const).map(([id, Icon, label]) => (
+            <Button key={id} size="sm" variant={view === id ? 'secondary' : 'ghost'}
+              className="h-8 flex-1 px-2 text-xs" aria-pressed={view === id}
+              onClick={() => onViewChange(id)}><Icon aria-hidden />{label}</Button>
+          ))}
+        </div>
+        {view === 'activity' ? (
+          <ScrollArea className="min-h-0 flex-1">
+            <div className="space-y-3 p-4">
+              {!messages.some(message => message.tools?.length) && (
+                <p className="text-muted-foreground text-sm">
+                  {isEn ? 'No tools used in this conversation yet.' : 'Nenhuma ferramenta usada nesta conversa.'}
+                </p>
+              )}
+              {messages.slice().reverse().map(message => message.tools?.length ? (
+                <ToolActivityList key={message.id} tools={message.tools} isEn={isEn}
+                  bookKind={context.bookKind} subtasks={subtasks}
+                  onOpenSubtasksHistory={() => onViewChange('tasks')} />
+              ) : null)}
+            </div>
+          </ScrollArea>
+        ) : historyListOpen ? (
           <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-2 p-4">
               <div className="flex items-center justify-between">
@@ -1518,7 +1531,7 @@ export function StudioAgentDrawer({
             <SubtaskActivityBar
               subtasks={subtasks}
               open={subtasksPanelOpen}
-              onOpenChange={setSubtasksPanelOpen}
+              onOpenChange={next => onViewChange(next ? 'tasks' : 'chat')}
               onCancel={(taskId) => {
                 void agentRepository.cancelSubtask(taskId).then(refreshSubtasks)
               }}
@@ -1587,7 +1600,7 @@ export function StudioAgentDrawer({
                       <div key={msg.id} className="flex justify-center py-0.5">
                         <button
                           type="button"
-                          onClick={() => setSubtasksPanelOpen(true)}
+                          onClick={() => onViewChange('tasks')}
                           className="inline-flex max-w-full cursor-pointer items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/8 px-3 py-1 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-500/15 dark:text-emerald-300"
                         >
                           <CheckCircle2 className="size-3.5 shrink-0" />
@@ -1645,7 +1658,7 @@ export function StudioAgentDrawer({
                             isEn={isEn}
                             bookKind={context.bookKind}
                             subtasks={subtasks}
-                            onOpenSubtasksHistory={() => setSubtasksPanelOpen(true)}
+                            onOpenSubtasksHistory={() => onViewChange('tasks')}
                           />
                         )}
 
@@ -1798,7 +1811,7 @@ export function StudioAgentDrawer({
             onStop={handleStop}
             busy={streaming}
             placeholder={t('agent.inputPlaceholder')}
-            autoFocus={open}
+            autoFocus={open && !focusMode && view === 'chat'}
             onRecordingChange={setDictationListening}
             headerSlot={
               quotedMessages.length > 0 ? (
@@ -1831,29 +1844,20 @@ export function StudioAgentDrawer({
         </div>
       </aside>
 
-      {/* Floating Mascot Launcher Button (bottom-right, icon-only) */}
-      <button
-        type="button"
-        onClick={onToggle}
-        title={`${t('agent.drawerTitle')} (⌘. / Ctrl+.)`}
-        aria-label={t('agent.drawerTitle')}
-        className={`fixed right-5 bottom-5 z-50 flex size-12 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 shadow-xl transition-all hover:scale-105 active:scale-95 ${
-          open
-            ? 'border-primary ring-primary/25 ring-4'
-            : 'border-border/80 hover:border-primary/60'
-        }`}
-      >
-        <img
-          src="./gw-mascot.jpg"
-          alt={t('agent.drawerTitle')}
-          className="size-full object-cover"
-        />
-        {streaming && (
-          <span className="bg-background/75 absolute inset-0 flex items-center justify-center">
-            <Loader2 className="text-primary size-5 animate-spin" />
-          </span>
-        )}
-      </button>
+      {!focusMode && (!open || floating) && (
+        <button type="button" onClick={onToggle} aria-expanded={open}
+          title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-label={t('agent.drawerTitle')}
+          className={`fixed right-5 bottom-5 z-30 size-12 cursor-pointer overflow-hidden rounded-full border-2 shadow-xl transition-transform hover:scale-105 active:scale-95 ${
+            open ? 'border-primary ring-primary/25 ring-4' : 'border-border/80 hover:border-primary/60'
+          }`}>
+          <img src="./gw-mascot.jpg" alt="" className="size-full object-cover" />
+          {streaming && (
+            <span className="bg-background/70 absolute inset-0 grid place-items-center">
+              <Loader2 className="text-primary size-5 animate-spin" />
+            </span>
+          )}
+        </button>
+      )}
 
       <EngineSettingsDialog
         open={connectOpen}

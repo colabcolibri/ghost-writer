@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components'
 import { getEditorialStrings } from '@/lib/editorial-strings'
 import { renderInlineMarkdown, TEXT_ALIGN_CLASS, type TextAlign } from '@/lib/markdown-utils'
 import { cn } from '@ghost/ui'
@@ -84,9 +85,10 @@ export function EditorialTable({
 
   return (
     <div
-      className="my-6 w-full overflow-x-auto rounded-xl border border-current/15"
+      className="my-6 w-full rounded-xl border border-current/15"
       style={{ textIndent: 0 }}
     >
+      <ScrollArea orientation="horizontal" className="w-full">
       <table className="w-full border-collapse text-left text-[0.9em] leading-relaxed">
         <thead>
           <tr className="border-b border-current/20 bg-current/[0.04]">
@@ -124,6 +126,7 @@ export function EditorialTable({
           ))}
         </tbody>
       </table>
+      </ScrollArea>
     </div>
   )
 }

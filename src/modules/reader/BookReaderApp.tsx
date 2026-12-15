@@ -782,7 +782,7 @@ export function BookReaderApp({
     <div
       lang={activeLang}
       className={cn(
-        'relative flex h-screen flex-col overflow-hidden transition-colors duration-300',
+        'relative flex h-dvh flex-col overflow-hidden transition-colors duration-300',
         manifest.protectCopy && 'select-none',
       )}
       style={{ backgroundColor: palette.bg, color: palette.fg }}

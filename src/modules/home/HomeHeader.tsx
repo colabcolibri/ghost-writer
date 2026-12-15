@@ -22,7 +22,7 @@ export function HomeHeader({
 
   return (
     <header className="border-border/50 bg-background/75 sticky top-0 z-30 shrink-0 border-b backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-2 px-3 sm:px-8">
         <div className="flex items-center gap-4">
           {activePortal ? (
             <button
@@ -34,12 +34,12 @@ export function HomeHeader({
               {isEn ? 'Opening' : 'Abertura'}
             </button>
           ) : (
-            <BrandLogo />
+            <BrandLogo className="max-sm:[&_span:last-child]:hidden" />
           )}
         </div>
 
         {activePortal && (
-          <nav className="text-muted-foreground hidden items-center gap-7 text-sm font-medium md:flex">
+          <nav className="text-muted-foreground hidden items-center gap-5 text-sm font-medium lg:flex">
             <a href="#como-funciona" className="hover:text-foreground transition-colors">
               {isEn ? 'How it works' : 'Como funciona'}
             </a>
@@ -71,7 +71,7 @@ export function HomeHeader({
           <Button
             variant="outline"
             size="sm"
-            className="hidden rounded-full px-4 text-xs sm:inline-flex"
+            className="rounded-full px-2 text-xs sm:px-4"
             onClick={onOpenStudio}
           >
             {t('home.openStudio')}

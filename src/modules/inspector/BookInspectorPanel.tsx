@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { AlertTriangle, Bookmark, MapPin, Pencil, Plus, Search, StickyNote, Tag, Trash2 } from 'lucide-react'
+import { type ReactNode, useEffect, useMemo, useState } from 'react'
+import { AlertTriangle, NotebookTabs, Bookmark, MapPin, Pencil, Plus, Search, StickyNote, Tag, Trash2 } from 'lucide-react'
 import {
   AppConfirmDialog,
   AppDialog,
@@ -23,7 +23,7 @@ import { useI18n } from '@/i18n'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
-import { createId } from '@ghost/ui'
+import { CommandMenu, createId } from '@ghost/ui'
 import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
 import type {
   BookChapter,
@@ -33,7 +33,7 @@ import type {
   TagCategory,
 } from '@/types/book'
 
-export type InspectorTab = 'marks' | 'appearances' | 'search'
+export type InspectorTab = 'context' | 'marks' | 'appearances' | 'search'
 
 interface BookInspectorPanelProps {
   chapters: BookChapter[]
@@ -42,6 +42,7 @@ interface BookInspectorPanelProps {
   focusedCharacterId?: string | null
   activeChapterId: string | null
   tags: BookTagsData
+  contextPanel?: ReactNode
   activeTab: InspectorTab
   onTabChange: (tab: InspectorTab) => void
   onUpdateTags: (tags: BookTagsData) => Promise<void>
@@ -57,12 +58,13 @@ export function BookInspectorPanel({
   focusedCharacterId,
   activeChapterId,
   tags,
+  contextPanel,
   activeTab,
   onTabChange,
   onUpdateTags,
   onJumpToLocation,
 }: BookInspectorPanelProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const [searchQuery, setSearchQuery] = useState('')
   const [selectedCharacterId, setSelectedCharacterId] = useState<string>(focusedCharacterId || '')
   const [catDialogOpen, setCatDialogOpen] = useState(false)
@@ -132,6 +134,7 @@ export function BookInspectorPanel({
   }
 
   const [editingMark, setEditingMark] = useState<PassageMark | null>(null)
+  const [noteChapter, setNoteChapter] = useState('')
   const [creatingNote, setCreatingNote] = useState(false)
   const [markCategoryId, setMarkCategoryId] = useState('')
   const [markQuote, setMarkQuote] = useState('')
@@ -140,6 +143,7 @@ export function BookInspectorPanel({
 
   function openNewChapterNoteDialog() {
     setEditingMark(null)
+    setNoteChapter(activeChapterId || chapters[0]?.id || '')
     setCreatingNote(true)
     setMarkCategoryId(tags.categories[0]?.id ?? '')
     setMarkQuote('')
@@ -159,7 +163,7 @@ export function BookInspectorPanel({
     if (!markQuote.trim() && !markNote.trim()) return
 
     if (creatingNote) {
-      const targetChapterId = activeChapterId || chapters[0]?.id
+      const targetChapterId = chapters.find(ch => ch.id === noteChapter)?.id
       if (!targetChapterId) return
       const cleanQuote = markQuote.trim()
       const anchor = cleanQuote
@@ -178,6 +182,8 @@ export function BookInspectorPanel({
         ...tags,
         marks: [newMark, ...tags.marks],
       })
+      setSelectedCategoryFilter('all')
+      onTabChange('marks')
       setCreatingNote(false)
       return
     }
@@ -218,17 +224,31 @@ export function BookInspectorPanel({
         onValueChange={(v) => onTabChange(v as InspectorTab)}
         className="flex h-full min-w-0 flex-col"
       >
-        <div className="border-border/50 flex h-12 shrink-0 items-center border-b px-2">
-          <TabsList className="h-8 w-full p-0.5">
+        <div className="shrink-0">
+          <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-3">
+            <h2 className="font-serif text-xl font-semibold">{locale === 'en' ? 'Notebook' : 'Caderno'}</h2>
+            {activeTab !== 'context' && <CommandMenu title={t('inspector.tabNotes')} trigger={
+              <Button size="sm" className="gap-1.5 rounded-full px-3 text-xs">
+                <Plus />{locale === 'en' ? 'Add' : 'Adicionar'}
+              </Button>
+            } sections={[{ items: [
+              chapters.length > 0 && { label: t('inspector.newChapterNote'), icon: <StickyNote />, run: openNewChapterNoteDialog },
+              { label: t('inspector.newCategory'), icon: <Tag />, run: () => setCatDialogOpen(true) },
+            ] }]} />}
+          </div>
+          <TabsList className="desk-tabs notebook-tabs">
             <TabsTrigger value="marks" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabNotesTitle')}>
               <Bookmark className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabNotes')}</span>
               {tags.marks.length > 0 && (
-                <span className="bg-muted text-muted-foreground rounded-full px-1.5 text-[10px] font-semibold tabular-nums">
+                <span className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full px-1.5 text-[10px] font-semibold tabular-nums">
                   {tags.marks.length}
                 </span>
               )}
             </TabsTrigger>
+            {contextPanel && <TabsTrigger value="context" title={t('editor.ctxTitle')}>
+              <NotebookTabs /><span>{t('editor.ctxTab')}</span>
+            </TabsTrigger>}
             <TabsTrigger value="appearances" className="h-7 flex-1 gap-1.5 px-2 text-xs" title={t('inspector.tabAppearancesTitle')}>
               <MapPin className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabAppearances')}</span>
@@ -240,11 +260,14 @@ export function BookInspectorPanel({
           </TabsList>
         </div>
 
+        {contextPanel && <TabsContent value="context" className="mt-0 flex min-h-0 flex-1 flex-col">
+          {contextPanel}
+        </TabsContent>}
         {/* TAB 1: TRECHOS MARCADOS */}
         <TabsContent value="marks" className="mt-0 flex min-h-0 min-w-0 flex-1 flex-col">
           <div className="border-border/50 flex min-w-0 items-center justify-between gap-1.5 border-b px-2.5 py-2">
             <Select value={selectedCategoryFilter} onValueChange={(v) => v !== null && setSelectedCategoryFilter(v)}>
-              <SelectTrigger className="h-7 min-w-0 flex-1 border-transparent bg-transparent text-xs shadow-none hover:border-input">
+              <SelectTrigger className="h-9 min-w-0 flex-1 rounded-xl bg-muted/35 text-sm shadow-none">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -256,39 +279,20 @@ export function BookInspectorPanel({
                 ))}
               </SelectContent>
             </Select>
-            <div className="flex shrink-0 items-center gap-0.5">
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-0.5 px-1.5 text-xs"
-                onClick={openNewChapterNoteDialog}
-                title={t('inspector.newChapterNote')}
-                aria-label={t('inspector.newChapterNote')}
-              >
-                <Plus className="size-3" />
-                <StickyNote className="size-3.5" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-7 gap-0.5 px-1.5 text-xs"
-                onClick={() => setCatDialogOpen(true)}
-                title={t('inspector.newCategory')}
-                aria-label={t('inspector.newCategory')}
-              >
-                <Plus className="size-3" />
-                <Tag className="size-3.5" />
-              </Button>
-            </div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1 p-3">
             {filteredMarks.length === 0 ? (
-              <p className="text-muted-foreground py-8 text-center text-xs">
-                {t('inspector.emptyMarks')}
-              </p>
+              <div className="desk-welcome space-y-3 px-3 py-7 text-center">
+                <Bookmark className="text-primary mx-auto" />
+                <h3 className="font-serif text-lg font-semibold">{t('inspector.tabNotesTitle')}</h3>
+                <p className="text-muted-foreground text-xs leading-relaxed">{t('inspector.emptyMarks')}</p>
+                {chapters.length > 0 && (
+                  <Button size="sm" variant="outline" onClick={openNewChapterNoteDialog}>
+                    <StickyNote />{t('inspector.newChapterNote')}
+                  </Button>
+                )}
+              </div>
             ) : (
               <div className="space-y-3">
                 {filteredMarks.map((mark) => {
@@ -386,21 +390,23 @@ export function BookInspectorPanel({
         <TabsContent value="search" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="border-border/50 border-b p-2.5">
             <div className="relative">
-              <Search className="text-muted-foreground absolute top-2 left-2.5 size-3.5" />
+              <Search className="text-muted-foreground absolute top-3 left-3 size-4" />
               <Input
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder={t('inspector.searchPlaceholder')}
-                className="h-8 pl-8 text-xs"
+                aria-label={t('inspector.searchPlaceholder')} className="h-10 rounded-xl pl-9 text-sm"
               />
             </div>
           </div>
 
           <ScrollArea className="min-h-0 flex-1 p-2.5">
             {searchQuery.trim().length < 2 ? (
-              <p className="text-muted-foreground py-8 text-center text-xs">
-                {t('inspector.searchMinChars')}
-              </p>
+              <div className="desk-welcome space-y-3 px-3 py-7 text-center">
+                <Search className="text-primary mx-auto" />
+                <h3 className="font-serif text-lg font-semibold">{t('inspector.tabSearchTitle')}</h3>
+                <p className="text-muted-foreground text-sm">{t('inspector.searchMinChars')}</p>
+              </div>
             ) : searchResults.length === 0 ? (
               <p className="text-muted-foreground py-8 text-center text-xs">
                 {t('inspector.searchNoResults', { query: searchQuery })}
@@ -433,13 +439,17 @@ export function BookInspectorPanel({
         <TabsContent value="appearances" className="mt-0 flex min-h-0 flex-1 flex-col">
           <div className="border-border/50 border-b px-3 py-2">
             {characterMap.length === 0 ? (
-              <p className="text-muted-foreground py-1 text-xs">{t('overview.charactersEmpty')}</p>
+              <div className="desk-welcome space-y-3 px-3 py-7 text-center">
+                <MapPin className="text-primary mx-auto" />
+                <h3 className="font-serif text-lg font-semibold">{t('inspector.tabAppearances')}</h3>
+                <p className="text-muted-foreground text-sm">{t('overview.charactersEmpty')}</p>
+              </div>
             ) : (
               <Select
                 value={activeAppearanceEntry?.character.id || ''}
                 onValueChange={(v) => v !== null && setSelectedCharacterId(v)}
               >
-                <SelectTrigger className="h-8 text-xs">
+                <SelectTrigger className="h-10 w-full rounded-xl text-sm">
                   <SelectValue placeholder={t('inspector.selectCharacterPh')} />
                 </SelectTrigger>
                 <SelectContent>
@@ -560,7 +570,20 @@ export function BookInspectorPanel({
         }
       >
         <form id="edit-mark-form" onSubmit={handleSaveMarkEdit} className="space-y-4">
-          <div className="space-y-1.5">
+          {creatingNote && (
+            <div className="space-y-1.5">
+              <Label htmlFor="note-chapter">{locale === 'en' ? 'Chapter' : 'Capítulo'}</Label>
+              <Select value={noteChapter} onValueChange={value => value && setNoteChapter(value)}>
+                <SelectTrigger id="note-chapter" className="w-full">
+                  <SelectValue>{chapters.find(ch => ch.id === noteChapter)?.title}</SelectValue>
+                </SelectTrigger>
+                <SelectContent>
+                  {chapters.map(ch => <SelectItem key={ch.id} value={ch.id}>{ch.title}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {tags.categories.length > 0 && <div className="space-y-1.5">
             <Label>{t('inspector.markCategoryLabel')}</Label>
             <Select value={markCategoryId} onValueChange={(v) => v !== null && setMarkCategoryId(v)}>
               <SelectTrigger>
@@ -574,7 +597,7 @@ export function BookInspectorPanel({
                 ))}
               </SelectContent>
             </Select>
-          </div>
+          </div>}
           <div className="space-y-1.5">
             <Label htmlFor="edit-mark-quote">{t('inspector.markQuoteLabel')}</Label>
             <Textarea

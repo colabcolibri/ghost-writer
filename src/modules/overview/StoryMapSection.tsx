@@ -95,15 +95,22 @@ export function StoryMapSection({
   )
 
   const partGroups = useMemo(() => {
-    return sortedParts
-      .map((part) => {
-        const items = visibleChapters.filter((c) => c.chapter.partId === part.id)
+    const known = new Set(sortedParts.map(part => part.id))
+    const groups = sortedParts.map(part => ({
+      part, items: visibleChapters.filter(c => c.chapter.partId === part.id),
+    }))
+    const ungrouped = visibleChapters.filter(c => !known.has(c.chapter.partId))
+    return [...groups, {
+      part: { id: 'unassigned', title: isEn ? 'Other chapters' : 'Capítulos sem parte' },
+      items: ungrouped,
+    }]
+      .map(({part, items}) => {
         const words = items.reduce((sum, c) => sum + c.words, 0)
         const doneCount = items.filter((c) => c.chapter.status === 'pronto').length
         return { part, items, words, doneCount }
       })
       .filter((g) => g.items.length > 0)
-  }, [sortedParts, visibleChapters])
+  }, [sortedParts, visibleChapters, isEn])
 
   return (
     <div className="space-y-4">

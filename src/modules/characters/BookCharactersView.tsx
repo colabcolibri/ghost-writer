@@ -251,7 +251,7 @@ export function BookCharactersView({
   )
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="book-space cast-space flex h-full min-h-0 flex-col">
       <div className="border-border/60 bg-background shrink-0 border-b px-6 py-4">
         <AppSectionHeader
           title={kindLabels.castNav}

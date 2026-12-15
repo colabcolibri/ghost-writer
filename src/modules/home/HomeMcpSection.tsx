@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components'
 import { useState } from 'react'
 import { Check, ChevronDown, Copy, Crosshair, FolderLock, History, Terminal } from 'lucide-react'
 import { useI18n } from '@/i18n'
@@ -146,9 +147,11 @@ export function HomeMcpSection() {
                   )}
                 </button>
               </div>
-              <pre className="text-foreground/90 overflow-x-auto p-5 font-mono text-xs leading-relaxed">
-                <code>{MCP_CONFIG_SNIPPET}</code>
-              </pre>
+              <ScrollArea orientation="horizontal" className="min-h-0 w-full">
+                <pre className="text-foreground/90 p-5 font-mono text-xs leading-relaxed">
+                  <code>{MCP_CONFIG_SNIPPET}</code>
+                </pre>
+              </ScrollArea>
               <div className="border-border/60 bg-surface/60 text-muted-foreground flex flex-wrap items-center justify-between gap-2 border-t px-4 py-2.5 text-xs">
                 <span>
                   {isEn ? 'Built-in CLI Chat + Local MCP Server' : 'Chat CLI Integrado + Servidor MCP Local'}

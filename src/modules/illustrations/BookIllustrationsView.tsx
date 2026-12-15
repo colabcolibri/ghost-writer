@@ -192,8 +192,8 @@ export function BookIllustrationsView({
   const orderedChapters = [...meta.chapters].sort((a, b) => a.order - b.order)
 
   return (
-    <ScrollArea className="h-full">
-      <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
+    <ScrollArea className="book-space h-full">
+      <div className="studio-page mx-auto max-w-6xl space-y-6 p-6 md:p-8">
         <AppSectionHeader
           title={t('illustrations.title')}
           subtitle={t('illustrations.subtitle')}
@@ -239,39 +239,14 @@ export function BookIllustrationsView({
           <>
 
         {/* PRODUCTION PROGRESS BAR + STATUS SUMMARY */}
-        <Card className="editorial-sheet">
-          <CardContent className="space-y-3 p-5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <span className="font-serif text-lg font-semibold">
-                  {counts.aprovada} / {counts.total}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t('illustrations.statApproved').toLowerCase()} ({counts.completionPct}%)
-                </span>
-              </div>
-              <div className="text-muted-foreground flex flex-wrap items-center gap-4 text-xs">
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="bg-muted-foreground/50 size-2 rounded-full" />
-                  {counts.planejada} {t('illustrations.filterPlanned').toLowerCase()}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-amber-500" />
-                  {counts.emRevisao} {t('illustrations.filterReview').toLowerCase()}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-sky-500" />
-                  {counts.gerada} {t('illustrations.filterGenerated').toLowerCase()}
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                  <span className="size-2 rounded-full bg-emerald-500" />
-                  {counts.aprovada} {t('illustrations.filterApproved').toLowerCase()}
-                </span>
-              </div>
-            </div>
+        {counts.total > 0 && (
+          <div className="space-y-2">
+            <p className="text-muted-foreground text-sm">
+              {counts.aprovada} / {counts.total} {t('illustrations.statApproved').toLowerCase()} ({counts.completionPct}%)
+            </p>
             <Progress value={counts.completionPct} className="h-2" />
-          </CardContent>
-        </Card>
+          </div>
+        )}
 
         {/* FILTER BAR */}
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -302,13 +277,13 @@ export function BookIllustrationsView({
             ))}
           </div>
 
-          <div className="relative w-full sm:w-64">
+          <div className="relative min-w-0 flex-auto sm:basis-72">
             <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder={t('illustrations.searchPlaceholder')}
-              className="pl-8"
+              className="pl-8" aria-label={t('illustrations.searchPlaceholder')}
             />
           </div>
         </div>
@@ -322,7 +297,7 @@ export function BookIllustrationsView({
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 gap-3.5 xl:grid-cols-2">
+          <div className="book-grid">
             {filtered.map((item, idx) => {
               const chapter = item.chapterId ? chapterById.get(item.chapterId) : undefined
               const asset = item.assetName ? assetByName.get(item.assetName) : undefined

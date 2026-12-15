@@ -16,7 +16,7 @@ import {
   AppConfirmDialog,
   AppEmptyState,
   AppMultiSelect,
-  AppPageHeader,
+  AppSectionHeader,
   Badge,
   Button,
   Card,
@@ -185,16 +185,16 @@ export function BookConceptsView({
   }
 
   return (
-    <ScrollArea className="h-full">
-      <div className="mx-auto max-w-6xl space-y-6 px-6 py-8 lg:px-10">
-        <AppPageHeader
+    <ScrollArea className="book-space h-full">
+      <div className="studio-page mx-auto max-w-6xl space-y-6 px-6 py-8 lg:px-10">
+        <AppSectionHeader
           title={isEn ? 'Concepts & Practices' : 'Conceitos & Práticas'}
           subtitle={
             isEn
               ? 'Structured knowledge base of core concepts, practical tools, and recurring pedagogical scenarios.'
               : 'Base estruturada de conceitos-chave, práticas aplicáveis e cenários pedagógicos do livro.'
           }
-          actions={
+          action={
             <Button
               size="sm"
               className="gap-1.5"

@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowUpCircle,
@@ -125,16 +126,18 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
           </div>
 
           {info.latestCommits.length > 0 && (
-            <ul className="bg-muted/40 max-h-40 space-y-1.5 overflow-y-auto rounded-lg border p-2 text-[11px]">
-              {info.latestCommits.map((c) => (
-                <li key={c.sha} className="flex items-start gap-1.5 leading-snug">
-                  <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
-                    {c.sha}
-                  </span>
-                  <span className="line-clamp-2">{c.message}</span>
-                </li>
-              ))}
-            </ul>
+            <ScrollArea className="min-h-0 max-h-40">
+              <ul className="bg-muted/40 space-y-1.5 rounded-lg border p-2 text-[11px]">
+                {info.latestCommits.map((c) => (
+                  <li key={c.sha} className="flex items-start gap-1.5 leading-snug">
+                    <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
+                      {c.sha}
+                    </span>
+                    <span className="line-clamp-2">{c.message}</span>
+                  </li>
+                ))}
+              </ul>
+            </ScrollArea>
           )}
 
           {updateMessage && (
@@ -251,14 +254,16 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
       </div>
 
       {info?.status === 'update_available' && info.latestCommits.length > 0 && (
-        <ul className="bg-background/70 max-h-28 space-y-1 overflow-y-auto rounded-md border p-2 text-[11px]">
-          {info.latestCommits.map((c) => (
-            <li key={c.sha} className="flex items-start gap-1.5">
-              <span className="text-muted-foreground shrink-0 font-mono text-[10px]">{c.sha}</span>
-              <span className="truncate">{c.message}</span>
-            </li>
-          ))}
-        </ul>
+        <ScrollArea className="min-h-0 max-h-28">
+          <ul className="bg-background/70 space-y-1 rounded-md border p-2 text-[11px]">
+            {info.latestCommits.map((c) => (
+              <li key={c.sha} className="flex items-start gap-1.5">
+                <span className="text-muted-foreground shrink-0 font-mono text-[10px]">{c.sha}</span>
+                <span className="truncate">{c.message}</span>
+              </li>
+            ))}
+          </ul>
+        </ScrollArea>
       )}
 
       {updateMessage && (

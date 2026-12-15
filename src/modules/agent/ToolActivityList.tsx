@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components'
 import { useState } from 'react'
 import {
   CheckCircle2,
@@ -288,9 +289,11 @@ export function ToolActivityList({
                     <p className="text-muted-foreground text-xs font-medium">
                       {isEn ? 'Subagent summary' : 'Resumo do subagente'}
                     </p>
-                    <pre className="bg-surface/80 max-h-44 overflow-auto rounded-lg border p-2 font-sans text-xs leading-relaxed whitespace-pre-wrap break-words">
-                      {linkedSubtask.result}
-                    </pre>
+                    <ScrollArea className="min-h-0 max-h-44">
+                      <pre className="bg-surface/80 rounded-lg border p-2 font-sans text-xs leading-relaxed whitespace-pre-wrap break-words">
+                        {linkedSubtask.result}
+                      </pre>
+                    </ScrollArea>
                   </div>
                 )}
 
@@ -299,9 +302,11 @@ export function ToolActivityList({
                     <p className="text-muted-foreground text-xs font-medium">
                       {isEn ? 'Parameters' : 'Parâmetros'}
                     </p>
-                    <pre className="bg-surface/80 max-h-36 overflow-auto rounded-lg border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
-                      {tool.input}
-                    </pre>
+                    <ScrollArea className="min-h-0 max-h-36">
+                      <pre className="bg-surface/80 rounded-lg border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
+                        {tool.input}
+                      </pre>
+                    </ScrollArea>
                   </div>
                 )}
 
@@ -310,9 +315,11 @@ export function ToolActivityList({
                     <p className="text-muted-foreground text-xs font-medium">
                       {isEn ? 'Result' : 'Retorno'}
                     </p>
-                    <pre className="bg-surface/80 max-h-44 overflow-auto rounded-lg border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
-                      {tool.output}
-                    </pre>
+                    <ScrollArea className="min-h-0 max-h-44">
+                      <pre className="bg-surface/80 rounded-lg border p-2 font-mono text-xs leading-relaxed whitespace-pre-wrap break-words">
+                        {tool.output}
+                      </pre>
+                    </ScrollArea>
                   </div>
                 )}
               </div>

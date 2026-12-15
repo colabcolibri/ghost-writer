@@ -20,7 +20,7 @@ export function HomeOpeningThreshold({
   const [hovered, setHovered] = useState<HomeTrack | null>(null)
 
   return (
-    <main className="relative mx-auto flex min-h-full max-w-6xl flex-col justify-center px-5 py-6 sm:px-8 lg:py-8">
+    <main className="writer-opening relative mx-auto flex min-h-full max-w-6xl flex-col justify-center px-5 py-6 sm:px-8 lg:py-8">
       {/* Reactive atmospheric light orbs clipped cleanly so they never trigger scroll */}
       <div aria-hidden className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
         <div

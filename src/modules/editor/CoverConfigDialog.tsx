@@ -405,9 +405,9 @@ export function CoverConfigEditor({
           </p>
         )}
 
-        <div className="grid gap-5 md:grid-cols-[248px_minmax(0,1fr)] md:items-start">
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-[270px_minmax(0,1fr)] md:items-start">
           {/* Live miniature A5 cover preview */}
-          <div className="bg-surface/40 flex flex-col items-center gap-2 rounded-xl border p-3 md:sticky md:top-0">
+          <div className="cover-proof flex flex-col items-center gap-2 rounded-xl border p-3 md:sticky md:top-0">
             <span className="text-muted-foreground text-[10px] font-semibold tracking-widest uppercase">
               Prévia A5 ao vivo
             </span>
@@ -431,7 +431,7 @@ export function CoverConfigEditor({
           </div>
 
           {/* Right column: tabbed controls */}
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as 'visual' | 'text' | 'position')}>
+          <Tabs className="min-w-0" value={activeTab} onValueChange={(v) => setActiveTab(v as 'visual' | 'text' | 'position')}>
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="visual" className="gap-1.5 text-xs">
                 <ImageIcon className="size-3.5" />

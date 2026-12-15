@@ -453,8 +453,8 @@ export function BookThreadsView({
   )
 
   return (
-    <ScrollArea className="h-full">
-      <div className="mx-auto max-w-6xl space-y-6 p-6 md:p-8">
+    <ScrollArea className="book-space h-full">
+      <div className="studio-page mx-auto max-w-6xl space-y-6 p-6 md:p-8">
         <AppSectionHeader
           title={t('threads.title')}
           subtitle={kindLabels.threadsSubtitle}
@@ -474,7 +474,7 @@ export function BookThreadsView({
 
         {/* Executive Health & Triage Strip */}
         {!loading && (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="thread-metrics grid grid-cols-2 gap-2 lg:grid-cols-4">
             <button
               type="button"
               onClick={() => setActiveTab('threads')}

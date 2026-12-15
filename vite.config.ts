@@ -10,6 +10,8 @@ const apiTarget = `http://${apiHost}:${apiPort}`
 export default defineConfig({
   base: './',
   plugins: [react(), tailwindcss()],
+  // Pre-bundle the local UI tarball before serving imports from the studio.
+  optimizeDeps: { include: ['@ghost/ui'] },
   server: {
     host: '127.0.0.1',
     port: 6010,

@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react'
+import { useBookProgress } from '@/lib/use-book-progress'
+import { useEffect, useMemo, useState } from 'react'
 import { Activity, BookOpen, ChevronDown, Cpu, FileDown, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
   AppPresenceMatrix,
@@ -24,7 +25,6 @@ import { buildEntityPresenceRows, partitionChapters } from '@/lib/editorial-metr
 import { resolveNonfictionTaxonomy } from '@/lib/nonfiction-taxonomy'
 import { parseImageBlock, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import {
-  countWords,
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
@@ -46,7 +46,12 @@ import type {
   CharacterProfile,
 } from '@/types/book'
 
+export type OverviewTarget = 'story-map' | 'pacing' | 'vectors' | 'characters' | 'knowledge' | 'agents'
+  | 'cover' | 'reader' | 'general' | 'images' | 'layout' | 'taxonomy'
+
 interface BookOverviewViewProps {
+  target?: OverviewTarget
+  onTargetHandled?: () => void
   bundle: BookBundle
   onOpenChapter: (chapterId: string) => void
   onUpdateMeta: (nextMeta: BookMeta) => Promise<void>
@@ -54,6 +59,7 @@ interface BookOverviewViewProps {
 }
 
 export function BookOverviewView({
+  target, onTargetHandled,
   bundle,
   onOpenChapter,
   onUpdateMeta,
@@ -63,6 +69,17 @@ export function BookOverviewView({
   const { meta, characters, tags, chaptersContent } = bundle
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
+  const [tab, setTab] = useState('story-map')
+  useEffect(() => {
+    if (!target) return
+    switch (target) {
+      case 'reader': setExportReaderOpen(true); break
+      case 'cover': setCoverConfigOpen(true); break
+      case 'layout': case 'general': case 'images': case 'taxonomy': openSettings(target); break
+      default: setTab(target)
+    }
+    onTargetHandled?.()
+  }, [target, onTargetHandled])
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [coverConfigOpen, setCoverConfigOpen] = useState(false)
   const [exportMenuOpen, setExportMenuOpen] = useState(false)
@@ -76,14 +93,7 @@ export function BookOverviewView({
   )
   const sideMatterCount = preChapters.length + postChapters.length
 
-  const totalWords = useMemo(
-    () => orderedChapters.reduce((sum, ch) => sum + countWords(chaptersContent[ch.id] || ''), 0),
-    [orderedChapters, chaptersContent],
-  )
-  const hasTarget = meta.targetWords > 0
-  const progress = hasTarget
-    ? Math.min(100, Math.round((totalWords / meta.targetWords) * 100))
-    : 0
+  const { totalWords, hasTarget, progress } = useBookProgress(meta, chaptersContent)
 
   const nonfictionTaxonomy = useMemo(
     () =>
@@ -123,13 +133,14 @@ export function BookOverviewView({
   })()
 
   return (
-    <ScrollArea className="h-full">
-      <div className="mx-auto max-w-5xl space-y-8 p-6 md:p-8">
-        <div className="space-y-3">
+    <ScrollArea className="book-space h-full">
+      <div className="studio-page mx-auto max-w-5xl space-y-8 p-6 md:p-8">
+        <div className="book-hero space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="font-serif text-3xl font-semibold tracking-tight">{meta.title}</h1>
               {meta.subtitle && <p className="text-muted-foreground mt-1 text-sm">{meta.subtitle}</p>}
+              {meta.author && <p className="mt-2 font-serif text-lg italic">{meta.author}</p>}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <Popover open={exportMenuOpen} onOpenChange={(next) => setExportMenuOpen(next)}>
@@ -217,7 +228,7 @@ export function BookOverviewView({
           )}
         </div>
 
-        <Tabs defaultValue="story-map" className="space-y-6">
+        <Tabs value={tab} onValueChange={value => setTab(String(value))} className="space-y-6">
           <TabsList className="flex h-auto w-full flex-wrap sm:inline-flex sm:w-auto">
             <TabsTrigger value="story-map" className="gap-1.5">
               <BookOpen className="size-3.5" />

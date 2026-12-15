@@ -1,9 +1,19 @@
+import { ChapterContextPanel } from '@/modules/inspector/ChapterContextPanel'
+import { useChapterContext } from '@/modules/inspector/use-chapter-context'
+import { useCoauthorPlacement } from '@/modules/agent/use-coauthor-window'
+import type { OverviewTarget } from '@/modules/overview/BookOverviewView'
 import { useEffect, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
   ExternalLink,
+  ChevronDown,
+  FileDown,
+  PanelsTopLeft,
+  Settings2,
+  Globe,
+  BookImage,
   History,
   Layers,
   Loader2,
@@ -30,8 +40,8 @@ import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
 import { captureMarkAnchor } from '@/lib/mark-anchoring'
-import { GitHistoryDialog, createId } from '@ghost/ui'
-import { StudioAgentDrawer, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
+import { CommandMenu, GitHistoryDialog, createId, StudioTools, type StudioCommand } from '@ghost/ui'
+import { StudioAgentDrawer, type AgentView, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
 import { ChapterEditorView, type EditorMode, type JumpTarget } from '@/modules/editor/ChapterEditorView'
 import { PdfPreviewDialog } from '@/modules/editorial/PdfPreviewDialog'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
@@ -76,7 +86,7 @@ function readInitialUrlState() {
     params.get('layout') === 'continuous' ? 'continuous' : 'paginated'
   const rawPanel = params.get('panel')
   const panel: InspectorTab =
-    rawPanel === 'search' || rawPanel === 'appearances' ? rawPanel : 'marks'
+    rawPanel === 'context' || rawPanel === 'search' || rawPanel === 'appearances' ? rawPanel : 'marks'
   const assetsTab: AssetSection =
     params.get('assetsTab') === 'references' ? 'references' : 'assets'
   const focusedChar = params.get('char')
@@ -99,7 +109,14 @@ function readInitialUrlState() {
 }
 
 export function App() {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
+  const isEn = locale === 'en'
+  const [reviewPanelOpen, setReviewPanelOpen] = useState(false)
+  const [focusMode, setFocusMode] = useState(false)
+  const { docked, changePlacement } = useCoauthorPlacement()
+  const [agentView, setAgentView] = useState<AgentView>('chat')
+  const [overviewTarget, setOverviewTarget] = useState<OverviewTarget>()
+  const [requestedTool, setRequestedTool] = useState<'review' | 'write' | 'markdown'>()
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<string>(() => window.location.pathname)
   const initialUrl = useState(readInitialUrlState)[0]
@@ -143,6 +160,9 @@ export function App() {
     },
     { enabled: historyOpen, ignoreLocalWrites: false },
   )
+  useEffect(() => {
+    if (activeView !== 'chapter') setReviewPanelOpen(false)
+  }, [activeView])
   const [agentChatOpen, setAgentChatOpen] = useState<boolean>(() => {
     try {
       const val =
@@ -158,9 +178,26 @@ export function App() {
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
-  const [sidebarOpen, setSidebarOpen] = useState(initialUrl.sidebarOpen)
-  const [inspectorOpen, setInspectorOpen] = useState(initialUrl.inspectorOpen)
+  const [sidebarOpen, setSidebarOpen] = useState(initialUrl.sidebarOpen && window.innerWidth >= 768)
+  const [inspectorOpen, setInspectorOpen] = useState(initialUrl.inspectorOpen && window.innerWidth >= 1024)
+  useEffect(() => {
+    const sidebar = window.matchMedia('(min-width: 48rem)')
+    const inspector = window.matchMedia('(min-width: 64rem)')
+    const collapseSidebar = () => { if (!sidebar.matches) setSidebarOpen(false) }
+    const collapseInspector = () => { if (!inspector.matches) setInspectorOpen(false) }
+    sidebar.addEventListener('change', collapseSidebar)
+    inspector.addEventListener('change', collapseInspector)
+    return () => {
+      sidebar.removeEventListener('change', collapseSidebar)
+      inspector.removeEventListener('change', collapseInspector)
+    }
+  }, [])
+
   const [pdfPreviewScope, setPdfPreviewScope] = useState<'chapter' | 'book' | null>(null)
+  const contextChapter = activeView === 'chapter'
+    ? bundle?.meta.chapters.find(ch => ch.id === activeChapterId)
+    : undefined
+  const context = useChapterContext(contextChapter ? bundle?.meta.id : undefined, contextChapter)
   const bookPagination = useBookPagination(
     bundle?.meta || null,
     bundle?.chaptersContent || {},
@@ -232,12 +269,14 @@ export function App() {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key === '.') {
         event.preventDefault()
-        setAgentChatOpen((prev) => !prev)
+        if (docked) setReviewPanelOpen(false)
+        setAgentChatOpen(previous => focusMode || !previous)
+        setFocusMode(false)
       }
     }
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [docked, focusMode])
 
   function navigate(path: string) {
     if (window.location.pathname !== path) {
@@ -342,11 +381,13 @@ export function App() {
 
   function handleSelectChapter(chapterId: string) {
     setJumpTarget(null)
+    if (window.innerWidth < 768) setSidebarOpen(false)
     setActiveChapterId(chapterId)
     setActiveView('chapter')
   }
 
   function handleJumpToLocation(chapterId: string, paragraphIndex?: number) {
+    if (window.innerWidth < 768) setSidebarOpen(false)
     setActiveChapterId(chapterId)
     setActiveView('chapter')
     if (typeof paragraphIndex === 'number') {
@@ -421,11 +462,107 @@ export function App() {
     })
   }
 
+  function toggleAgent() {
+    if (agentChatOpen && !focusMode) setAgentChatOpen(false)
+    else showAgent(agentView)
+  }
+
+  function showAgent(view: AgentView) {
+    if (docked) setReviewPanelOpen(false)
+    setFocusMode(false)
+    setAgentView(view)
+    setAgentChatOpen(true)
+  }
+
+  function showInspector(tab: InspectorTab) {
+    if (window.innerWidth < 768) setSidebarOpen(false)
+    setReviewPanelOpen(false)
+    setFocusMode(false)
+    setAgentChatOpen(false)
+    setInspectorTab(tab)
+    setInspectorOpen(true)
+  }
+
+  const reviewing = reviewPanelOpen && activeView === 'chapter' && editorMode === 'write'
+  const dockedOpen = docked && agentChatOpen
+  const inspectorVisible = inspectorOpen && !dockedOpen && !reviewing
+  function overview(target: OverviewTarget) {
+    setOverviewTarget(target)
+    setActiveView('overview')
+  }
+  const commands = (): StudioCommand[] => {
+    const labels = getBookKindLabels(resolveBookKind(bundle.meta), t)
+    const items: StudioCommand[] = []
+    const book = bundle.meta.title
+    const author = t('agent.drawerTitle')
+    const editor = t('sidebar.structure')
+    const studio = isEn ? 'Studio' : 'Estúdio'
+    const add = (group: string, label: string, run: () => void, keywords?: string) =>
+      items.push({ group, label, run, keywords })
+    add(book, labels.storyMapTab, () => overview('story-map'), 'visão geral overview')
+    add(book, labels.castNav, () => setActiveView('characters'))
+    add(book, labels.threadsNav, () => setActiveView('threads'), 'cânone coerência raio-x canon coherence')
+    add(book, labels.illustrationsNav, () => setActiveView('illustrations'))
+    add(book, t('knowledge.tabLabel'), () => overview('knowledge'), 'referências arquivos')
+    add(book, isEn ? 'Pacing' : 'Ritmo', () => overview('pacing'))
+    if (resolveBookKind(bundle.meta) === 'nonfiction') {
+      add(book, isEn ? 'Coverage & semantics' : 'Cobertura e semântica', () => overview('vectors'), 'vetorial redundâncias')
+      add(book, isEn ? 'Taxonomy' : 'Taxonomia', () => overview('taxonomy'))
+    } else add(book, labels.charactersTab, () => overview('characters'))
+    add(book, t('overview.configureBook'), () => overview('general'), 'idiomas traduções meta')
+    add(book, t('overview.settingsTabLayout'), () => overview('layout'))
+    add(book, t('editor.configureCover'), () => overview('cover'))
+    add(book, t('overview.settingsTabImages'), () => overview('images'), 'estilo')
+    add(book, t('overview.exportPdf'), () => setPdfPreviewScope('book'))
+    add(book, t('overview.exportWebReader'), () => overview('reader'))
+    add(author, 'Chat', () => showAgent('chat'), 'provedor modelo conexão ia')
+    add(author, isEn ? 'Subagents' : 'Subagentes', () => showAgent('tasks'))
+    add(author, isEn ? 'Activity' : 'Atividade', () => showAgent('activity'), 'ferramentas tools')
+    add(author, t('agent.savedThreads'), () => showAgent('history'))
+    add(author, t('overview.agentsTitle'), () => overview('agents'), 'contexto')
+    add(editor, t('sidebar.structure'), () => {
+      if (window.innerWidth < 1024) setInspectorOpen(false)
+      setSidebarOpen(true)
+    }, 'parte capítulo')
+    if (context) add(editor, t('editor.ctxTitle'), () => showInspector('context'), 'referências princípios threads')
+    add(editor, t('inspector.tabNotesTitle'), () => showInspector('marks'), 'notas')
+    add(editor, t('inspector.tabAppearancesTitle'), () => showInspector('appearances'))
+    add(editor, t('inspector.tabSearchTitle'), () => showInspector('search'))
+    if (activeChapter) {
+      const openMode = (mode: EditorMode) => {
+        handleSelectChapter(activeChapter.id)
+        setEditorMode(mode)
+        setScrollSpyChapterId(null)
+      }
+      add(editor, t('editor.modeWrite'), () => { openMode('write'); setRequestedTool('write') })
+      add(editor, t('editor.modeMapped'), () => openMode('mapped'))
+      add(editor, t('editor.modeEditorial'), () => openMode('editorial'))
+      if (activeChapter.kind !== 'catalog' && activeChapter.kind !== 'cover') {
+        add(editor, t('editor.reviewModeLabel'), () => { openMode('write'); setRequestedTool('review') })
+        add(editor, 'Markdown', () => { openMode('write'); setRequestedTool('markdown') })
+      }
+    }
+    add(studio, t('app.openReader'), () => openReaderInNewTab(bundle.meta.id))
+    add(studio, t('app.backLibrary'), closeBook, 'coleções tomos')
+    add(studio, t('history.title'), () => setHistoryOpen(true), 'git')
+    add(studio, t('library.settings'), () => setSettingsOpen(true))
+    add(studio, t('library.stylesheet'), () => navigate('/stylesheet'))
+    add(studio, isEn ? 'MCP Guide' : 'Guia MCP', () => window.open('/mcp-guide', '_blank', 'noopener,noreferrer'))
+    for (const chapter of bundle.meta.chapters) {
+      add(editor, chapter.title, () => handleSelectChapter(chapter.id))
+    }
+    return items
+  }
+
   return (
     <TooltipProvider>
       <AppShell
+        focusMode={focusMode}
+        className={dockedOpen && !focusMode ? 'ghost-desk writer-desk writer-docked' : 'ghost-desk writer-desk'}
         sidebarOpen={sidebarOpen}
-        inspectorOpen={inspectorOpen}
+        onCloseSidebar={() => setSidebarOpen(false)}
+        onCloseInspector={() => setInspectorOpen(false)}
+        inspectorOpen={inspectorVisible}
         resizablePanels
         sidebarDefaultWidth={272}
         sidebarMinWidth={210}
@@ -437,13 +574,22 @@ export function App() {
         panelStorageKey="ghost-writer:panels"
         header={
           <>
-            <div className="flex min-w-0 items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2 max-sm:[&>*:not(:first-child)]:hidden">
               <Button
                 variant="ghost"
                 size="icon"
                 className="size-8 shrink-0"
                 title={sidebarOpen ? t('app.hideSidebar') : t('app.showSidebar')}
-                onClick={() => setSidebarOpen((v) => !v)}
+                onClick={() => {
+                  setFocusMode(false)
+                  if (window.innerWidth < 1024) setInspectorOpen(false)
+                  if (window.innerWidth < 1184 && agentChatOpen) {
+                    setAgentChatOpen(false)
+                    setSidebarOpen(true)
+                    return
+                  }
+                  setSidebarOpen(focusMode || !sidebarOpen)
+                }}
               >
                 {sidebarOpen ? (
                   <PanelLeftClose className="size-4" />
@@ -547,27 +693,34 @@ export function App() {
                   <CheckCircle2 className="size-3.5 text-emerald-600" />
                 )}
               </span>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs"
-                onClick={() => setHistoryOpen(true)}
-                title={t('history.title')}
-              >
-                <History className="size-3.5" />
-                <span className="hidden md:inline">{t('app.historyButton')}</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-8 gap-1.5 px-2.5 text-xs"
-                onClick={() => openReaderInNewTab(bundle.meta.id)}
-              >
-                <ExternalLink className="size-3.5" />
-                <span className="hidden md:inline">{t('app.openReader')}</span>
-              </Button>
+              <CommandMenu title={bundle.meta.title}
+                trigger={
+                  <Button size="sm" variant="ghost" className="gap-1 px-2 text-xs" aria-label={isEn ? 'Book menu' : 'Menu do livro'}>
+                    <BookOpen /><span className="hidden md:inline">{isEn ? 'Book' : 'Livro'}</span><ChevronDown className="hidden size-3 md:inline" />
+                  </Button>
+                }
+                sections={[
+                  { items: [
+                    { label: t('overview.configureBook'), icon: <Settings2 />, run: () => overview('general') },
+                    { label: t('editor.configureCover'), icon: <BookImage />, run: () => overview('cover') },
+                    { label: t('overview.settingsTabLayout'), icon: <PanelsTopLeft />, run: () => overview('layout') },
+                    { label: t('history.title'), icon: <History />, run: () => setHistoryOpen(true) },
+                  ] },
+                  { title: isEn ? 'Reading and export' : 'Leitura e exportação', items: [
+                    { label: t('app.openReader'), icon: <ExternalLink />, run: () => openReaderInNewTab(bundle.meta.id) },
+                    { label: t('overview.exportPdf'), icon: <FileDown />, run: () => setPdfPreviewScope('book') },
+                    { label: t('overview.exportWebReader'), icon: <Globe />, run: () => overview('reader') },
+                  ] },
+                ]} />
               <div className="bg-border/70 mx-0.5 h-4 w-px shrink-0" />
-              <UpdateCheckerControl variant="badge" />
+              <StudioTools commands={commands} focus={focusMode} onFocus={setFocusMode} />
+              <Button size="sm" className="h-8 gap-1 px-2 text-xs" variant={agentChatOpen && !focusMode ? 'secondary' : 'outline'}
+                title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-pressed={agentChatOpen && !focusMode}
+                onClick={toggleAgent}>
+                <img src="./gw-mascot.jpg" alt="" className="size-5 rounded-full object-cover" />
+                <span className="hidden sm:inline">{isEn ? 'Coauthor' : 'Coautor'}</span>
+              </Button>
+              <div className="hidden sm:contents"><UpdateCheckerControl variant="badge" /></div>
               <StudioHeaderMenu
                 theme={theme}
                 onToggleTheme={toggleTheme}
@@ -579,10 +732,10 @@ export function App() {
                 variant="ghost"
                 size="icon"
                 className="size-8"
-                title={inspectorOpen ? t('app.hideInspector') : t('app.showInspector')}
-                onClick={() => setInspectorOpen((v) => !v)}
+                title={inspectorVisible && !focusMode ? t('app.hideInspector') : t('app.showInspector')}
+                onClick={() => focusMode || !inspectorVisible ? showInspector(inspectorTab) : setInspectorOpen(false)}
               >
-                {inspectorOpen ? (
+                {inspectorVisible && !focusMode ? (
                   <PanelRightClose className="size-4" />
                 ) : (
                   <PanelRightOpen className="size-4" />
@@ -619,7 +772,13 @@ export function App() {
             focusedCharacterId={focusedCharacterId}
             activeChapterId={activeView === 'chapter' ? activeChapterId : null}
             tags={bundle.tags}
-            activeTab={inspectorTab}
+            activeTab={!context && inspectorTab === 'context' ? 'marks' : inspectorTab}
+            contextPanel={context && (
+              <ChapterContextPanel key={context.chapter.id} context={context} book={bundle.meta}
+                onRefs={refs => handleUpdateChapterMeta(context.chapter.id, { knowledgeRefs: refs })}
+                onKnowledge={() => { if (window.innerWidth < 1024) setInspectorOpen(false); overview('knowledge') }}
+                onThreads={() => { if (window.innerWidth < 1024) setInspectorOpen(false); setActiveView('threads') }} />
+            )}
             onTabChange={setInspectorTab}
             onUpdateTags={updateTags}
             onJumpToLocation={handleJumpToLocation}
@@ -628,6 +787,8 @@ export function App() {
       >
         {activeView === 'overview' ? (
           <BookOverviewView
+            target={overviewTarget}
+            onTargetHandled={() => setOverviewTarget(undefined)}
             bundle={bundle}
             onOpenChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
@@ -666,11 +827,13 @@ export function App() {
             onOpenChapter={handleSelectChapter}
             onOpenInAgentChat={(prompt, displayLabel) => {
               setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
-              setAgentChatOpen(true)
+              showAgent('chat')
             }}
           />
         ) : !activeChapter ? (
           <BookOverviewView
+            target={overviewTarget}
+            onTargetHandled={() => setOverviewTarget(undefined)}
             bundle={bundle}
             onOpenChapter={handleSelectChapter}
             onUpdateMeta={updateMeta}
@@ -678,6 +841,16 @@ export function App() {
           />
         ) : (
           <ChapterEditorView
+            reviewPanelOpen={reviewPanelOpen && !focusMode}
+            setReviewPanelOpen={open => {
+              if (open) {
+                setFocusMode(false)
+                setAgentChatOpen(false)
+              }
+              setReviewPanelOpen(open)
+            }}
+            requestedTool={requestedTool}
+            onToolHandled={() => setRequestedTool(undefined)}
             bookMeta={bundle.meta}
             chapter={activeChapter}
             content={bundle.chaptersContent[activeChapter.id] || ''}
@@ -697,11 +870,13 @@ export function App() {
             }}
             onChangeLayoutMode={setLayoutMode}
             onChangeContent={(text) => updateChapterContent(activeChapter.id, text)}
+            onContext={() => showInspector('context')}
+            contextIssues={context?.issues.length ?? 0}
             onUpdateChapterMeta={(patch) => handleUpdateChapterMeta(activeChapter.id, patch)}
             onAddPassageMark={(mark) => handleAddPassageMark(activeChapter.id, mark)}
             onDismissMention={(mention) => handleDismissMention(activeChapter.id, mention)}
             onRestoreIgnoredMention={handleRestoreIgnoredMention}
-            onSelectCharacter={(charId) => setFocusedCharacterId(charId)}
+            onSelectCharacter={(charId) => { setFocusedCharacterId(charId); showInspector('appearances') }}
             onSelectChapter={(id) => {
               setScrollSpyChapterId(null)
               handleSelectChapter(id)
@@ -720,7 +895,7 @@ export function App() {
             onOpenImagePicker={() => setImagePickerOpen(true)}
             onOpenInAgentChat={(prompt, displayLabel) => {
               setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
-              setAgentChatOpen(true)
+              showAgent('chat')
             }}
           />
         )}
@@ -785,7 +960,15 @@ export function App() {
 
       <StudioAgentDrawer
         open={agentChatOpen}
-        onToggle={() => setAgentChatOpen((v) => !v)}
+        docked={docked}
+        onDockChange={next => {
+          if (next) setReviewPanelOpen(false)
+          changePlacement(next)
+        }}
+        onToggle={toggleAgent}
+        view={agentView}
+        focusMode={focusMode}
+        onViewChange={setAgentView}
         onClose={() => setAgentChatOpen(false)}
         context={{
           bookId: bundle.meta.id,

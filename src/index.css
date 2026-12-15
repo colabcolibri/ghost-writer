@@ -4,6 +4,8 @@
 @import "@ghost/ui/styles/themes/writer.css";
 @import "@ghost/ui/styles/print-a5.css";
 
+@import "./studio.css";
+
 .editorial-sheet {
   box-shadow:
     0 1px 2px oklch(0.15 0.01 60 / 0.06),
@@ -134,5 +136,71 @@
   .animate-gw-float-alt,
   .animate-gw-aurora {
     animation: none;
+  }
+}
+
+/* The coauthor stays mounted across panel switches and live agent streams. */
+@media (min-width: 64rem) {
+  .writer-docked [data-slot="app-shell-main"] { margin-right: 420px; }
+}
+@media (max-width: 74rem) {
+  .writer-docked [data-slot="app-shell-sidebar"] { display: none; }
+}
+
+@media screen {
+  .writer-desk {
+    --library-base: #382937;
+    --library-ink: #f7cc93;
+  }
+  .writer-desk .desk-library { background: linear-gradient(155deg,#4c3441,var(--library-base) 52%); }
+  .book-spine {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 2.6rem;
+    height: 3.4rem;
+    padding-left: .25rem;
+    border: 1px solid #ffdc9966;
+    border-radius: 3px 6px 6px 3px;
+    background: linear-gradient(90deg, #0002 8%, #ffdc9966 10%, transparent 13%), #99583f;
+    color: #ffdfaa;
+    box-shadow: 0 4px 10px #18071342, inset 0 -3px #fff3;
+  }
+  .chapter-controls { background: var(--card); }
+  .chapter-controls input { font: 600 1.2rem var(--ghost-font-serif); }
+  .chapter-controls [data-slot="tabs-list"] { background: transparent; gap: .25rem; }
+  .chapter-controls [data-slot="tabs-trigger"][data-active] {
+    background: var(--accent);
+    box-shadow: none;
+    color: var(--primary);
+  }
+  .chapter-format { background: var(--card); }
+  .writing-desk {
+    background-color: color-mix(in oklab, var(--background), var(--primary) 5%);
+    background-image: repeating-linear-gradient(90deg,transparent 0 3px,#99734f05 3px 4px);
+  }
+  .writing-desk .manuscript-page {
+    border-radius: 3px;
+    box-shadow: 0 2px 3px #2c13130a, 0 12px 30px -14px #2c131340, inset 6px 0 12px -10px #46292340;
+  }
+  .manuscript-page h2:first-of-type { text-wrap: balance; }
+  .coauthor-heading { background: linear-gradient(115deg,var(--card),var(--accent)); }
+  .coauthor-tabs { padding-top: .65rem; }
+  @media (max-width: 420px) {
+    .coauthor-tabs > button { padding-inline: .15rem; font-size: .7rem; }
+  }
+}
+@media screen {
+  .chapter-controls { container: chapter / inline-size; }
+  .writing-desk { container: manuscript / inline-size; }
+  @container chapter (max-width: 37rem) {
+    .chapter-controls [data-slot="tabs-trigger"] { padding-inline: .5rem; }
+    .chapter-controls [data-slot="tabs-trigger"] svg { display: none; }
+    .chapter-controls [data-slot="tabs-list"] { gap: 0; }
+  }
+  @container manuscript (max-width: 36rem) {
+    .writing-desk .manuscript-page { padding: 2rem 6cqi; }
+    .writing-desk .manuscript-page h2 { font-size: 1.75rem; }
+    .writing-desk .mx-auto:has(> .manuscript-page) { padding: .875rem; }
   }
 }

@@ -1,3 +1,4 @@
+import { ScrollArea } from '@/components'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ExternalLink,
@@ -329,7 +330,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                       )}
                       <div className="min-w-0 flex-1 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="truncate font-mono text-xs font-semibold">
+                          <span className="font-mono text-xs font-semibold [overflow-wrap:anywhere]">
                             {file.path}
                           </span>
                           <Badge
@@ -365,6 +366,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                       onClick={() => setPendingDelete(file)}
                       className="text-muted-foreground hover:text-destructive shrink-0 cursor-pointer p-1"
                       title={t('common.delete')}
+                      aria-label={t('common.delete') + ' ' + file.path}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -445,30 +447,32 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
           )}
 
           {isDelimited && csvPreviewMode && tableRows.length > 0 ? (
-            <div className="max-h-96 overflow-auto rounded-lg border">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead className="bg-surface/80 border-b">
-                  <tr>
-                    {tableRows[0].map((cell, idx) => (
-                      <th key={idx} className="px-3 py-2 font-semibold">
-                        {cell}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y">
-                  {tableRows.slice(1).map((row, rIdx) => (
-                    <tr key={rIdx}>
-                      {tableRows[0].map((_, cIdx) => (
-                        <td key={cIdx} className="px-3 py-1.5 align-top">
-                          {row[cIdx] || ''}
-                        </td>
+            <ScrollArea orientation="both" className="min-h-0 max-h-96">
+              <div className="rounded-lg border">
+                <table className="w-full border-collapse text-left text-xs">
+                  <thead className="bg-surface/80 border-b">
+                    <tr>
+                      {tableRows[0].map((cell, idx) => (
+                        <th key={idx} className="px-3 py-2 font-semibold">
+                          {cell}
+                        </th>
                       ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y">
+                    {tableRows.slice(1).map((row, rIdx) => (
+                      <tr key={rIdx}>
+                        {tableRows[0].map((_, cIdx) => (
+                          <td key={cIdx} className="px-3 py-1.5 align-top">
+                            {row[cIdx] || ''}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </ScrollArea>
           ) : (
             <div className="space-y-1.5">
               <Label htmlFor="knowledge-content">{t('knowledge.contentLabel')}</Label>

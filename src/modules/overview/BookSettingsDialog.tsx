@@ -257,7 +257,7 @@ export function BookSettingsDialog({
       onOpenChange={onOpenChange}
       title={t('overview.settingsTitle')}
       description={t('overview.settingsDesc')}
-      maxWidthClass="max-w-3xl"
+      maxWidthClass="max-w-5xl"
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
@@ -271,7 +271,7 @@ export function BookSettingsDialog({
     >
       <form id="book-settings-form" onSubmit={handleSubmit} className="space-y-4">
         <Tabs value={tab} onValueChange={(v) => setTab(v as BookSettingsTab)}>
-          <TabsList className={`grid w-full ${bookKind === 'nonfiction' ? 'grid-cols-5' : 'grid-cols-4'}`}>
+          <TabsList className="settings-nav">
             <TabsTrigger value="general" className="gap-1.5 text-xs">
               <BookOpen className="size-3.5 shrink-0" />
               <span className="truncate">{t('overview.settingsTabGeneral')}</span>

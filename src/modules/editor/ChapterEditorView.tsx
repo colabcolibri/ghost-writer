@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
+  NotebookTabs,
   BookmarkPlus,
   BookOpen,
   BookOpenCheck,
@@ -20,6 +21,7 @@ import {
   X,
 } from 'lucide-react'
 import {
+  CommandMenu,
   DocumentLayoutDialog,
   EditorReviewSidebar,
   getSelectedEditorText,
@@ -47,7 +49,6 @@ import {
   TabsList,
   TabsTrigger,
 } from '@/components'
-import { useLiveSync } from '@/hooks/use-live-sync'
 import { useScrollSpy } from '@/hooks/use-scroll-spy'
 import { useI18n } from '@/i18n'
 import { buildMentionSnippet, findCharacterMentions } from '@/lib/character-detector'
@@ -55,7 +56,6 @@ import {
   getChapterSectionGroup,
   normalizeBookChapterOrders,
 } from '@/lib/editorial-sections'
-import { knowledgeRepository } from '@/lib/knowledge-repository'
 import { splitMarkdownParagraphs } from '@/lib/markdown-utils'
 import {
   CHAPTER_STATUS_META,
@@ -63,14 +63,12 @@ import {
   estimateReadingMinutes,
   formatNumber,
 } from '@/lib/text-metrics'
-import { threadsRepository } from '@/lib/threads-repository'
 import {
   cn,
   EditorTemplatePickerDialog,
   type EditorMentionItem,
   type EditorTemplateItem,
 } from '@ghost/ui'
-import { ChapterContextStrip } from '@/modules/editor/ChapterContextStrip'
 import { CoverConfigDialog, CoverConfigEditor } from '@/modules/editor/CoverConfigDialog'
 import { MarkPassageDialog } from '@/modules/editor/MarkPassageDialog'
 import {
@@ -88,11 +86,9 @@ import {
   type BookCoverConfig,
   type BookLayoutConfig,
   type BookMeta,
-  type BookThreadsData,
   type ChapterStatus,
   type CharacterProfile,
   type IgnoredMention,
-  type KnowledgeFileSummary,
   type PassageMark,
   type TagCategory,
 } from '@/types/book'
@@ -189,6 +185,10 @@ interface ActiveMentionSelection {
 }
 
 interface ChapterEditorViewProps {
+  reviewPanelOpen: boolean
+  setReviewPanelOpen: (open: boolean) => void
+  requestedTool?: 'review' | 'write' | 'markdown'
+  onToolHandled?: () => void
   bookMeta: BookMeta
   chapter: BookChapter
   content: string
@@ -205,6 +205,8 @@ interface ChapterEditorViewProps {
   onChangeMode: (mode: EditorMode) => void
   onChangeLayoutMode: (layoutMode: PreviewLayoutMode) => void
   onChangeContent: (content: string) => void
+  onContext: () => void
+  contextIssues: number
   onUpdateChapterMeta: (patch: Partial<BookChapter>) => void
   onAddPassageMark: (mark: { categoryId: string; quote: string; note: string }) => void
   onDismissMention: (mention: { characterId: string; snippet: string }) => void
@@ -221,6 +223,7 @@ interface ChapterEditorViewProps {
 }
 
 export function ChapterEditorView({
+  requestedTool, onToolHandled, reviewPanelOpen, setReviewPanelOpen,
   bookMeta,
   chapter,
   content,
@@ -237,6 +240,8 @@ export function ChapterEditorView({
   onChangeMode,
   onChangeLayoutMode,
   onChangeContent,
+  onContext,
+  contextIssues,
   onUpdateChapterMeta,
   onAddPassageMark,
   onDismissMention,
@@ -251,13 +256,12 @@ export function ChapterEditorView({
   onOpenImagePicker,
   onOpenInAgentChat,
 }: ChapterEditorViewProps) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const layoutConfig = bookMeta.layoutConfig || DEFAULT_BOOK_LAYOUT
 
   const [draftContent, setDraftContent] = useState(content)
   const [sourceMode, setSourceMode] = useState(false)
   const [reviewMode, setReviewMode] = useState(false)
-  const [reviewPanelOpen, setReviewPanelOpen] = useState(false)
   const prevReviewCountRef = useRef(0)
   const [templatesOpen, setTemplatesOpen] = useState(false)
 
@@ -271,30 +275,6 @@ export function ChapterEditorView({
   const [selectionHint, setSelectionHint] = useState(false)
   const [masterOpen, setMasterOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
-  const [threadsData, setThreadsData] = useState<BookThreadsData | null>(null)
-  const [knowledgeFiles, setKnowledgeFiles] = useState<KnowledgeFileSummary[]>([])
-
-  const refreshChapterContext = useCallback(async () => {
-    try {
-      const [tr, kn] = await Promise.all([
-        threadsRepository.getThreads(bookMeta.id),
-        knowledgeRepository.list(bookMeta.id),
-      ])
-      setThreadsData(tr)
-      setKnowledgeFiles(kn.files || [])
-    } catch {
-      // Keep editor resilient if context endpoints are unavailable
-    }
-  }, [bookMeta.id])
-
-  useEffect(() => {
-    void refreshChapterContext()
-  }, [refreshChapterContext])
-
-  useLiveSync(['threads', 'knowledge', 'meta'], () => {
-    void refreshChapterContext()
-  })
-
   const mappedContainerRef = useRef<HTMLDivElement>(null)
   const editorialContainerRef = useRef<HTMLDivElement>(null)
   const syncTimerRef = useRef<number | null>(null)
@@ -402,7 +382,21 @@ export function ChapterEditorView({
   const handleToggleReviewMode = useCallback((enabled: boolean) => {
     setReviewMode(enabled)
     setReviewPanelOpen(enabled)
-  }, [])
+  }, [setReviewPanelOpen])
+
+  function selectTool(tool: 'review' | 'write' | 'markdown') {
+    flushDraftNow()
+    if (sourceMode && tool !== 'markdown') setMarkdownSilently(latestDraftRef.current)
+    setSourceMode(tool === 'markdown')
+    handleToggleReviewMode(tool === 'review')
+    onChangeMode('write')
+  }
+
+  useEffect(() => {
+    if (!requestedTool) return
+    selectTool(requestedTool)
+    onToolHandled?.()
+  }, [requestedTool])
 
   const onChangeModeRef = useRef(onChangeMode)
   onChangeModeRef.current = onChangeMode
@@ -613,13 +607,19 @@ export function ChapterEditorView({
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Two-row Editor Toolbar */}
-      <div className="no-print border-border/50 shrink-0 space-y-2 border-b px-5 py-2.5">
+      <div className="chapter-controls no-print shrink-0 space-y-2 border-b px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <Input
             value={chapter.title}
             onChange={(e) => onUpdateChapterMeta({ title: e.target.value })}
             className="h-8 min-w-0 flex-1 border-transparent bg-transparent px-1.5 text-sm font-semibold shadow-none hover:border-input focus-visible:border-input"
           />
+          <Button size="sm" variant="ghost" onClick={onContext}
+            aria-label={t('editor.ctxTitle')} title={t('editor.ctxTitle')}
+            className="chapter-context-link h-8 gap-1.5 px-2 text-xs">
+            <NotebookTabs /><span>{t('editor.ctxTab')}</span>
+            {contextIssues > 0 && <strong className="rounded-full bg-amber-500/15 px-1.5">{contextIssues}</strong>}
+          </Button>
           <Select
             value={chapter.status}
             onValueChange={(val) => onUpdateChapterMeta({ status: val as ChapterStatus })}
@@ -639,13 +639,15 @@ export function ChapterEditorView({
 
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Tabs
-            value={mode}
+            className="max-w-full"
+            value={mode === 'write' && reviewMode && !sourceMode && chapter.kind !== 'catalog' && chapter.kind !== 'cover' ? 'review' : mode}
             onValueChange={(v) => {
+              if (v === 'review' || v === 'write') return selectTool(v)
               flushDraftNow()
               onChangeMode(v as EditorMode)
             }}
           >
-            <TabsList className="h-8 shrink-0 p-0.5">
+            <TabsList className="h-auto min-h-8 flex-wrap p-0.5">
               <TabsTrigger value="write" className="h-7 px-3 text-xs">
                 <PenLine className="size-3.5" />
                 {t('editor.modeWrite')}
@@ -654,6 +656,12 @@ export function ChapterEditorView({
                 <Eye className="size-3.5" />
                 {t('editor.modeMapped')}
               </TabsTrigger>
+              {chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
+                <TabsTrigger value="review" className="h-7 px-3 text-xs" title={t('editor.reviewModeTitle')}>
+                  <FileDiff className="size-3.5" />
+                  {t('editor.reviewModeLabel')}
+                </TabsTrigger>
+              )}
               <TabsTrigger value="editorial" className="h-7 px-3 text-xs">
                 <BookOpenCheck className="size-3.5" />
                 {t('editor.modeEditorial')}
@@ -664,21 +672,7 @@ export function ChapterEditorView({
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
               <>
-                <Button
-                  type="button"
-                  variant={reviewMode ? 'secondary' : 'outline'}
-                  size="sm"
-                  className={cn(
-                    'h-8 shrink-0 gap-1.5 px-2.5 text-xs',
-                    reviewMode && 'bg-primary/15 text-primary border-primary/30',
-                  )}
-                  onClick={() => handleToggleReviewMode(!reviewMode)}
-                  title={t('editor.reviewModeTitle')}
-                >
-                  <FileDiff className="size-3.5" />
-                  {t('editor.reviewModeLabel')}
-                </Button>
-                {!reviewPanelOpen && reviewItemsCount > 0 && (
+                {!reviewPanelOpen && (reviewMode || reviewItemsCount > 0) && !sourceMode && (
                   <Button
                     type="button"
                     variant="outline"
@@ -693,57 +687,23 @@ export function ChapterEditorView({
                     </span>
                   </Button>
                 )}
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
-                  onClick={() => setTemplatesOpen(true)}
-                  title={t('editor.templatesTitle')}
-                >
-                  <LayoutTemplate className="size-3.5" />
-                  {t('editor.templatesLabel')}
-                </Button>
-                <Button
-                  type="button"
-                  variant={sourceMode ? 'secondary' : 'outline'}
-                  size="sm"
-                  className="h-8 shrink-0 gap-1.5 px-2.5 text-xs"
-                  onClick={() => {
-                    if (sourceMode) {
-                      setMarkdownSilently(latestDraftRef.current)
-                      setSourceMode(false)
-                    } else {
-                      flushDraftNow()
-                      setSourceMode(true)
-                    }
-                  }}
-                  title={t('editor.markdownModeTitle')}
-                >
-                  <FileCode2 className="size-3.5" />
-                  Markdown
-                </Button>
-                {onOpenImagePicker && (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="h-8 gap-1.5 text-xs"
-                    onClick={onOpenImagePicker}
-                  >
-                    <Image className="size-3.5" />
-                    {t('inspector.tabImages')}
-                  </Button>
-                )}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-8 shrink-0 text-xs"
-                  onClick={handleCaptureSelection}
-                  title={t('editor.markPassageTitle')}
-                >
-                  <BookmarkPlus className="size-3.5" />
-                  {t('editor.markPassage')}
-                </Button>
+                <CommandMenu title={chapter.title}
+                  trigger={
+                    <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-xs">
+                      {sourceMode ? 'Markdown' : locale === 'en' ? 'Tools' : 'Ferramentas'} <ChevronDown />
+                    </Button>
+                  }
+                  sections={[
+                    { items: [
+                      { label: t('editor.templatesLabel'), icon: <LayoutTemplate />, run: () => setTemplatesOpen(true) },
+                      onOpenImagePicker && { label: t('inspector.tabImages'), icon: <Image />, run: onOpenImagePicker },
+                      !sourceMode && { label: t('editor.markPassage'), icon: <BookmarkPlus />, run: handleCaptureSelection },
+                    ] },
+                    { items: [
+                      { label: sourceMode ? t('editor.modeWrite') : 'Markdown', icon: <FileCode2 />,
+                        run: () => selectTool(sourceMode ? 'write' : 'markdown') },
+                    ] },
+                  ]} />
               </>
             )}
 
@@ -844,12 +804,12 @@ export function ChapterEditorView({
           <MarkdownFormatToolbar
             editor={tiptapEditor}
             compactProse
-            className="no-print border-border/50 bg-muted/25 shrink-0 border-t-0 border-b px-5 py-1.5"
+            className="chapter-format no-print border-border/50 bg-muted/25 shrink-0 border-t-0 border-b px-5 py-1.5"
           />
         )}
 
       {/* Main Canvas + Word-style Review Sidebar */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
+      <div className="writing-desk relative flex min-h-0 flex-1 overflow-hidden">
         <ScrollArea className="min-h-0 flex-1">
         {mode === 'write' && chapter.kind === 'catalog' && (
           <CatalogEditorView
@@ -868,23 +828,14 @@ export function ChapterEditorView({
 
         {mode === 'write' && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
           <div className="mx-auto max-w-3xl px-6 py-8">
-            <ChapterContextStrip
-              bookMeta={bookMeta}
-              chapter={chapter}
-              threadsData={threadsData}
-              knowledgeFiles={knowledgeFiles}
-              onUpdateKnowledgeRefs={(refs) =>
-                onUpdateChapterMeta({ knowledgeRefs: refs.length ? refs : undefined })
-              }
-            />
-            <div className="editorial-sheet bg-paper rounded-xl border px-8 py-9 md:px-12 md:py-10">
-              <div className="mb-6 space-y-1">
+            <div className="manuscript-page editorial-sheet bg-paper rounded-lg border px-6 py-10 md:px-14 md:py-14">
+              <div className="mb-8 space-y-3 text-center">
                 <p className="text-muted-foreground text-xs font-medium tracking-widest uppercase">
                   {bookMeta.title}
                 </p>
-                <h2 className="font-serif text-2xl font-semibold tracking-tight">{chapter.title}</h2>
+                <h2 className="font-serif text-3xl font-medium tracking-tight md:text-4xl">{chapter.title}</h2>
               </div>
-              <Separator className="mb-6" />
+              <Separator className="mx-auto mb-8 max-w-16" />
               {sourceMode ? (
                 <MarkdownSourceEditor
                   value={draftContent}
@@ -1007,35 +958,37 @@ export function ChapterEditorView({
                             {t('editor.restoreAllMentions')}
                           </Button>
                         </div>
-                        <div className="max-h-60 space-y-1.5 overflow-y-auto pr-1">
-                          {chapterIgnored.map((ign) => {
-                            const char = characters.find((c) => c.id === ign.characterId)
-                            return (
-                              <div
-                                key={ign.id}
-                                className="bg-muted/40 flex items-start justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
-                              >
-                                <div className="min-w-0 flex-1 space-y-0.5">
-                                  <div className="font-medium" style={{ color: char?.color }}>
-                                    {char?.name || ign.characterId}
-                                  </div>
-                                  <p className="text-muted-foreground line-clamp-2 text-[11px] italic">
-                                    “{ign.snippet}”
-                                  </p>
-                                </div>
-                                <Button
-                                  variant="ghost"
-                                  size="sm"
-                                  className="h-6 shrink-0 px-2 text-[11px]"
-                                  onClick={() => onRestoreIgnoredMention(ign.id)}
+                        <ScrollArea className="min-h-0 max-h-60">
+                          <div className="space-y-1.5 pr-1">
+                            {chapterIgnored.map((ign) => {
+                              const char = characters.find((c) => c.id === ign.characterId)
+                              return (
+                                <div
+                                  key={ign.id}
+                                  className="bg-muted/40 flex items-start justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
                                 >
-                                  <RotateCcw className="size-3" />
-                                  {t('editor.restoreMention')}
-                                </Button>
-                              </div>
-                            )
-                          })}
-                        </div>
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="font-medium" style={{ color: char?.color }}>
+                                      {char?.name || ign.characterId}
+                                    </div>
+                                    <p className="text-muted-foreground line-clamp-2 text-[11px] italic">
+                                      “{ign.snippet}”
+                                    </p>
+                                  </div>
+                                  <Button
+                                    variant="ghost"
+                                    size="sm"
+                                    className="h-6 shrink-0 px-2 text-[11px]"
+                                    onClick={() => onRestoreIgnoredMention(ign.id)}
+                                  >
+                                    <RotateCcw className="size-3" />
+                                    {t('editor.restoreMention')}
+                                  </Button>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </ScrollArea>
                       </PopoverContent>
                     </Popover>
                   )
@@ -1049,15 +1002,6 @@ export function ChapterEditorView({
               </div>
             </div>
 
-            <ChapterContextStrip
-              bookMeta={bookMeta}
-              chapter={chapter}
-              threadsData={threadsData}
-              knowledgeFiles={knowledgeFiles}
-              onUpdateKnowledgeRefs={(refs) =>
-                onUpdateChapterMeta({ knowledgeRefs: refs.length ? refs : undefined })
-              }
-            />
 
             {selectedMention && (
               <div className="bg-card flex flex-wrap items-center justify-between gap-2 rounded-lg border px-4 py-2 text-xs">
@@ -1264,6 +1208,7 @@ export function ChapterEditorView({
         chapter.kind !== 'cover' && (
           <EditorReviewSidebar
             editor={tiptapEditor}
+            className="max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:z-20 max-lg:max-w-[90vw]"
             open={reviewPanelOpen}
             onOpenChange={setReviewPanelOpen}
             documentTitle={chapter.title}

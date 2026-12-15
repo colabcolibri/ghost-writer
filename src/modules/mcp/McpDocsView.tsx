@@ -153,7 +153,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
   }
 
   return (
-    <div className="bg-background flex h-screen flex-col overflow-hidden">
+    <div className="writer-guide bg-background flex h-dvh flex-col overflow-hidden">
       <AppPageHeader
         title={isEn ? 'MCP Architecture & Guide' : 'Arquitetura & Guia MCP'}
         subtitle={
@@ -191,8 +191,9 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
           {docs && (
             <div className="grid gap-8 lg:grid-cols-[240px_1fr]">
               {/* Left Sticky Navigation Index */}
-              <aside className="hidden lg:block">
-                <nav className="sticky top-6 space-y-5">
+              <aside className="guide-index">
+                <ScrollArea className="guide-links">
+                <nav className="space-y-5 p-3">
                   <div className="space-y-1">
                     <p className="text-muted-foreground px-2 text-xs font-semibold tracking-wider uppercase">
                       {isEn ? 'On this page' : 'Nesta página'}
@@ -248,6 +249,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                     ))}
                   </div>
                 </nav>
+                </ScrollArea>
               </aside>
 
               {/* Main Content */}
