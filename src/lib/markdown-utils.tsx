@@ -1,3 +1,4 @@
+import { FootnoteReference } from '@ghost/ui'
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
@@ -465,7 +466,7 @@ function isSafeExternalHref(href: string): boolean {
 function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNode {
   if (depth > 4) return text
   const tokenRe =
-    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*(?:[^*\n]|\*(?!\*\*))+\*\*\*)|(\*\*(?:[^*\n]|\*(?!\*(?!\*)))+\*\*)|(\*[^*\n]+\*)/g
+    /(`[^`\n]+`)|(\[([^\]]+)\]\(([^)\s]+)\))|(\*\*\*(?:[^*\n]|\*(?!\*\*))+\*\*\*)|(\*\*(?:[^*\n]|\*(?!\*(?!\*)))+\*\*)|(\*[^*\n]+\*)|\uE100(\d+)\uE101/g
 
   const nodes: ReactNode[] = []
   let lastIndex = 0
@@ -478,7 +479,9 @@ function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNo
     }
 
     const key = `${keyPrefix}-${idx++}`
-    if (match[1]) {
+    if (match[8]) {
+      nodes.push(<FootnoteReference key={key} number={Number(match[8])} />)
+    } else if (match[1]) {
       nodes.push(
         <code
           key={key}

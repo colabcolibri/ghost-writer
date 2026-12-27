@@ -10,20 +10,15 @@ interface ExportWebReaderDialogProps {
   bookTitle: string
 }
 
-export function ExportWebReaderDialog({
-  open,
-  onOpenChange,
-  bookId,
-  bookTitle,
-}: ExportWebReaderDialogProps) {
+export function ExportWebReaderDialog({ open, onOpenChange, bookId, bookTitle }: ExportWebReaderDialogProps) {
   const { t } = useI18n()
   const [accessCode, setAccessCode] = useState('')
   const [protectCopy, setProtectCopy] = useState(false)
-  const [exportingMode, setExportingMode] = useState<'zip' | 'folder' | null>(null)
+  const [exportingMode, setExportingMode] = useState<'zip' | 'folder' | 'osmo' | null>(null)
   const [resultMessage, setResultMessage] = useState<string | null>(null)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function handleExport(mode: 'zip' | 'folder') {
+  async function handleExport(mode: 'zip' | 'folder' | 'osmo') {
     setExportingMode(mode)
     setResultMessage(null)
     setErrorMessage(null)
@@ -42,17 +37,21 @@ export function ExportWebReaderDialog({
         throw new Error(err.error || `HTTP ${res.status}`)
       }
 
-      if (mode === 'zip') {
+      if (mode !== 'folder') {
         const blob = await res.blob()
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `gw-reader-${bookId}.zip`
+        a.download = mode === 'osmo' ? `osmo-${bookId}.zip` : `gw-reader-${bookId}.zip`
         document.body.appendChild(a)
         a.click()
         a.remove()
         URL.revokeObjectURL(url)
-        setResultMessage(t('overview.exportReaderZipDone', { file: `gw-reader-${bookId}.zip` }))
+        setResultMessage(
+          mode === 'osmo'
+            ? t('overview.editionDone')
+            : t('overview.exportReaderZipDone', { file: `gw-reader-${bookId}.zip` }),
+        )
       } else {
         const data = (await res.json()) as { outputDir: string; fileCount: number }
         setResultMessage(
@@ -95,11 +94,7 @@ export function ExportWebReaderDialog({
               )}
               {t('overview.exportReaderSaveFolder')}
             </Button>
-            <Button
-              type="button"
-              disabled={exportingMode !== null}
-              onClick={() => void handleExport('zip')}
-            >
+            <Button type="button" disabled={exportingMode !== null} onClick={() => void handleExport('zip')}>
               {exportingMode === 'zip' ? (
                 <Loader2 className="size-4 animate-spin" />
               ) : (
@@ -112,6 +107,10 @@ export function ExportWebReaderDialog({
       }
     >
       <div className="space-y-4">
+        <Button type="button" disabled={exportingMode !== null} onClick={() => void handleExport('osmo')}>
+          <Download className="size-4" />
+          {t('overview.exportEdition')}
+        </Button>
         {/* What's included */}
         <div className="bg-surface/40 space-y-2 rounded-xl border p-4 text-xs">
           <p className="flex items-center gap-1.5 font-semibold tracking-wide uppercase opacity-75">
@@ -143,9 +142,7 @@ export function ExportWebReaderDialog({
               onChange={(e) => setAccessCode(e.target.value)}
               placeholder={t('overview.exportReaderAccessCodePh')}
             />
-            <p className="text-muted-foreground text-[11px]">
-              {t('overview.exportReaderAccessCodeHint')}
-            </p>
+            <p className="text-muted-foreground text-[11px]">{t('overview.exportReaderAccessCodeHint')}</p>
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 text-xs">

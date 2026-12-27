@@ -3,13 +3,15 @@ import path from 'node:path'
 import { resolveBookLocation } from './book-service.ts'
 import {
   extractTextFromPdf,
+  extractTextFromWord,
+  wordFormat,
   isBase64PdfString,
   normalizePdfBuffer,
 } from '@ghost/engine'
 
 export const KNOWLEDGE_DIR_NAME = 'conhecimento'
 const ALLOWED_EXTS = new Set([
-  '.pdf',
+  '.doc', '.docx', '.pdf',
   '.txt',
   '.md',
   '.csv',
@@ -20,12 +22,12 @@ const ALLOWED_EXTS = new Set([
   '.xml',
   '.log',
 ])
-const BINARY_EXTS = new Set(['.pdf'])
+const BINARY_EXTS = new Set(['.pdf', '.doc', '.docx'])
 const MAX_KNOWLEDGE_FILE_BYTES = 2 * 1024 * 1024 // 2 MB for text/data
-const MAX_PDF_FILE_BYTES = 25 * 1024 * 1024 // 25 MB for PDF references
+const MAX_BINARY_FILE_BYTES = 25 * 1024 * 1024 // 25 MB for PDF and Word references
 
 function maxBytesForExt(ext: string): number {
-  return BINARY_EXTS.has(ext) ? MAX_PDF_FILE_BYTES : MAX_KNOWLEDGE_FILE_BYTES
+  return BINARY_EXTS.has(ext) ? MAX_BINARY_FILE_BYTES : MAX_KNOWLEDGE_FILE_BYTES
 }
 
 export interface KnowledgeFileSummary {
@@ -152,8 +154,8 @@ async function collectFromDir(
       if (stat.size > maxBytesForExt(ext)) continue
       const rel = path.relative(rootDir, full).replace(/\\/g, '/')
       let preview = ''
-      if (ext === '.pdf') {
-        preview = `Documento PDF · ${(stat.size / 1024).toFixed(0)} KB`
+      if (BINARY_EXTS.has(ext)) {
+        preview = `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
       } else {
         const raw = await fs.readFile(full, 'utf-8').catch(() => '')
         preview = raw.replace(/\s+/g, ' ').trim().slice(0, 140)
@@ -213,7 +215,9 @@ export async function readKnowledgeFile(
   }
   let rawText = ''
   let pages: number | undefined
-  if (ext === '.pdf') {
+  if (wordFormat(target)) {
+    rawText = await extractTextFromWord(target, await fs.readFile(target))
+  } else if (ext === '.pdf') {
     const buf = await fs.readFile(target)
     const extracted = await extractTextFromPdf(target, buf)
     pages = extracted.pages
@@ -228,7 +232,7 @@ export async function readKnowledgeFile(
 
   const totalChars = rawText.length
   const offset = Math.max(0, Math.floor(options?.offset ?? 0))
-  const defaultMaxChars = ext === '.pdf' ? 24_000 : undefined
+  const defaultMaxChars = BINARY_EXTS.has(ext) ? 24_000 : undefined
   const maxChars = options?.maxChars ?? defaultMaxChars
   let content = rawText
   let hasMore = false
@@ -300,6 +304,7 @@ export async function saveKnowledgeBinaryFile(
     throw new Error(`Arquivo excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`)
   }
   await fs.mkdir(path.dirname(target), { recursive: true })
+  if (wordFormat(target)) await extractTextFromWord(target, finalBuffer)
   await fs.writeFile(target, finalBuffer)
   const stat = await fs.stat(target)
   const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
@@ -311,8 +316,8 @@ export async function saveKnowledgeBinaryFile(
     sizeBytes: stat.size,
     updatedAt: stat.mtime.toISOString(),
     preview:
-      ext === '.pdf'
-        ? `Documento PDF · ${(stat.size / 1024).toFixed(0)} KB`
+      BINARY_EXTS.has(ext)
+        ? `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
         : finalBuffer.toString('utf-8').replace(/\s+/g, ' ').trim().slice(0, 140),
   }
 }
@@ -325,6 +330,7 @@ export async function saveKnowledgeFile(
   requestedScope?: 'book' | 'collection',
 ): Promise<KnowledgeFileSummary> {
   const ext = path.extname(relPath).toLowerCase()
+  if (wordFormat(relPath.trim())) throw Error('Use o envio de arquivo para importar um documento Word.')
   if (ext === '.pdf' && isBase64PdfString(content)) {
     const cleaned = content.trim().replace(/^data:application\/pdf;base64,/i, '')
     return saveKnowledgeBinaryFile(

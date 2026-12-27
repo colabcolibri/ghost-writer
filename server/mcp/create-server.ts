@@ -1,7 +1,7 @@
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { FilesystemSkillStore, registerSkillDirectoryTools } from '@ghost/engine'
+import { markdownFootnoteHint, FilesystemSkillStore, registerSkillDirectoryTools } from '@ghost/engine'
 import { registerEditorialResources } from './resources.ts'
 import { registerBookTools } from './tools/books.ts'
 import { registerChapterTools } from './tools/chapters.ts'
@@ -53,7 +53,8 @@ const SERVER_INSTRUCTIONS = [
   'Use gw_mutate_illustration (action: "save_image") para salvar ilustrações (assets) ou fotos 3x4 e referências (references), e vincule o avatar 3x4 do personagem via avatarImage em gw_mutate_entity (target: "character", action: "upsert").',
   'Consistência Visual Obrigatória: antes de gerar ou salvar qualquer imagem, consulte gw_get_characters (physicalTraits, visualStyle, avatarImage, referenceImages), gw_get_illustrations e gw_list_images para reutilizar as referências visuais existentes dos personagens e cenários.',
   'Toda alteração gera um snapshot automático no Git interno do livro; use gw_history_log, gw_history_diff e gw_history_mutate (action: "restore") para auditar ou reverter mudanças.',
-  'Consulte o resource gw://guide/formatting antes de inserir imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
+  markdownFootnoteHint,
+  'Consulte o resource gw://guide/formatting antes de inserir notas de rodapé, imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
   'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',
   'Consulte o resource gw://guide/writing-review antes de executar revisões de escrita/prosa (saltos lógicos e transições, redundância, clareza/ritmo ou copidesque) — e dispare os revisores especialistas em paralelo via gw_mutate_subtask (action: "spawn") sempre que possível.',
   'Consulte o resource gw://guide/book-creation quando o autor quiser começar ou estruturar um livro do zero (Ficção ou Não-Ficção) passo a passo.',

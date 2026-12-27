@@ -15,7 +15,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Listar arquivos de conhecimento',
       description:
-        'Lista os arquivos de referência/conhecimento (PDF, TXT, MD, CSV, JSON, YAML) da pasta conhecimento/ do livro e da coleção.',
+        'Lista os arquivos de referência/conhecimento (DOCX, DOC, PDF, TXT, MD, CSV, JSON, YAML) da pasta conhecimento/ do livro e da coleção.',
       inputSchema: {
         bookId: z.string().min(1),
       },
@@ -35,7 +35,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Ler arquivo de conhecimento',
       description:
-        'Lê o conteúdo de um arquivo da pasta conhecimento/ (PDF com texto extraído, MD, TXT, CSV, JSON). Suporta paginação via offset e maxChars.',
+        'Lê o conteúdo de um arquivo da pasta conhecimento/ (Word DOC/DOCX e PDF com texto extraído, MD, TXT, CSV, JSON). Suporta paginação via offset e maxChars.',
       inputSchema: {
         bookId: z.string().min(1),
         path: z.string().min(1),
@@ -61,7 +61,7 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
     {
       title: 'Buscar nos arquivos de conhecimento',
       description:
-        'Pesquisa literal em todos os arquivos de conhecimento/referência (PDF, CSV, MD, TXT, JSON) do livro e da coleção.',
+        'Pesquisa literal em todos os arquivos de conhecimento/referência (DOCX, DOC, PDF, CSV, MD, TXT, JSON) do livro e da coleção.',
       inputSchema: {
         bookId: z.string().min(1),
         query: z.string().min(1),

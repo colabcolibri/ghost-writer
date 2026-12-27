@@ -1,7 +1,9 @@
+import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
   groupEditorialBlocks,
+  splitMarkdownParagraphs,
   renderInlineMarkdown,
   resolveBookAssetUrl,
   resolveImageSizePresentation,
@@ -17,7 +19,7 @@ import {
   type FlatTocEntry,
 } from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
-import { getElementOuterHeight, paginateMeasuredBlocks } from '@ghost/docs'
+import { getElementOuterHeight, prepareFootnotes, type DocumentFootnote } from '@ghost/docs'
 import {
   resolveEditorialRules,
   resolveParagraphTypography,
@@ -363,7 +365,7 @@ function renderSingleBlock(
   )
 }
 
-function renderProseBlocks(
+export function renderProseBlocks(
   blocks: EditorialBlock[],
   bookId: string,
   layoutConfig: BookLayoutConfig,
@@ -453,7 +455,14 @@ export function EditorialPageEngine({
   const omitChrome = shouldOmitPageChrome(chapter)
   const needsPagination = !isCover && !isToc && !isCatalog && layoutMode === 'paginated'
   const needsTocPagination = isToc && layoutMode === 'paginated'
-  const editorialBlocks = useMemo(() => groupEditorialBlocks(paragraphs), [paragraphs])
+  const { editorialBlocks, notes } = useMemo(() => {
+    const prepared = prepareFootnotes(paragraphs.join('\n\n'))
+    return {
+      editorialBlocks: groupEditorialBlocks(prepared.notes.length ? splitMarkdownParagraphs(prepared.content) : paragraphs),
+      notes: prepared.notes,
+    }
+  }, [paragraphs])
+  const [footers, setFooters] = useState<DocumentFootnote[][]>([])
   const flatTocEntries = useMemo(
     () => (needsTocPagination ? flattenEditorialTocEntries(parts, allChapters) : []),
     [needsTocPagination, parts, allChapters],
@@ -537,9 +546,11 @@ export function EditorialPageEngine({
     if (!slotEl || !blocksEl) return
 
     const paginate = () => {
+      // Match the inside of the bordered A5 sheet, including fractional CSS pixels.
+      blocksEl.style.width = getComputedStyle(slotEl).width
       const maxBodyHeight = Math.floor(slotEl.clientHeight) - 4
       const children = Array.from(blocksEl.children) as HTMLElement[]
-      const nextPages = paginateMeasuredBlocks({
+      const result = paginateWithFootnotes({
         blocks: editorialBlocks,
         elements: children,
         maxBodyHeight,
@@ -547,8 +558,9 @@ export function EditorialPageEngine({
         avoidOrphanHeadings: editorialRules.avoidOrphanHeadings,
         avoidOrphanDividers: editorialRules.avoidOrphanDividers,
         allowParagraphSplit: editorialRules.allowParagraphSplit,
-      })
-      setPaginatedPages(nextPages)
+      }, notes, blocksEl)
+      setPaginatedPages(result.pages)
+      setFooters(result.footers)
     }
 
     paginate()
@@ -572,7 +584,7 @@ export function EditorialPageEngine({
       cancelled = true
       observer.disconnect()
     }
-  }, [needsPagination, editorialBlocks, layoutConfig, bookTitle, chapter.title, spec.id])
+  }, [needsPagination, notes, editorialBlocks, layoutConfig, bookTitle, chapter.title, spec.id])
 
   const effectiveLang = bookLanguage?.trim() || 'pt-BR'
   const pageTypography = resolveParagraphTypography(layoutConfig)
@@ -844,14 +856,18 @@ export function EditorialPageEngine({
               </div>
             </div>
           ) : (
-            renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang, {
-              isFirstPageOfChapter: true,
-              prevPageLastBlockType: null,
-              overrideTextAlign: pageAlignment.textAlign,
-            })
+            <FootnoteContext.Provider value={notes}>
+              {renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang, {
+                isFirstPageOfChapter: true,
+                prevPageLastBlockType: null,
+                overrideTextAlign: pageAlignment.textAlign,
+                resolveAssetUrl,
+              })}
+            </FootnoteContext.Provider>
           )}
         </div>
 
+        {!isToc && <Footnotes notes={notes} />}
         {renderPageFooter(continuousChromeCtx)}
       </article>
     )
@@ -908,13 +924,14 @@ export function EditorialPageEngine({
                 resolveAssetUrl,
               })
             })}
+            <Footnotes notes={notes} />
           </div>
         </div>
       </div>
   )
 
   return (
-    <>
+    <FootnoteContext.Provider value={notes}>
       {typeof document !== 'undefined' ? createPortal(proseMeasurer, document.body) : proseMeasurer}
 
       {/* Rendered A5 pages */}
@@ -956,11 +973,12 @@ export function EditorialPageEngine({
                 })}
               </div>
 
+              <Footnotes notes={footers[pageIdx]} />
               {renderPageFooter(chromeCtx)}
             </article>
           )
         })}
       </div>
-    </>
+    </FootnoteContext.Provider>
   )
 }

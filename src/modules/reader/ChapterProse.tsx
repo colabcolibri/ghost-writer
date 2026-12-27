@@ -1,3 +1,4 @@
+import { prepareFootnotes } from '@ghost/docs'
 import type { CSSProperties } from 'react'
 import {
   groupEditorialBlocks,
@@ -7,7 +8,7 @@ import {
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
-import { cn } from '@ghost/ui'
+import { cn, FootnoteContext, Footnotes } from '@ghost/ui'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import type { BookImageStyleConfig } from '@/types/book'
@@ -56,7 +57,8 @@ export function ChapterProse({
   overrideTextAlign,
   isPaged = false,
 }: ChapterProseProps) {
-  const blocks = groupEditorialBlocks(splitMarkdownParagraphs(content))
+  const prepared = prepareFootnotes(content)
+  const blocks = groupEditorialBlocks(splitMarkdownParagraphs(prepared.content))
   const effectiveAlignClass = overrideTextAlign ? TEXT_ALIGN_CLASS[overrideTextAlign] : alignClass
 
   return (
@@ -69,6 +71,7 @@ export function ChapterProse({
         fontSize: `${fontSize}px`,
       }}
     >
+      <FootnoteContext.Provider value={prepared.notes}>
       {blocks.map((block, idx) => {
         if (block.type === 'divider') {
           return (
@@ -329,6 +332,8 @@ export function ChapterProse({
           </p>
         )
       })}
+      </FootnoteContext.Provider>
+      <Footnotes notes={prepared.notes} />
     </article>
   )
 }

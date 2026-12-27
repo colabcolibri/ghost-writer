@@ -1,3 +1,4 @@
+import { markdownFootnoteGuide } from '@ghost/engine'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
 const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial para Agentes
@@ -17,6 +18,8 @@ Ao criar seções com \`gw_mutate_chapter\` (\`action: "save"\`), use os tipos e
 - **Pós-textual (\`backmatter\`):** \`posfacio\`, \`notas\`, \`glossario\`, \`bibliografia\`, \`sobre-autor\`, \`colofao\` (Ficha Técnica / Expediente)
 - **Convite / Divulgação (\`promo\`):** \`convite\` — páginas soltas opcionais ao final do PDF (sem número de página e fora do Sumário, ligáveis/desligáveis por página com \`promoEnabled\`, ideais para amostras parciais).
 - Use \`hideChrome: true\` para seções sem cabeçalho/numeração no PDF (ex: capa, dedicatória, epígrafe, agradecimentos, ficha técnica, convite).
+
+${markdownFootnoteGuide}
 
 ## Sintaxe Markdown suportada (Leitor Web + PDF A5)
 - **Parágrafos vs. quebras de linha (Importante):**
@@ -205,7 +208,7 @@ export function registerEditorialResources(server: McpServer): void {
     {
       title: 'Ghost Writer Formatting & Workflow Guide',
       description:
-        'Manual de sintaxe Markdown editorial (alinhamento, imagens ao lado do texto, citações) e boas práticas para agentes.',
+        'Manual de sintaxe Markdown editorial (notas de rodapé, alinhamento, imagens ao lado do texto, citações) e boas práticas para agentes.',
       mimeType: 'text/markdown',
     },
     async (uri) => ({

@@ -1,10 +1,14 @@
-import { useLayoutEffect, useMemo, useState } from 'react'
+import { createElement, Fragment, useLayoutEffect, useMemo, useState } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui'
+import { renderProseBlocks } from '@/modules/editorial/page-templates/EditorialPageEngine'
 import {
   flattenEditorialTocEntries,
   normalizeBookChapterOrders,
   paginateMeasuredTocEntries,
+  resolveChapterPageAlignment,
 } from '@/lib/editorial-sections'
-import { getElementOuterHeight, paginateMeasuredBlocks } from '@ghost/docs'
+import { getElementOuterHeight, paginateMeasuredBlocks, prepareFootnotes } from '@ghost/docs'
 import {
   resolveEditorialRules,
   resolveParagraphTypography,
@@ -76,7 +80,8 @@ function measureChapterPagesInDom(
     return Math.max(1, pages.length)
   }
 
-  const paragraphs = splitMarkdownParagraphs(content)
+  const prepared = prepareFootnotes(content)
+  const paragraphs = splitMarkdownParagraphs(prepared.content)
   if (paragraphs.length === 0) return 1
 
   const layout = meta.layoutConfig || DEFAULT_BOOK_LAYOUT
@@ -90,6 +95,26 @@ function measureChapterPagesInDom(
   measurerEl.style.hyphens = typography.hyphenation ? 'auto' : 'none'
 
   const blocks = groupEditorialBlocks(paragraphs)
+  // Measure the actual superscripts and note bodies for the book-wide TOC.
+  if (prepared.notes.length) {
+    const prose = renderProseBlocks(blocks, meta.id, layout, spec, meta.language, {
+      overrideTextAlign: resolveChapterPageAlignment(chapter).textAlign,
+    })
+    const tree = createElement(Fragment, null,
+      createElement(FootnoteContext.Provider, { value: prepared.notes }, prose),
+      createElement(Footnotes, { notes: prepared.notes }),
+    )
+    measurerEl.innerHTML = renderToStaticMarkup(tree)
+    const wrapper = measurerEl.querySelector('div')!
+    const { pages } = paginateWithFootnotes({
+      blocks, elements: Array.from(wrapper.children) as HTMLElement[],
+      maxBodyHeight: slotHeight, paragraphGap: layout.paragraphGap,
+      avoidOrphanHeadings: rules.avoidOrphanHeadings,
+      avoidOrphanDividers: rules.avoidOrphanDividers,
+      allowParagraphSplit: rules.allowParagraphSplit,
+    }, prepared.notes, measurerEl)
+    return Math.max(1, pages.length)
+  }
   for (let bIdx = 0; bIdx < blocks.length; bIdx += 1) {
     const block = blocks[bIdx]
     const prevBlockType = bIdx > 0 ? blocks[bIdx - 1].type : null
@@ -267,11 +292,13 @@ export function useBookPagination(
     const host = document.createElement('div')
     host.setAttribute('aria-hidden', 'true')
     host.className = 'no-print pointer-events-none fixed -left-[9999px] top-0 invisible'
+    const chrome = { bookTitle: meta.title, chapterTitle: 'T', pageNumber: 2, pageIndex: 1, isEvenPage: true }
+    host.lang = meta.language || 'pt-BR'
     host.innerHTML = `
       <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border ${spec.geometry.pagePaddingClass}">
-        <header class="mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase"><span>T</span></header>
+        ${renderToStaticMarkup(spec.renderHeader(chrome))}
         <div id="slot-ref" class="min-h-0 flex-1"></div>
-        <footer class="mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">— 1 —</footer>
+        ${renderToStaticMarkup(spec.renderFooter(chrome))}
       </article>
       <div class="${spec.geometry.measureWidthClass}"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
     `
@@ -279,6 +306,7 @@ export function useBookPagination(
 
     const slotEl = host.querySelector('#slot-ref') as HTMLElement | null
     const blocksEl = host.querySelector('#blocks-ref') as HTMLElement | null
+    if (blocksEl && slotEl) blocksEl.style.width = getComputedStyle(slotEl).width
     const slotHeight = slotEl ? Math.floor(slotEl.clientHeight) - 4 : 620
 
     const startPages: Record<string, number> = {}

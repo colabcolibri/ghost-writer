@@ -1,3 +1,4 @@
+import {exportEdition} from './core/edition-exporter.ts'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
 import type { IncomingMessage, ServerResponse } from 'node:http'
@@ -50,6 +51,7 @@ import {
   type ByokStructuredOutputMode,
   type StudioContextPayload,
   type VectorModelPresetId,
+  wordFormat, wordMimeTypes,
 } from '@ghost/engine'
 import { handleBookAgentChatStream as handleAgentChatStream } from './core/book-agent.ts'
 import { getMcpDocsSnapshot } from './mcp/create-server.ts'
@@ -912,7 +914,7 @@ export function createWriterApiDispatcher(options: {
               const filePath = url.searchParams.get('path') || ''
               const scope =
                 url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
-              const file = await readKnowledgeFile(booksRoot, bookId, filePath, scope)
+              const file = await readKnowledgeFile(booksRoot, bookId, filePath, scope, wordFormat(filePath) ? { maxChars: 0 } : undefined)
               return sendJson(res, 200, file)
             }
             if (method === 'GET' && parts.length === 3 && parts[2] === 'raw') {
@@ -925,11 +927,11 @@ export function createWriterApiDispatcher(options: {
                 filePath,
                 scope,
               )
-              const mime =
-                ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
+              const format = wordFormat(name)
+              const mime = format ? wordMimeTypes[format] : ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
               res.statusCode = 200
               res.setHeader('Content-Type', mime)
-              res.setHeader('Content-Disposition', `inline; filename="${name}"`)
+              res.setHeader('Content-Disposition', `${format ? "attachment" : "inline"}; filename="${name}"`)
               res.setHeader('Content-Length', String(buffer.length))
               res.end(buffer)
               return
@@ -973,7 +975,7 @@ export function createWriterApiDispatcher(options: {
           // POST /api/books/:bookId/export-reader
           if (method === 'POST' && parts.length === 2 && parts[1] === 'export-reader') {
             const body = await readBody<{
-              mode?: 'zip' | 'folder'
+              mode?: 'zip' | 'folder' | 'osmo'
               accessCode?: string
               protectCopy?: boolean
             }>(req)
@@ -988,7 +990,7 @@ export function createWriterApiDispatcher(options: {
               const exported = await exportReaderPackageToFolder(opts)
               return sendJson(res, 200, { ok: true, ...exported })
             }
-            const { fileName, buffer } = await exportReaderPackageAsZip(opts)
+            const { fileName, buffer } = await (body.mode === 'osmo' ? exportEdition : exportReaderPackageAsZip)(opts)
             res.statusCode = 200
             res.setHeader('Content-Type', 'application/zip')
             res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`)

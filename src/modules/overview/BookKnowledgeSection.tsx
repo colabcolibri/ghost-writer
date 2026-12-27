@@ -103,7 +103,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   const [saving, setSaving] = useState(false)
 
   const [pendingDelete, setPendingDelete] = useState<KnowledgeFileSummary | null>(null)
-  const [pdfPreviewFile, setPdfPreviewFile] = useState<KnowledgeFileSummary | null>(null)
+  const [wordText, setWordText] = useState('')
+  const [previewFile, setPreviewFile] = useState<KnowledgeFileSummary | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
 
   const refresh = useCallback(
@@ -153,11 +154,16 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   async function openExistingFile(file: KnowledgeFileSummary) {
     setErrorMsg(null)
     if (file.ext === '.pdf') {
-      setPdfPreviewFile(file)
+      setPreviewFile(file)
       return
     }
     try {
       const detail = await knowledgeRepository.read(bookId, file.path, file.scope)
+      if (file.ext === '.doc' || file.ext === '.docx') {
+        setWordText(detail.content)
+        setPreviewFile(file)
+        return
+      }
       setIsNewFile(false)
       setEditingPath(detail.path)
       setEditingScope(detail.scope)
@@ -194,7 +200,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     try {
       markLocalMutation()
       for (const file of Array.from(list)) {
-        if (file.name.toLowerCase().endsWith('.pdf')) {
+        if (/\.(pdf|docx?)$/i.test(file.name)) {
+          if (file.size > 25 * 1024 * 1024) throw Error(locale === 'en' ? 'The file exceeds 25 MB.' : 'O arquivo excede 25 MB.')
           const buf = await file.arrayBuffer()
           const base64 = arrayBufferToBase64(buf)
           await knowledgeRepository.saveBase64(bookId, file.name, base64, 'book')
@@ -256,7 +263,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".pdf,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log"
+                accept=".pdf,.docx,.doc,.txt,.md,.csv,.tsv,.json,.yaml,.yml,.xml,.log"
                 className="hidden"
                 onChange={(e) => void handleUploadFiles(e)}
               />
@@ -489,49 +496,57 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
         </form>
       </AppDialog>
 
-      {/* Inline PDF Viewer Dialog */}
+      {/* Read-only PDF and Word references */}
       <AppDialog
-        open={Boolean(pdfPreviewFile)}
-        onOpenChange={(next) => !next && setPdfPreviewFile(null)}
-        title={pdfPreviewFile?.name || 'PDF'}
+        open={Boolean(previewFile)}
+        onOpenChange={(next) => !next && setPreviewFile(null)}
+        title={previewFile?.name || 'PDF'}
         description={
-          pdfPreviewFile
-            ? `${pdfPreviewFile.path} · ${formatBytes(pdfPreviewFile.sizeBytes)}`
+          previewFile
+            ? `${previewFile.path} · ${formatBytes(previewFile.sizeBytes)}`
             : undefined
         }
         maxWidthClass="max-w-4xl"
         scrollable={false}
         footer={
           <div className="flex w-full items-center justify-between gap-2">
-            {pdfPreviewFile && (
+            {previewFile && (
               <a
                 href={knowledgeRepository.getRawUrl(
                   bookId,
-                  pdfPreviewFile.path,
-                  pdfPreviewFile.scope,
+                  previewFile.path,
+                  previewFile.scope,
                 )}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
               >
                 <ExternalLink className="size-3.5" />
-                {locale === 'en' ? 'Open in new tab' : 'Abrir em nova aba'}
+                {previewFile.ext === '.pdf'
+                  ? (locale === 'en' ? 'Open in new tab' : 'Abrir em nova aba')
+                  : (locale === 'en' ? 'Download original Word file' : 'Baixar Word original')}
               </a>
             )}
-            <Button variant="outline" onClick={() => setPdfPreviewFile(null)}>
+            <Button variant="outline" onClick={() => setPreviewFile(null)}>
               {t('common.close')}
             </Button>
           </div>
         }
       >
-        {pdfPreviewFile && (
+        {previewFile && previewFile.ext !== '.pdf' ? (
+          <ScrollArea className="h-[65vh]">
+            <article className="mx-auto max-w-prose px-4 py-3 font-serif leading-relaxed whitespace-pre-wrap [overflow-wrap:anywhere]">
+              {wordText}
+            </article>
+          </ScrollArea>
+        ) : previewFile && (
           <iframe
             src={knowledgeRepository.getRawUrl(
               bookId,
-              pdfPreviewFile.path,
-              pdfPreviewFile.scope,
+              previewFile.path,
+              previewFile.scope,
             )}
-            title={pdfPreviewFile.name}
+            title={previewFile.name}
             className="h-[70vh] w-full rounded-lg border bg-white"
           />
         )}
