@@ -26,6 +26,7 @@ export async function resolveScopedAgentEnv(
     const signed = signMcpScopeUrl(baseMcpUrl, { workspaceId: scope.scopeBookId })
     const url = new URL(signed)
     url.searchParams.set('scopeBook', scope.scopeBookId)
+    if (process.env.GW_MCP_MODE !== 'classic') url.searchParams.set('catalog', 'compact')
     mcpUrl = url.toString()
     await ensureWorkspaceAgyMcpPlugin(cwd, mcpUrl, 'ghost-writer')
   }
@@ -38,6 +39,7 @@ export async function handleBookAgentChatStream(
   req: IncomingMessage,
   res: ServerResponse,
   payload: {
+    scopeBookId?: string
     runId?: string
     providerId: AgentProviderId
     model?: string
@@ -50,7 +52,7 @@ export async function handleBookAgentChatStream(
 ): Promise<void> {
   return coreHandleAgentChatStream(req, res, payload, {
     ...opts,
-    resolveScope: resolveScopedAgentEnv,
+    resolveScope: (root, url, bookId) => resolveScopedAgentEnv(root, url, payload.scopeBookId ?? bookId),
   })
 }
 

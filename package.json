@@ -10,6 +10,8 @@
     "dev:web": "vite",
     "start": "node scripts/dev.mjs",
     "start:prod": "NODE_ENV=production node server/api-server.ts",
+    "install:local": "pnpm build && pnpm build:reader && node scripts/install-local.mjs",
+    "rollback:local": "node scripts/install-local.mjs --rollback",
     "publish:stories": "node scripts/publish-stories.mjs",
     "build:reader": "vite build --config vite.reader.config.ts",
     "check": "node server/ui-hygiene-audit.ts && tsc -b",

@@ -1,3 +1,4 @@
+import { snapshot } from './archive-storage.ts'
 import { withWriteLock } from '@ghost/engine'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -285,38 +286,6 @@ async function readBookSummaryFromDir(
     collectionId: collectionMeta?.id,
     collectionTitle: collectionMeta?.title,
     tomeNumber: collectionMeta?.tomeNumber,
-  }
-}
-
-export async function deleteBook(booksRoot: string, bookId: string): Promise<void> {
-  const safeId = sanitizeSegment(bookId)
-  const loc = await resolveBookLocation(booksRoot, safeId)
-  try {
-    await fs.access(path.join(loc.bookDir, 'book.json'))
-  } catch {
-    throw new Error(`Book not found: ${bookId}`)
-  }
-
-  await fs.rm(loc.bookDir, { recursive: true, force: true })
-
-  if (loc.collectionDir) {
-    const colPath = path.join(loc.collectionDir, 'collection.json')
-    try {
-      const col = JSON.parse(await fs.readFile(colPath, 'utf-8')) as {
-        tomes?: Array<{ bookId: string; order: number; label?: string }>
-        updatedAt?: string
-      }
-      if (Array.isArray(col.tomes)) {
-        col.tomes = col.tomes
-          .filter((t) => t.bookId !== safeId)
-          .sort((a, b) => a.order - b.order)
-          .map((t, idx) => ({ ...t, order: idx + 1 }))
-        col.updatedAt = new Date().toISOString()
-        await fs.writeFile(colPath, `${JSON.stringify(col, null, 2)}\n`, 'utf-8')
-      }
-    } catch {
-      // Ignore if collection.json is missing or malformed
-    }
   }
 }
 
@@ -822,7 +791,7 @@ export async function replaceInChapter(
     )
   }
 
-  const nextContent = replaceAll ? content.split(search).join(replace) : content.replace(search, replace)
+  const nextContent = replaceAll ? content.split(search).join(replace) : content.replace(search, () => replace)
   const { updatedAt, wordCount, lang: savedLang } = await saveChapter(
     booksRoot,
     bookId,
@@ -853,7 +822,14 @@ export async function deleteChapter(
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
   const safeChapterId = sanitizeSegment(chapterId)
   const chapterPath = path.join(bookDir, 'chapters', `${safeChapterId}.md`)
-  await fs.rm(chapterPath, { force: true })
+  if (await fs.stat(chapterPath).catch(error => {
+    if (error.code !== 'ENOENT') throw error
+  })) {
+    const meta = await readJson<BookMetaFile | null>(path.join(bookDir,'book.json'),null)
+    if(!meta || meta.id!==bookId) throw Error('Invalid book')
+    await snapshot(booksRoot,bookDir,meta.title,'chapter')
+    await fs.unlink(chapterPath)
+  }
 
   if (removeFromMeta) {
     const metaPath = path.join(bookDir, 'book.json')

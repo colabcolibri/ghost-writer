@@ -72,7 +72,7 @@ export function startWriterApiServer(options?: {
   const serveDist = options?.serveDist ?? SERVE_DIST
   const apiBaseUrl = `http://${host}:${port}`
 
-  const dispatcher = createWriterApiDispatcher({ projectRoot: appRootDir, apiBaseUrl })
+  const dispatcher = createWriterApiDispatcher({ projectRoot: process.env.GW_DATA_DIR || appRootDir, apiBaseUrl })
 
   const server = http.createServer(async (req, res) => {
     try {

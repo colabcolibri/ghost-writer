@@ -1,3 +1,4 @@
+import { compactHint, registerCompact } from './compact.ts'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -68,6 +69,7 @@ const BUILTIN_SKILLS_DIR = path.resolve(__mcpDirname, '../../skills')
 export function createGhostWriterMcpServer(
   booksRoot: string,
   scope?: McpBookScope,
+  compact = false,
 ): McpServer {
   const server = new McpServer(
     {
@@ -75,14 +77,17 @@ export function createGhostWriterMcpServer(
       version: '1.0.0',
     },
     {
-      instructions: SERVER_INSTRUCTIONS.join(' '),
+      instructions: compact && scope ? compactHint : SERVER_INSTRUCTIONS.join(' '),
     },
   )
 
   if (scope) {
     installMcpScopeGuard(server, scope)
   }
-  registerAllModules(server, booksRoot)
+  if (scope && compact) {
+    registerCompact(server, scope, () => registerAllModules(server, booksRoot),
+      () => createGhostWriterMcpServer(booksRoot, scope))
+  } else registerAllModules(server, booksRoot)
   return server
 }
 

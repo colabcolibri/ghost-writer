@@ -76,7 +76,11 @@ Writing a full book with AI usually breaks down after chapter three: tone drifts
 
 ## Quick Start
 
-> **Requirements:** [Node.js 20+](https://nodejs.org/) and [pnpm](https://pnpm.io/)
+For a separate local installation run `pnpm install:local` after installing dependencies. Start it with `node ~/.ghost-writer/writer.mjs`. The library stays outside versioned releases. See the [local studio, recovery and agent guide](docs/estudio-local.md) for update and rollback instructions.
+
+For development in a checkout
+
+> **Requirements:** [Node.js 22.18+](https://nodejs.org/) and [pnpm](https://pnpm.io/)
 
 ```bash
 git clone https://github.com/colabcolibri/ghost-writer.git
@@ -91,7 +95,7 @@ Open **`http://127.0.0.1:6010`** in your browser:
 | :--- | :--- |
 | **Local library** | `http://127.0.0.1:6010/` |
 | **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
-| **Sample Book Reader** | `http://127.0.0.1:6010/?story=a-arte-da-escuta` |
+| **Public showcase** | [Published reader](https://colabcolibri.github.io/ghost-writer/) |
 | **Local MCP Endpoint** | `http://127.0.0.1:6010/mcp` |
 | **Interactive MCP Guide** | `http://127.0.0.1:6010/mcp-guide` |
 

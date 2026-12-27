@@ -1,3 +1,6 @@
+import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
+import { Proposals } from './Proposals'
+import { resumePrompt } from './conversation'
 import { MessagesSquare as DeskMessagesSquare, Network as DeskNetwork, Activity as DeskActivity, History as DeskHistory } from 'lucide-react'
 import { useCoauthorWindow } from './use-coauthor-window'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -95,6 +98,8 @@ export interface QueuedAgentPrompt {
 export type AgentView = 'chat' | 'tasks' | 'activity' | 'history'
 
 interface StudioAgentDrawerProps {
+  reload: () => Promise<void>
+  beforeSend: () => Promise<boolean>
   open: boolean
   view: AgentView
   onViewChange: (view: AgentView) => void
@@ -109,146 +114,8 @@ interface StudioAgentDrawerProps {
   onNavigateGwLink?: (href: string) => void
 }
 
-interface PersistedActiveRun {
-  runId: string
-  threadId: string
-  assistantMsgId: string
-}
-
-function activeThreadStorageKey(bookKey: string): string {
-  return `gw:agent-active-thread:${bookKey}`
-}
-
-function activeRunStorageKey(bookKey: string): string {
-  return `gw:agent-active-run:${bookKey}`
-}
-
-function draftStorageKey(bookKey: string): string {
-  return `gw:agent-draft:${bookKey}`
-}
-
-function loadDraft(bookKey: string): string {
-  try {
-    return (
-      window.localStorage.getItem(draftStorageKey(bookKey)) ??
-      window.localStorage.getItem(`atelie:agent-draft:${bookKey}`) ??
-      ''
-    )
-  } catch {
-    return ''
-  }
-}
-
-function saveDraft(bookKey: string, value: string): void {
-  try {
-    if (value) {
-      window.localStorage.setItem(draftStorageKey(bookKey), value)
-    } else {
-      window.localStorage.removeItem(draftStorageKey(bookKey))
-    }
-  } catch {
-    // ignore
-  }
-}
-
-function draftAttachmentsStorageKey(bookKey: string): string {
-  return `gw:agent-draft-attachments:v1:${bookKey || '__global__'}`
-}
-
-function loadDraftAttachments(bookKey: string): PendingChatAttachment[] {
-  try {
-    const raw = window.localStorage.getItem(draftAttachmentsStorageKey(bookKey))
-    if (!raw) return []
-    const parsed = JSON.parse(raw) as AgentChatAttachment[]
-    if (!Array.isArray(parsed)) return []
-    return parsed
-      .filter((att) => Boolean(att && typeof att.id === 'string' && typeof att.url === 'string'))
-      .slice(0, 8)
-      .map((att) => ({
-        localId: att.id,
-        name: att.name || 'imagem.png',
-        previewUrl: att.url,
-        status: 'ready' as const,
-        attachment: att,
-      }))
-  } catch {
-    return []
-  }
-}
-
-function saveDraftAttachments(bookKey: string, items: PendingChatAttachment[]): void {
-  try {
-    const ready = items
-      .filter((item): item is PendingChatAttachment & { attachment: AgentChatAttachment } =>
-        item.status === 'ready' && Boolean(item.attachment),
-      )
-      .map((item) => item.attachment)
-    if (ready.length > 0) {
-      window.localStorage.setItem(draftAttachmentsStorageKey(bookKey), JSON.stringify(ready))
-    } else {
-      window.localStorage.removeItem(draftAttachmentsStorageKey(bookKey))
-    }
-  } catch {
-    // ignore storage errors
-  }
-}
-
-function loadActiveThreadId(bookKey: string): string | null {
-  try {
-    return (
-      window.localStorage.getItem(activeThreadStorageKey(bookKey)) ??
-      window.localStorage.getItem(`atelie:agent-active-thread:${bookKey}`)
-    )
-  } catch {
-    return null
-  }
-}
-
-function saveActiveThreadId(bookKey: string, threadId: string | null): void {
-  try {
-    if (threadId) {
-      window.localStorage.setItem(activeThreadStorageKey(bookKey), threadId)
-    } else {
-      window.localStorage.removeItem(activeThreadStorageKey(bookKey))
-    }
-  } catch {
-    // ignore
-  }
-}
-
-function loadActiveRun(bookKey: string): PersistedActiveRun | null {
-  try {
-    const raw =
-      window.localStorage.getItem(activeRunStorageKey(bookKey)) ??
-      window.localStorage.getItem(`atelie:agent-active-run:${bookKey}`)
-    if (!raw) return null
-    const parsed = JSON.parse(raw) as Partial<PersistedActiveRun>
-    if (parsed.runId && parsed.threadId && parsed.assistantMsgId) {
-      return parsed as PersistedActiveRun
-    }
-    return null
-  } catch {
-    return null
-  }
-}
-
-function saveActiveRun(bookKey: string, run: PersistedActiveRun): void {
-  try {
-    window.localStorage.setItem(activeRunStorageKey(bookKey), JSON.stringify(run))
-  } catch {
-    // ignore
-  }
-}
-
-function clearActiveRun(bookKey: string): void {
-  try {
-    window.localStorage.removeItem(activeRunStorageKey(bookKey))
-  } catch {
-    // ignore
-  }
-}
-
 export function StudioAgentDrawer({
+  beforeSend, reload,
   open,
   view, onViewChange, focusMode, docked, onDockChange, onStreamingChange,
   onClose,
@@ -837,13 +704,16 @@ export function StudioAgentDrawer({
       abortRef.current = controller
 
       try {
+        if(!await beforeSend()) throw Error(t('app.saveError'))
+        controller.signal.throwIfAborted()
         await agentRepository.streamChat(
           {
             runId,
             providerId,
             model: model !== 'auto' ? model : undefined,
-            prompt: effectivePrompt,
-            sessionId,
+            prompt: resumePrompt(effectivePrompt,messages,includeContext && !sessionId),
+            sessionId: includeContext ? sessionId : undefined,
+            scopeBookId: context.bookId,
             context: includeContext
               ? { ...context, threadId, locale }
               : { threadId, locale },
@@ -893,7 +763,7 @@ export function StudioAgentDrawer({
       loadingModels,
       refreshModels,
       handleSelectModel,
-      sessionId,
+      sessionId, messages, beforeSend,
       includeContext,
       context,
       locale,
@@ -1199,13 +1069,17 @@ export function StudioAgentDrawer({
     ? [
         'Start a new Fiction story from scratch (follow gw://guide/book-creation)',
         'Structure a Non-Fiction / Guide / Essay book (follow gw://guide/book-creation)',
-        'Review the pacing and rhythm of this chapter without editing yet',
+        'Check continuity across chapters. Compare openings and endings first, then verify suspect passages and cite the chapters. Do not edit.',
+        'Identify claims that need sources. Separate manuscript evidence from research questions and do not invent citations.',
+        'Review the pacing and submit one targeted change via gw_propose_edit. Do not edit directly.',
         'Check if the characters here match their profiles',
       ]
     : [
         'Quero começar uma história do zero (Ficção) — siga o playbook gw://guide/book-creation',
         'Quero estruturar um livro de Não-Ficção / Guia / Ensaio — siga o playbook gw://guide/book-creation',
-        'Avalie o ritmo e o fluxo deste capítulo antes de editar qualquer coisa',
+        'Confira a continuidade entre capítulos. Compare inícios e finais, verifique os trechos suspeitos e cite os capítulos. Não edite.',
+        'Identifique afirmações que precisam de fontes. Separe evidências do texto de perguntas de pesquisa e não invente referências.',
+        'Revise o ritmo e proponha uma mudança pontual com gw_propose_edit. Não edite diretamente.',
         'Confira se os personagens aqui estão fiéis às suas fichas',
       ]
 
@@ -1764,14 +1638,11 @@ export function StudioAgentDrawer({
                     : t('agent.contextPaused')}
                 </span>
               </div>
-              <button
-                type="button"
-                onClick={() => setIncludeContext((prev) => !prev)}
-                className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 text-xs cursor-pointer"
-                title={t('agent.toggleContext')}
-              >
-                {includeContext ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
-              </button>
+              {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
+              <Button variant="ghost" size="icon" aria-label={t('agent.toggleContext')} aria-pressed={includeContext}
+                onClick={() => setIncludeContext((prev) => !prev)} title={t('agent.toggleContext')}>
+                {includeContext ? <Eye/> : <EyeOff/>}
+              </Button>
             </div>
           )}
 

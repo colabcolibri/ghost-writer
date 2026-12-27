@@ -1,3 +1,5 @@
+import { CatalogSearch } from '@/components/CatalogSearch'
+import { catalogSearch } from '@/lib/catalog-search'
 import { ScrollArea } from '@/components'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -7,7 +9,6 @@ import {
   FolderOpen,
   Layers,
   Plus,
-  Search,
   Table2,
   Trash2,
   Upload,
@@ -132,13 +133,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   })
 
   const filteredFiles = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return files
-    return files.filter(
-      (f) =>
-        f.path.toLowerCase().includes(q) ||
-        f.preview.toLowerCase().includes(q),
-    )
+    const matches = catalogSearch(query)
+    return files.filter(file=>matches(file.path,file.preview))
   }, [files, query])
 
   function openNewDialog() {
@@ -292,13 +288,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
           {files.length > 0 && (
             <div className="relative">
-              <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-              <Input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder={t('knowledge.searchPh')}
-                className="h-9 pl-9 text-xs"
-              />
+              <CatalogSearch value={query} change={setQuery} label={t('knowledge.searchPh')} count={filteredFiles.length} total={files.length}/>
             </div>
           )}
 

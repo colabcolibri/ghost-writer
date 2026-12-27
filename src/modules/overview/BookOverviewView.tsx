@@ -50,6 +50,7 @@ export type OverviewTarget = 'story-map' | 'pacing' | 'vectors' | 'characters' |
   | 'cover' | 'reader' | 'general' | 'images' | 'layout' | 'taxonomy'
 
 interface BookOverviewViewProps {
+  beforeExport: () => Promise<boolean>
   target?: OverviewTarget
   onTargetHandled?: () => void
   bundle: BookBundle
@@ -59,7 +60,7 @@ interface BookOverviewViewProps {
 }
 
 export function BookOverviewView({
-  target, onTargetHandled,
+  target, onTargetHandled, beforeExport,
   bundle,
   onOpenChapter,
   onUpdateMeta,
@@ -388,10 +389,10 @@ export function BookOverviewView({
       />
 
       <ExportWebReaderDialog
+        beforeExport={beforeExport}
+        bundle={bundle}
         open={exportReaderOpen}
         onOpenChange={setExportReaderOpen}
-        bookId={meta.id}
-        bookTitle={meta.title}
       />
 
       <CharacterDossierDialog

@@ -145,7 +145,7 @@ function WriterApp() {
     saveState,
     retrySave,
     conflict,
-    resolveConflict,
+    resolveConflict, recovered, resolveDraft, reloadActiveBookSilent,
     flushSave,
     error,
     refreshBooks,
@@ -820,6 +820,7 @@ function WriterApp() {
         <Suspense fallback={<ViewLoading />}>
         {activeView === 'overview' ? (
           <BookOverviewView
+            beforeExport={flushSave}
             target={overviewTarget}
             onTargetHandled={() => setOverviewTarget(undefined)}
             bundle={bundle}
@@ -865,6 +866,7 @@ function WriterApp() {
           />
         ) : !activeChapter ? (
           <BookOverviewView
+            beforeExport={flushSave}
             target={overviewTarget}
             onTargetHandled={() => setOverviewTarget(undefined)}
             bundle={bundle}
@@ -972,6 +974,13 @@ function WriterApp() {
         }}
       />
 
+      {recovered && !conflict && <ChapterConflictDialog key={recovered.key}
+        title={bundle.meta.chapters.find(ch => ch.id === recovered.chapterId)?.title || recovered.chapterId}
+        current={bundle.chaptersContent[recovered.chapterId] || ''}
+        draft={recovered.text}
+        resolve={resolveDraft}
+        discard={()=>resolveDraft(undefined,true)}
+      />}
       {conflict && <ChapterConflictDialog
         title={bundle.meta.chapters.find(ch => ch.id === conflict.chapterId)?.title || conflict.chapterId}
         current={conflict.current}
@@ -1007,6 +1016,8 @@ function WriterApp() {
       />
 
       <StudioAgentDrawer
+        beforeSend={flushSave}
+        reload={reloadActiveBookSilent}
         open={agentChatOpen}
         docked={docked}
         onDockChange={next => {

@@ -12,6 +12,7 @@ import { buildZipBuffer, type ZipEntryInput } from '@ghost/engine'
 const execFileAsync = promisify(execFile)
 
 export interface ExportReaderOptions {
+  dataRoot?: string
   projectRoot: string
   booksRoot: string
   bookId: string
@@ -504,14 +505,15 @@ export async function exportReaderPackageToFolder(
   opts: ExportReaderOptions,
 ): Promise<{ outputDir: string; fileCount: number }> {
   const { slug, entries } = await buildReaderPackageEntries(opts)
-  const exportsRoot = path.join(opts.projectRoot, 'exports')
-  const outputDir = path.join(exportsRoot, slug)
-  await fs.rm(outputDir, { recursive: true, force: true })
-
+  const exportsRoot = path.resolve(opts.dataRoot || opts.projectRoot, 'exports')
+  await fs.mkdir(exportsRoot, {recursive:true})
+  const outputDir = await fs.mkdtemp(path.join(exportsRoot, slug + '-'))
   for (const entry of entries) {
-    const target = path.join(exportsRoot, entry.path)
+    if (!entry.path.startsWith(slug + '/')) throw Error('Invalid reader entry')
+    const target = path.resolve(outputDir, entry.path.slice(slug.length+1))
+    if (!target.startsWith(outputDir + path.sep)) throw Error('Invalid export path')
     await fs.mkdir(path.dirname(target), { recursive: true })
-    await fs.writeFile(target, entry.data)
+    await fs.writeFile(target, entry.data, {flag:'wx'})
   }
 
   return { outputDir, fileCount: entries.length }

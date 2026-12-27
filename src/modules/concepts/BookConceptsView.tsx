@@ -1,3 +1,5 @@
+import { CatalogSearch } from '@/components/CatalogSearch'
+import { catalogSearch } from '@/lib/catalog-search'
 import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -6,7 +8,6 @@ import {
   Lightbulb,
   Pencil,
   Plus,
-  Search,
   Sparkles,
   Star,
   Trash2,
@@ -22,7 +23,6 @@ import {
   Card,
   CardContent,
   CardHeader,
-  Input,
   ScrollArea,
 } from '@/components'
 import { useI18n } from '@/i18n'
@@ -117,22 +117,20 @@ export function BookConceptsView({
   )
 
   const filteredConcepts = useMemo(() => {
-    const q = query.trim().toLocaleLowerCase('pt-BR')
-    return concepts.filter((item) => {
-      const kind = resolveEntityKind(item, 'nonfiction')
-      if (selectedKinds.length > 0 && !selectedKinds.includes(kind)) return false
-      if (!q) return true
-      const hay = `${item.name} ${item.role || ''} ${item.summary || ''} ${(item.aliases || []).join(' ')}`.toLocaleLowerCase('pt-BR')
-      return hay.includes(q)
+    const matches = catalogSearch(query)
+    return concepts.filter(item=>{
+      const kind = resolveEntityKind(item,'nonfiction')
+      return (!selectedKinds.length || selectedKinds.includes(kind)) &&
+        matches(item.name,item.role,item.summary,item.aliases,item.definition,item.applicationSteps)
     })
   }, [concepts, query, selectedKinds])
 
   const selected = useMemo(() => {
     if (focusedConceptId) {
-      const found = concepts.find((c) => c.id === focusedConceptId)
+      const found = filteredConcepts.find((c) => c.id === focusedConceptId)
       if (found) return found
     }
-    return filteredConcepts[0] || concepts[0] || null
+    return filteredConcepts[0] || null
   }, [focusedConceptId, concepts, filteredConcepts])
 
   const selectedRow = selected ? rowById.get(selected.id) : undefined
@@ -212,13 +210,7 @@ export function BookConceptsView({
         {/* Compact Filter Bar */}
         <div className="flex flex-wrap items-center gap-2">
           <div className="relative min-w-52 flex-1 sm:max-w-xs">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-            <Input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder={isEn ? 'Search concept or alias...' : 'Buscar conceito ou alias...'}
-              className="h-8 pl-8 text-xs"
-            />
+            <CatalogSearch value={query} change={setQuery} label={isEn ? 'Search concept or alias...' : 'Buscar conceito ou alias...'} count={filteredConcepts.length} total={concepts.length}/>
           </div>
 
           <AppMultiSelect
@@ -274,11 +266,11 @@ export function BookConceptsView({
                     const typeSpec = findNonfictionEntityType(activeTaxonomy, kind)
                     const row = rowById.get(item.id)
                     return (
-                      <button
+                      <Button variant="ghost" aria-pressed={active}
                         key={item.id}
                         type="button"
                         onClick={() => onFocusConcept(item.id)}
-                        className={`flex w-full cursor-pointer items-start gap-3 rounded-lg p-3 text-left transition-colors ${
+                        className={`flex h-auto w-full whitespace-normal cursor-pointer items-start gap-3 rounded-lg p-3 text-left transition-colors ${
                           active ? 'bg-primary/10' : 'hover:bg-muted/40'
                         }`}
                       >
@@ -307,7 +299,7 @@ export function BookConceptsView({
                             )}
                           </div>
                         </div>
-                      </button>
+                      </Button>
                     )
                   })
                 )}

@@ -1,0 +1,105 @@
+import { z } from 'zod'
+import type { Tool } from '@modelcontextprotocol/sdk/types.js'
+
+export const operation = z
+  .object({
+    name: z.string().regex(/^gw_[a-z0-9_]+$/),
+    args: z.record(z.string(), z.unknown()).optional(),
+  })
+  .strict()
+export type Operation = z.infer<typeof operation>
+
+const sources = new Set([
+  'gw_get_chapter',
+  'gw_search_book',
+  'gw_get_book_overview',
+  'gw_search_knowledge',
+  'gw_get_threads',
+  'gw_get_tags',
+  'gw_get_characters',
+  'gw_get_concepts',
+])
+export const composable = (tool: Tool) =>
+  sources.has(tool.name) && tool.annotations?.readOnlyHint === true
+
+export const plan = z
+  .object({
+    reads: z.array(operation).min(1).max(6),
+    recipe: z.enum(['fields', 'continuity', 'outline']).default('fields'),
+    select: z.array(z.string().regex(/^\w+$/)).min(1).max(12).optional(),
+  })
+  .strict()
+
+function project(
+  value: Record<string, unknown>,
+  recipe: z.infer<typeof plan>['recipe'],
+  select?: string[],
+) {
+  if (recipe === 'fields')
+    return select
+      ? Object.fromEntries(Object.entries(value).filter(([key]) => select.includes(key)))
+      : value
+  const { chapter, wordCount, revision, lang, content } = value
+  if (typeof content !== 'string' || typeof revision !== 'string')
+    throw Error('Esperado um capítulo completo.')
+  const base = { chapter, wordCount, revision, lang }
+  if (recipe === 'outline') {
+    const headings = content.match(/^#{1,6} .+$/gm) ?? []
+    return {
+      ...base,
+      headings: headings.slice(0, 20).map((line) => line.slice(0, 120)),
+      totalHeadings: headings.length,
+    }
+  }
+  return content.length <= 800
+    ? { ...base, content }
+    : { ...base, opening: content.slice(0, 400), ending: content.slice(-400) }
+}
+
+export async function executeReads(
+  input: z.infer<typeof plan>,
+  find: (name: string) => Tool,
+  invoke: (call: Operation) => Promise<Record<string, unknown>>,
+  signal: AbortSignal,
+) {
+  const { reads, recipe, select } = input
+  if (select && recipe !== 'fields') throw Error('Use select apenas com fields.')
+  for (const { name, args } of reads) {
+    if (!composable(find(name))) throw Error('Somente leituras autorizadas podem ser combinadas.')
+    if (
+      recipe !== 'fields' &&
+      (name !== 'gw_get_chapter' || args?.limit !== undefined || args?.offset !== undefined)
+    )
+      throw Error('Para esta receita, use gw_get_chapter sem paginação.')
+  }
+  const pending = new Map<string, Promise<unknown>>()
+  let inputChars = 0
+  function read(call: Operation) {
+    signal.throwIfAborted()
+    const key = JSON.stringify([
+      call.name,
+      Object.entries(call.args ?? {}).sort(([a], [b]) => a.localeCompare(b)),
+    ])
+    if (key.length > 12000) throw Error('Consulta extensa demais.')
+    const previous = pending.get(key)
+    if (previous) return previous
+    const next = invoke(call).then((data) => {
+      inputChars += JSON.stringify(data).length
+      if (inputChars > 256000) throw Error('Use trechos menores ou menos capítulos.')
+      return project(data, recipe, select)
+    })
+    pending.set(key, next)
+    return next
+  }
+  const result = []
+  for (let i = 0; i < reads.length; i += 3) {
+    const batch = await Promise.allSettled(reads.slice(i, i + 3).map(read))
+    for (const item of batch) {
+      if (item.status === 'rejected') throw item.reason
+      result.push(item.value)
+    }
+  }
+  if (JSON.stringify(result).length > 8000)
+    throw Error('Resultado extenso. Use select, continuidade ou paginação.')
+  return { result, inputChars, operations: pending.size }
+}

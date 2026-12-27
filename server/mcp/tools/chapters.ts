@@ -1,3 +1,4 @@
+import { propose, proposal } from '../../core/proposals.ts'
 import { chapterExcerpt, chapterRevision } from '../../core/chapter-revision.ts'
 import { markdownFootnoteHint } from '@ghost/engine'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -14,6 +15,15 @@ import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
 const PRESET_IDS = SECTION_PRESETS.map((p) => p.id) as [string, ...string[]]
 
 export function registerChapterTools(server: McpServer, booksRoot: string): void {
+  server.registerTool('gw_propose_edit',{
+    title:'Propor uma revisão',
+    description:'Sugira a substituição de um trecho único do capítulo original para aprovação no Coautor. Não edita o livro. Use revision de gw_get_chapter em expectedRevision.',
+    inputSchema:proposal.shape,
+    annotations:{readOnlyHint:false, destructiveHint:false, openWorldHint:false},
+  },async input=>{
+    try {return jsonResult(await propose(booksRoot,input))}
+    catch(error){return errorResult(error)}
+  })
   server.registerTool(
     'gw_get_chapter',
     {

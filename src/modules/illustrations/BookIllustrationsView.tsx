@@ -1,9 +1,10 @@
+import { CatalogSearch } from '@/components/CatalogSearch'
+import { catalogSearch } from '@/lib/catalog-search'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Expand,
   Image as ImageIcon,
   Plus,
-  Search,
   Sparkles,
 } from 'lucide-react'
 import {
@@ -14,7 +15,6 @@ import {
   Button,
   Card,
   CardContent,
-  Input,
   Progress,
   ScrollArea,
   Tabs,
@@ -120,18 +120,12 @@ export function BookIllustrationsView({
   }, [illustrations])
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return illustrations.filter((item) => {
-      if (statusFilter !== 'all' && item.status !== statusFilter) return false
-      if (!q) return true
-      const chTitle = item.chapterId ? chapterById.get(item.chapterId)?.title || '' : ''
-      return (
-        item.title.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        chTitle.toLowerCase().includes(q)
-      )
-    })
-  }, [illustrations, statusFilter, search, chapterById])
+    const matches = catalogSearch(search)
+    return illustrations.filter(item=>
+      (statusFilter==='all' || item.status===statusFilter) &&
+      matches(item.title,item.description,item.assetName,item.chapterId && chapterById.get(item.chapterId)?.title,
+        item.characterIds?.map(id=>charById.get(id)?.name)))
+  }, [illustrations, statusFilter, search, chapterById, charById])
 
   function openNewDialog() {
     setEditingItem(null)
@@ -278,13 +272,7 @@ export function BookIllustrationsView({
           </div>
 
           <div className="relative min-w-0 flex-auto sm:basis-72">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={t('illustrations.searchPlaceholder')}
-              className="pl-8" aria-label={t('illustrations.searchPlaceholder')}
-            />
+            <CatalogSearch value={search} change={setSearch} label={t('illustrations.searchPlaceholder')} count={filtered.length} total={illustrations.length}/>
           </div>
         </div>
 

@@ -1,3 +1,5 @@
+import { CatalogSearch } from '@/components/CatalogSearch'
+import { catalogSearch } from '@/lib/catalog-search'
 import { useEffect, useMemo, useState } from 'react'
 import {
   BookOpen,
@@ -7,7 +9,6 @@ import {
   MapPin,
   Pencil,
   Plus,
-  Search,
   Sparkles,
   Trash2,
   Users,
@@ -18,7 +19,6 @@ import {
   AppSectionHeader,
   Badge,
   Button,
-  Input,
   ScrollArea,
   Tabs,
   TabsContent,
@@ -168,29 +168,16 @@ export function BookCharactersView({
   )
 
   const filteredEntries = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    if (!q) return characterMap
-    return characterMap.filter(({ character }) => {
-      const haystack = [
-        character.name,
-        character.role,
-        character.summary,
-        ...(character.aliases || []),
-        character.traits,
-      ]
-        .filter(Boolean)
-        .join(' ')
-        .toLowerCase()
-      return haystack.includes(q)
-    })
+    const matches = catalogSearch(query)
+    return characterMap.filter(({character:c})=>matches(c.name,c.role,c.summary,c.aliases,c.traits,c.backstory,c.motivations))
   }, [characterMap, query])
 
   const selectedEntry = useMemo(() => {
     if (focusedCharacterId) {
-      const found = characterMap.find((e) => e.character.id === focusedCharacterId)
+      const found = filteredEntries.find((e) => e.character.id === focusedCharacterId)
       if (found) return found
     }
-    return filteredEntries[0] || characterMap[0] || null
+    return filteredEntries[0] || null
   }, [focusedCharacterId, characterMap, filteredEntries])
 
   const totalMentionsAll = useMemo(
@@ -259,13 +246,7 @@ export function BookCharactersView({
           action={
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative w-full min-w-0 sm:w-60">
-                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
-                <Input
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={t('inspector.castSearchPh')}
-                  className="h-8 pl-8 text-xs"
-                />
+                <CatalogSearch value={query} change={setQuery} label={t('inspector.castSearchPh')} count={filteredEntries.length} total={characters.length}/>
               </div>
               <Button size="sm" className="h-8 gap-1.5 text-xs" onClick={openNewCharacter}>
                 <Plus className="size-3.5" />
@@ -306,12 +287,12 @@ export function BookCharactersView({
                   filteredEntries.map(({ character, totalMentions }) => {
                     const isActive = selected?.id === character.id
                     return (
-                      <button
+                      <Button variant="ghost" aria-pressed={isActive}
                         key={character.id}
                         type="button"
                         onClick={() => onFocusCharacter(character.id)}
                         className={cn(
-                          'flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer',
+                          'flex h-auto w-full whitespace-normal items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left transition-colors cursor-pointer',
                           isActive
                             ? 'bg-accent text-accent-foreground shadow-xs'
                             : 'hover:bg-accent/50',
@@ -357,7 +338,7 @@ export function BookCharactersView({
                         >
                           {totalMentions}
                         </Badge>
-                      </button>
+                      </Button>
                     )
                   })
                 )}

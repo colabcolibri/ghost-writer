@@ -1,0 +1,40 @@
+# Estúdio local e Coautor
+
+## Instalar e atualizar
+
+Com Node 22.18+ e pnpm instalados, rode `pnpm install --frozen-lockfile` no checkout e depois `pnpm install:local`. O instalador gera o estúdio e o leitor, copia uma lista explícita de arquivos para uma nova versão, instala dependências de produção e verifica a API e as duas entradas HTML antes de trocar `versions.json`. É uma instalação por linha de comando. A instalação precisa de rede se as dependências ainda não estiverem no cache.
+
+Para abrir, use `node ~/.ghost-writer/writer.mjs` e acesse http://127.0.0.1:6010. Para testar lado a lado, escolha outra porta com `GW_API_PORT=16010`. O servidor fica em loopback. Não o exponha na rede. Para outro destino, use a mesma variável `GW_INSTALL_DIR` na instalação e na reversão e execute o caminho exibido pelo instalador.
+
+- `releases/<id>` guarda o código, o leitor e as dependências. Instalar novamente a partir do checkout atualizado cria uma versão. Pare o processo anterior depois de salvar e inicie o lançador para ativá-la.
+- `pnpm rollback:local` troca a versão atual e a anterior. Reinicie o lançador. Isso não reverte os dados. Versões antigas ocupam espaço e não são apagadas automaticamente.
+- `data/` guarda configuração, livros e exportações em pasta. A prioridade de livros é `GW_BOOKS_DIR`, pasta escolhida na configuração e, por fim, `data/books`. Em desenvolvimento o padrão continua sendo `books` no checkout. Se a biblioteca nova estiver vazia, selecione a pasta de livros existente nas configurações. A instalação não move originais.
+- A vitrine estática é gerada separadamente com o catálogo público. O build local exclui a pasta publicada. A vitrine não recebe edições nem backups da biblioteca.
+
+## Recuperar trabalho
+
+O texto de um capítulo fica temporariamente no armazenamento local do navegador até a gravação no disco. Ao reabrir o mesmo livro no mesmo navegador, perfil e porta, compare o rascunho com o disco. Fechar preserva o rascunho. Salvar usa controle de revisão. A recuperação depende de espaço e permissão no navegador e não abrange edições externas, metadados ou anexos.
+
+Na biblioteca, abra **Lixeira e cópias**. Excluir um livro move sua pasta. Excluir um capítulo pelo serviço cria uma cópia do livro antes de remover o texto. Restaurar gera outro identificador e um livro avulso, inclusive para tomos. A cópia não traz a memória compartilhada da coleção, o repositório Git ou configurações locais dos agentes. Pontos de recuperação em `.gw-recovery` não expiram. Cópias de livros ilustrados podem ocupar bastante espaço. Faça também backup da biblioteca em outro disco.
+
+## Coordenação dos agentes
+
+1. O Coautor esvazia a fila de gravação antes do envio. Uma falha interrompe a chamada. O escopo do livro é independente do contexto automático. Uma coleção permite acesso aos tomos da mesma série. Pausar o contexto omite os dados editoriais automáticos e o identificador de sessão na requisição, sem desligar as ferramentas. Anexos e citações explícitas continuam no pedido. O provedor escolhido pode processar dados externamente.
+2. Quando há sessão, o provedor retoma a conversa. Sem sessão e com contexto habilitado, o cliente inclui o final de até quatro falas, com 450 caracteres por fala. Esse teto não limita o pedido atual, anexos, citações ou todo o histórico interno do provedor.
+3. No MCP HTTP assinado do estúdio, seis operações diretas cobrem o trabalho frequente. Use `gw_discover` para encontrar outras operações, `gw_describe` para ver o contrato e `gw_action` com `name` e `args` para executá-las. As chamadas internas reutilizam validação e escopo do catálogo nativo. O modo clássico continua disponível em stdio, nos clientes HTTP comuns e com `GW_MCP_MODE=classic` ao iniciar o servidor.
+4. Use `gw_execute` para combinar até seis leituras permitidas. O servidor processa até três por vez, reaproveita operações repetidas e limita resultados intermediários a 256 mil caracteres e a lista final a 8 mil. Não aceita código arbitrário. As operações diretas mantêm seus contratos originais. Use `offset`, `limit` e `nextOffset` para paginar capítulos extensos.
+5. Distribua perguntas distintas aos especialistas. Um único responsável concilia cada trecho. Para revisão, leia a versão exata e use `gw_propose_edit` com `bookId`, `chapterId`, `expectedRevision`, `search`, `replace` e `reason`. O trecho deve ser único. **Coautor → Sugestões** compara, aprova ou recusa. Aprovar exige a mesma proposta e revisão. Se o capítulo mudou, solicite nova proposta. As decisões ficam em `.gw-proposals`. O fluxo é opcional. Ferramentas de edição direta continuam disponíveis e o escopo MCP não isola outros recursos do processo do provedor.
+
+Exemplo de leitura de continuidade com o livro ativo implícito em `gw_execute`
+
+```json
+{"recipe":"continuity","reads":[{"name":"gw_get_chapter","args":{"chapterId":"cap-01"}},{"name":"gw_get_chapter","args":{"chapterId":"cap-02"}}]}
+```
+
+A receita retorna as extremidades de cada capítulo. Confira o trecho completo antes de concluir ou editar. Use `outline` para títulos Markdown e `fields` com `select` para campos de topo.
+
+## Publicação e verificação
+
+A tela de exportação identifica capítulos em revisão e sem texto. O leitor web inclui servidor, recursos de leitura e opções de acesso. Osmo / Colibri gera um ZIP de conteúdo sem essas opções. Cada exportação em pasta recebe outro diretório. A filtragem por status não é automática.
+
+Rode `pnpm test`, `pnpm build` e `pnpm build:reader`. Os testes comparam caracteres de definições MCP, verificam isolamento, leituras, conflitos e recuperação. Para avaliar custo real compare as mesmas solicitações no mesmo modelo, com cache e sessões equivalentes, registrando tokens cobrados, latência e qualidade. O tamanho do catálogo por si só não mede essa economia.

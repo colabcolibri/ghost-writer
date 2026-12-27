@@ -1,3 +1,5 @@
+import { journal, recover, forget, type Draft } from '@/lib/draft-journal'
+import { isShowcase } from '@/lib/edition'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import { bookRepository, ChapterConflict, type CreateBookInput } from '@/lib/book-repository'
@@ -24,6 +26,8 @@ export function useBookStudio() {
   const [error, setError] = useState<string | null>(null)
 
   const [queue] = useState(() => createSaveQueue(setSaveState))
+  const [drafts,setDrafts] = useState<Draft[]>([])
+  const created = useRef('')
   const persisted = useRef(new Map<string, string>())
   const [conflict, setConflict] = useState<{ chapterId: string, current: string } | null>(null)
   const navigation = useRef(0)
@@ -99,6 +103,8 @@ export function useBookStudio() {
       const data = await bookRepository.getBook(bookId)
       if (request !== navigation.current || queue.revision() !== revision) return
       persisted.current = new Map(Object.entries(data.chaptersContent))
+      created.current = data.meta.createdAt
+      setDrafts(isShowcase ? [] : recover(bookId,created.current,data.chaptersContent))
       setBundle(data)
       setActiveBookId(bookId)
       setSaveState('saved')
@@ -154,11 +160,13 @@ export function useBookStudio() {
             }
           : prev,
       )
+      const draft = !isShowcase && journal(activeBookId,created.current,chapterId,content)
       queue.schedule('chapter/' + chapterId, async () => {
         markLocalMutation()
         try {
           await bookRepository.saveChapter(activeBookId, chapterId, content, persisted.current.get(chapterId) ?? '')
           persisted.current.set(chapterId, content)
+          if(draft) forget(draft)
         } catch (reason) {
           if (reason instanceof ChapterConflict) setConflict(prev => prev ?? { chapterId, current: reason.current })
           throw reason
@@ -240,6 +248,17 @@ export function useBookStudio() {
     loadingBook,
     saveState,
     conflict,
+    recovered: drafts[0],
+    resolveDraft: (merged?:string,discard=false) => {
+      const draft = drafts[0]
+      if(!draft) return
+      if(discard) forget(draft)
+      if(merged!==undefined) {
+        updateChapterContent(draft.chapterId,merged)
+        void queue.flush().then(saved=>{if(saved) forget(draft)})
+      }
+      setDrafts(items=>items.slice(1))
+    },
     resolveConflict: (merged?: string) => {
       if (conflict && merged !== undefined) {
         persisted.current.set(conflict.chapterId, conflict.current)
@@ -249,6 +268,7 @@ export function useBookStudio() {
       setConflict(null)
     },
     retrySave: queue.retry,
+    reloadActiveBookSilent,
     flushSave: queue.flush,
     error,
     refreshBooks,

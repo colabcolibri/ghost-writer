@@ -1,3 +1,5 @@
+import { RecoveryDialog } from './RecoveryDialog'
+import { ArchiveRestore } from 'lucide-react'
 import { isShowcase } from '@/lib/edition'
 import { BookCard } from './BookCard'
 import { libraryModel } from './library-model'
@@ -162,6 +164,7 @@ export function BookLibraryView({
     bookId: string
     bookTitle: string
   } | null>(null)
+  const [recovery,setRecovery] = useState(false)
   const [deleteBookTarget, setDeleteBookTarget] = useState<BookSummary | null>(null)
   const [reorderingColId, setReorderingColId] = useState<string | null>(null)
 
@@ -436,6 +439,8 @@ export function BookLibraryView({
         <div className="flex items-center gap-1">
           <AppLanguageToggle showLabel={false} />
           <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
+          {!isShowcase && <Button variant="ghost" size="icon" title={t('recovery.title')} aria-label={t('recovery.title')} onClick={()=>setRecovery(true)}><ArchiveRestore/></Button>}
+          {recovery && <RecoveryDialog books={books} refresh={onRefreshBooks} close={()=>setRecovery(false)}/>}
           <CommandMenu title={studio} trigger={
             <Button variant="outline" size="sm" aria-label={studio}><Settings /><span className="hidden sm:inline">{studio}</span></Button>
           } sections={[{ items: [
@@ -949,15 +954,10 @@ export function BookLibraryView({
         onOpenChange={(open) => {
           if (!open) setDeleteBookTarget(null)
         }}
-        title={`Deletar "${deleteBookTarget?.title ?? ''}"?`}
-        description={
-          deleteBookTarget?.bookKind === 'nonfiction'
-            ? 'Todos os capítulos, conceitos, práticas, diagramas, imagens e histórico deste livro serão apagados permanentemente do disco.'
-            : 'Todos os capítulos, personagens, ilustrações, imagens e histórico deste livro serão apagados permanentemente do disco.'
-        }
-        confirmLabel="Deletar livro"
+        title={t('recovery.move')+' · '+deleteBookTarget?.title}
+        description={t('recovery.explain')}
+        confirmLabel={t('recovery.move')}
         cancelLabel={t('common.cancel')}
-        confirmMatchText="deletar"
         destructive
         onConfirm={handleConfirmDeleteBook}
       />

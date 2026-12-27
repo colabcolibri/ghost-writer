@@ -1,3 +1,7 @@
+import { recoveryHandler } from './recovery-handler.ts'
+import {readBody,sendJson} from './http.ts'
+import { decide, listProposals } from './core/proposals.ts'
+import { archiveBook } from './core/recovery.ts'
 import { writeStudioChapter, type ChapterWrite } from './core/chapter-write.ts'
 import { withWriteLock } from '@ghost/engine'
 import {exportEdition} from './core/edition-exporter.ts'
@@ -61,7 +65,6 @@ import {
   ASSET_MIME_TYPES,
   collectImagesRecursive,
   createBook,
-  deleteBook,
   deleteChapter,
   listBooks,
   loadBookBundle,
@@ -121,20 +124,6 @@ import {
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const execFileAsync = promisify(execFile)
-
-function sendJson(res: ServerResponse, status: number, payload: unknown): void {
-  res.statusCode = status
-  res.setHeader('Content-Type', 'application/json; charset=utf-8')
-  res.end(JSON.stringify(payload))
-}
-
-async function readBody<T>(req: IncomingMessage): Promise<T> {
-  const chunks: Buffer[] = []
-  for await (const chunk of req) {
-    chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk))
-  }
-  return JSON.parse(Buffer.concat(chunks).toString('utf-8')) as T
-}
 
 async function resolveExistingSafeImagePath(
   dirs: string[],
@@ -270,6 +259,7 @@ export function createWriterApiDispatcher(options: {
           }
 
           if (method === 'POST' && parts.length === 1 && parts[0] === 'update-apply') {
+            if (process.env.GW_DATA_DIR) return sendJson(res,409,{ok:false,error:'Use pnpm install:local'})
             const result = await applyGitPullUpdate(projectRoot)
             return sendJson(res, result.ok ? 200 : 409, result)
           }
@@ -512,6 +502,7 @@ export function createWriterApiDispatcher(options: {
               model?: string
               prompt: string
               sessionId?: string
+              scopeBookId?: string
               context?: StudioContextPayload
               attachments?: AgentChatAttachment[]
             }>(req)
@@ -713,6 +704,8 @@ export function createWriterApiDispatcher(options: {
         }
       })
 
+      use('/api/recovery', recoveryHandler(projectRoot))
+
       use('/api/books', async (req, res) => {
         try {
           const url = new URL(req.url || '/', 'http://localhost')
@@ -800,9 +793,18 @@ export function createWriterApiDispatcher(options: {
 
           // DELETE /api/books/:bookId
           if (method === 'DELETE' && parts.length === 1) {
-            await deleteBook(booksRoot, bookId)
+            await archiveBook(booksRoot, bookId, 'trash')
             emitLiveTopics([loc.collectionId ? 'collections' : 'meta'])
             return sendJson(res, 200, { ok: true })
+          }
+
+          if (parts[1] === 'proposals' && parts.length === 2) {
+            if (method === 'GET') return sendJson(res,200,await listProposals(booksRoot,bookId))
+            if (method === 'POST') {
+              const result = await decide(booksRoot,bookId,await readBody(req))
+              if(result.action==='accept') emitLiveTopics(['chapters','history'])
+              return sendJson(res,200,result)
+            }
           }
 
           // History routes: GET/POST /api/books/:bookId/history...
@@ -982,6 +984,7 @@ export function createWriterApiDispatcher(options: {
             }>(req)
             const opts = {
               projectRoot: process.cwd(),
+              dataRoot: projectRoot,
               booksRoot,
               bookId,
               accessCode: body.accessCode?.trim() || undefined,

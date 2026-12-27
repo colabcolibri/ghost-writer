@@ -89,7 +89,7 @@ async function revisionOf(text: string) {
   return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
 }
 
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
+export async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
     ...init,
@@ -209,9 +209,8 @@ export const bookRepository: BookRepository = {
     })
   },
   async deleteBook(bookId) {
-    await requestJson(`/api/books/${encodeURIComponent(bookId)}`, {
-      method: 'DELETE',
-    })
+    // An older API's DELETE is irreversible. Only issue the explicit trash operation.
+    await requestJson('/api/recovery/trash', { method: 'POST', body: JSON.stringify({ id: bookId }) })
   },
   async getBook(bookId) {
     if (isShowcase) return fetchStaticBundleFallback(bookId)

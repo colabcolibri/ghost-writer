@@ -32,7 +32,9 @@ export async function handleMcpHttpRequest(
       const scope = scopeBookId
         ? await resolveMcpBookScope(booksRoot, scopeBookId)
         : undefined
-      return createGhostWriterMcpServer(booksRoot, scope)
+      const compact = process.env.GW_MCP_MODE !== 'classic' && verifiedScope.verified &&
+        !!verifiedScope.workspaceId && reqUrl.searchParams.get('catalog') === 'compact'
+      return createGhostWriterMcpServer(booksRoot, scope, compact)
     },
   })
   await handler(req, res)
