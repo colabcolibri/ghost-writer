@@ -21,7 +21,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { DOCUMENT_FONT_OPTIONS, ScrollArea, cn, resolveDocumentFontOption } from '@ghost/ui'
+import { AppSelect, DOCUMENT_FONT_OPTIONS, ScrollArea, cn, resolveDocumentFontOption } from '@ghost/ui'
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import {
   buildEditorialTocGroups,
@@ -929,25 +929,18 @@ export function BookReaderApp({
             )}
 
             {manifest.availableLanguages.length > 1 && (
-              <label
-                className="inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-xs"
-                style={{ border: `1px solid ${palette.border}` }}
-              >
+              <div className="inline-flex h-9 items-center gap-1 rounded-full pl-2.5 text-xs"
+                style={{ border: `1px solid ${palette.border}` }}>
                 <Globe className="size-3.5 opacity-65" />
-                <select
+                <AppSelect
+                  ariaLabel={isEn ? 'Book language' : 'Idioma do livro'}
                   value={activeLang}
-                  onChange={(e) =>
-                    updateProgress((prev) => ({ ...prev, lang: e.target.value }))
-                  }
-                  className="cursor-pointer bg-transparent text-xs outline-none"
-                >
-                  {manifest.availableLanguages.map((l) => (
-                    <option key={l.code} value={l.code} className="text-stone-900">
-                      {l.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  onValueChange={lang => updateProgress(prev => ({ ...prev, lang }))}
+                  size="sm"
+                  className="w-auto rounded-full border-0 bg-transparent text-inherit shadow-none"
+                  options={manifest.availableLanguages.map(item => ({ value: item.code, label: item.label }))}
+                />
+              </div>
             )}
 
             <button
