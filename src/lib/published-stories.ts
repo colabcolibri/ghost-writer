@@ -1,3 +1,4 @@
+import { isShowcase } from '@/lib/edition'
 import type { BookMeta } from '@/types/book'
 
 export interface PublishedStoryLanguage {
@@ -52,13 +53,12 @@ export async function fetchPublishedCatalog(): Promise<PublishedCatalogItem[]> {
 }
 
 export async function fetchPublishedStory(bookId: string): Promise<PublishedStoryBundle> {
-  const pubRes = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
-  if (isJsonResponse(pubRes)) {
-    const data = (await pubRes.json()) as PublishedStoryBundle
-    return { ...data, source: 'published' }
+  if (isShowcase) {
+    const response = await fetch(`./published/${encodeURIComponent(bookId)}/story.json`)
+    if (!isJsonResponse(response)) throw new Error('História não encontrada na biblioteca publicada.')
+    return { ...await response.json(), source: 'published' }
   }
 
-  // Fallback to local Studio API for books/tomes not pre-published in public/published/
   const apiRes = await fetch(`/api/books/${encodeURIComponent(bookId)}`)
   if (isJsonResponse(apiRes)) {
     const data = (await apiRes.json()) as {

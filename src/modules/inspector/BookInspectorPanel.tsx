@@ -241,7 +241,7 @@ export function BookInspectorPanel({
               <Bookmark className="size-3.5 shrink-0" />
               <span className="truncate">{t('inspector.tabNotes')}</span>
               {tags.marks.length > 0 && (
-                <span className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full px-1.5 text-[10px] font-semibold tabular-nums">
+                <span className="bg-primary text-primary-foreground absolute top-1 right-1 rounded-full px-1.5 text-xs font-semibold tabular-nums">
                   {tags.marks.length}
                 </span>
               )}

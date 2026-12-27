@@ -754,7 +754,7 @@ export function BookThreadsView({
                     <button
                       type="button"
                       onClick={() => setAuditDialogOpen(true)}
-                      className="text-primary hover:underline cursor-pointer text-[11px] font-medium"
+                      className="text-primary hover:underline cursor-pointer text-xs font-medium"
                     >
                       {isEn ? 'View all audit runs' : 'Ver histórico de auditorias'}
                     </button>

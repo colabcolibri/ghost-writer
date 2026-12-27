@@ -58,6 +58,7 @@ const SERVER_INSTRUCTIONS = [
   'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',
   'Consulte o resource gw://guide/writing-review antes de executar revisões de escrita/prosa (saltos lógicos e transições, redundância, clareza/ritmo ou copidesque) — e dispare os revisores especialistas em paralelo via gw_mutate_subtask (action: "spawn") sempre que possível.',
   'Consulte o resource gw://guide/book-creation quando o autor quiser começar ou estruturar um livro do zero (Ficção ou Não-Ficção) passo a passo.',
+  'Leia capítulos extensos com gw_get_chapter(limit=6000, offset=0). Use nextOffset se necessário. Ao editar, envie expectedRevision da leitura e prefira replace em trechos. Nunca substitua o capítulo inteiro por uma leitura parcial.',
   'Use gw_list_skills, gw_read_skill e gw_read_skill_reference para consultar skills editoriais no padrão agentskills.io (SKILL.md) sob demanda.',
 ]
 

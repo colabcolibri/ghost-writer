@@ -1,3 +1,4 @@
+import { isShowcase } from '@/lib/edition'
 import { markStaticPublishedBook } from '@/lib/markdown-utils'
 import type {
   BookAsset,
@@ -62,7 +63,7 @@ export interface BookRepository {
   deleteBook(bookId: string): Promise<void>
   getBook(bookId: string): Promise<BookBundle>
   saveMeta(bookId: string, meta: BookMeta): Promise<void>
-  saveChapter(bookId: string, chapterId: string, content: string): Promise<void>
+  saveChapter(bookId: string, chapterId: string, content: string, base?: string): Promise<void>
   deleteChapter(bookId: string, chapterId: string): Promise<void>
   saveCharacters(bookId: string, characters: CharacterProfile[]): Promise<void>
   saveTags(bookId: string, tags: BookTagsData): Promise<void>
@@ -75,6 +76,19 @@ export interface BookRepository {
   deleteReference(bookId: string, fileName: string): Promise<void>
 }
 
+export class ChapterConflict extends Error {
+  current: string
+  constructor(current: string) {
+    super('Chapter revision changed')
+    this.current = current
+  }
+}
+
+async function revisionOf(text: string) {
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text))
+  return Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, '0')).join('')
+}
+
 async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const response = await fetch(url, {
     headers: { 'Content-Type': 'application/json' },
@@ -83,6 +97,7 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
   const contentType = response.headers.get('content-type') || ''
   if (!response.ok || !contentType.includes('application/json')) {
     const err = await response.json().catch(() => ({ error: response.statusText }))
+    if (response.status === 409 && typeof err.current === 'string') throw new ChapterConflict(err.current)
     throw new Error(err.error || 'Falha na requisição')
   }
   return response.json() as Promise<T>
@@ -184,12 +199,8 @@ export const bookRepository: BookRepository = {
     )
   },
   async listBooks() {
-    try {
-      const data = await requestJson<{ books: BookSummary[] }>('/api/books')
-      return data.books
-    } catch {
-      return fetchStaticCatalogFallback()
-    }
+    if (isShowcase) return fetchStaticCatalogFallback()
+    return (await requestJson<{ books: BookSummary[] }>('/api/books')).books
   },
   async createBook(input) {
     return requestJson<{ id: string }>('/api/books', {
@@ -203,18 +214,8 @@ export const bookRepository: BookRepository = {
     })
   },
   async getBook(bookId) {
-    try {
-      return await requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
-    } catch {
-      const bundle = await fetchStaticBundleFallback(bookId)
-      return {
-        meta: bundle.meta,
-        characters: bundle.characters,
-        tags: bundle.tags,
-        illustrations: bundle.illustrations,
-        chaptersContent: bundle.chaptersContent,
-      }
-    }
+    if (isShowcase) return fetchStaticBundleFallback(bookId)
+    return requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
   },
   async saveMeta(bookId, meta) {
     await requestJson(`/api/books/${encodeURIComponent(bookId)}/meta`, {
@@ -222,12 +223,12 @@ export const bookRepository: BookRepository = {
       body: JSON.stringify(meta),
     })
   },
-  async saveChapter(bookId, chapterId, content) {
+  async saveChapter(bookId, chapterId, content, base) {
     await requestJson(
       `/api/books/${encodeURIComponent(bookId)}/chapters/${encodeURIComponent(chapterId)}`,
       {
         method: 'PUT',
-        body: JSON.stringify({ content }),
+        body: JSON.stringify({ content, expectedRevision: base === undefined ? undefined : await revisionOf(base) }),
       },
     )
   },
@@ -256,15 +257,11 @@ export const bookRepository: BookRepository = {
     })
   },
   async listAssets(bookId) {
-    try {
-      const data = await requestJson<{ assets: BookAsset[] }>(
-        `/api/books/${encodeURIComponent(bookId)}/assets`,
-      )
-      return data.assets
-    } catch {
-      const bundle = await fetchStaticBundleFallback(bookId).catch(() => null)
-      return bundle?.assets || []
-    }
+    if (isShowcase) return (await fetchStaticBundleFallback(bookId)).assets || []
+    const { assets } = await requestJson<{ assets: BookAsset[] }>(
+      `/api/books/${encodeURIComponent(bookId)}/assets`,
+    )
+    return assets
   },
   async uploadAsset(bookId, fileName, dataUrl) {
     return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/assets`, {

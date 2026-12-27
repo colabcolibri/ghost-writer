@@ -142,7 +142,7 @@ export function ExportWebReaderDialog({ open, onOpenChange, bookId, bookTitle }:
               onChange={(e) => setAccessCode(e.target.value)}
               placeholder={t('overview.exportReaderAccessCodePh')}
             />
-            <p className="text-muted-foreground text-[11px]">{t('overview.exportReaderAccessCodeHint')}</p>
+            <p className="text-muted-foreground text-xs">{t('overview.exportReaderAccessCodeHint')}</p>
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 text-xs">
@@ -154,7 +154,7 @@ export function ExportWebReaderDialog({ open, onOpenChange, bookId, bookTitle }:
             />
             <span className="leading-relaxed">
               <strong className="font-medium">{t('overview.exportReaderProtectCopy')}</strong>
-              <span className="text-muted-foreground block text-[11px]">
+              <span className="text-muted-foreground block text-xs">
                 {t('overview.exportReaderProtectCopyHint')}
               </span>
             </span>

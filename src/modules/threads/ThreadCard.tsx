@@ -212,11 +212,11 @@ export function ThreadCard({
                         title={
                           <div className="flex items-center justify-between gap-2">
                             <span
-                              className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium ${beatVisual.badgeClass}`}
+                              className={`inline-flex items-center rounded border px-1.5 py-0.5 text-xs font-medium ${beatVisual.badgeClass}`}
                             >
                               {beatLabel(beat.kind)}
                             </span>
-                            <span className="text-muted-foreground truncate text-[11px] font-normal">
+                            <span className="text-muted-foreground truncate text-xs font-normal">
                               {ch ? ch.title : beat.chapterId}
                             </span>
                           </div>
@@ -225,7 +225,7 @@ export function ThreadCard({
                         trigger={
                           <button
                             type="button"
-                            className="hover:bg-accent/60 bg-muted/35 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors"
+                            className="hover:bg-accent/60 bg-muted/35 inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium transition-colors"
                           >
                             <span className={`size-2 rounded-full border ${beatVisual.nodeClass}`} />
                             <span className="font-mono tabular-nums">{shortCode}</span>

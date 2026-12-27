@@ -3,7 +3,9 @@ import path from 'node:path'
 import { ensureBookGitRepo, recordBookSnapshot } from '@ghost/engine'
 import {
   countWords,
-  defaultTagCategoriesForBookKind,
+  initializeBook,
+  withLibraryCreation,
+  reserveLibraryDirectory,
   entityFileNameForBookKind,
   normalizeCharacterRecord,
   readEntitiesFromDir,
@@ -12,7 +14,6 @@ import {
   sanitizeSegment,
   searchBook,
   slugifyId,
-  writeFileAtomic,
   writeJson,
   type BookMetaFile,
 } from './book-service.ts'
@@ -111,8 +112,8 @@ export async function createCollection(
     bookKind?: 'fiction' | 'nonfiction'
   },
 ): Promise<{ id: string }> {
-  const id = slugifyId(input.title)
-  const colDir = resolveCollectionDir(booksRoot, id)
+  const { id, dir: colDir } = await withLibraryCreation(booksRoot,
+    () => reserveLibraryDirectory(booksRoot, booksRoot, input.title))
   const now = new Date().toISOString()
   const bookKind = input.bookKind === 'nonfiction' ? 'nonfiction' : 'fiction'
   const col: CollectionFile = {
@@ -236,67 +237,29 @@ export async function addTomeToCollection(
     label?: string
   },
 ): Promise<{ collectionId: string; bookId: string; order: number }> {
-  const colDir = resolveCollectionDir(booksRoot, collectionId)
-  const colPath = path.join(colDir, 'collection.json')
-  const col = await readJson<CollectionFile | null>(colPath, null)
-  if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
+  return withLibraryCreation(booksRoot, async () => {
+    const colDir = resolveCollectionDir(booksRoot, collectionId)
+    const colPath = path.join(colDir, 'collection.json')
+    const col = await readJson<CollectionFile | null>(colPath, null)
+    if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
 
-  const bookId = slugifyId(input.title)
-  const tomeDir = path.join(colDir, 'tomes', bookId)
-  const now = new Date().toISOString()
-  const order = col.tomes.reduce((max, t) => Math.max(max, t.order), 0) + 1
-  const bookKind = await resolveCollectionBookKind(colDir, col)
+    const now = new Date().toISOString()
+    const order = col.tomes.reduce((max, t) => Math.max(max, t.order), 0) + 1
+    const bookKind = await resolveCollectionBookKind(colDir, col)
 
-  const meta: BookMetaFile = {
-    id: bookId,
-    title: input.title.trim(),
-    subtitle: input.subtitle?.trim() || '',
-    author: input.author?.trim() || 'Sérgio Luciano Jr.',
-    description: input.description?.trim() || '',
-    bookKind,
-    targetWords: input.targetWords || 40000,
-    createdAt: now,
-    updatedAt: now,
-    parts: [
-      { id: 'pre-textuais', title: 'Pré-textual', order: 1 },
-      { id: 'parte-1', title: 'Parte 1', order: 2 },
-      { id: 'pos-textuais', title: 'Pós-textual', order: 3 },
-    ],
-    chapters: [
-      {
-        id: 'cap-01',
-        partId: 'parte-1',
-        kind: 'chapter',
-        title: 'Capítulo 1',
-        status: 'rascunho',
-        order: 1,
-        file: 'chapters/cap-01.md',
-      },
-    ],
-  }
+    const { id: bookId } = await initializeBook(booksRoot, path.join(colDir, 'tomes'), { ...input, bookKind })
 
-  await writeJson(path.join(tomeDir, 'book.json'), meta)
-  await writeJson(path.join(tomeDir, entityFileNameForBookKind(bookKind)), [])
-  await writeJson(path.join(tomeDir, 'illustrations.json'), [])
-  await writeJson(path.join(tomeDir, 'tags.json'), {
-    categories: defaultTagCategoriesForBookKind(bookKind),
-    marks: [],
+    col.tomes.push({
+      bookId,
+      order,
+      label: input.label?.trim() || `Tomo ${order}`,
+    })
+    col.updatedAt = now
+    await writeJson(colPath, col)
+    await recordBookSnapshot(colDir, `collection: add tome ${bookId} (#${order})`)
+
+    return { collectionId: col.id, bookId, order }
   })
-  await writeFileAtomic(
-    path.join(tomeDir, 'chapters/cap-01.md'),
-    `# ${meta.title}\n\nComece a escrever aqui...\n`,
-  )
-
-  col.tomes.push({
-    bookId,
-    order,
-    label: input.label?.trim() || `Tomo ${order}`,
-  })
-  col.updatedAt = now
-  await writeJson(colPath, col)
-  await recordBookSnapshot(colDir, `collection: add tome ${bookId} (#${order})`)
-
-  return { collectionId: col.id, bookId, order }
 }
 
 export async function getCollectionOverview(booksRoot: string, collectionId: string) {

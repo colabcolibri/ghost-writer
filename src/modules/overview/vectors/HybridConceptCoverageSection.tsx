@@ -217,14 +217,14 @@ export function HybridConceptCoverageSection({
                       ) : (
                         <span className="font-serif text-base font-semibold">{entity.name}</span>
                       )}
-                      <Badge variant="outline" className={`gap-1 text-[11px] ${meta.badgeClass}`}>
+                      <Badge variant="outline" className={`gap-1 text-xs ${meta.badgeClass}`}>
                         {meta.icon}
                         {meta.label}
                       </Badge>
                       {row.usedBeforeIntro && row.declaredIntroIdx !== undefined && (
                         <Badge
                           variant="outline"
-                          className="gap-1 border-amber-500/40 bg-amber-500/10 text-[11px] text-amber-700 dark:text-amber-300"
+                          className="gap-1 border-amber-500/40 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300"
                         >
                           <AlertTriangle className="size-3" />
                           {isEn
@@ -235,7 +235,7 @@ export function HybridConceptCoverageSection({
                       {isUncovered && (
                         <Badge
                           variant="outline"
-                          className="border-rose-500/40 bg-rose-500/10 text-[11px] text-rose-700 dark:text-rose-300"
+                          className="border-rose-500/40 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300"
                         >
                           {isEn ? 'No chapter coverage' : 'Sem cobertura no texto'}
                         </Badge>
@@ -265,7 +265,7 @@ export function HybridConceptCoverageSection({
                 {/* Semantic matches */}
                 {semanticHits.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-muted-foreground mr-1 inline-flex items-center gap-1 text-[11px] font-medium">
+                    <span className="text-muted-foreground mr-1 inline-flex items-center gap-1 text-xs font-medium">
                       <Sparkles className="size-3" />
                       {isEn ? 'Semantic:' : 'Semântica:'}
                     </span>
@@ -278,7 +278,7 @@ export function HybridConceptCoverageSection({
                         className="bg-primary/10 hover:bg-primary/20 text-foreground inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-primary/20 px-2 py-0.5 text-xs transition-colors"
                       >
                         <span className="font-medium">{chapterShort(hit.chapterId)}</span>
-                        <span className="text-muted-foreground font-mono text-[11px]">
+                        <span className="text-muted-foreground font-mono text-xs">
                           {Math.round(hit.score * 100)}%
                         </span>
                       </button>
@@ -289,7 +289,7 @@ export function HybridConceptCoverageSection({
                 {/* Exact lexical mentions */}
                 {lexicalChapters.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-muted-foreground mr-1 text-[11px] font-medium">
+                    <span className="text-muted-foreground mr-1 text-xs font-medium">
                       {isEn ? 'Exact mentions:' : 'Menções exatas:'}
                     </span>
                     {lexicalChapters.slice(0, 8).map(([chId, count]) => (
@@ -301,7 +301,7 @@ export function HybridConceptCoverageSection({
                         className="bg-muted/50 hover:bg-muted inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors"
                       >
                         <span>{chapterShort(chId)}</span>
-                        <span className="text-muted-foreground font-mono text-[11px]">
+                        <span className="text-muted-foreground font-mono text-xs">
                           {count}×
                         </span>
                       </button>

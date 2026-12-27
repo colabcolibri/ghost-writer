@@ -133,7 +133,7 @@ export function ThreadInspector({
         {/* Always-visible Connected Vertical Timeline */}
         <div className="space-y-3 border-t pt-4">
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+            <span className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {isNonFiction
                 ? isEn
                   ? `Argument progression (${orderedBeats.length})`
@@ -164,7 +164,7 @@ export function ThreadInspector({
                     <div className="bg-surface/40 hover:bg-surface/75 rounded-lg border border-border/70 px-3.5 py-2.5 transition-colors">
                       <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                         <span
-                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-medium ${beatVisual.badgeClass}`}
+                          className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${beatVisual.badgeClass}`}
                         >
                           {getBeatKindLabel(beat.kind, bookKind, t, locale)}
                         </span>

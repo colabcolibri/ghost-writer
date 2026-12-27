@@ -291,14 +291,14 @@ export function BookConceptsView({
                             <span className="truncate font-serif text-sm font-semibold">
                               {item.name}
                             </span>
-                            <span className="text-muted-foreground shrink-0 font-mono text-[11px] tabular-nums">
+                            <span className="text-muted-foreground shrink-0 font-mono text-xs tabular-nums">
                               {row?.bodyTotalMentions ?? 0}
                             </span>
                           </div>
                           <div className="flex flex-wrap items-center gap-1.5">
                             <Badge
                               variant="outline"
-                              className={`px-1.5 py-0 text-[10px] ${getEntityTypeBadgeClass(typeSpec.id)}`}
+                              className={`px-1.5 py-0 text-xs ${getEntityTypeBadgeClass(typeSpec.id)}`}
                             >
                               {typeSpec.label}
                             </Badge>
@@ -435,7 +435,7 @@ export function BookConceptsView({
 
                     {selectedSemanticHits.length > 0 && (
                       <div className="bg-primary/5 space-y-2 rounded-lg border border-primary/20 p-3">
-                        <div className="text-muted-foreground flex items-center gap-1.5 text-[11px] font-semibold uppercase">
+                        <div className="text-muted-foreground flex items-center gap-1.5 text-xs font-semibold uppercase">
                           <Sparkles className="text-primary size-3" />
                           {isEn ? 'Semantic affinity (vectors)' : 'Afinidade semântica (vetores)'}
                         </div>
@@ -456,7 +456,7 @@ export function BookConceptsView({
                                 <span className="font-medium">
                                   {info ? `C${info.num}` : hit.chapterId}
                                 </span>
-                                <span className="text-muted-foreground font-mono text-[11px]">
+                                <span className="text-muted-foreground font-mono text-xs">
                                   {Math.round(hit.score * 100)}%
                                 </span>
                               </button>

@@ -90,7 +90,7 @@ export function IllustrationCard({
                 alt={displayTitle}
                 className="h-full w-full object-cover transition-transform duration-300 group-hover/img:scale-[1.04]"
               />
-              <span className="bg-background/85 text-foreground absolute top-1.5 left-1.5 rounded px-1 py-0.5 font-mono text-[10px] font-semibold shadow-xs">
+              <span className="bg-background/85 text-foreground absolute top-1.5 left-1.5 rounded px-1 py-0.5 font-mono text-xs font-semibold shadow-xs">
                 #{sceneNumber}
               </span>
               <span className="bg-background/85 text-foreground absolute right-1.5 bottom-1.5 rounded p-1 opacity-0 shadow-xs transition-opacity group-hover/img:opacity-100">
@@ -104,11 +104,11 @@ export function IllustrationCard({
               className="bg-muted/25 hover:bg-muted/45 hover:border-primary/40 flex aspect-[3/4] w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed p-2 text-center transition-colors cursor-pointer"
               title={t('common.edit')}
             >
-              <span className="text-muted-foreground font-mono text-[11px] font-semibold">
+              <span className="text-muted-foreground font-mono text-xs font-semibold">
                 #{sceneNumber}
               </span>
               <ImageIcon className="text-muted-foreground/60 size-4" />
-              <span className="text-muted-foreground/80 font-mono text-[10px]">
+              <span className="text-muted-foreground/80 font-mono text-xs">
                 {item.aspectRatio || '3:4'}
               </span>
             </button>
@@ -118,7 +118,7 @@ export function IllustrationCard({
         {/* Details Column */}
         <div className="min-w-0 flex-1 space-y-1.5">
           {/* Meta row: Chapter + Placement + Aspect */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px]">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             {chapter && (
               <button
                 type="button"
@@ -131,12 +131,12 @@ export function IllustrationCard({
               </button>
             )}
             {placementLabel && (
-              <span className="bg-muted/60 text-muted-foreground rounded px-1.5 py-0.5 text-[10px] font-medium">
+              <span className="bg-muted/60 text-muted-foreground rounded px-1.5 py-0.5 text-xs font-medium">
                 {placementLabel}
               </span>
             )}
             {asset && (
-              <span className="text-muted-foreground/75 font-mono text-[10px]">
+              <span className="text-muted-foreground/75 font-mono text-xs">
                 {item.aspectRatio || '3:4'}
               </span>
             )}
@@ -172,7 +172,7 @@ export function IllustrationCard({
               {linkedChars.map((ch) => (
                 <span
                   key={ch.id}
-                  className="bg-muted/45 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-[11px]"
+                  className="bg-muted/45 inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs"
                 >
                   <span
                     className="size-1.5 shrink-0 rounded-full"
@@ -186,14 +186,14 @@ export function IllustrationCard({
                   type="button"
                   onClick={() => onOpenRefs(item)}
                   title={t('illustrations.viewReferencesTitle')}
-                  className="bg-background hover:bg-accent text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors cursor-pointer"
+                  className="bg-background hover:bg-accent text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors cursor-pointer"
                 >
                   <Layers className="size-3" />
                   {itemRefs.length} refs
                 </button>
               )}
               {item.promptNotes?.trim() && (
-                <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium">
+                <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                   <Sparkles className="size-2.5" />
                   Prompt
                 </span>

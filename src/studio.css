@@ -9,13 +9,16 @@
     scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
   }
 
+  .writer-library, .writer-desk {
+    --shelf-ink: #263f3d;
+    --cover-gold: #dcaa69;
+    --cover-paper: #fff2d6;
+  }
   .shelf-nav {
-    color: #f7ede5;
-    background: linear-gradient(160deg, #503646, #352834 55%);
+    color: var(--cover-paper);
+    background: var(--shelf-ink);
     font-size: .875rem;
   }
-  .shelf-nav > button { background: #f7cc93; color: #382937; border: none; }
-  .shelf-nav > button:hover { background: #ffddb1; }
   .shelf-nav nav button {
     display: flex;
     align-items: center;
@@ -28,16 +31,46 @@
     overflow-wrap: anywhere;
     font-variant-numeric: tabular-nums;
   }
-  .shelf-nav nav button:hover { background: #ffffff10; }
-  .shelf-nav nav button[aria-pressed=true] { background: #ffc59524; color: #ffdaa8; }
+  .shelf-nav button:hover { background: #ffffff12; color: inherit; }
+  .shelf-nav nav button[aria-pressed=true] { background: #ffffff20; }
   .shelf-nav svg { width: 1rem; height: 1rem; flex: none; }
   .book-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
-    gap: 1.25rem;
+    gap: 1rem;
   }
-  .book-grid > * { min-width: 0; overflow-wrap: anywhere; transition: box-shadow .18s; }
-  .book-grid > :hover { box-shadow: 0 7px 24px #32192614; }
+  .volume {
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    min-width: 0;
+    gap: 1.15rem;
+    border: 1px solid var(--border);
+    border-radius: 1rem;
+    padding: 1.25rem;
+    background: linear-gradient(140deg, var(--background), var(--card) 75%);
+  }
+  .volume:is(:hover, :focus-within) {
+    border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+    box-shadow: 0 5px 16px #301b1810;
+  }
+  .volume-link::after { content: ''; position: absolute; inset: 0; cursor: pointer; border-radius: 1rem; }
+  .volume-spine {
+    position: relative;
+    overflow: hidden;
+    width: 4.65rem;
+    height: 6.4rem;
+    flex: none;
+    color: var(--cover-paper);
+    background: var(--shelf-ink);
+    border-radius: 3px 6px 6px 3px;
+    box-shadow: inset 4px 0 #0002, inset 6px 0 #fff2, 0 4px 7px #20161920;
+  }
+  .volume-spine[data-tone="1"] { background: #773f33; }
+  .volume-spine[data-tone="2"] { background: #3c465f; }
+  .volume-spine[data-tone="3"] { background: #694355; }
+  .volume-spine span { display: block; text-align: center; padding-top: .65rem; font: italic 2.45rem var(--font-serif); }
+  .volume-spine svg { position: absolute; bottom: 0; width: 100%; color: var(--cover-gold); }
   .book-space, .writer-library main { container: book / inline-size; }
   .studio-page { overflow-wrap: anywhere; }
   .studio-page > :first-child, .cast-space > :first-child {

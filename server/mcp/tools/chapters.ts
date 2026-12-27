@@ -1,3 +1,4 @@
+import { chapterExcerpt, chapterRevision } from '../../core/chapter-revision.ts'
 import { markdownFootnoteHint } from '@ghost/engine'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
@@ -22,14 +23,18 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro'),
         chapterId: z.string().min(1).describe('ID do capítulo (ex: cap-01)'),
+        offset: z.number().int().min(0).optional().describe('Início do trecho. Use nextOffset para continuar.'),
+        limit: z.number().int().min(2).max(16000).optional().describe('Caracteres do trecho. Omita ambos para ler o capítulo inteiro.'),
         lang: z.string().optional().describe('Código do idioma traduzido (ex: en). Omita para o original.'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, chapterId, lang }) => {
+    async ({ bookId, chapterId, lang, offset, limit }) => {
       try {
         const result = await readChapter(booksRoot, bookId, chapterId, lang)
-        return jsonResult(result)
+        const revision = chapterRevision(result.content)
+        const excerpt = offset === undefined && limit === undefined ? {} : chapterExcerpt(result.content, offset, limit)
+        return jsonResult({ ...result, ...excerpt, revision })
       } catch (err) {
         return errorResult(err)
       }
@@ -62,6 +67,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
         search: z.string().optional().describe('[replace] Trecho exato a localizar'),
         replace: z.string().optional().describe('[replace] Novo texto'),
         replaceAll: z.boolean().optional().describe('[replace] Substituir todas as ocorrências'),
+        expectedRevision: z.string().optional().describe('Revisão de gw_get_chapter. Impede sobrescrever alterações posteriores.'),
         // shared
         lang: z.string().optional().describe('[save|replace] Código do idioma traduzido (ex: en)'),
         // delete
@@ -86,6 +92,7 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
       replaceAll,
       lang,
       removeFromMeta,
+      expectedRevision,
     }) => {
       try {
         return await withBookSnapshot(
@@ -93,6 +100,12 @@ export function registerChapterTools(server: McpServer, booksRoot: string): void
           bookId,
           `[mcp] chapter.${action}: ${chapterId}${lang ? ` (${lang})` : ''}`,
           async () => {
+            if (expectedRevision !== undefined) {
+              const current = await readChapter(booksRoot, bookId, chapterId, action === 'delete' ? undefined : lang)
+              if (chapterRevision(current.content) !== expectedRevision) {
+                throw Error('O capítulo mudou. Releia a versão atual e reconcilie o trecho antes de editar.')
+              }
+            }
             if (action === 'save') {
               const result = await saveChapter(booksRoot, bookId, chapterId, content ?? '', {
                 title,

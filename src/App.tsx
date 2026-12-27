@@ -1,8 +1,10 @@
+import { ChapterConflictDialog } from '@/modules/editor/ChapterConflictDialog'
+import { isShowcase } from '@/lib/edition'
 import { ChapterContextPanel } from '@/modules/inspector/ChapterContextPanel'
 import { useChapterContext } from '@/modules/inspector/use-chapter-context'
 import { useCoauthorPlacement } from '@/modules/agent/use-coauthor-window'
 import type { OverviewTarget } from '@/modules/overview/BookOverviewView'
-import { lazy, Suspense, useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
   BookOpen,
@@ -76,7 +78,7 @@ function readInitialUrlState() {
   const params = new URLSearchParams(window.location.search)
   const story = params.get('story')
   const book = params.get('book')
-  const studio = params.get('studio') === '1' || Boolean(book)
+  const studio = !isShowcase || params.get('studio') === '1' || Boolean(book)
   const rawView = params.get('view')
   const view: 'overview' | 'characters' | 'illustrations' | 'threads' | 'chapter' =
     rawView === 'overview' ||
@@ -98,7 +100,7 @@ function readInitialUrlState() {
     params.get('assetsTab') === 'references' ? 'references' : 'assets'
   const focusedChar = params.get('char')
   const sidebarOpen = params.get('sidebar') !== '0'
-  const inspectorOpen = params.get('inspector') !== '0'
+  const inspectorOpen = params.has('inspector') ? params.get('inspector') === '1' : window.innerWidth >= 1280
   return {
     story,
     studio,
@@ -125,12 +127,14 @@ function WriterApp() {
   const [reviewPanelOpen, setReviewPanelOpen] = useState(false)
   const [focusMode, setFocusMode] = useState(false)
   const { docked, changePlacement } = useCoauthorPlacement()
+  const [agentBusy, setAgentBusy] = useState(false)
   const [agentView, setAgentView] = useState<AgentView>('chat')
   const [overviewTarget, setOverviewTarget] = useState<OverviewTarget>()
   const [requestedTool, setRequestedTool] = useState<'review' | 'write' | 'markdown'>()
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<string>(() => window.location.pathname)
   const [initialUrl] = useState(readInitialUrlState)
+  const linkedChapter = useRef<typeof initialUrl | null>(initialUrl)
   const [openingLink, setOpeningLink] = useState(Boolean(initialUrl.book))
 
   const {
@@ -139,6 +143,10 @@ function WriterApp() {
     bundle,
     loadingBook,
     saveState,
+    retrySave,
+    conflict,
+    resolveConflict,
+    flushSave,
     error,
     refreshBooks,
     openBook,
@@ -241,10 +249,10 @@ function WriterApp() {
       if (activeView === 'illustrations') params.set('assetsTab', assetsSection)
       if (focusedCharacterId) params.set('char', focusedCharacterId)
       if (!sidebarOpen) params.set('sidebar', '0')
-      if (!inspectorOpen) params.set('inspector', '0')
+      params.set('inspector', inspectorOpen ? '1' : '0')
     } else if (publicStoryId) {
       params.set('story', publicStoryId)
-    } else if (studioMode) {
+    } else if (studioMode && isShowcase) {
       params.set('studio', '1')
     }
     const qs = params.toString()
@@ -300,11 +308,20 @@ function WriterApp() {
     if (!bundle) {
       return
     }
-    const firstChapter = [...bundle.meta.chapters].sort((a, b) => a.order - b.order)[0]
-    setActiveChapterId((prev) =>
-      prev && bundle.meta.chapters.some((c) => c.id === prev) ? prev : firstChapter?.id || null,
-    )
-  }, [bundle?.meta.id])
+    const id = bundle.meta.id
+    const chapters = bundle.meta.chapters
+    let previous: string | null = null
+    try { previous = localStorage.getItem('gw:position:' + id) } catch { /* optional */ }
+    const requested = linkedChapter.current?.book === id ? linkedChapter.current.chapter : null
+    linkedChapter.current = null
+    const target = [requested, previous].find(key => key && chapters.some(ch => ch.id === key))
+    setActiveChapterId(target || [...chapters].sort((a, b) => a.order - b.order)[0]?.id || null)
+  }, [bundle?.meta.id, initialUrl])
+
+  useEffect(() => {
+    if (!bundle || !activeChapterId || !bundle.meta.chapters.some(ch => ch.id === activeChapterId)) return
+    try { localStorage.setItem('gw:position:' + bundle.meta.id, activeChapterId) } catch { /* optional */ }
+  }, [bundle?.meta.id, activeChapterId])
 
   if (route === '/stylesheet') {
     return (
@@ -376,10 +393,11 @@ function WriterApp() {
           loading={loadingList || loadingBook}
           theme={theme}
           onToggleTheme={toggleTheme}
-          onBackHome={() => {
+          onBackHome={isShowcase ? () => {
             setStudioMode(false)
             setPublicStoryId(null)
-          }}
+          } : undefined}
+          error={error}
           onOpenStylesheet={() => navigate('/stylesheet')}
           onOpenMcpDocs={() => window.open('/mcp-guide', '_blank', 'noopener,noreferrer')}
           onOpenBook={openBook}
@@ -587,7 +605,7 @@ function WriterApp() {
         panelStorageKey="ghost-writer:panels"
         header={
           <>
-            <div className="flex min-w-0 items-center gap-2 max-sm:[&>*:not(:first-child)]:hidden">
+            <div className="flex min-w-0 items-center gap-2 max-sm:[&>*:nth-child(n+3)]:hidden">
               <Button
                 variant="ghost"
                 size="icon"
@@ -610,9 +628,9 @@ function WriterApp() {
                   <PanelLeftOpen className="size-4" />
                 )}
               </Button>
-              <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2.5 text-xs" onClick={closeBook}>
+              <Button variant="ghost" size="sm" className="h-8 shrink-0 px-2 text-xs" aria-label={t('app.backLibrary')} onClick={closeBook}>
                 <ArrowLeft className="size-3.5" />
-                {t('app.backLibrary')}
+                <span className="hidden sm:inline">{t('app.backLibrary')}</span>
               </Button>
               <div className="bg-border/70 h-4 w-px shrink-0" />
               {(() => {
@@ -643,7 +661,6 @@ function WriterApp() {
                         value={bundle.meta.id}
                         onValueChange={(nextId) => {
                           if (nextId && nextId !== bundle.meta.id) {
-                            setActiveChapterId(null)
                             void openBook(nextId)
                           }
                         }}
@@ -701,7 +718,8 @@ function WriterApp() {
                 {saveState === 'saving' ? (
                   <Loader2 className="size-3.5 animate-spin" />
                 ) : saveState === 'error' ? (
-                  <span className="text-destructive">{t('app.saveError')}</span>
+                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => void retrySave()}
+                    aria-label={t('app.saveError') + ' · ' + t('library.retry')}><span className="hidden lg:inline">{t('app.saveError')}</span>{t('library.retry')}</Button>
                 ) : (
                   <CheckCircle2 className="size-3.5 text-emerald-600" />
                 )}
@@ -730,7 +748,8 @@ function WriterApp() {
               <Button size="sm" className="h-8 gap-1 px-2 text-xs" variant={agentChatOpen && !focusMode ? 'secondary' : 'outline'}
                 title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-pressed={agentChatOpen && !focusMode}
                 onClick={toggleAgent}>
-                <img src="./gw-mascot.jpg" alt="" className="size-5 rounded-full object-cover" />
+                {agentBusy ? <Loader2 className="size-5 animate-spin" /> :
+                  <img src="./gw-mascot.jpg" alt="" className="size-5 rounded-full object-cover" />}
                 <span className="hidden sm:inline">{isEn ? 'Coauthor' : 'Coautor'}</span>
               </Button>
               <div className="hidden sm:contents"><UpdateCheckerControl variant="badge" /></div>
@@ -883,6 +902,7 @@ function WriterApp() {
               if (nextMode !== 'mapped') setScrollSpyChapterId(null)
             }}
             onChangeLayoutMode={setLayoutMode}
+            onFlush={flushSave}
             onChangeContent={(text) => updateChapterContent(activeChapter.id, text)}
             onContext={() => showInspector('context')}
             contextIssues={context?.issues.length ?? 0}
@@ -952,6 +972,13 @@ function WriterApp() {
         }}
       />
 
+      {conflict && <ChapterConflictDialog
+        title={bundle.meta.chapters.find(ch => ch.id === conflict.chapterId)?.title || conflict.chapterId}
+        current={conflict.current}
+        draft={bundle.chaptersContent[conflict.chapterId] || ''}
+        resolve={resolveConflict}
+      />}
+
       <GitHistoryDialog
         open={historyOpen}
         onOpenChange={setHistoryOpen}
@@ -968,8 +995,12 @@ function WriterApp() {
           const res = await bookRepository.getHistoryDiff(bundle.meta.id, from, to, file)
           return res.diff || ''
         }}
-        onSaveSnapshot={(message) => bookRepository.createSnapshot(bundle.meta.id, message)}
+        onSaveSnapshot={async (message) => {
+          if (!await flushSave()) throw Error(t('app.saveError'))
+          return bookRepository.createSnapshot(bundle.meta.id, message)
+        }}
         onRestore={async ({ ref, file }) => {
+          if (!await flushSave()) throw Error(t('app.saveError'))
           await bookRepository.restoreHistory(bundle.meta.id, ref, file)
           await openBook(bundle.meta.id)
         }}
@@ -982,7 +1013,7 @@ function WriterApp() {
           if (next) setReviewPanelOpen(false)
           changePlacement(next)
         }}
-        onToggle={toggleAgent}
+        onStreamingChange={setAgentBusy}
         view={agentView}
         focusMode={focusMode}
         onViewChange={setAgentView}

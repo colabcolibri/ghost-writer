@@ -217,11 +217,11 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
           <span>{isEn ? 'Live CIP Card Preview' : 'Prévia ao vivo da Ficha'}</span>
         </div>
         <div className="bg-paper dark:!bg-paper text-paper-foreground rounded-xl border p-6 shadow-sm space-y-5">
-          <div className="text-paper-foreground/75 text-[11px] leading-relaxed whitespace-pre-line">
+          <div className="text-paper-foreground/75 text-xs leading-relaxed whitespace-pre-line">
             {resolved.copyrightNote}
           </div>
           <div className="space-y-2 border-t pt-4">
-            <p className="text-paper-foreground/80 text-center font-sans text-[10px] font-semibold tracking-wider uppercase">
+            <p className="text-paper-foreground/80 text-center font-sans text-xs font-semibold tracking-wider uppercase">
               {isEn
                 ? 'Cataloging-in-Publication (CIP)'
                 : 'Dados Internacionais de Catalogação na Publicação (CIP)'}

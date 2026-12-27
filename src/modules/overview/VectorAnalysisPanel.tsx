@@ -158,7 +158,7 @@ export function VectorAnalysisPanel({
               {isEn ? 'Concept Coverage' : 'Cobertura de Conceitos'}
               <Badge
                 variant={mode === 'coverage' ? 'secondary' : 'outline'}
-                className="ml-0.5 px-1.5 py-0 text-[11px] tabular-nums"
+                className="ml-0.5 px-1.5 py-0 text-xs tabular-nums"
               >
                 {presenceRows.length}
               </Badge>
@@ -175,7 +175,7 @@ export function VectorAnalysisPanel({
               {isEn ? 'Chapter Overlaps' : 'Sobreposições entre Capítulos'}
               <Badge
                 variant={mode === 'redundancies' ? 'secondary' : 'outline'}
-                className="ml-0.5 px-1.5 py-0 text-[11px] tabular-nums"
+                className="ml-0.5 px-1.5 py-0 text-xs tabular-nums"
               >
                 {redundancyCount}
               </Badge>

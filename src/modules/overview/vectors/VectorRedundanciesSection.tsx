@@ -87,14 +87,14 @@ export function VectorRedundanciesSection({
 
             <div className="grid gap-3 md:grid-cols-2">
               <div className="bg-background/70 space-y-1 rounded-lg border p-3">
-                <div className="text-muted-foreground truncate text-[11px] font-medium">
+                <div className="text-muted-foreground truncate text-xs font-medium">
                   {chapterLabel(pair.sourceChapterId)}
                   {pair.sourceHeading ? ` · ${pair.sourceHeading}` : ''}
                 </div>
                 <p className="text-foreground/85 leading-relaxed">“{pair.sourceSnippet}…”</p>
               </div>
               <div className="bg-background/70 space-y-1 rounded-lg border p-3">
-                <div className="text-muted-foreground truncate text-[11px] font-medium">
+                <div className="text-muted-foreground truncate text-xs font-medium">
                   {chapterLabel(pair.targetChapterId)}
                   {pair.targetHeading ? ` · ${pair.targetHeading}` : ''}
                 </div>

@@ -12,10 +12,13 @@
     "start:prod": "NODE_ENV=production node server/api-server.ts",
     "publish:stories": "node scripts/publish-stories.mjs",
     "build:reader": "vite build --config vite.reader.config.ts",
-    "build": "node server/ui-hygiene-audit.ts && node scripts/publish-stories.mjs && tsc -b && vite build",
+    "check": "node server/ui-hygiene-audit.ts && tsc -b",
+    "build": "pnpm check && vite build && node scripts/check-local-build.mjs",
+    "build:showcase": "pnpm check && pnpm publish:stories && vite build --mode showcase",
+    "test": "node --test tests/*.test.ts",
     "verify:ui": "node server/ui-hygiene-audit.ts",
     "preview": "vite preview",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc -b",
     "mcp": "node server/mcp-server.ts"
   },
   "dependencies": {

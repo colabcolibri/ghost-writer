@@ -406,7 +406,7 @@ export function BookStructureSidebar({
       ]),
     }
 
-    onCreateChapterContent(id, preset ? preset.template(cleanTitle) : `# ${cleanTitle}\n\n`)
+    onCreateChapterContent(id, preset ? preset.template(cleanTitle) : '')
     await onUpdateMeta(nextMeta)
     setNewChapterTitle('')
     setChapterDialogOpen(false)

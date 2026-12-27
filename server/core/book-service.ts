@@ -1,3 +1,4 @@
+import { withWriteLock } from '@ghost/engine'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
@@ -377,19 +378,53 @@ export function defaultTagCategoriesForBookKind(bookKind: 'fiction' | 'nonfictio
   ]
 }
 
-export async function createBook(
-  booksRoot: string,
-  input: {
-    title: string
-    subtitle?: string
-    author?: string
-    description?: string
-    bookKind?: 'fiction' | 'nonfiction'
-    targetWords?: number
-  },
-): Promise<{ id: string }> {
-  const id = slugifyId(input.title)
-  const bookDir = resolveBookDir(booksRoot, id)
+type NewBook = {
+  title: string
+  subtitle?: string
+  author?: string
+  description?: string
+  bookKind?: 'fiction' | 'nonfiction'
+  targetWords?: number
+}
+
+// Books and tomes share a URL namespace, even when stored in different directories.
+export function withLibraryCreation<T>(root: string, run: () => Promise<T>) {
+  return withWriteLock('library-create:' + path.resolve(root), run)
+}
+
+export async function reserveLibraryDirectory(root: string, parent: string, title: string) {
+  if (!title.trim()) throw Error('Informe um título.')
+  await fs.mkdir(parent, { recursive: true })
+  const slug = slugifyId(title)
+  for (let suffix = 1; suffix <= 1000; suffix++) {
+    const id = suffix === 1 ? slug : slug + '-' + suffix
+    const location = await resolveBookLocation(root, id)
+    if (location.collectionId) continue
+    if (parent !== root) {
+      try {
+        await fs.lstat(resolveBookDir(root, id))
+        continue
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
+      }
+    }
+    const dir = resolveBookDir(parent, id)
+    try {
+      await fs.mkdir(dir)
+      return { id, dir }
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code !== 'EEXIST') throw error
+    }
+  }
+  throw Error('Escolha outro título para esta obra.')
+}
+
+export function createBook(booksRoot: string, input: NewBook) {
+  return withLibraryCreation(booksRoot, () => initializeBook(booksRoot, booksRoot, input))
+}
+
+export async function initializeBook(booksRoot: string, parent: string, input: NewBook) {
+  const { id, dir: bookDir } = await reserveLibraryDirectory(booksRoot, parent, input.title)
   const now = new Date().toISOString()
   const partId = 'parte-1'
   const chapterId = 'cap-01'
@@ -397,7 +432,7 @@ export async function createBook(
     id,
     title: input.title.trim(),
     subtitle: input.subtitle?.trim() || '',
-    author: input.author?.trim() || 'Sérgio Luciano Jr.',
+    author: input.author?.trim() || '',
     description: input.description?.trim() || '',
     bookKind: input.bookKind || 'fiction',
     targetWords: input.targetWords || 40000,
@@ -430,7 +465,7 @@ export async function createBook(
   })
   await writeFileAtomic(
     path.join(bookDir, 'chapters/cap-01.md'),
-    `# ${meta.title}\n\nComece a escrever aqui...\n`,
+    '',
   )
 
   return { id }

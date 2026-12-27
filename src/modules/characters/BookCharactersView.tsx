@@ -326,7 +326,7 @@ export function BookCharactersView({
                                 <Badge
                                   variant="outline"
                                   className={cn(
-                                    'px-1.5 py-0 text-[10px]',
+                                    'px-1.5 py-0 text-xs',
                                     ENTITY_KIND_OPTIONS[resolveEntityKind(character, bookKind)]
                                       .badgeClass,
                                   )}
@@ -339,7 +339,7 @@ export function BookCharactersView({
                                 </Badge>
                               )}
                               {character.scope === 'collection' && (
-                                <Badge variant="outline" className="px-1.5 py-0 text-[10px]">
+                                <Badge variant="outline" className="px-1.5 py-0 text-xs">
                                   {t('inspector.collectionBadge')}
                                 </Badge>
                               )}

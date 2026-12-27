@@ -27,11 +27,13 @@
 
 ---
 
+See [Local studio and release boundaries](docs/local-studio.md) for storage, draft recovery, MCP and distribution.
+
 ## Why Ghost Writer?
 
 Writing a full book with AI usually breaks down after chapter three: tone drifts, characters change eye color, subplots vanish, and illustrations lose visual consistency.
 
-**Ghost Writer** keeps your **entire book's living memory** right beside your chapters — locally on your machine, in plain Markdown and JSON. Write manually, dictate by voice, chat with built-in AI providers, or connect any MCP-compatible agent — every change lands live in your studio with automatic version snapshots.
+**Ghost Writer** keeps your **entire book's living memory** right beside your chapters — locally on your machine, in plain Markdown and JSON. Write manually, dictate by voice, chat with built-in AI providers, or connect any MCP-compatible agent — the studio saves drafts to disk. Create named snapshots for important milestones.
 
 ---
 
@@ -87,7 +89,7 @@ Open **`http://127.0.0.1:6010`** in your browser:
 
 | Surface | URL |
 | :--- | :--- |
-| **Portal Home** | `http://127.0.0.1:6010/` |
+| **Local library** | `http://127.0.0.1:6010/` |
 | **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
 | **Sample Book Reader** | `http://127.0.0.1:6010/?story=a-arte-da-escuta` |
 | **Local MCP Endpoint** | `http://127.0.0.1:6010/mcp` |
@@ -235,7 +237,9 @@ Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / T
 | Command | Purpose |
 | :--- | :--- |
 | `pnpm run dev` | Starts Studio UI (`127.0.0.1:6010`) + local API + embedded MCP (`/mcp`) |
-| `pnpm run build` | Publishes sample stories, runs `tsc -b`, and builds production bundle (`dist/`) |
+| `pnpm run build` | Builds and checks the local studio in `dist/` |
+| `pnpm start:prod` | Serves the local build on loopback at port 6010 |
+| `pnpm build:showcase` | Regenerates the allowlisted sample and builds the public site in `dist-showcase/` |
 | `pnpm run build:reader` | Builds the lightweight standalone Web Reader bundle (`dist-reader/`) |
 | `pnpm run mcp` | Runs standalone MCP server on `http://127.0.0.1:6011/mcp` |
 

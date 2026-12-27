@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLiveSync } from '@/hooks/use-live-sync'
-import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
+import { bookRepository, ChapterConflict, type CreateBookInput } from '@/lib/book-repository'
 import { markLocalMutation } from '@/lib/live-sync'
 import type {
   BookBundle,
@@ -11,7 +11,8 @@ import type {
   CharacterProfile,
 } from '@/types/book'
 
-export type SaveState = 'saved' | 'saving' | 'error'
+import { createSaveQueue, type SaveState } from '@/lib/save-queue'
+export type { SaveState } from '@/lib/save-queue'
 
 export function useBookStudio() {
   const [books, setBooks] = useState<BookSummary[]>([])
@@ -22,21 +23,43 @@ export function useBookStudio() {
   const [saveState, setSaveState] = useState<SaveState>('saved')
   const [error, setError] = useState<string | null>(null)
 
-  const saveTimersRef = useRef<Record<string, number>>({})
-  const dirtyChaptersRef = useRef<Set<string>>(new Set())
+  const [queue] = useState(() => createSaveQueue(setSaveState))
+  const persisted = useRef(new Map<string, string>())
+  const [conflict, setConflict] = useState<{ chapterId: string, current: string } | null>(null)
+  const navigation = useRef(0)
+  const refreshVersion = useRef(0)
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!queue.dirty()) return
+      void queue.flush()
+      event.preventDefault()
+      event.returnValue = true
+    }
+    const saveHidden = () => {
+      if (document.hidden) void queue.flush()
+    }
+    window.addEventListener('beforeunload', warn)
+    document.addEventListener('visibilitychange', saveHidden)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      document.removeEventListener('visibilitychange', saveHidden)
+    }
+  }, [queue])
 
   const refreshBooks = useCallback(async (silent = false) => {
+    const version = ++refreshVersion.current
     if (!silent) setLoadingList(true)
-    setError(null)
     try {
       const list = await bookRepository.listBooks()
+      if (version !== refreshVersion.current) return
       setBooks(list)
+      if (!silent) setError(null)
     } catch (err) {
-      if (!silent) {
+      if (version === refreshVersion.current) {
         setError(err instanceof Error ? err.message : 'Erro ao listar livros')
       }
     } finally {
-      if (!silent) setLoadingList(false)
+      if (version === refreshVersion.current) setLoadingList(false)
     }
   }, [])
 
@@ -45,25 +68,18 @@ export function useBookStudio() {
   }, [refreshBooks])
 
   const reloadActiveBookSilent = useCallback(async () => {
-    if (!activeBookId) return
+    if (!activeBookId || queue.dirty()) return
+    const revision = queue.revision()
+    const request = navigation.current
     try {
       const fresh = await bookRepository.getBook(activeBookId)
-      setBundle((prev) => {
-        if (!prev || prev.meta.id !== fresh.meta.id) return fresh
-        if (dirtyChaptersRef.current.size === 0) return fresh
-        // Preserve any chapter the user is actively typing in
-        const mergedContent = { ...fresh.chaptersContent }
-        for (const chId of dirtyChaptersRef.current) {
-          if (chId in prev.chaptersContent) {
-            mergedContent[chId] = prev.chaptersContent[chId]
-          }
-        }
-        return { ...fresh, chaptersContent: mergedContent }
-      })
+      if (request !== navigation.current || revision !== queue.revision() || queue.dirty()) return
+      persisted.current = new Map(Object.entries(fresh.chaptersContent))
+      setBundle(prev => prev?.meta.id === fresh.meta.id ? fresh : prev)
     } catch {
       // ignore transient reload errors during concurrent writes
     }
-  }, [activeBookId])
+  }, [activeBookId, queue])
 
   useLiveSync(
     ['chapters', 'meta', 'characters', 'tags', 'illustrations', 'collections', 'history'],
@@ -74,25 +90,34 @@ export function useBookStudio() {
   )
 
   const openBook = useCallback(async (bookId: string) => {
+    const request = ++navigation.current
     setLoadingBook(true)
     setError(null)
     try {
+      if (!await queue.flush() || request !== navigation.current) return
+      const revision = queue.revision()
       const data = await bookRepository.getBook(bookId)
+      if (request !== navigation.current || queue.revision() !== revision) return
+      persisted.current = new Map(Object.entries(data.chaptersContent))
       setBundle(data)
       setActiveBookId(bookId)
       setSaveState('saved')
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Erro ao abrir livro')
+      if (request === navigation.current) setError(err instanceof Error ? err.message : 'Erro ao abrir livro')
     } finally {
-      setLoadingBook(false)
+      if (request === navigation.current) setLoadingBook(false)
     }
-  }, [])
+  }, [queue])
 
-  const closeBook = useCallback(() => {
+  const closeBook = useCallback(async () => {
+    const request = ++navigation.current
+    setLoadingBook(false)
+    if (!await queue.flush() || request !== navigation.current) return
+    persisted.current.clear()
     setActiveBookId(null)
     setBundle(null)
     void refreshBooks()
-  }, [refreshBooks])
+  }, [refreshBooks, queue])
 
   const createBook = useCallback(
     async (input: CreateBookInput) => {
@@ -109,23 +134,18 @@ export function useBookStudio() {
       if (!activeBookId) return
       markLocalMutation()
       setBundle((prev) => (prev ? { ...prev, meta: nextMeta } : prev))
-      setSaveState('saving')
-      try {
+      await queue.enqueue('meta', async () => {
         await bookRepository.saveMeta(activeBookId, nextMeta)
         markLocalMutation()
-        setSaveState('saved')
-      } catch {
-        setSaveState('error')
-      }
+      })
     },
-    [activeBookId],
+    [activeBookId, queue],
   )
 
   const updateChapterContent = useCallback(
     (chapterId: string, content: string) => {
       if (!activeBookId) return
       markLocalMutation()
-      dirtyChaptersRef.current.add(chapterId)
       setBundle((prev) =>
         prev
           ? {
@@ -134,25 +154,19 @@ export function useBookStudio() {
             }
           : prev,
       )
-      setSaveState('saving')
-
-      const existing = saveTimersRef.current[chapterId]
-      if (existing) window.clearTimeout(existing)
-
-      saveTimersRef.current[chapterId] = window.setTimeout(async () => {
+      queue.schedule('chapter/' + chapterId, async () => {
+        markLocalMutation()
         try {
-          markLocalMutation()
-          await bookRepository.saveChapter(activeBookId, chapterId, content)
-          markLocalMutation()
-          dirtyChaptersRef.current.delete(chapterId)
-          setSaveState('saved')
-        } catch {
-          dirtyChaptersRef.current.delete(chapterId)
-          setSaveState('error')
+          await bookRepository.saveChapter(activeBookId, chapterId, content, persisted.current.get(chapterId) ?? '')
+          persisted.current.set(chapterId, content)
+        } catch (reason) {
+          if (reason instanceof ChapterConflict) setConflict(prev => prev ?? { chapterId, current: reason.current })
+          throw reason
         }
-      }, 250)
+        markLocalMutation()
+      })
     },
-    [activeBookId],
+    [activeBookId, queue],
   )
 
   const updateCharacters = useCallback(
@@ -160,16 +174,12 @@ export function useBookStudio() {
       if (!activeBookId) return
       markLocalMutation()
       setBundle((prev) => (prev ? { ...prev, characters } : prev))
-      setSaveState('saving')
-      try {
+      await queue.enqueue('characters', async () => {
         await bookRepository.saveCharacters(activeBookId, characters)
         markLocalMutation()
-        setSaveState('saved')
-      } catch {
-        setSaveState('error')
-      }
+      })
     },
-    [activeBookId],
+    [activeBookId, queue],
   )
 
   const updateTags = useCallback(
@@ -177,16 +187,12 @@ export function useBookStudio() {
       if (!activeBookId) return
       markLocalMutation()
       setBundle((prev) => (prev ? { ...prev, tags } : prev))
-      setSaveState('saving')
-      try {
+      await queue.enqueue('tags', async () => {
         await bookRepository.saveTags(activeBookId, tags)
         markLocalMutation()
-        setSaveState('saved')
-      } catch {
-        setSaveState('error')
-      }
+      })
     },
-    [activeBookId],
+    [activeBookId, queue],
   )
 
   const updateIllustrations = useCallback(
@@ -194,22 +200,20 @@ export function useBookStudio() {
       if (!activeBookId) return
       markLocalMutation()
       setBundle((prev) => (prev ? { ...prev, illustrations } : prev))
-      setSaveState('saving')
-      try {
+      await queue.enqueue('illustrations', async () => {
         await bookRepository.saveIllustrations(activeBookId, illustrations)
         markLocalMutation()
-        setSaveState('saved')
-      } catch {
-        setSaveState('error')
-      }
+      })
     },
-    [activeBookId],
+    [activeBookId, queue],
   )
 
   const deleteChapter = useCallback(
     async (chapterId: string) => {
       if (!activeBookId || !bundle) return
       markLocalMutation()
+      const request = navigation.current
+      if (!await queue.flush() || request !== navigation.current) return
       const nextChapters = bundle.meta.chapters
         .filter((ch) => ch.id !== chapterId)
         .map((ch, idx) => ({ ...ch, order: idx + 1 }))
@@ -220,17 +224,12 @@ export function useBookStudio() {
         delete restContent[chapterId]
         return { ...prev, meta: nextMeta, chaptersContent: restContent }
       })
-      setSaveState('saving')
-      try {
+      await queue.enqueue('delete/' + chapterId, async () => {
         await bookRepository.deleteChapter(activeBookId, chapterId)
-        await bookRepository.saveMeta(activeBookId, nextMeta)
         markLocalMutation()
-        setSaveState('saved')
-      } catch {
-        setSaveState('error')
-      }
+      })
     },
-    [activeBookId, bundle],
+    [activeBookId, bundle, queue],
   )
 
   return {
@@ -240,6 +239,17 @@ export function useBookStudio() {
     bundle,
     loadingBook,
     saveState,
+    conflict,
+    resolveConflict: (merged?: string) => {
+      if (conflict && merged !== undefined) {
+        persisted.current.set(conflict.chapterId, conflict.current)
+        updateChapterContent(conflict.chapterId, merged)
+        void queue.flush()
+      }
+      setConflict(null)
+    },
+    retrySave: queue.retry,
+    flushSave: queue.flush,
     error,
     refreshBooks,
     openBook,

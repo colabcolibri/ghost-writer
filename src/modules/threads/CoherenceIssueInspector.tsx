@@ -99,7 +99,7 @@ export function CoherenceIssueInspector({
         {/* AI Suggestion */}
         {issue.suggestion && (
           <div className="border-primary/25 bg-primary/5 space-y-1.5 rounded-lg border p-3.5">
-            <p className="text-primary flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+            <p className="text-primary flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
               <Lightbulb className="size-3.5 shrink-0" />
               {isEn ? 'AI Suggestion' : 'O que a IA sugeriu fazer'}
             </p>
@@ -112,7 +112,7 @@ export function CoherenceIssueInspector({
         {/* Evidence Passages */}
         {(issue.locations ?? []).length > 0 && (
           <div className="space-y-2">
-            <p className="text-muted-foreground text-[11px] font-semibold tracking-wide uppercase">
+            <p className="text-muted-foreground text-xs font-semibold tracking-wide uppercase">
               {isEn ? 'Cited passages' : 'Trechos citados'}
             </p>
             <div className="space-y-2">

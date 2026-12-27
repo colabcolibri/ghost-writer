@@ -149,10 +149,14 @@
 
 @media screen {
   .writer-desk {
-    --library-base: #382937;
+    --library-base: var(--shelf-ink);
     --library-ink: #f7cc93;
   }
-  .writer-desk .desk-library { background: linear-gradient(155deg,#4c3441,var(--library-base) 52%); }
+  .writer-desk .desk-library { background: var(--library-base); }
+  @media (min-width: 48rem) {
+    .writer-desk [data-slot="app-shell-sidebar"] { margin: .75rem 0 .75rem .75rem; background: transparent; border: 0; }
+    .writer-desk [data-slot="app-shell-sidebar"] .desk-library { border-radius: 1.1rem; overflow: hidden; }
+  }
   .book-spine {
     display: grid;
     place-items: center;
@@ -187,7 +191,7 @@
   .coauthor-heading { background: linear-gradient(115deg,var(--card),var(--accent)); }
   .coauthor-tabs { padding-top: .65rem; }
   @media (max-width: 420px) {
-    .coauthor-tabs > button { padding-inline: .15rem; font-size: .7rem; }
+    .coauthor-tabs > button { padding-inline: .15rem; font-size: var(--text-xs); }
   }
 }
 @media screen {
@@ -202,5 +206,17 @@
     .writing-desk .manuscript-page { padding: 2rem 6cqi; }
     .writing-desk .manuscript-page h2 { font-size: 1.75rem; }
     .writing-desk .mx-auto:has(> .manuscript-page) { padding: .875rem; }
+  }
+}
+
+@media screen {
+  @container chapter (max-width: 29rem) {
+    .chapter-tools span { display: none; }
+    .chapter-tools { padding-inline: .5rem; }
+    .chapter-controls [data-slot="tabs-trigger"] { padding-inline: .375rem; }
+  }
+  @media (max-width: 26rem) {
+    .writer-desk [data-slot="app-shell-header"] { padding-inline: .25rem; gap: .125rem; }
+    .writer-desk [data-slot="app-shell-header"] > div { gap: .125rem; }
   }
 }

@@ -223,7 +223,7 @@ export function BookPacingSection({
                   className="hover:bg-accent/45 group grid w-full cursor-pointer grid-cols-[minmax(160px,240px)_1fr_135px] items-center gap-3 rounded-lg px-3 py-2 text-left transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-2">
-                    <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums">
+                    <span className="bg-muted text-muted-foreground shrink-0 rounded px-1.5 py-0.5 font-mono text-xs font-medium tabular-nums">
                       C{String(row.index + 1).padStart(2, '0')}
                     </span>
                     <span className="truncate text-xs font-medium group-hover:underline">
@@ -252,7 +252,7 @@ export function BookPacingSection({
                       {formatNumber(row.words, locale)}
                     </span>
                     <span
-                      className={`w-10 text-right text-[10px] ${
+                      className={`w-10 text-right text-xs ${
                         isLong
                           ? 'text-amber-600 dark:text-amber-400'
                           : isShort
@@ -262,7 +262,7 @@ export function BookPacingSection({
                     >
                       {deltaPct > 0 ? `+${deltaPct}%` : `${deltaPct}%`}
                     </span>
-                    <span className="text-muted-foreground hidden items-center gap-0.5 text-[10px] sm:inline-flex">
+                    <span className="text-muted-foreground hidden items-center gap-0.5 text-xs sm:inline-flex">
                       <Clock className="size-2.5" />
                       {row.readMin}m
                     </span>
@@ -300,14 +300,14 @@ export function BookPacingSection({
                   className="hover:bg-accent/40 flex w-full cursor-pointer flex-wrap items-center justify-between gap-3 px-5 py-3 text-left transition-colors"
                 >
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
+                    <span className="bg-muted text-muted-foreground rounded px-1.5 py-0.5 font-mono text-xs tabular-nums">
                       C{String(row.index + 1).padStart(2, '0')}
                     </span>
                     <span className="truncate text-sm font-medium">{row.chapter.title}</span>
                     {isDense && (
                       <Badge
                         variant="outline"
-                        className="gap-1 border-amber-500/40 bg-amber-500/10 text-[10px] text-amber-700 dark:text-amber-300"
+                        className="gap-1 border-amber-500/40 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300"
                       >
                         <AlertTriangle className="size-2.5" />
                         {isEn ? 'Text-heavy' : 'Texto denso'}
@@ -328,7 +328,7 @@ export function BookPacingSection({
                     <span className="inline-flex items-center gap-1" title={isEn ? 'Images' : 'Imagens'}>
                       <ImageIcon className="size-3.5" /> {s.images}
                     </span>
-                    <Badge variant="secondary" className="text-[11px] font-normal">
+                    <Badge variant="secondary" className="text-xs font-normal">
                       {row.touchedEntities} {isEn ? 'concepts' : 'conceitos'}
                     </Badge>
                   </div>

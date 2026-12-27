@@ -24,3 +24,5 @@ public/published/*
 !public/published/catalog.json
 !public/published/a-arte-da-escuta/
 !public/published/a-arte-da-escuta/**
+
+dist-showcase/

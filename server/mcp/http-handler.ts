@@ -26,8 +26,11 @@ export async function handleMcpHttpRequest(
         (verifiedScope.verified ? verifiedScope.workspaceId : undefined) ||
         reqUrl.searchParams.get('scopeBook')?.trim() ||
         reqUrl.searchParams.get('workspaceId')?.trim()
+      if (!scopeBookId && (reqUrl.searchParams.has('scopeBook') || reqUrl.searchParams.has('workspaceId'))) {
+        throw Error('Escopo de livro ausente.')
+      }
       const scope = scopeBookId
-        ? await resolveMcpBookScope(booksRoot, scopeBookId).catch(() => undefined)
+        ? await resolveMcpBookScope(booksRoot, scopeBookId)
         : undefined
       return createGhostWriterMcpServer(booksRoot, scope)
     },

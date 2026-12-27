@@ -190,14 +190,14 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
             <button
               type="button"
               onClick={() => setBooksDir(defaultBooksRoot)}
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px] cursor-pointer"
+              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs cursor-pointer"
             >
               <RotateCcw className="size-3" />
               {t('settings.restoreDefault', { path: defaultBooksRoot })}
             </button>
           )}
           {envOverride && (
-            <p className="text-amber-600 text-[11px]">{t('settings.envOverrideNote')}</p>
+            <p className="text-amber-600 text-xs">{t('settings.envOverrideNote')}</p>
           )}
         </div>
 
@@ -208,7 +208,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               id="gw-default-author"
               value={defaultAuthor}
               onChange={(e) => setDefaultAuthor(e.target.value)}
-              placeholder="Sérgio Luciano Jr."
+              placeholder={t('library.author')}
               disabled={loading}
             />
           </div>
@@ -246,7 +246,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
             <div className="flex items-center justify-between gap-2">
               <div className="space-y-0.5">
                 <p className="text-xs font-medium">{t('settings.promptTitle')}</p>
-                <p className="text-muted-foreground text-[11px]">{t('settings.promptDesc')}</p>
+                <p className="text-muted-foreground text-xs">{t('settings.promptDesc')}</p>
               </div>
               <Button
                 type="button"
@@ -351,7 +351,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5">
                           <span className="font-mono text-xs font-semibold">{opt.title}</span>
-                          <Badge variant="secondary" className="px-1.5 py-0 font-mono text-[10px]">
+                          <Badge variant="secondary" className="px-1.5 py-0 font-mono text-xs">
                             {opt.dims}
                           </Badge>
                         </div>
@@ -400,7 +400,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
 
                   {isDownloadingThis && downloadProgress && (
                     <div className="mt-2.5 space-y-1 border-t border-border/50 pt-2">
-                      <div className="text-muted-foreground flex items-center justify-between gap-2 text-[11px] tabular-nums">
+                      <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs tabular-nums">
                         <span className="truncate font-mono">
                           {downloadProgress.file ||
                             (locale === 'en' ? 'Preparing model...' : 'Preparando modelo...')}

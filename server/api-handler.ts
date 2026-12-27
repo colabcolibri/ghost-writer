@@ -1,3 +1,5 @@
+import { writeStudioChapter, type ChapterWrite } from './core/chapter-write.ts'
+import { withWriteLock } from '@ghost/engine'
 import {exportEdition} from './core/edition-exporter.ts'
 import { execFile } from 'node:child_process'
 import fs from 'node:fs/promises'
@@ -66,7 +68,6 @@ import {
   resolveBookLocation,
   resolveSafeImagePath,
   sanitizeSegment,
-  saveChapter,
   saveCharacters,
   saveIllustrations,
   saveTags,
@@ -1092,15 +1093,16 @@ export function createWriterApiDispatcher(options: {
           // PUT /api/books/:bookId/chapters/:chapterId
           if (method === 'PUT' && parts.length === 3 && parts[1] === 'chapters') {
             const chapterId = sanitizeSegment(parts[2])
-            const body = await readBody<{ content: string }>(req)
-            await saveChapter(booksRoot, bookId, chapterId, body.content)
+            const body = await readBody<ChapterWrite>(req)
+            const conflict = await writeStudioChapter(booksRoot, bookId, chapterId, body)
+            if (conflict) return sendJson(res, 409, conflict)
             return sendJson(res, 200, { ok: true })
           }
 
           // DELETE /api/books/:bookId/chapters/:chapterId
           if (method === 'DELETE' && parts.length === 3 && parts[1] === 'chapters') {
             const chapterId = sanitizeSegment(parts[2])
-            await deleteChapter(booksRoot, bookId, chapterId)
+            await withWriteLock(`book:${gitRoot}`, () => deleteChapter(booksRoot, bookId, chapterId, true))
             return sendJson(res, 200, { ok: true })
           }
 

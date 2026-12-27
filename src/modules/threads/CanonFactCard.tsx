@@ -135,7 +135,7 @@ export function CanonFactCard({
               <Badge
                 key={`ch-${ch.id}`}
                 variant="secondary"
-                className="gap-1 text-[11px] font-normal"
+                className="gap-1 text-xs font-normal"
               >
                 <Users className="size-3 shrink-0 opacity-70" />
                 {ch.name}
@@ -145,7 +145,7 @@ export function CanonFactCard({
               <Badge
                 key={`tr-${tr.id}`}
                 variant="secondary"
-                className="max-w-[220px] gap-1 truncate text-[11px] font-normal"
+                className="max-w-[220px] gap-1 truncate text-xs font-normal"
                 title={tr.title}
               >
                 <GitBranch className="size-3 shrink-0 opacity-70" />
@@ -156,7 +156,7 @@ export function CanonFactCard({
               <Badge
                 key={`tag-${tag}`}
                 variant="outline"
-                className="text-muted-foreground gap-1 text-[11px] font-normal"
+                className="text-muted-foreground gap-1 text-xs font-normal"
               >
                 <Tag className="size-2.5 shrink-0 opacity-70" />
                 {tag}

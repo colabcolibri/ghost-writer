@@ -48,7 +48,7 @@ export function AuditPassCard({
         <div className="flex flex-wrap items-center gap-2">
           <p className="text-sm font-semibold">{title}</p>
           {badgeLabel && (
-            <Badge variant="outline" className="text-[11px]">
+            <Badge variant="outline" className="text-xs">
               {badgeLabel}
             </Badge>
           )}
@@ -61,7 +61,7 @@ export function AuditPassCard({
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
             {(lastRunLabel || neverRunLabel) && (
-              <span className="text-muted-foreground/85 inline-flex items-center gap-1.5 text-[11px]">
+              <span className="text-muted-foreground/85 inline-flex items-center gap-1.5 text-xs">
                 <Clock className="size-3 shrink-0" />
                 {lastRunLabel || neverRunLabel}
               </span>
@@ -70,7 +70,7 @@ export function AuditPassCard({
               <button
                 type="button"
                 onClick={() => setSummaryOpen((prev) => !prev)}
-                className="text-primary hover:bg-primary/10 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[11px] font-medium transition-colors"
+                className="text-primary hover:bg-primary/10 inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-xs font-medium transition-colors"
               >
                 {summaryOpen ? (
                   <>

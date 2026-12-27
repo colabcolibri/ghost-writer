@@ -100,7 +100,7 @@ interface StudioAgentDrawerProps {
   onViewChange: (view: AgentView) => void
   docked: boolean
   onDockChange: (docked: boolean) => void
-  onToggle: () => void
+  onStreamingChange: (streaming: boolean) => void
   focusMode: boolean
   onClose: () => void
   context: StudioContextPayload
@@ -250,7 +250,7 @@ function clearActiveRun(bookKey: string): void {
 
 export function StudioAgentDrawer({
   open,
-  view, onViewChange, focusMode, docked, onDockChange, onToggle,
+  view, onViewChange, focusMode, docked, onDockChange, onStreamingChange,
   onClose,
   context,
   queuedPrompt,
@@ -301,6 +301,10 @@ export function StudioAgentDrawer({
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [dictationListening, setDictationListening] = useState(false)
   const [streaming, setStreaming] = useState(false)
+  useEffect(() => {
+    onStreamingChange(streaming)
+    return () => onStreamingChange(false)
+  }, [streaming, onStreamingChange])
   const [pendingAttachments, setPendingAttachments] = useState<PendingChatAttachment[]>(() =>
     loadDraftAttachments(bookKey),
   )
@@ -942,7 +946,7 @@ export function StudioAgentDrawer({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-sky-500/35 bg-sky-500/10 px-1.5 py-0 text-[10px] font-medium text-sky-600 dark:text-sky-400"
+            className="gap-1 border-sky-500/35 bg-sky-500/10 px-1.5 py-0 text-xs font-medium text-sky-600 dark:text-sky-400"
           >
             <Loader2 className="size-2.5 animate-spin" />
             {runningSubtasks > 0
@@ -955,7 +959,7 @@ export function StudioAgentDrawer({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-amber-500/35 bg-amber-500/10 px-1.5 py-0 text-[10px] font-medium text-amber-600 dark:text-amber-400"
+            className="gap-1 border-amber-500/35 bg-amber-500/10 px-1.5 py-0 text-xs font-medium text-amber-600 dark:text-amber-400"
           >
             <Clock className="size-2.5" />
             {t('agent.workStatusPending')}
@@ -966,7 +970,7 @@ export function StudioAgentDrawer({
         return (
           <Badge
             variant="outline"
-            className="gap-1 border-rose-500/35 bg-rose-500/10 px-1.5 py-0 text-[10px] font-medium text-rose-600 dark:text-rose-400"
+            className="gap-1 border-rose-500/35 bg-rose-500/10 px-1.5 py-0 text-xs font-medium text-rose-600 dark:text-rose-400"
           >
             <AlertCircle className="size-2.5" />
             {t('agent.workStatusError')}
@@ -976,7 +980,7 @@ export function StudioAgentDrawer({
       return (
         <Badge
           variant="outline"
-          className="gap-1 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 text-[10px] font-medium text-emerald-600 dark:text-emerald-400"
+          className="gap-1 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 text-xs font-medium text-emerald-600 dark:text-emerald-400"
         >
           <CheckCircle2 className="size-2.5" />
           {t('agent.workStatusDone')}
@@ -1276,7 +1280,7 @@ export function StudioAgentDrawer({
 
               {/* Row 2: Status pill + connected account */}
               {(activeWorkSummary.status !== 'idle' || activeProvider?.account) && (
-                <div className="flex min-w-0 items-center gap-2 text-[11px]">
+                <div className="flex min-w-0 items-center gap-2 text-xs">
                   {renderWorkStatusBadge(
                     activeWorkSummary.status,
                     activeWorkSummary.runningSubtasks,
@@ -1698,7 +1702,7 @@ export function StudioAgentDrawer({
                             )
                             composerWrapRef.current?.querySelector('textarea')?.focus()
                           }}
-                          className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-[11px] transition-colors ${
+                          className={`inline-flex cursor-pointer items-center gap-1 rounded-md px-1.5 py-0.5 text-xs transition-colors ${
                             isQuoted
                               ? 'bg-primary/15 text-primary font-medium'
                               : 'text-muted-foreground/75 hover:bg-muted/70 hover:text-foreground'
@@ -1732,7 +1736,7 @@ export function StudioAgentDrawer({
                     setShowScrollToBottom(false)
                     bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
                   }}
-                  className="bg-background/95 hover:bg-accent text-foreground/85 border-border/80 absolute bottom-3 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-medium shadow-md backdrop-blur-xs transition-all"
+                  className="bg-background/95 hover:bg-accent text-foreground/85 border-border/80 absolute bottom-3 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md backdrop-blur-xs transition-all"
                 >
                   <ArrowDown className="size-3" />
                   {isEn ? 'Jump to bottom' : 'Ir para o final'}
@@ -1788,7 +1792,7 @@ export function StudioAgentDrawer({
                   type="button"
                   size="sm"
                   variant="outline"
-                  className="h-6 shrink-0 border-amber-500/40 bg-background/80 px-2 text-[11px]"
+                  className="h-6 shrink-0 border-amber-500/40 bg-background/80 px-2 text-xs"
                   onClick={() => setPendingDeliverBatch(pendingInboxSubtasks)}
                 >
                   {isEn ? 'Deliver now' : 'Entregar agora'}
@@ -1843,21 +1847,6 @@ export function StudioAgentDrawer({
           />
         </div>
       </aside>
-
-      {!focusMode && (!open || floating) && (
-        <button type="button" onClick={onToggle} aria-expanded={open}
-          title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-label={t('agent.drawerTitle')}
-          className={`fixed right-5 bottom-5 z-30 size-12 cursor-pointer overflow-hidden rounded-full border-2 shadow-xl transition-transform hover:scale-105 active:scale-95 ${
-            open ? 'border-primary ring-primary/25 ring-4' : 'border-border/80 hover:border-primary/60'
-          }`}>
-          <img src="./gw-mascot.jpg" alt="" className="size-full object-cover" />
-          {streaming && (
-            <span className="bg-background/70 absolute inset-0 grid place-items-center">
-              <Loader2 className="text-primary size-5 animate-spin" />
-            </span>
-          )}
-        </button>
-      )}
 
       <EngineSettingsDialog
         open={connectOpen}

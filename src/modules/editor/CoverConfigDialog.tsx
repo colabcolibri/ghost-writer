@@ -408,7 +408,7 @@ export function CoverConfigEditor({
         <div className="grid grid-cols-1 gap-5 md:grid-cols-[270px_minmax(0,1fr)] md:items-start">
           {/* Live miniature A5 cover preview */}
           <div className="cover-proof flex flex-col items-center gap-2 rounded-xl border p-3 md:sticky md:top-0">
-            <span className="text-muted-foreground text-[10px] font-semibold tracking-widest uppercase">
+            <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
               Prévia A5 ao vivo
             </span>
             <div className="relative h-[341px] w-[240px] overflow-hidden rounded-sm shadow-md">
@@ -475,7 +475,7 @@ export function CoverConfigEditor({
                   </SelectContent>
                 </Select>
                 {selectedLayoutMeta && (
-                  <p className="text-muted-foreground text-[11px] leading-snug">
+                  <p className="text-muted-foreground text-xs leading-snug">
                     {selectedLayoutMeta.hint}
                   </p>
                 )}
@@ -772,7 +772,7 @@ export function CoverConfigEditor({
                       <div className="flex items-center justify-between gap-2">
                         <div className="min-w-0">
                           <p className="text-xs font-semibold">{label}</p>
-                          <p className="text-muted-foreground text-[11px]">{hint}</p>
+                          <p className="text-muted-foreground text-xs">{hint}</p>
                         </div>
                         <button
                           type="button"
@@ -794,7 +794,7 @@ export function CoverConfigEditor({
                       {slot.visible && (
                         <div className="grid grid-cols-1 gap-2.5 border-t pt-2.5 sm:grid-cols-3">
                           <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] font-medium uppercase">
+                            <span className="text-muted-foreground block text-xs font-medium uppercase">
                               Zona
                             </span>
                             <div className="grid grid-cols-3 gap-1">
@@ -803,7 +803,7 @@ export function CoverConfigEditor({
                                   key={z}
                                   type="button"
                                   onClick={() => patchSlot(key, { zone: z })}
-                                  className={`cursor-pointer rounded border px-1.5 py-1 text-[11px] font-medium transition-colors ${
+                                  className={`cursor-pointer rounded border px-1.5 py-1 text-xs font-medium transition-colors ${
                                     slot.zone === z
                                       ? 'border-primary bg-primary/10 text-foreground'
                                       : 'bg-card text-muted-foreground hover:bg-accent/50'
@@ -816,7 +816,7 @@ export function CoverConfigEditor({
                           </div>
 
                           <div className="space-y-1">
-                            <span className="text-muted-foreground block text-[10px] font-medium uppercase">
+                            <span className="text-muted-foreground block text-xs font-medium uppercase">
                               Alinhamento
                             </span>
                             <div className="grid grid-cols-3 gap-1">
@@ -844,7 +844,7 @@ export function CoverConfigEditor({
                           </div>
 
                           <div className="space-y-1">
-                            <div className="flex items-center justify-between text-[10px] font-medium uppercase">
+                            <div className="flex items-center justify-between text-xs font-medium uppercase">
                               <span className="text-muted-foreground">Ajuste Y</span>
                               <span className="font-mono">{slot.offsetY}px</span>
                             </div>

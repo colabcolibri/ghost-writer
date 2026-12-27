@@ -13,6 +13,7 @@ export default defineConfig({
   },
   build: {
     outDir: 'dist-reader',
+    copyPublicDir: false,
     emptyOutDir: true,
     rollupOptions: {
       input: path.resolve(__dirname, 'reader.html'),

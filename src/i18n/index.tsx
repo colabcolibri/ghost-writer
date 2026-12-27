@@ -122,7 +122,7 @@ export function AppLanguageToggle({
     >
       <Globe className="text-muted-foreground mx-1.5 size-3.5 shrink-0" />
       {showLabel && (
-        <span className="text-muted-foreground mr-1.5 hidden text-[11px] font-medium sm:inline">
+        <span className="text-muted-foreground mr-1.5 hidden text-xs font-medium sm:inline">
           {t('common.uiLanguageShort')}:
         </span>
       )}

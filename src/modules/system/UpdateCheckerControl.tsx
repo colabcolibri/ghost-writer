@@ -108,7 +108,7 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
               <p className="text-xs font-semibold">
                 {isEn ? 'New version on GitHub' : 'Nova versão no GitHub'}
               </p>
-              <p className="text-muted-foreground font-mono text-[11px]">
+              <p className="text-muted-foreground font-mono text-xs">
                 {info.localShortSha || 'local'} → {info.remoteShortSha} (+{info.behindBy})
               </p>
             </div>
@@ -127,10 +127,10 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
 
           {info.latestCommits.length > 0 && (
             <ScrollArea className="min-h-0 max-h-40">
-              <ul className="bg-muted/40 space-y-1.5 rounded-lg border p-2 text-[11px]">
+              <ul className="bg-muted/40 space-y-1.5 rounded-lg border p-2 text-xs">
                 {info.latestCommits.map((c) => (
                   <li key={c.sha} className="flex items-start gap-1.5 leading-snug">
-                    <span className="text-muted-foreground shrink-0 font-mono text-[10px]">
+                    <span className="text-muted-foreground shrink-0 font-mono text-xs">
                       {c.sha}
                     </span>
                     <span className="line-clamp-2">{c.message}</span>
@@ -142,7 +142,7 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
 
           {updateMessage && (
             <p
-              className={`rounded-md border px-2.5 py-1.5 text-[11px] leading-relaxed ${
+              className={`rounded-md border px-2.5 py-1.5 text-xs leading-relaxed ${
                 updateMessage.ok
                   ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
                   : 'border-destructive/30 bg-destructive/10 text-destructive'
@@ -157,7 +157,7 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
               href={info.repoUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-[11px]"
+              className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs"
             >
               <ExternalLink className="size-3" />
               GitHub
@@ -196,7 +196,7 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
           <p className="text-xs font-medium">
             {isEn ? 'Ghost Writer updates (GitHub)' : 'Atualizações do Ghost Writer (GitHub)'}
           </p>
-          <p className="text-muted-foreground flex items-center gap-1.5 text-[11px]">
+          <p className="text-muted-foreground flex items-center gap-1.5 text-xs">
             {info?.status === 'update_available' ? (
               <>
                 <ArrowUpCircle className="size-3 text-amber-600 dark:text-amber-400" />
@@ -255,10 +255,10 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
 
       {info?.status === 'update_available' && info.latestCommits.length > 0 && (
         <ScrollArea className="min-h-0 max-h-28">
-          <ul className="bg-background/70 space-y-1 rounded-md border p-2 text-[11px]">
+          <ul className="bg-background/70 space-y-1 rounded-md border p-2 text-xs">
             {info.latestCommits.map((c) => (
               <li key={c.sha} className="flex items-start gap-1.5">
-                <span className="text-muted-foreground shrink-0 font-mono text-[10px]">{c.sha}</span>
+                <span className="text-muted-foreground shrink-0 font-mono text-xs">{c.sha}</span>
                 <span className="truncate">{c.message}</span>
               </li>
             ))}
@@ -268,7 +268,7 @@ export function UpdateCheckerControl({ variant }: UpdateCheckerControlProps) {
 
       {updateMessage && (
         <p
-          className={`rounded-md border px-2.5 py-1.5 text-[11px] ${
+          className={`rounded-md border px-2.5 py-1.5 text-xs ${
             updateMessage.ok
               ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
               : 'border-destructive/30 bg-destructive/10 text-destructive'

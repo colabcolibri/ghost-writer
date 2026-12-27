@@ -129,7 +129,7 @@ export function SubtaskActivityBar({
                 : t('agent.subtasksHistory', { count: subtasks.length })}
           </span>
           {(runningCount > 0 || pendingCount > 0) && subtasks.length > runningCount && (
-            <span className="text-muted-foreground text-[11px]">
+            <span className="text-muted-foreground text-xs">
               · {subtasks.length} total
             </span>
           )}
@@ -180,15 +180,15 @@ export function SubtaskActivityBar({
                             <span className="truncate font-medium">{task.title}</span>
                             <Badge
                               variant="outline"
-                              className={`px-1.5 py-0 text-[10px] font-medium ${badge.className}`}
+                              className={`px-1.5 py-0 text-xs font-medium ${badge.className}`}
                             >
                               {badge.label}
                             </Badge>
-                            <Badge variant="outline" className="px-1.5 py-0 text-[10px] font-normal">
+                            <Badge variant="outline" className="px-1.5 py-0 text-xs font-normal">
                               {task.role}
                             </Badge>
                           </div>
-                          <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                          <div className="text-muted-foreground mt-0.5 flex flex-wrap items-center gap-1.5 text-xs">
                             <span className="font-mono">{task.providerId}</span>
                             <span>
                               · {isNative ? task.subagentType || t('agent.subtaskSourceNative') : 'GW'}
@@ -213,7 +213,7 @@ export function SubtaskActivityBar({
                             type="button"
                             variant="ghost"
                             size="sm"
-                            className="text-destructive h-6 px-1.5 text-[11px]"
+                            className="text-destructive h-6 px-1.5 text-xs"
                             onClick={() => setConfirmAction({ kind: 'cancel', task })}
                           >
                             {t('agent.subtaskCancel')}
@@ -225,7 +225,7 @@ export function SubtaskActivityBar({
                                 type="button"
                                 variant="outline"
                                 size="sm"
-                                className="h-6 gap-1 px-2 text-[10px]"
+                                className="h-6 gap-1 px-2 text-xs"
                                 onClick={() => onNotifyAgent(task)}
                               >
                                 <Send className="size-2.5" />
@@ -249,17 +249,17 @@ export function SubtaskActivityBar({
                       <div className="bg-surface/50 space-y-2 border-t px-3 py-2.5 text-xs">
                         {task.prompt && (
                           <div className="space-y-1">
-                            <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                               {t('agent.subtaskPromptLabel')}
                             </p>
-                            <p className="text-muted-foreground line-clamp-4 whitespace-pre-wrap text-[11px] leading-relaxed">
+                            <p className="text-muted-foreground line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed">
                               {task.prompt}
                             </p>
                           </div>
                         )}
                         {(task.steps ?? []).length > 0 && (
                           <div className="space-y-1">
-                            <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                               {t('agent.subtaskStepsLabel', { count: (task.steps ?? []).length })}
                             </p>
                             <div className="flex flex-wrap gap-1">
@@ -267,7 +267,7 @@ export function SubtaskActivityBar({
                                 <Badge
                                   key={st.id}
                                   variant="secondary"
-                                  className="font-mono text-[10px] font-normal"
+                                  className="font-mono text-xs font-normal"
                                 >
                                   {st.name}
                                   {st.detail ? `: ${st.detail.slice(0, 32)}` : ''}
@@ -281,7 +281,7 @@ export function SubtaskActivityBar({
                         )}
                         {task.result && (
                           <div className="space-y-1">
-                            <p className="text-muted-foreground text-[10px] font-semibold tracking-wider uppercase">
+                            <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                               {t('agent.subtaskResultLabel')}
                             </p>
                             <div className="rounded-md border bg-background/70 p-2.5">

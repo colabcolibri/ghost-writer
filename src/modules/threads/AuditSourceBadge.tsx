@@ -67,7 +67,7 @@ export function AuditSourceBadge({ auditRefs, auditPassId, auditRunAt }: AuditSo
                 {getAuditPassLabel(ref.passId, locale)}
               </span>
               {dateText && (
-                <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-[11px]">
+                <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs">
                   <Clock className="size-3 shrink-0" />
                   {dateText}
                 </span>

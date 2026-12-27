@@ -205,6 +205,7 @@ interface ChapterEditorViewProps {
   onChangeMode: (mode: EditorMode) => void
   onChangeLayoutMode: (layoutMode: PreviewLayoutMode) => void
   onChangeContent: (content: string) => void
+  onFlush: () => Promise<boolean>
   onContext: () => void
   contextIssues: number
   onUpdateChapterMeta: (patch: Partial<BookChapter>) => void
@@ -240,6 +241,7 @@ export function ChapterEditorView({
   onChangeMode,
   onChangeLayoutMode,
   onChangeContent,
+  onFlush,
   onContext,
   contextIssues,
   onUpdateChapterMeta,
@@ -277,69 +279,21 @@ export function ChapterEditorView({
   const [coverOpen, setCoverOpen] = useState(false)
   const mappedContainerRef = useRef<HTMLDivElement>(null)
   const editorialContainerRef = useRef<HTMLDivElement>(null)
-  const syncTimerRef = useRef<number | null>(null)
-  const maxWaitTimerRef = useRef<number | null>(null)
-  const lastCommittedRef = useRef(content)
-  const prevChapterIdRef = useRef(chapter.id)
+  // The studio queue owns debounce and retry, including when this view unmounts.
   const latestDraftRef = useRef(content)
-  latestDraftRef.current = draftContent
-
-  function clearSaveTimers() {
-    if (syncTimerRef.current) {
-      window.clearTimeout(syncTimerRef.current)
-      syncTimerRef.current = null
-    }
-    if (maxWaitTimerRef.current) {
-      window.clearTimeout(maxWaitTimerRef.current)
-      maxWaitTimerRef.current = null
-    }
-  }
-
   useEffect(() => {
-    if (prevChapterIdRef.current !== chapter.id) {
-      clearSaveTimers()
-      prevChapterIdRef.current = chapter.id
-      lastCommittedRef.current = content
-      latestDraftRef.current = content
-      setDraftContent(content)
-      return
-    }
-    if (content !== lastCommittedRef.current) {
-      lastCommittedRef.current = content
-      latestDraftRef.current = content
-      setDraftContent(content)
-    }
-  }, [chapter.id, content])
+    latestDraftRef.current = content
+    setDraftContent(content)
+  }, [bookMeta.id, chapter.id, content])
 
-  useEffect(() => {
-    return () => clearSaveTimers()
-  }, [chapter.id])
-
-  function commitValue(nextValue: string) {
-    clearSaveTimers()
-    if (nextValue !== lastCommittedRef.current) {
-      lastCommittedRef.current = nextValue
-      onChangeContent(nextValue)
-    }
-  }
-
-  function scheduleSmartSave(nextValue: string) {
-    if (syncTimerRef.current) {
-      window.clearTimeout(syncTimerRef.current)
-    }
-    syncTimerRef.current = window.setTimeout(() => {
-      commitValue(nextValue)
-    }, 2000)
-
-    if (!maxWaitTimerRef.current) {
-      maxWaitTimerRef.current = window.setTimeout(() => {
-        commitValue(latestDraftRef.current)
-      }, 10000)
-    }
+  function changeDraft(next: string) {
+    latestDraftRef.current = next
+    setDraftContent(next)
+    onChangeContent(next)
   }
 
   function flushDraftNow() {
-    commitValue(latestDraftRef.current)
+    void onFlush()
   }
 
   const editorMentionItems = useMemo<EditorMentionItem[]>(
@@ -361,12 +315,10 @@ export function ChapterEditorView({
     editorClassName: 'ghost-tiptap text-paper-foreground text-[18px] leading-[1.8]',
     mentionItems: editorMentionItems,
     onChangeMarkdown: (nextMarkdown) => {
-      latestDraftRef.current = nextMarkdown
-      setDraftContent(nextMarkdown)
-      scheduleSmartSave(nextMarkdown)
+      changeDraft(nextMarkdown)
     },
     onShortcutSave: () => {
-      commitValue(latestDraftRef.current)
+      flushDraftNow()
     },
   })
 
@@ -689,8 +641,9 @@ export function ChapterEditorView({
                 )}
                 <CommandMenu title={chapter.title}
                   trigger={
-                    <Button variant="outline" size="sm" className="h-8 gap-1.5 px-2.5 text-xs">
-                      {sourceMode ? 'Markdown' : locale === 'en' ? 'Tools' : 'Ferramentas'} <ChevronDown />
+                    <Button variant="outline" size="sm" className="chapter-tools h-8 gap-1.5 px-2.5 text-xs"
+                      aria-label={sourceMode ? 'Markdown' : locale === 'en' ? 'Tools' : 'Ferramentas'}>
+                      <span>{sourceMode ? 'Markdown' : locale === 'en' ? 'Tools' : 'Ferramentas'}</span><SlidersHorizontal />
                     </Button>
                   }
                   sections={[
@@ -840,9 +793,7 @@ export function ChapterEditorView({
                 <MarkdownSourceEditor
                   value={draftContent}
                   onChange={(next) => {
-                    latestDraftRef.current = next
-                    setDraftContent(next)
-                    scheduleSmartSave(next)
+                    changeDraft(next)
                   }}
                   onBlur={flushDraftNow}
                   onShortcutSave={flushDraftNow}
@@ -879,9 +830,7 @@ export function ChapterEditorView({
                     const next = latestDraftRef.current
                       ? `${latestDraftRef.current.trimEnd()}\n\n${markdown}`
                       : markdown
-                    latestDraftRef.current = next
-                    setDraftContent(next)
-                    scheduleSmartSave(next)
+                    changeDraft(next)
                   } else {
                     tiptapEditor
                       ?.chain()
@@ -951,7 +900,7 @@ export function ChapterEditorView({
                           <Button
                             variant="ghost"
                             size="sm"
-                            className="h-6 px-2 text-[11px]"
+                            className="h-6 px-2 text-xs"
                             onClick={() => onRestoreIgnoredMention(undefined, chapter.id)}
                           >
                             <RotateCcw className="size-3" />
@@ -971,14 +920,14 @@ export function ChapterEditorView({
                                     <div className="font-medium" style={{ color: char?.color }}>
                                       {char?.name || ign.characterId}
                                     </div>
-                                    <p className="text-muted-foreground line-clamp-2 text-[11px] italic">
+                                    <p className="text-muted-foreground line-clamp-2 text-xs italic">
                                       “{ign.snippet}”
                                     </p>
                                   </div>
                                   <Button
                                     variant="ghost"
                                     size="sm"
-                                    className="h-6 shrink-0 px-2 text-[11px]"
+                                    className="h-6 shrink-0 px-2 text-xs"
                                     onClick={() => onRestoreIgnoredMention(ign.id)}
                                   >
                                     <RotateCcw className="size-3" />

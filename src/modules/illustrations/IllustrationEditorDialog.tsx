@@ -169,7 +169,7 @@ export function IllustrationEditorDialog({
             <TabsTrigger value="art">
               {isEn ? 'Cast, Refs & Artwork' : 'Elenco, Referências & Arte'}
               {(characterIds.length > 0 || referenceFiles.length > 0 || assetName) && (
-                <span className="bg-primary/15 text-primary ml-1.5 rounded-full px-1.5 py-0.2 text-[10px] font-semibold">
+                <span className="bg-primary/15 text-primary ml-1.5 rounded-full px-1.5 py-0.2 text-xs font-semibold">
                   {characterIds.length + referenceFiles.length + (assetName ? 1 : 0)}
                 </span>
               )}
@@ -286,7 +286,7 @@ export function IllustrationEditorDialog({
                 <div className="flex items-center justify-between">
                   <Label>{t('illustrations.fieldCharacters')}</Label>
                   {characterIds.length > 0 && (
-                    <span className="text-muted-foreground text-[11px]">
+                    <span className="text-muted-foreground text-xs">
                       {characterIds.length} {isEn ? 'selected' : 'selecionado(s)'}
                     </span>
                   )}

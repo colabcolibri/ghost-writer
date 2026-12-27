@@ -35,7 +35,7 @@ async function serveStaticFromDist(req: IncomingMessage, res: ServerResponse): P
   const relPath = decodeURIComponent(url.pathname).replace(/^\/+/, '')
   const candidate = path.resolve(DIST_DIR, relPath || 'index.html')
 
-  if (!candidate.startsWith(DIST_DIR)) return false
+  if (!candidate.startsWith(DIST_DIR + path.sep)) return false
 
   let targetFile = candidate
   try {
@@ -79,7 +79,7 @@ export function startWriterApiServer(options?: {
       const handled = await dispatcher.handleRequest(req, res)
       if (handled) return
 
-      if (serveDist) {
+      if (serveDist && !/^\/(?:api|mcp)(?:[/?]|$)/.test(req.url || '/')) {
         const served = await serveStaticFromDist(req, res)
         if (served) return
       }

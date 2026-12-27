@@ -17,6 +17,7 @@ export async function resolveMcpBookScope(
   scopeBookId: string,
 ): Promise<McpBookScope> {
   const loc = await resolveBookLocation(booksRoot, scopeBookId)
+  await fs.access(path.join(loc.bookDir, 'book.json'))
   const allowedBookIds = new Set<string>([scopeBookId])
   const allowedCollectionIds = new Set<string>()
 

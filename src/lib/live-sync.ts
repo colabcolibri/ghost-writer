@@ -1,3 +1,4 @@
+import { isShowcase } from '@/lib/edition'
 export type LiveEventTopic =
   | 'chapters'
   | 'meta'
@@ -62,6 +63,7 @@ function teardownIfIdle(): void {
 }
 
 export function subscribeLiveSync(listener: Listener): () => void {
+  if (isShowcase) return () => {}
   listeners.add(listener)
   ensureConnection()
   return () => {

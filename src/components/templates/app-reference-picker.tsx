@@ -216,13 +216,13 @@ export function AppReferencePicker({
                       {ref.category && (
                         <Badge
                           variant="secondary"
-                          className="bg-background/85 absolute bottom-1.5 left-1.5 text-[10px] capitalize"
+                          className="bg-background/85 absolute bottom-1.5 left-1.5 text-xs capitalize"
                         >
                           {ref.category}
                         </Badge>
                       )}
                     </div>
-                    <span className="truncate px-2 py-1.5 text-[11px] font-medium">
+                    <span className="truncate px-2 py-1.5 text-xs font-medium">
                       {ref.name}
                     </span>
                   </button>

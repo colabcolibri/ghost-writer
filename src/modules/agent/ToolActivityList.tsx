@@ -221,7 +221,7 @@ export function ToolActivityList({
               {statusBadge && (
                 <Badge
                   variant="outline"
-                  className={`shrink-0 px-1.5 py-0 text-[10px] font-medium ${statusBadge.className}`}
+                  className={`shrink-0 px-1.5 py-0 text-xs font-medium ${statusBadge.className}`}
                 >
                   {statusBadge.label}
                 </Badge>
@@ -256,7 +256,7 @@ export function ToolActivityList({
                       <button
                         type="button"
                         onClick={onOpenSubtasksHistory}
-                        className="text-primary hover:underline inline-flex items-center gap-1 font-sans text-[11px] font-medium cursor-pointer"
+                        className="text-primary hover:underline inline-flex items-center gap-1 font-sans text-xs font-medium cursor-pointer"
                       >
                         <Layers className="size-3" />
                         {isEn ? 'Open history' : 'Ver histórico'}
@@ -271,7 +271,7 @@ export function ToolActivityList({
                       <Badge
                         key={st.id}
                         variant="secondary"
-                        className="font-mono text-[10px] font-normal"
+                        className="font-mono text-xs font-normal"
                       >
                         {st.name}
                         {st.detail ? `: ${st.detail.slice(0, 28)}` : ''}

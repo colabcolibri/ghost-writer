@@ -20,18 +20,14 @@ export async function resolveScopedAgentEnv(
   let cwd = booksRoot
   let mcpUrl = baseMcpUrl
 
-  if (bookId?.trim()) {
-    try {
-      const scope = await resolveMcpBookScope(booksRoot, bookId.trim())
-      cwd = scope.scopeDir
-      const signed = signMcpScopeUrl(baseMcpUrl, { workspaceId: scope.scopeBookId })
-      const url = new URL(signed)
-      url.searchParams.set('scopeBook', scope.scopeBookId)
-      mcpUrl = url.toString()
-      await ensureWorkspaceAgyMcpPlugin(cwd, mcpUrl, 'ghost-writer').catch(() => undefined)
-    } catch {
-      // fallback to booksRoot if book cannot be resolved
-    }
+  if (bookId !== undefined) {
+    const scope = await resolveMcpBookScope(booksRoot, bookId.trim())
+    cwd = scope.scopeDir
+    const signed = signMcpScopeUrl(baseMcpUrl, { workspaceId: scope.scopeBookId })
+    const url = new URL(signed)
+    url.searchParams.set('scopeBook', scope.scopeBookId)
+    mcpUrl = url.toString()
+    await ensureWorkspaceAgyMcpPlugin(cwd, mcpUrl, 'ghost-writer')
   }
 
   const mcpConfigPath = await ensureManagedMcpConfig(mcpUrl, 'ghost-writer')

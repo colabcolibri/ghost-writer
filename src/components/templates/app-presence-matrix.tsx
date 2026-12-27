@@ -212,7 +212,7 @@ export function AppPresenceMatrix({
                       {isNonFiction && (
                         <Badge
                           variant="outline"
-                          className={`shrink-0 px-1.5 py-0 text-[10px] font-medium ${kindMeta.badgeClass}`}
+                          className={`shrink-0 px-1.5 py-0 text-xs font-medium ${kindMeta.badgeClass}`}
                         >
                           {isEn ? kindMeta.shortEn : kindMeta.shortPt}
                         </Badge>
@@ -246,7 +246,7 @@ export function AppPresenceMatrix({
                     </div>
 
                     {isNonFiction && row.usedBeforeIntro && row.declaredIntroIdx !== undefined && (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                      <div className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                         <AlertTriangle className="size-3 shrink-0" />
                         {isEn
                           ? `Cited in C${row.firstSeenIdx + 1} before intro (C${row.declaredIntroIdx + 1})`
@@ -255,7 +255,7 @@ export function AppPresenceMatrix({
                     )}
 
                     {!isNonFiction && row.trailingAbsent >= 3 && (
-                      <div className="inline-flex items-center gap-1 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                      <div className="inline-flex items-center gap-1 text-xs font-medium text-amber-700 dark:text-amber-400">
                         <AlertTriangle className="size-3 shrink-0" />
                         {isEn
                           ? `Absent for ${row.trailingAbsent} chapters`
@@ -286,7 +286,7 @@ export function AppPresenceMatrix({
                           type="button"
                           onClick={() => onOpenChapter(ch.id)}
                           title={`${ch.title}: ${count}${isIntro ? (isEn ? ' (Introduced here)' : ' (Introdução)') : ''}`}
-                          className={`relative flex flex-col items-center justify-center rounded-md border py-1 text-[10px] leading-tight tabular-nums transition-transform hover:scale-105 cursor-pointer ${
+                          className={`relative flex flex-col items-center justify-center rounded-md border py-1 text-xs leading-tight tabular-nums transition-transform hover:scale-105 cursor-pointer ${
                             isSideMatter ? 'border-dashed bg-muted/25' : ''
                           } ${
                             isIntro

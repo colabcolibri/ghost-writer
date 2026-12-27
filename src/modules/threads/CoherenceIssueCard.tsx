@@ -148,7 +148,7 @@ export function CoherenceIssueCard({
                             }
                           }}
                           title={ch ? ch.title : loc.chapterId}
-                          className="bg-muted/60 hover:bg-primary/15 hover:text-primary inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] font-medium transition-colors"
+                          className="bg-muted/60 hover:bg-primary/15 hover:text-primary inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-mono text-xs font-medium transition-colors"
                         >
                           <BookOpen className="size-2.5" />
                           {chNum ? `C${chNum}` : ch?.title.slice(0, 12) || loc.chapterId}
@@ -156,7 +156,7 @@ export function CoherenceIssueCard({
                       )
                     })}
                     {locationsCount > 4 && (
-                      <span className="text-muted-foreground text-[10px]">
+                      <span className="text-muted-foreground text-xs">
                         +{locationsCount - 4}
                       </span>
                     )}
@@ -187,7 +187,7 @@ export function CoherenceIssueCard({
                 <CheckCircle2 className="size-3.5" />
               </span>
             )}
-            <span className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-[11px] font-medium">
+            <span className="text-muted-foreground hover:text-foreground inline-flex shrink-0 items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium">
               {expanded ? (
                 <>
                   <ChevronUp className="size-3.5" />
@@ -213,7 +213,7 @@ export function CoherenceIssueCard({
             {/* AI Suggestion block */}
             {issue.suggestion && (
               <div className="border-primary/25 bg-primary/5 space-y-1 rounded-lg border px-3.5 py-2.5">
-                <p className="text-primary flex items-center gap-1.5 text-[11px] font-semibold tracking-wide uppercase">
+                <p className="text-primary flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase">
                   <Lightbulb className="size-3.5 shrink-0" />
                   {isEn ? 'AI Suggestion' : 'O que a IA sugeriu fazer'}
                 </p>

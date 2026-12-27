@@ -152,7 +152,7 @@ export function VectorSearchSection({
                 <div key={hit.chunk.id} className="bg-surface/40 rounded-lg border p-3 text-xs">
                   <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Badge variant="outline" className="text-[11px]">
+                      <Badge variant="outline" className="text-xs">
                         {sourceLabel(hit.chunk.sourceType)}
                       </Badge>
                       {hit.chunk.sourceType === 'chapter' ? (

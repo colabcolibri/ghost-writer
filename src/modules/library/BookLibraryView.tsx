@@ -1,13 +1,13 @@
+import { isShowcase } from '@/lib/edition'
+import { BookCard } from './BookCard'
+import { libraryModel } from './library-model'
+import { FirstBook } from './FirstBook'
 import { CommandMenu } from '@ghost/ui'
 import { useCallback, useEffect, useState } from 'react'
 import {
-  ArrowLeft,
+  ArrowLeft, ArrowDownWideNarrow, Search, PanelLeft,
   BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
   FolderKanban,
-  FolderMinus,
   FolderOpen,
   Layers,
   Palette,
@@ -15,23 +15,18 @@ import {
   Plus,
   Server,
   Settings,
-  Trash2,
   Users,
 } from 'lucide-react'
 import {
   AppButton,
-  AppCard,
   AppConfirmDialog,
   AppDialog,
-  AppEmptyState,
-  AppSectionHeader,
   AppThemeToggle,
   Badge,
   BrandLogo,
   Button,
   Input,
   Label,
-  Progress,
   ScrollArea,
   Tabs,
   TabsContent,
@@ -44,7 +39,7 @@ import type { ThemeMode } from '@/hooks/use-theme'
 import { AppLanguageToggle, useI18n } from '@/i18n'
 import { bookRepository, type CreateBookInput } from '@/lib/book-repository'
 import { collectionRepository, type CollectionSummary } from '@/lib/collection-repository'
-import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'
+import { pluralize } from '@/lib/text-metrics'
 import { SettingsDialog } from '@/modules/library/SettingsDialog'
 import type { BookKind, BookSummary } from '@/types/book'
 
@@ -87,7 +82,7 @@ function BookKindPicker({
               }`}
             >
               <div className="text-xs font-semibold">{opt.title}</div>
-              <div className="mt-0.5 text-[11px] leading-snug opacity-80">{opt.hint}</div>
+              <div className="mt-0.5 text-xs leading-snug opacity-80">{opt.hint}</div>
             </button>
           )
         })}
@@ -101,7 +96,8 @@ interface BookLibraryViewProps {
   loading: boolean
   theme: ThemeMode
   onToggleTheme: () => void
-  onBackHome: () => void
+  error: string | null
+  onBackHome?: () => void
   onOpenStylesheet: () => void
   onOpenMcpDocs?: () => void
   onOpenBook: (bookId: string) => void
@@ -111,6 +107,7 @@ interface BookLibraryViewProps {
 
 export function BookLibraryView({
   books,
+  error,
   loading,
   theme,
   onToggleTheme,
@@ -127,7 +124,9 @@ export function BookLibraryView({
   const [subtitle, setSubtitle] = useState('')
   const [description, setDescription] = useState('')
   const [newBookKind, setNewBookKind] = useState<BookKind>('fiction')
-  const [targetWords, setTargetWords] = useState('45000')
+  const [targetWords, setTargetWords] = useState('')
+  const [defaults, setDefaults] = useState({ author: '', target: 40000 })
+  const [author, setAuthor] = useState('')
   const [creating, setCreating] = useState(false)
   const [booksRoot, setBooksRoot] = useState<string | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -173,18 +172,29 @@ export function BookLibraryView({
   const [promoting, setPromoting] = useState(false)
   const [promoteError, setPromoteError] = useState<string | null>(null)
 
+  const [collectionError, setCollectionError] = useState(false)
+  const [formError, setFormError] = useState('')
   const refreshCollections = useCallback(async () => {
+    if (isShowcase) return
     try {
       const list = await collectionRepository.listCollections()
       setCollections(list)
+      setCollectionError(false)
     } catch {
-      // Keep UI resilient if collections endpoint is not populated yet
+      setCollectionError(true)
     }
   }, [])
 
   useEffect(() => {
-    void bookRepository.getConfig().then((cfg) => setBooksRoot(cfg.booksRoot))
+    if (isShowcase) return
+    let mounted = true
+    void bookRepository.getConfig().then(cfg => {
+      if (!mounted) return
+      setBooksRoot(cfg.booksRoot)
+      setDefaults({ author: cfg.config.defaultAuthor || '', target: cfg.config.defaultTargetWords || 40000 })
+    })
     void refreshCollections()
+    return () => { mounted = false }
   }, [refreshCollections, books.length])
 
   useLiveSync(['collections', 'meta', 'chapters'], () => {
@@ -194,6 +204,7 @@ export function BookLibraryView({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (!title.trim()) return
+    setFormError('')
     setCreating(true)
     try {
       await onCreateBook({
@@ -201,13 +212,16 @@ export function BookLibraryView({
         subtitle,
         description,
         bookKind: newBookKind,
-        targetWords: Number(targetWords) || 40000,
+        author,
+        targetWords: Number(targetWords) || defaults.target,
       })
       setDialogOpen(false)
       setTitle('')
       setSubtitle('')
       setDescription('')
       setNewBookKind('fiction')
+    } catch (reason) {
+      setFormError(reason instanceof Error ? reason.message : t('library.loadFailed'))
     } finally {
       setCreating(false)
     }
@@ -218,7 +232,7 @@ export function BookLibraryView({
     if (!colTitle.trim()) return
     setCreatingCol(true)
     try {
-      await collectionRepository.createCollection({
+      const created = await collectionRepository.createCollection({
         title: colTitle.trim(),
         subtitle: colSubtitle.trim(),
         description: colDesc.trim(),
@@ -229,6 +243,8 @@ export function BookLibraryView({
       setColSubtitle('')
       setColDesc('')
       setColBookKind('fiction')
+      setQuery('')
+      setShelf(created.id)
       await refreshCollections()
     } finally {
       setCreatingCol(false)
@@ -245,6 +261,8 @@ export function BookLibraryView({
         subtitle: tomeSubtitle.trim(),
         label: tomeLabel.trim() || undefined,
       })
+      setQuery('')
+      setShelf(tomeTargetCol.id)
       setTomeTargetCol(null)
       setTomeTitle('')
       setTomeLabel('')
@@ -347,30 +365,36 @@ export function BookLibraryView({
     }
   }
 
-  const standaloneBooks = books.filter((b) => !b.collectionId)
+  const [query, setQuery] = useState('')
+  const [shelf, setShelf] = useState<string | null>(null)
+  const [collapsed, setCollapsed] = useState(false)
+  const [sortTitle, setSortTitle] = useState(false)
+  const model = libraryModel(books, collections, query, shelf)
+  const standaloneBooks = model.standalone.filter(book => !book.collectionId)
+  const visibleBooks = model.singles.sort((a,b) => sortTitle
+    ? a.title.localeCompare(b.title, locale) : Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
+  const visibleCollections = model.groups
   const compatibleStandaloneBooks = tomeTargetCol
     ? standaloneBooks.filter(
         (b) => (b.bookKind || 'fiction') === (tomeTargetCol.bookKind || 'fiction'),
       )
     : standaloneBooks
-  const bookById = new Map(books.map((b) => [b.id, b]))
-
-  const [query, setQuery] = useState('')
-  const [shelf, setShelf] = useState<string | null>(null)
   const shelves = [
-    { id: null, label: locale === 'en' ? 'All books' : 'Todos os livros', count: books.length },
-    { id: '', label: t('collections.standaloneSection'), count: standaloneBooks.length },
+    { id: null, label: t('library.all'), count: books.length },
+    { id: '', label: t('collections.standaloneSection'), count: model.standalone.length },
     ...collections.map(col => ({ id: col.id, label: col.title, count: col.tomes.length })),
   ]
   const selectedShelf = shelves.find(item => item.id === shelf) ?? shelves[0]
-  const searchLabel = locale === 'en' ? 'Search by title or author' : 'Buscar por título ou autor'
-  const term = query.trim().toLocaleLowerCase()
-  const matches = (book?: BookSummary) => !!book &&
-    [book.title, book.subtitle, book.author].some(value => value?.toLocaleLowerCase().includes(term))
-  const visibleBooks = selectedShelf.id ? [] : standaloneBooks.filter(matches)
-  const visibleCollections = collections.filter(col =>
-    (selectedShelf.id === null || selectedShelf.id === col.id) &&
-    (!term || col.tomes.some(tome => matches(bookById.get(tome.bookId)))))
+  const searchLabel = t('library.search')
+  const empty = !books.length && !collections.length
+  const failed = !!error || collectionError
+  const newBook = () => {
+    setAuthor(defaults.author)
+    setTargetWords(String(defaults.target))
+    setFormError('')
+    setDialogOpen(true)
+  }
+  const folder = booksRoot?.split(/[\\/]/).filter(Boolean).pop() || booksRoot
   const studio = locale === 'en' ? 'Studio' : 'Estúdio'
 
   function renderBookCard(
@@ -383,181 +407,32 @@ export function BookLibraryView({
       label?: string
     },
   ) {
-    const hasTarget = book.targetWords > 0
-    const progress = hasTarget
-      ? Math.min(100, Math.round((book.totalWords / book.targetWords) * 100))
-      : 0
-    return (
-      <AppCard
-        key={book.id}
-        accentColor="var(--primary)"
-        title={
-          <div className="space-y-2">
-            {(colContext || hasTarget) && (
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  {colContext && (
-                    <Badge variant="outline" className="shrink-0">
-                      {colContext.label || t('collections.tomeBadge', { order: colContext.order })}
-                    </Badge>
-                  )}
-                </div>
-                {hasTarget && (
-                  <Badge variant="secondary" className="shrink-0">
-                    {progress}%
-                  </Badge>
-                )}
-              </div>
-            )}
-            <button type="button" className="hover:text-primary block cursor-pointer text-left font-serif text-2xl leading-snug"
-              onClick={() => onOpenBook(book.id)}>{book.title}</button>
-            {book.author && <span className="text-muted-foreground block text-sm font-normal">{book.author}</span>}
-          </div>
+    const movable = colContext && reorderingColId !== colContext.col.id && !query.trim()
+    return <BookCard key={book.id} book={book}
+      label={colContext && (colContext.label || t('collections.tomeBadge', { order: colContext.order }))}
+      onOpen={() => onOpenBook(book.id)}
+      onMoveEarlier={movable && colContext.index > 0 ? () => void handleMoveInCollection(colContext.col, book.id, -1) : undefined}
+      onMoveLater={movable && colContext.index < colContext.total - 1 ? () => void handleMoveInCollection(colContext.col, book.id, 1) : undefined}
+      onGroup={() => {
+        if (colContext) setDetachTarget({ collectionId: colContext.col.id, bookId: book.id, bookTitle: book.title })
+        else {
+          setPromoteBook(book)
+          setPromoteTitle(book.title)
+          setPromoteSubtitle(book.subtitle || '')
         }
-        description={
-          book.subtitle ? (
-            <span className="line-clamp-2 text-xs leading-relaxed">{book.subtitle}</span>
-          ) : undefined
-        }
-        footer={
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <span className="text-muted-foreground flex items-center gap-1.5 text-xs">
-              <Users className="size-3.5 shrink-0" />
-              {book.bookKind === 'nonfiction'
-                ? pluralize(
-                    book.characterCount,
-                    locale === 'en' ? 'concept/practice' : 'conceito/prática',
-                    locale === 'en' ? 'concepts & practices' : 'conceitos e práticas',
-                    locale,
-                  )
-                : pluralize(
-                    book.characterCount,
-                    t('library.characterSingular'),
-                    t('library.charactersCount'),
-                    locale,
-                  )}
-            </span>
-            <div className="flex items-center gap-1">
-              {colContext ? (
-                <>
-                  {colContext.total > 1 && (
-                    <>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-muted-foreground h-8 w-7 p-0"
-                        disabled={colContext.index === 0 || reorderingColId === colContext.col.id}
-                        title={t('collections.moveEarlier')}
-                        onClick={() => void handleMoveInCollection(colContext.col, book.id, -1)}
-                      >
-                        <ChevronLeft className="size-3.5" />
-                      </Button>
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-muted-foreground h-8 w-7 p-0"
-                        disabled={
-                          colContext.index === colContext.total - 1 ||
-                          reorderingColId === colContext.col.id
-                        }
-                        title={t('collections.moveLater')}
-                        onClick={() => void handleMoveInCollection(colContext.col, book.id, 1)}
-                      >
-                        <ChevronRight className="size-3.5" />
-                      </Button>
-                    </>
-                  )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="text-muted-foreground h-8 w-7 p-0"
-                    title={t('collections.detachBook')}
-                    onClick={() =>
-                      setDetachTarget({
-                        collectionId: colContext.col.id,
-                        bookId: book.id,
-                        bookTitle: book.title,
-                      })
-                    }
-                  >
-                    <FolderMinus className="size-3.5" />
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="text-muted-foreground h-8 px-2 text-xs"
-                  title={t('collections.groupIntoCollection')}
-                  onClick={() => {
-                    setPromoteBook(book)
-                    setPromoteTitle(book.title)
-                    setPromoteSubtitle(book.subtitle || '')
-                  }}
-                >
-                  <Layers className="size-3.5" />
-                </Button>
-              )}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="text-muted-foreground hover:text-destructive h-8 w-7 p-0"
-                title={t('common.delete')}
-                onClick={() => setDeleteBookTarget(book)}
-              >
-                <Trash2 className="size-3.5" />
-              </Button>
-              <Button size="sm" className="shrink-0" onClick={() => onOpenBook(book.id)}>
-                {t('collections.openStudio')}
-              </Button>
-            </div>
-          </div>
-        }
-      >
-        <div className="space-y-4">
-          {book.description && (
-            <p className="text-muted-foreground line-clamp-3 text-sm leading-relaxed">
-              {book.description}
-            </p>
-          )}
-          <div className="space-y-2">
-            {hasTarget && <Progress value={progress} className="h-1.5" />}
-            <div className="text-muted-foreground flex items-center justify-between gap-2 text-xs">
-              <span>
-                {hasTarget
-                  ? t('library.wordsOfTarget', {
-                      total: formatNumber(book.totalWords, locale),
-                      target: formatNumber(book.targetWords, locale),
-                    })
-                  : t('library.wordsOnly', {
-                      total: formatNumber(book.totalWords, locale),
-                    })}
-              </span>
-              <span className="flex shrink-0 items-center gap-1">
-                <FileText className="size-3.5" />
-                {pluralize(
-                  book.chapterCount,
-                  t('library.chapterSingular'),
-                  t('library.chaptersCount'),
-                  locale,
-                )}
-              </span>
-            </div>
-            <p className="text-muted-foreground/80 text-xs">
-              {t('library.updatedAt', {
-                date: formatRelativeDate(book.updatedAt, locale),
-              })}
-            </p>
-          </div>
-        </div>
-      </AppCard>
-    )
+      }}
+      onDelete={() => setDeleteBookTarget(book)} />
   }
 
   return (
     <div className="writer-library bg-background flex h-dvh flex-col overflow-hidden">
-      <header className="bg-card flex shrink-0 items-center justify-between gap-2 border-b px-3 py-3 sm:px-6">
-        <BrandLogo className="max-sm:[&_span:last-child]:hidden" />
+      <header className="flex shrink-0 items-center justify-between gap-2 px-4 py-3 sm:px-6">
+        <div className="flex items-center gap-3">
+          <Button className="hidden md:inline-flex" variant="ghost" size="icon"
+            aria-label={t(collapsed ? 'library.showFolders' : 'library.hideFolders')} aria-expanded={!collapsed}
+            onClick={() => setCollapsed(!collapsed)}><PanelLeft /></Button>
+          <BrandLogo className="max-sm:[&_span:last-child]:hidden" />
+        </div>
         <div className="flex items-center gap-1">
           <AppLanguageToggle showLabel={false} />
           <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
@@ -567,17 +442,15 @@ export function BookLibraryView({
             { label: t('library.settings'), icon: <Settings />, run: () => setSettingsOpen(true) },
             { label: t('library.stylesheet'), icon: <Palette />, run: onOpenStylesheet },
             onOpenMcpDocs && { label: 'MCP', icon: <Server />, run: onOpenMcpDocs },
-            { label: t('common.home'), icon: <ArrowLeft />, run: onBackHome },
+            onBackHome && { label: t('common.home'), icon: <ArrowLeft />, run: onBackHome },
           ] }]} />
         </div>
       </header>
-      <div className="flex min-h-0 flex-1">
-        <aside className="shelf-nav hidden w-60 shrink-0 flex-col md:flex">
-          <Button className="m-4 justify-start" variant="outline" onClick={() => setCollectionDialogOpen(true)}>
-            <FolderKanban />{t('collections.newCollection')}
-          </Button>
+      <div className="flex min-h-0 flex-1 gap-3 px-2 pb-2 sm:px-4 sm:pb-4">
+        {!collapsed && <aside className="shelf-nav hidden w-56 shrink-0 flex-col rounded-2xl md:flex lg:w-64">
           <ScrollArea className="min-h-0 flex-1">
-            <nav className="space-y-1 px-3 pb-6" aria-label={t('library.sectionTitle')}>
+            <h2 className="px-6 pt-6 pb-3 font-serif text-2xl">{t('library.libraryName')}</h2>
+            <nav className="space-y-1 px-3 pb-3" aria-label={t('library.sectionTitle')}>
               {shelves.map(({id, label, count}) => (
                 <button type="button" key={id === null ? 'all' : 'shelf-' + id} aria-pressed={selectedShelf.id === id}
                   onClick={() => setShelf(id)}>
@@ -585,19 +458,26 @@ export function BookLibraryView({
                 </button>
               ))}
             </nav>
+            <div className="mx-4 border-t border-current/15 py-3">
+              <Button variant="ghost" className="w-full justify-start" onClick={() => setCollectionDialogOpen(true)}>
+                <FolderKanban />{t('collections.newCollection')}
+              </Button>
+            </div>
           </ScrollArea>
-        </aside>
-        <ScrollArea className="min-w-0 flex-1">
-        <main className="studio-page mx-auto max-w-6xl space-y-6 p-4 lg:p-9">
-          <AppSectionHeader
-            title={t('library.sectionTitle')}
-            subtitle={t('library.sectionSubtitle')}
-            action={
-              <AppButton leftIcon={<Plus />} onClick={() => setDialogOpen(true)}>
-                {t('library.newBook')}
-              </AppButton>
-            }
-          />
+          {folder && <Button variant="ghost" className="m-3 h-auto justify-start p-3" onClick={() => setSettingsOpen(true)}
+            title={booksRoot || undefined}>
+            <FolderOpen /><span className="min-w-0 text-left"><span className="block text-xs opacity-70">{t('library.local')}</span>
+            <span className="block truncate">{folder}</span></span>
+          </Button>}
+        </aside>}
+        <ScrollArea className="bg-card min-w-0 flex-1 rounded-2xl border shadow-xs">
+        <main className="mx-auto max-w-7xl space-y-6 p-5 wrap-anywhere lg:p-9">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{selectedShelf.label}
+              {!loading && !empty && <span className="text-muted-foreground ml-3 align-middle font-sans text-sm font-normal">{model.count}</span>}
+            </h1>
+            {!empty && <AppButton leftIcon={<Plus />} onClick={newBook}>{t('library.newBook')}</AppButton>}
+          </div>
           <div className="flex flex-wrap items-center gap-2">
             <div className="flex w-full flex-wrap gap-2 md:hidden">
               <CommandMenu title={t('library.sectionTitle')} trigger={
@@ -607,39 +487,39 @@ export function BookLibraryView({
                 <FolderKanban />{t('collections.newCollection')}
               </Button>
             </div>
-            <Input className="bg-card min-w-40 flex-1" type="search" aria-label={searchLabel}
-              placeholder={searchLabel} value={query} onChange={event => setQuery(event.target.value)} />
-            {booksRoot && <Button variant="ghost" className="text-muted-foreground max-w-full sm:max-w-xs"
-              onClick={() => setSettingsOpen(true)} title={t('library.activeFolderHint')}>
-              <FolderOpen /><span className="truncate">{booksRoot}</span>
-            </Button>}
+            {!empty && <>
+              <div className="relative min-w-40 flex-1">
+                <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+                <Input className="pl-9" type="search" aria-label={searchLabel} placeholder={searchLabel}
+                  value={query} onChange={event => setQuery(event.target.value)} />
+              </div>
+              {visibleBooks.length > 1 && <CommandMenu title={t('library.sort')} trigger={
+                <Button variant="outline" aria-label={t('library.sort')}><ArrowDownWideNarrow /><span className="hidden sm:inline">{t(sortTitle ? 'library.alphabet' : 'library.recent')}</span></Button>
+              } sections={[{ items: [
+                { label: t('library.alphabet'), run: () => setSortTitle(true) },
+                { label: t('library.recent'), run: () => setSortTitle(false) },
+              ] }]} />}
+            </>}
           </div>
-
+          {failed && <div role="alert" className="bg-muted flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
+            <span>{t('library.loadFailed')}</span>
+            <Button variant="outline" onClick={() => { void onRefreshBooks(); void refreshCollections() }}>{t('library.retry')}</Button>
+          </div>}
           {loading ? (
             <div className="text-muted-foreground py-16 text-center text-sm">
               {t('library.loadingBooks')}
             </div>
-          ) : books.length === 0 && collections.length === 0 ? (
-            <AppEmptyState
-              icon={<BookOpen className="size-5" />}
-              title={t('library.emptyTitle')}
-              description={t('library.emptyDesc')}
-              action={
-                <Button onClick={() => setDialogOpen(true)}>
-                  <Plus className="size-4" />
-                  {t('library.createButton')}
-                </Button>
-              }
-            />
+          ) : empty ? (
+            !failed && <FirstBook create={newBook} folder={booksRoot} settings={() => setSettingsOpen(true)} />
           ) : (
             <div className="space-y-10">
               {!visibleCollections.length && !visibleBooks.length && (
                 <div className="space-y-3 py-10 text-center" role="status">
-                  <p>{locale === 'en' ? 'No books here yet.' : 'Nenhum livro encontrado aqui.'}</p>
+                  <p>{t('library.noMatches')}</p>
                   <Button variant="outline" onClick={() => { setShelf(null); setQuery('') }}>{shelves[0].label}</Button>
                 </div>
               )}
-              {visibleCollections.map((col) => (
+              {visibleCollections.map(({ col, entries }) => (
                 <section key={col.id} className="space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
                     <div className="space-y-1">
@@ -700,19 +580,9 @@ export function BookLibraryView({
                     </div>
                   </div>
                   <div className="book-grid">
-                    {[...col.tomes]
-                      .sort((a, b) => a.order - b.order)
-                      .map((tome, idx, arr) => {
-                        const summary = bookById.get(tome.bookId)
-                        if (!summary || !matches(summary)) return null
-                        return renderBookCard(summary, {
-                          col,
-                          order: tome.order,
-                          index: idx,
-                          total: arr.length,
-                          label: tome.label,
-                        })
-                      })}
+                    {entries.map(({ book, tome, index }) => renderBookCard(book, {
+                      col, order: tome.order, index, total: col.tomes.length, label: tome.label,
+                    }))}
                   </div>
                 </section>
               ))}
@@ -751,6 +621,7 @@ export function BookLibraryView({
           </>
         }
       >
+        {formError && <p role="alert" className="text-destructive text-sm">{formError}</p>}
         <form id="create-book-form" onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <Label htmlFor="book-title">{t('library.fieldTitle')}</Label>
@@ -770,6 +641,10 @@ export function BookLibraryView({
               value={subtitle}
               onChange={(e) => setSubtitle(e.target.value)}
             />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="book-author">{t('library.author')}</Label>
+            <Input id="book-author" value={author} onChange={event => setAuthor(event.target.value)} />
           </div>
           <BookKindPicker
             value={newBookKind}
@@ -804,6 +679,7 @@ export function BookLibraryView({
         onOpenChange={setSettingsOpen}
         onSaved={(next) => {
           setBooksRoot(next.booksRoot)
+          setDefaults({ author: next.config.defaultAuthor || '', target: next.config.defaultTargetWords || 40000 })
           void onRefreshBooks()
           void refreshCollections()
         }}

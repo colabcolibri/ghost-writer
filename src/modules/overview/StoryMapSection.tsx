@@ -145,7 +145,7 @@ export function StoryMapSection({
               type="button"
               size="sm"
               variant={!showSideMatter ? 'secondary' : 'ghost'}
-              className="h-6 px-2.5 text-[11px]"
+              className="h-6 px-2.5 text-xs"
               onClick={() => setShowSideMatter(false)}
             >
               {isEn ? 'Chapters only' : 'Só capítulos'}
@@ -154,7 +154,7 @@ export function StoryMapSection({
               type="button"
               size="sm"
               variant={showSideMatter ? 'secondary' : 'ghost'}
-              className="h-6 px-2.5 text-[11px]"
+              className="h-6 px-2.5 text-xs"
               onClick={() => setShowSideMatter(true)}
             >
               {isEn ? `All (+${sideMatterCount})` : `Tudo (+${sideMatterCount})`}
@@ -254,11 +254,11 @@ export function StoryMapSection({
                       <div className="text-foreground text-xs font-medium tabular-nums">
                         {formatNumber(chWords, locale)}
                       </div>
-                      <div className="text-muted-foreground text-[11px] tabular-nums">
+                      <div className="text-muted-foreground text-xs tabular-nums">
                         ~{estimateReadingMinutes(chWords)} min
                       </div>
                     </div>
-                    <Badge variant={status.badgeVariant} className="w-20 justify-center text-[11px]">
+                    <Badge variant={status.badgeVariant} className="w-20 justify-center text-xs">
                       {status.label}
                     </Badge>
                     <ChevronRight className="text-muted-foreground/50 group-hover:text-foreground size-4 shrink-0 transition-transform group-hover:translate-x-0.5" />

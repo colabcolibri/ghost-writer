@@ -394,7 +394,7 @@ export function BookIllustrationsView({
                             <ImageIcon className="size-5" />
                           </div>
                         )}
-                        <span className="truncate px-2 py-1.5 text-[11px] font-medium">
+                        <span className="truncate px-2 py-1.5 text-xs font-medium">
                           {refName}
                         </span>
                       </div>
@@ -445,7 +445,7 @@ export function BookIllustrationsView({
                               <ImageIcon className="size-5" />
                             </div>
                           )}
-                          <span className="truncate px-2 py-1.5 text-[11px] font-medium">
+                          <span className="truncate px-2 py-1.5 text-xs font-medium">
                             {imgName}
                           </span>
                         </div>
