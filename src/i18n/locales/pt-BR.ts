@@ -439,6 +439,8 @@ export const ptBR = {
     save: 'Salvar texto revisado',
   },
   desk: {
+    savedVersion: 'Versão salva',
+    currentVersion: 'Texto atual',
     selectHint: 'Selecione um número para comparar versões do capítulo ou dois para comparar a transição entre capítulos.',
     versions: 'Comparar versões',
     historyHint: 'Compare a versão salva com o capítulo atual. Os trechos em cinza mostram o contexto.',

@@ -441,6 +441,8 @@ export const en: TranslationDict = {
     save: 'Save reviewed text',
   },
   desk: {
+    savedVersion: 'Saved version',
+    currentVersion: 'Current text',
     selectHint: 'Select one number to compare chapter versions, or two to compare a transition.',
     versions: 'Compare versions',
     historyHint: 'Compare the saved version with the current chapter. Muted text shows the surrounding context.',

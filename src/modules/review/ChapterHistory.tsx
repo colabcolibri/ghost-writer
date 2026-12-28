@@ -135,7 +135,7 @@ function Viewer({ bookId, chapter, ask, flush }: Props) {
                 >
                   {(kind === 'before' || kind === 'after') && (
                     <p className="mb-1 text-xs font-semibold">
-                      {t(kind === 'before' ? 'suggestions.before' : 'suggestions.after')}
+                      {t(kind === 'before' ? 'desk.savedVersion' : 'desk.currentVersion')}
                     </p>
                   )}
                   <p className="whitespace-pre-wrap break-words font-serif text-base leading-relaxed">
