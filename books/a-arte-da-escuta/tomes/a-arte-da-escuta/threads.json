@@ -369,6 +369,110 @@
   "canon": [],
   "issues": [
     {
+      "id": "review-f16d060732ed397b111c",
+      "title": "Fecho duplicado e excesso de preâmbulos repetitivos",
+      "description": "Após cinco seções iniciais que reiteram a mesma premissa (mundo acelerado, escuta perdida, fios invisíveis, Guilda e três camadas), o encerramento anuncia duas vezes seguidas o início da narrativa, atrasando a imersão no Cap. 1.",
+      "suggestion": "Elimine a linha final repetida ('*A história \"A Teia Invisível\" começa a seguir...*') e considere enxugar ou fundir os textos de 04-introducao a 08-o-chamado para que cada abertura cumpra uma função distinta.",
+      "severity": "suggestion",
+      "category": "redundancy_conciseness",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "08-o-chamado",
+          "quote": "Nas páginas a seguir, um portal se abre. A história começa...\n\n---\n\n*A história \"A Teia Invisível\" começa a seguir...*"
+        }
+      ],
+      "auditPassId": "writing_full",
+      "auditRunAt": "2026-12-28T11:27:27.976Z",
+      "auditRefs": [
+        {
+          "passId": "writing_full",
+          "ranAt": "2026-12-28T11:27:27.976Z"
+        }
+      ],
+      "createdAt": "2026-12-28T11:27:27.976Z",
+      "updatedAt": "2026-12-28T11:27:27.976Z"
+    },
+    {
+      "id": "review-428e25fd1dbd023599f8",
+      "title": "Desvio de conjugação verbal em 'interviu'",
+      "description": "O pretérito perfeito do indicativo de 'intervir' é 'interveio' (usado corretamente no Cap. 8), não 'interviu'. O mesmo erro se repete no Cap. 9 ('Foi Lumina quem interviu') e distrai a leitura em trechos de registro culto.",
+      "suggestion": "Corrija 'interviu' para 'interveio' neste trecho e também no Cap. 9; aproveite a revisão gramatical para ajustar 'contra-intuitivo' para 'contraintuitivo' (Cap. 6) e 'enquanto movia-se' para 'enquanto se movia' (Cap. 7).",
+      "severity": "suggestion",
+      "category": "style_grammar",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "10-cap-02-paradoxo-de-nexalia",
+          "quote": "\"Não acho que seja tão simples,\" interviu uma nova voz."
+        }
+      ],
+      "auditPassId": "writing_full",
+      "auditRunAt": "2026-12-28T11:27:27.974Z",
+      "auditRefs": [
+        {
+          "passId": "writing_full",
+          "ranAt": "2026-12-28T11:27:27.974Z"
+        }
+      ],
+      "createdAt": "2026-12-28T11:27:27.974Z",
+      "updatedAt": "2026-12-28T11:27:27.974Z"
+    },
+    {
+      "id": "review-eb9da3a78802795711b7",
+      "title": "Quanto tempo Maya passou na Guilda?",
+      "description": "Poucos parágrafos antes, o capítulo estabelece que Maya estava entre os novos participantes e havia acabado de aceitar o convite para conhecer a Guilda. Afirmar que ela passara 'tanto tempo' ali contradiz a própria cena e destoa do Cap. 5, onde se diz que a percepção visual dos Antagonistas não é universal.",
+      "suggestion": "Substitua a justificativa do silêncio constrangedor: mostre que o grupo percebeu ter usado termos internos ('Antagonistas', 'manifestações') diante de uma recém-chegada que não compartilhava da percepção visual.",
+      "severity": "suggestion",
+      "category": "continuity",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "quote": "Era raro que alguém passasse tanto tempo na presença da Guilda sem começar a perceber os padrões invisíveis que os membros podiam ver."
+        }
+      ],
+      "auditPassId": "full",
+      "auditRunAt": "2026-12-28T11:27:27.972Z",
+      "auditRefs": [
+        {
+          "passId": "full",
+          "ranAt": "2026-12-28T11:27:27.972Z"
+        }
+      ],
+      "createdAt": "2026-12-28T11:27:27.972Z",
+      "updatedAt": "2026-12-28T11:27:27.972Z"
+    },
+    {
+      "id": "review-e0e32331454a11cde1e1",
+      "title": "O projeto do capítulo 9 é uma continuação do aplicativo do 8?",
+      "description": "No Cap. 8, Nilo e Maya já haviam reformulado o aplicativo da empresa para incluir desaceleração intencional e escuta profunda. Apresentar a mesma ideia no Cap. 9 como um 'novo projeto' nascido na Guilda confunde o leitor sobre se há dois aplicativos ou um só, contradizendo o lançamento corporativo do Tecido nos Caps. 10 e 11.",
+      "suggestion": "Conecte explicitamente os dois momentos: no Cap. 9, faça Maya usar as vivências da Guilda para aprofundar e prototipar a interface já redirecionada no Cap. 8, em vez de introduzir a proposta como um projeto novo.",
+      "severity": "suggestion",
+      "category": "continuity",
+      "status": "open",
+      "locations": [
+        {
+          "bookId": "a-arte-da-escuta",
+          "chapterId": "17-cap-09-encontro-das-aguas",
+          "quote": "Dessa colaboração nasceu um novo projeto: o desenvolvimento de uma aplicação que, ao contrário das tendências dominantes, usava algoritmos para desacelerar deliberadamente a comunicação, criar espaços de reflexão, e incentivar respostas que demonstrassem compreensão real em vez de reações impulsivas."
+        }
+      ],
+      "auditPassId": "full",
+      "auditRunAt": "2026-12-28T11:27:27.970Z",
+      "auditRefs": [
+        {
+          "passId": "full",
+          "ranAt": "2026-12-28T11:27:27.970Z"
+        }
+      ],
+      "createdAt": "2026-12-28T11:27:27.970Z",
+      "updatedAt": "2026-12-28T11:27:27.970Z"
+    },
+    {
       "id": "issue-1796820327357",
       "title": "Fala de Aria no Cap. 11 ('primeiro passo em uma jornada fascinante') soa levemente genérica/coach-like",
       "description": "Resolvido em 19-cap-11-o-convite: fala de Aria ajustada para 'Sente-se. A conversa aqui costuma ir mais devagar.', mantendo o tom contido e anti coach-like.",
@@ -531,6 +635,24 @@
     }
   ],
   "audits": [
+    {
+      "engineVersion": 2,
+      "sourceRevision": "2f6072c2e7e5a292830f213f6020fb91b2685943d54ff6c5e116930eb92d1f49",
+      "id": "audit-full-1798457247979",
+      "passId": "full",
+      "ranAt": "2026-12-28T11:27:27.979Z",
+      "summary": "O arco de Nilo sustenta a fábula. Confira se o projeto do capítulo 9 é continuação do aplicativo do 8 e quanto tempo Maya passou na Guilda. Na revisão de prosa, confira a forma verbal de intervir e o fecho da abertura.\nAntigravity · 11 capítulos e materiais complementares (20 seções com texto). Sem verificação externa de fontes.",
+      "issuesReported": 2
+    },
+    {
+      "engineVersion": 2,
+      "sourceRevision": "2f6072c2e7e5a292830f213f6020fb91b2685943d54ff6c5e116930eb92d1f49",
+      "id": "audit-writing_full-1798457247978",
+      "passId": "writing_full",
+      "ranAt": "2026-12-28T11:27:27.978Z",
+      "summary": "Fecho duplicado e excesso de preâmbulos repetitivos · Desvio de conjugação verbal em 'interviu'\nAntigravity · 11 capítulos e materiais complementares (20 seções com texto). Sem verificação externa de fontes.",
+      "issuesReported": 2
+    },
     {
       "id": "audit-full-1796825306902",
       "passId": "full",
