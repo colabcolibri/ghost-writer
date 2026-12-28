@@ -107,6 +107,7 @@ interface StudioAgentDrawerProps {
   onDockChange: (docked: boolean) => void
   onStreamingChange: (streaming: boolean) => void
   focusMode: boolean
+  onOpenFloating: () => void
   onClose: () => void
   context: StudioContextPayload
   queuedPrompt: QueuedAgentPrompt | null
@@ -118,7 +119,7 @@ export function StudioAgentDrawer({
   beforeSend, reload,
   open,
   view, onViewChange, focusMode, docked, onDockChange, onStreamingChange,
-  onClose,
+  onClose, onOpenFloating,
   context,
   queuedPrompt,
   onConsumeQueuedPrompt,
@@ -1087,6 +1088,7 @@ export function StudioAgentDrawer({
     <>
       {/* Floating Chat Panel (kept mounted while closed to preserve exact scroll position) */}
       <aside
+        id="writer-coauthor"
         ref={panel}
         style={style}
         aria-label={t('agent.drawerTitle')}
@@ -1718,6 +1720,31 @@ export function StudioAgentDrawer({
           />
         </div>
       </aside>
+
+      {!focusMode && (!open || floating) && (
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-controls="writer-coauthor"
+          aria-expanded={open}
+          aria-label={t(open ? 'agent.minimize' : 'agent.openFloating')}
+          title={t(open ? 'agent.minimize' : 'agent.openFloating') + ' (⌘. / Ctrl+.)'}
+          className={`fixed right-5 bottom-5 z-30 size-12 overflow-hidden rounded-full border-2 p-0 shadow-lg motion-safe:transition-transform motion-safe:hover:scale-105 [&_img]:size-full ${open ? 'hidden border-primary ring-4 ring-primary/20 sm:inline-flex' : 'border-background hover:border-primary'}`}
+          onClick={() => {
+            if (open) return onClose()
+            setExpandedWindow(false)
+            onOpenFloating()
+          }}
+        >
+          <img src="./gw-mascot.jpg" alt="" className="object-cover" />
+          {streaming && (
+            <span className="absolute inset-0 grid place-items-center bg-background/75">
+              <Loader2 className="size-5 animate-spin text-primary" />
+            </span>
+          )}
+        </Button>
+      )}
 
       <EngineSettingsDialog
         open={connectOpen}

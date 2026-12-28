@@ -1028,6 +1028,10 @@ function WriterApp() {
         reload={reloadActiveBookSilent}
         open={agentChatOpen}
         docked={docked}
+        onOpenFloating={() => {
+          changePlacement(false)
+          showAgent(agentView)
+        }}
         onDockChange={next => {
           if (next) setReviewPanelOpen(false)
           changePlacement(next)

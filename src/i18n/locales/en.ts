@@ -1141,6 +1141,8 @@ export const en: TranslationDict = {
   },
   agent: {
     dock: 'Dock to the side',
+    openFloating: 'Open floating coauthor',
+    minimize: 'Minimize coauthor',
     float: 'Float window',
     dragWindow: 'Drag to move. Double-click to reset.',
     expandWindow: 'Expand window',

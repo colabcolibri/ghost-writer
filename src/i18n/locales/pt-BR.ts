@@ -1140,6 +1140,8 @@ export const ptBR = {
   },
   agent: {
     dock: 'Fixar na lateral',
+    openFloating: 'Abrir Coautor flutuante',
+    minimize: 'Minimizar Coautor',
     float: 'Usar janela flutuante',
     dragWindow: 'Arraste para mover. Clique duas vezes para reposicionar.',
     expandWindow: 'Expandir janela',
