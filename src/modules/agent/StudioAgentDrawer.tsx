@@ -1,4 +1,4 @@
-import { DecisionSettings } from './DecisionSettings'
+import { CoauthorSettings } from './CoauthorSettings'
 import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
 import { Proposals } from './Proposals'
 import { resumePrompt } from './conversation'
@@ -6,16 +6,13 @@ import { MessagesSquare as DeskMessagesSquare, Network as DeskNetwork, Activity 
 import { useCoauthorWindow } from './use-coauthor-window'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Activity,
   AlertCircle,
   ArrowDown,
   BookOpen,
   Check,
   CheckCircle2,
-  Clock,
   Eye,
   EyeOff,
-  KeyRound,
   Loader2,
   Maximize2,
   MessageSquarePlus,
@@ -30,21 +27,14 @@ import {
   X,
 } from 'lucide-react'
 import {
-  ByokSettingsPanel,
   ChatAttachmentStrip,
   ChatComposer,
   ChatMarkdown,
   ChatQuotedMessagesStrip,
-  EngineSettingsDialog,
-  ObservabilityPanel,
   type PendingChatAttachment,
-  type UiByokModelProfile,
-  type UiByokProvider,
-  type UiByokProviderPreset,
 } from '@ghost/ui'
 import {
   AppConfirmDialog,
-  Badge,
   Button,
   ScrollArea,
   Select,
@@ -53,12 +43,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components'
-import { useLiveSync } from '@/hooks/use-live-sync'
+import { useSpecialistInbox } from './use-specialist-inbox'
+import { WorkStatusBadge } from './WorkStatusBadge'
 import { useI18n } from '@/i18n'
 import {
   buildMessageExcerpt,
   buildQuotedMessagesPrompt,
-  clearCachedModels,
   deriveThreadTitle,
   loadAgentPrefs,
   loadAgentThreads,
@@ -85,7 +75,6 @@ import { formatRelativeDate } from '@/lib/text-metrics'
 import { createId } from '@ghost/ui'
 import {
   computeThreadWorkStatus,
-  type AgentWorkStatus,
 } from './agent-work-status'
 import { SubtaskActivityBar } from './SubtaskActivityBar'
 import { ToolActivityList } from './ToolActivityList'
@@ -160,8 +149,6 @@ export function StudioAgentDrawer({
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
-  const [bookSubtasks, setBookSubtasks] = useState<AgentSubtaskRecord[]>([])
-  const wokenSubtasksRef = useRef<Set<string>>(new Set())
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [pendingDeliverBatch, setPendingDeliverBatch] = useState<AgentSubtaskRecord[] | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
@@ -179,27 +166,6 @@ export function StudioAgentDrawer({
   )
   const [userName, setUserName] = useState('')
   const [userRole, setUserRole] = useState('')
-  const [byokProviders, setByokProviders] = useState<UiByokProvider[]>([])
-  const [byokModels, setByokModels] = useState<UiByokModelProfile[]>([])
-  const [byokPresets, setByokPresets] = useState<UiByokProviderPreset[]>([])
-
-  useEffect(() => {
-    if (!connectOpen) return
-    let cancelled = false
-    void agentRepository
-      .getByokConfig()
-      .then((res) => {
-        if (cancelled) return
-        setByokProviders(res.byokProviders)
-        setByokModels(res.byokModels)
-        setByokPresets(res.byokPresets)
-      })
-      .catch(() => undefined)
-    return () => {
-      cancelled = true
-    }
-  }, [connectOpen])
-
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const pageUnloadingRef = useRef(false)
@@ -436,7 +402,10 @@ export function StudioAgentDrawer({
       abortRef.current?.abort()
     }
     window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload)
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload)
+      abortRef.current?.abort()
+    }
   }, [])
 
   useEffect(() => {
@@ -785,21 +754,9 @@ export function StudioAgentDrawer({
     }
   }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt])
 
-  const refreshSubtasks = useCallback(async () => {
-    try {
-      const list = await agentRepository.listSubtasks(
-        context.bookId ? { bookId: context.bookId } : undefined,
-      )
-      setBookSubtasks(list)
-    } catch {
-      // Keep chat resilient if subtasks endpoint is unavailable
-    }
-  }, [context.bookId])
-
-  const subtasks = useMemo(
-    () => (activeThreadId ? bookSubtasks.filter((st) => st.threadId === activeThreadId) : []),
-    [bookSubtasks, activeThreadId],
-  )
+  const { bookSubtasks, subtasks, refreshSubtasks, pendingInboxSubtasks, runningThreadSubtasksCount, deliverQueuedSubtasks } =
+    useSpecialistInbox({ bookId:context.bookId,activeThreadId,streaming,isProviderReady,open,
+      composing:Boolean(draft.trim() || dictationListening || pendingAttachments.length || quotedMessages.length),sendMessage })
 
   const activeWorkSummary = useMemo(
     () =>
@@ -810,142 +767,6 @@ export function StudioAgentDrawer({
       }),
     [streaming, messages, subtasks],
   )
-
-  const renderWorkStatusBadge = useCallback(
-    (status: AgentWorkStatus, runningSubtasks = 0) => {
-      if (status === 'idle') return null
-      if (status === 'running') {
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-sky-500/35 bg-sky-500/10 px-1.5 py-0 text-xs font-medium text-sky-600 dark:text-sky-400"
-          >
-            <Loader2 className="size-2.5 animate-spin" />
-            {runningSubtasks > 0
-              ? t('agent.workStatusRunningWithSubtasks', { count: runningSubtasks })
-              : t('agent.workStatusRunning')}
-          </Badge>
-        )
-      }
-      if (status === 'pending') {
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-amber-500/35 bg-amber-500/10 px-1.5 py-0 text-xs font-medium text-amber-600 dark:text-amber-400"
-          >
-            <Clock className="size-2.5" />
-            {t('agent.workStatusPending')}
-          </Badge>
-        )
-      }
-      if (status === 'error') {
-        return (
-          <Badge
-            variant="outline"
-            className="gap-1 border-rose-500/35 bg-rose-500/10 px-1.5 py-0 text-xs font-medium text-rose-600 dark:text-rose-400"
-          >
-            <AlertCircle className="size-2.5" />
-            {t('agent.workStatusError')}
-          </Badge>
-        )
-      }
-      return (
-        <Badge
-          variant="outline"
-          className="gap-1 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 text-xs font-medium text-emerald-600 dark:text-emerald-400"
-        >
-          <CheckCircle2 className="size-2.5" />
-          {t('agent.workStatusDone')}
-        </Badge>
-      )
-    },
-    [t],
-  )
-
-  useEffect(() => {
-    void refreshSubtasks()
-  }, [refreshSubtasks])
-
-  useLiveSync(['subtasks'], () => {
-    void refreshSubtasks()
-  })
-
-  const pendingInboxSubtasks = useMemo(
-    () =>
-      activeThreadId
-        ? subtasks.filter(
-            (st) =>
-              st.threadId === activeThreadId &&
-              st.source !== 'native' &&
-              st.status === 'done' &&
-              !st.deliveredToParent,
-          )
-        : [],
-    [subtasks, activeThreadId],
-  )
-
-  const runningThreadSubtasksCount = useMemo(
-    () =>
-      activeThreadId
-        ? subtasks.filter((st) => st.threadId === activeThreadId && st.status === 'running').length
-        : 0,
-    [subtasks, activeThreadId],
-  )
-
-  const deliverQueuedSubtasks = useCallback(
-    (batch: AgentSubtaskRecord[]) => {
-      if (batch.length === 0 || streaming || !isProviderReady) return
-      for (const st of batch) {
-        wokenSubtasksRef.current.add(st.id)
-      }
-      if (batch.length === 1) {
-        const only = batch[0]
-        void sendMessage(
-          t('agent.subtaskAutoWakePrompt', {
-            title: only.title,
-            role: only.role,
-          }),
-          `✓ ${only.role}: ${only.title}`,
-        )
-        return
-      }
-      const listSummary = batch.map((st) => `- ${st.role}: ${st.title}`).join('\n')
-      const prompt = isEn
-        ? `${batch.length} background subtasks finished and were delivered to this thread's inbox:\n${listSummary}\n\nPlease review all delivered results together and summarize the outcome cleanly.`
-        : `${batch.length} sub-tasks em background foram concluídas e entregues acumuladas na fila desta conversa:\n${listSummary}\n\nPor favor, consolide todos os resultados entregues e apresente um resumo claro.`
-      const displayLabel = isEn
-        ? `✓ ${batch.length} subtasks ready from queue`
-        : `✓ ${batch.length} sub-tasks entregues da fila`
-      void sendMessage(prompt, displayLabel)
-    },
-    [streaming, isProviderReady, sendMessage, t, isEn],
-  )
-
-  // Batch inbox auto-delivery: never interrupts while the user is typing/dictating or while
-  // other parallel subtasks are still running. Once idle, delivers the accumulated batch together.
-  useEffect(() => {
-    if (!activeThreadId || streaming || !isProviderReady || !open) return
-    if (draft.trim() || dictationListening) return
-    if (runningThreadSubtasksCount > 0) return
-
-    const unwoken = pendingInboxSubtasks.filter((st) => !wokenSubtasksRef.current.has(st.id))
-    if (unwoken.length === 0) return
-
-    const timer = window.setTimeout(() => {
-      deliverQueuedSubtasks(unwoken)
-    }, 2200)
-    return () => window.clearTimeout(timer)
-  }, [
-    activeThreadId,
-    streaming,
-    isProviderReady,
-    open,
-    draft,
-    dictationListening,
-    runningThreadSubtasksCount,
-    pendingInboxSubtasks,
-    deliverQueuedSubtasks,
-  ])
 
   function handleNewConversation() {
     handleStop()
@@ -1158,10 +979,7 @@ export function StudioAgentDrawer({
               {/* Row 2: Status pill + connected account */}
               {(activeWorkSummary.status !== 'idle' || activeProvider?.account) && (
                 <div className="flex min-w-0 items-center gap-2 text-xs">
-                  {renderWorkStatusBadge(
-                    activeWorkSummary.status,
-                    activeWorkSummary.runningSubtasks,
-                  )}
+                  <WorkStatusBadge {...activeWorkSummary} />
                   {activeProvider?.account && (
                     <span className="text-muted-foreground flex min-w-0 items-center gap-1 truncate">
                       <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -1384,7 +1202,7 @@ export function StudioAgentDrawer({
                             <p className="min-w-0 flex-1 truncate text-xs font-semibold">
                               {tr.title}
                             </p>
-                            {renderWorkStatusBadge(trWork.status, trWork.runningSubtasks)}
+                            <WorkStatusBadge {...trWork} />
                           </div>
                           <p className="text-muted-foreground text-xs">
                             {tr.providerId}
@@ -1747,88 +1565,12 @@ export function StudioAgentDrawer({
         </Button>
       )}
 
-      <EngineSettingsDialog
-        open={connectOpen}
-        onOpenChange={setConnectOpen}
-        appName="Ghost Writer"
-        isolatedProfileLabel={isEn ? 'Isolated GW profile' : 'Perfil isolado GW'}
-        providers={providers}
-        activeProviderId={providerId}
-        selectedModel={model !== 'auto' ? model : undefined}
-        models={models}
-        userName={userName}
-        userRole={userRole}
-        onSelectProvider={(id) => handleSelectProvider(id as AgentProviderId)}
-        onSelectModel={(nextModel) => handleSelectModel(nextModel || 'auto')}
-        onInstallProvider={async (id) => {
-          await agentRepository.installProvider(id as AgentProviderId)
-        }}
-        onLoginProvider={async (id) => {
-          const res = await agentRepository.loginProvider(id as AgentProviderId)
-          clearCachedModels(id as AgentProviderId)
-          return res
-        }}
-        onDisconnectProvider={async (id) => {
-          await agentRepository.logoutProvider(id as AgentProviderId)
-          clearCachedModels(id as AgentProviderId)
-        }}
-        onRefresh={refreshProviders}
-        onSaveUserProfile={async (profile) => {
-          setUserName(profile.userName)
-          setUserRole(profile.userRole)
-          await agentRepository.savePrefs(profile)
-        }}
-        extraTabs={[
-          {
-            id: 'decision',
-            label: t('desk.triage'),
-            icon: <KeyRound className="size-3.5" />,
-            content: <DecisionSettings providers={providers} activeStudioProviderId={providerId}
-              byokModels={byokModels} byokProviders={byokProviders} />,
-          },
-          {
-            id: 'byok',
-            label: isEn ? 'API Keys (BYOK)' : 'Chaves API (BYOK)',
-            icon: <KeyRound className="size-3.5" />,
-            content: (
-              <ByokSettingsPanel
-                providers={providers}
-                activeStudioProviderId={providerId}
-                byokProviders={byokProviders}
-                byokModels={byokModels}
-                byokPresets={byokPresets}
-                fetchModels={(prov, refresh) =>
-                  agentRepository.listModels(prov as AgentProviderId, refresh)
-                }
-                onSaveByokProvider={async (input) => {
-                  const res = await agentRepository.saveByokProvider(input)
-                  setByokProviders(res.providers)
-                }}
-                onTestByokProvider={(id) => agentRepository.testByokProvider(id)}
-                onDeleteByokProvider={async (id) => {
-                  const res = await agentRepository.deleteByokProvider(id)
-                  setByokProviders(res.providers)
-                }}
-                onSaveByokModel={async (input) => {
-                  const res = await agentRepository.saveByokModel(input)
-                  setByokModels(res.models)
-                }}
-                onTestByokModel={(id) => agentRepository.testByokModel(id)}
-                onDeleteByokModel={async (id) => {
-                  const res = await agentRepository.deleteByokModel(id)
-                  setByokModels(res.models)
-                }}
-              />
-            ),
-          },
-          {
-            id: 'observability',
-            label: isEn ? 'Usage & Logs' : 'Consumo & Logs',
-            icon: <Activity className="size-3.5" />,
-            content: <ObservabilityPanel loadUsage={(p) => agentRepository.getUsage(p)} />,
-          },
-        ]}
-      />
+      {connectOpen && <CoauthorSettings
+        onOpenChange={setConnectOpen} providers={providers} providerId={providerId} model={model}
+        models={models} userName={userName} userRole={userRole}
+        onSelectProvider={handleSelectProvider} onSelectModel={handleSelectModel}
+        onRefresh={refreshProviders} onProfile={profile=>{setUserName(profile.userName);setUserRole(profile.userRole)}}
+      />}
 
       <AppConfirmDialog
         open={Boolean(pendingDeliverBatch && pendingDeliverBatch.length > 0)}

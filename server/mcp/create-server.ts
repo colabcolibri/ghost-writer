@@ -44,7 +44,7 @@ export interface McpDocsSnapshot {
 
 const SERVER_INSTRUCTIONS = [
   'Você está conectado ao Ghost Writer (Ateliê de Livros) via MCP local.',
-  'Comece listando os livros com gw_list_books e inspecionando a estrutura (incluindo agentContext e nonfictionTaxonomy) com gw_get_book_overview.',
+  'Use o bookId em foco. Consulte gw_editorial_memory para decisões e contexto relevantes. Liste livros só se precisar localizar o alvo.',
   'Use gw_search_book para localizar trechos exatos/literais e gw_get_chapter para ler apenas os capítulos necessários.',
   'Em livros de Não-Ficção, use gw_semantic_search para buscar por significado (em capítulos, conceitos e conhecimento/) e gw_vector_analysis para obter cobertura determinística de conceitos, conceitos descobertos e sobreposições entre capítulos antes de auditar.',
   'Para ajustar diretrizes de IA (voz, público, estilo visual, regras) ou a taxonomia estruturante de Não-Ficção, use gw_mutate_book (target: "agent_context" | "taxonomy").',
@@ -57,7 +57,7 @@ const SERVER_INSTRUCTIONS = [
   markdownFootnoteHint,
   'Consulte o resource gw://guide/formatting antes de inserir notas de rodapé, imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
   'Consulte o resource gw://guide/auditing antes de executar auditorias estruturais, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.',
-  'Consulte o resource gw://guide/writing-review antes de executar revisões de escrita/prosa (saltos lógicos e transições, redundância, clareza/ritmo ou copidesque) — e dispare os revisores especialistas em paralelo via gw_mutate_subtask (action: "spawn") sempre que possível.',
+  'Consulte o resource gw://guide/writing-review antes de executar revisões de escrita/prosa (saltos lógicos e transições, redundância, clareza/ritmo ou copidesque). Delegue apenas análises independentes via gw_mutate_subtask. Um editor consolida os resultados e valida as referências.',
   'Consulte o resource gw://guide/book-creation quando o autor quiser começar ou estruturar um livro do zero (Ficção ou Não-Ficção) passo a passo.',
   'Leia capítulos extensos com gw_get_chapter(limit=6000, offset=0). Use nextOffset se necessário. Ao editar, envie expectedRevision da leitura e prefira replace em trechos. Nunca substitua o capítulo inteiro por uma leitura parcial.',
   'Use gw_list_skills, gw_read_skill e gw_read_skill_reference para consultar skills editoriais no padrão agentskills.io (SKILL.md) sob demanda.',

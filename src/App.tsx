@@ -930,6 +930,7 @@ function WriterApp() {
       />
 
       <StudioAgentDrawer
+        key={bundle.meta.id}
         beforeSend={flushSave}
         reload={reloadActiveBookSilent}
         open={agentChatOpen}

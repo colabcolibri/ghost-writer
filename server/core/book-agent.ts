@@ -1,3 +1,4 @@
+import { INBOX_BATCH_SIZE } from '../../src/lib/agent-limits.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   ensureManagedMcpConfig,
@@ -54,6 +55,8 @@ export async function handleBookAgentChatStream(
 ): Promise<void> {
   return coreHandleAgentChatStream(req, res, payload, {
     ...opts,
+    inboxBookId: payload.scopeBookId ?? payload.context?.bookId,
+    inboxBatchSize: INBOX_BATCH_SIZE,
     resolveScope: (root, url, bookId) => resolveScopedAgentEnv(root, url, payload.scopeBookId ?? bookId),
   })
 }
