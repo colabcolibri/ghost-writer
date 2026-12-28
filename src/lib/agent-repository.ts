@@ -280,6 +280,7 @@ export const agentRepository = {
       prompt: string
       sessionId?: string
       scopeBookId?: string
+      skillId?: string
       context?: StudioContextPayload
       attachments?: AgentChatAttachment[]
     },

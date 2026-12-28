@@ -541,7 +541,7 @@ function WriterApp() {
     add(book, t('overview.exportPdf'), () => setPdfPreviewScope('book'))
     add(book, t('overview.exportWebReader'), () => overview('reader'))
     add(author, 'Chat', () => showAgent('chat'), 'provedor modelo conexão ia')
-    add(author, isEn ? 'Subagents' : 'Subagentes', () => showAgent('tasks'))
+    add(author, t('workshop.jobs'), () => showAgent('tasks'))
     add(author, isEn ? 'Activity' : 'Atividade', () => showAgent('activity'), 'ferramentas tools')
     add(author, t('agent.savedThreads'), () => showAgent('history'))
     add(author, t('overview.agentsTitle'), () => overview('agents'), 'contexto')

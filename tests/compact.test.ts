@@ -47,6 +47,35 @@ test('Compact writer preserves direct calls and scopes nested operations', async
     assert.ok(!result.isError, JSON.stringify(result.content))
     return JSON.parse((result.content as { text: string }[])[0].text)
   }
+  const { editSkill } = await import('../server/core/coauthor-skills.ts')
+  const skill = (
+    await editSkill(root, {
+      action: 'save',
+      name: 'Narrador',
+      description: 'Revisar voz',
+      body: 'Primeira pessoa.',
+    })
+  ).find((s) => !s.builtin)!
+  assert.equal((await load('gw_read_skill', { skillId: skill.slug })).body, skill.body)
+  const { locateMemory, readPreferences, savePreference } =
+    await import('../server/core/author-memory.ts')
+  const address = { bookId: id, chapterId: 'cap-01' }
+  const pref = (await readPreferences(root, await locateMemory(root, address))).find(
+    (s) => s.scope === 'chapter',
+  )!
+  await savePreference(root, { ...pref, ...address, text: 'Use o presente.' })
+  const profile = await load('gw_execute', {
+    code: 'const c=read("gw_review_overview").rows[0];return read("gw_editorial_memory",{chapterId:c.id}).preferences',
+  })
+  assert.deepEqual(profile.result, [{ scope: 'chapter', text: 'Use o presente.' }])
+  assert.equal(profile.operations, 2)
+  assert.ok(
+    (
+      await call('gw_execute', {
+        code: 'return read("gw_editorial_memory",{bookId:' + JSON.stringify(other.id) + '})',
+      })
+    ).isError,
+  )
   const review = await load('gw_action', { name: 'gw_review_overview', args: { scope: 'book' } })
   assert.equal(review.rows[0].id, 'cap-01')
   assert.ok(!JSON.stringify(review).includes('Sunrise'))

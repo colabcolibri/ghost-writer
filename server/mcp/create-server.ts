@@ -1,8 +1,7 @@
 import { compactHint, registerCompact } from './compact.ts'
-import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import {skillStore} from '../core/coauthor-skills.ts'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
-import { markdownFootnoteHint, FilesystemSkillStore, registerSkillDirectoryTools } from '@ghost/engine'
+import { markdownFootnoteHint, registerSkillDirectoryTools } from '@ghost/engine'
 import { registerEditorialResources } from './resources.ts'
 import { registerBookTools } from './tools/books.ts'
 import { registerChapterTools } from './tools/chapters.ts'
@@ -49,7 +48,7 @@ const SERVER_INSTRUCTIONS = [
   'Em livros de Não-Ficção, use gw_semantic_search para buscar por significado (em capítulos, conceitos e conhecimento/) e gw_vector_analysis para obter cobertura determinística de conceitos, conceitos descobertos e sobreposições entre capítulos antes de auditar.',
   'Para ajustar diretrizes de IA (voz, público, estilo visual, regras) ou a taxonomia estruturante de Não-Ficção, use gw_mutate_book (target: "agent_context" | "taxonomy").',
   'Prefira gw_mutate_chapter (action: "replace") para edições pontuais e tools granulares (gw_mutate_entity, gw_mutate_illustration, gw_mutate_tags) em vez de reescrever arquivos inteiros.',
-  'Continuidade & Costura de Prosa Obrigatória: ao escrever, revisar ou editar qualquer capítulo, leia também o final do capítulo anterior e a abertura do próximo (via gw_get_chapter) para garantir transição fluida entre capítulos, e valide a costura lógica parágrafo a parágrafo evitando saltos lógicos.',
+  'Em revisões de continuidade, use gw_review_overview com compare para conferir as transições. Em ajustes locais consulte apenas os trechos necessários.',
   'Consulte a Base de Conhecimento (conhecimento/) com gw_list_knowledge_files, gw_read_knowledge_file e gw_search_knowledge antes de escrever ou auditar lore e regras.',
   'Use gw_mutate_illustration (action: "save_image") para salvar ilustrações (assets) ou fotos 3x4 e referências (references), e vincule o avatar 3x4 do personagem via avatarImage em gw_mutate_entity (target: "character", action: "upsert").',
   'Consistência Visual Obrigatória: antes de gerar ou salvar qualquer imagem, consulte gw_get_characters (physicalTraits, visualStyle, avatarImage, referenceImages), gw_get_illustrations e gw_list_images para reutilizar as referências visuais existentes dos personagens e cenários.',
@@ -62,9 +61,6 @@ const SERVER_INSTRUCTIONS = [
   'Leia capítulos extensos com gw_get_chapter(limit=6000, offset=0). Use nextOffset se necessário. Ao editar, envie expectedRevision da leitura e prefira replace em trechos. Nunca substitua o capítulo inteiro por uma leitura parcial.',
   'Use gw_list_skills, gw_read_skill e gw_read_skill_reference para consultar skills editoriais no padrão agentskills.io (SKILL.md) sob demanda.',
 ]
-
-const __mcpDirname = path.dirname(fileURLToPath(import.meta.url))
-const BUILTIN_SKILLS_DIR = path.resolve(__mcpDirname, '../../skills')
 
 export function createGhostWriterMcpServer(
   booksRoot: string,
@@ -116,10 +112,7 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   onCategory?.('Skills (agentskills.io)')
   registerSkillDirectoryTools(server, {
     prefix: 'gw',
-    store: new FilesystemSkillStore({
-      builtinDir: BUILTIN_SKILLS_DIR,
-      customDir: path.join(booksRoot, '.skills'),
-    }),
+    store: skillStore(booksRoot),
   })
 }
 

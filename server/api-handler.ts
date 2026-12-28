@@ -1,3 +1,4 @@
+import {coauthorRequest} from './coauthor-handler.ts'
 import {chapterHistory} from './core/chapter-history.ts'
 import { planReview } from './core/review-planner.ts'
 import { editorialReview } from './core/editorial-review.ts'
@@ -299,6 +300,10 @@ export function createWriterApiDispatcher(options: {
           const method = req.method || 'GET'
           const mcpUrl = `${apiBaseUrl}/mcp`
 
+          if(parts.length===2&&parts[0]==='coauthor'){
+            const root=await resolveEffectiveBooksRoot(projectRoot)
+            return coauthorRequest(root,parts[1],url,req,res)
+          }
           if (method === 'GET' && parts.length === 1 && parts[0] === 'usage') {
             const daysParam = url.searchParams.get('days')
             const dateParam = url.searchParams.get('date') || undefined
@@ -507,6 +512,7 @@ export function createWriterApiDispatcher(options: {
               prompt: string
               sessionId?: string
               scopeBookId?: string
+              skillId?: string
               context?: StudioContextPayload
               attachments?: AgentChatAttachment[]
             }>(req)

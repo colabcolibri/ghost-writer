@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { FileCheck2 } from 'lucide-react'
 import { AppDialog, Button } from '@/components'
 import { useI18n } from '@/i18n'
 import { requestJson } from '@/lib/book-repository'
 
+const Memory = lazy(() => import('./CoauthorMemory'))
 type Suggestion = {
+  chapterId: string
   id: string
   title: string
   search: string
@@ -25,12 +27,16 @@ export function Proposals({
   const { t } = useI18n()
   const url = '/api/books/' + encodeURIComponent(bookId) + '/proposals'
   const [open, setOpen] = useState(false)
+  const [remember, setRemember] = useState(false)
+  const [decision, setDecision] = useState<{ chapterId: string; note: string }>()
   const [busy, setBusy] = useState(false)
   const [items, setItems] = useState<Suggestion[]>([])
   const [error, setError] = useState('')
   async function review(item?: Suggestion, action?: 'accept' | 'reject') {
     setOpen(true)
     setBusy(true)
+    setRemember(false)
+    setDecision(undefined)
     setError('')
     try {
       if (item) {
@@ -38,6 +44,16 @@ export function Proposals({
         await requestJson(url, {
           method: 'POST',
           body: JSON.stringify({ id: item.id, version: item.version, action }),
+        })
+        const sample = (text: string) => (text.length > 90 ? text.slice(0, 89) + '…' : text)
+        const preferred = action === 'accept' ? item.replace : item.search
+        const avoided = action === 'accept' ? item.search : item.replace
+        setDecision({
+          chapterId: item.chapterId,
+          note:
+            preferred && avoided
+              ? t('workshop.prefer', { preferred: sample(preferred), avoided: sample(avoided) })
+              : '',
         })
         if (action === 'accept') await reload()
       }
@@ -66,14 +82,38 @@ export function Proposals({
             {error}
           </p>
         )}
-        {!items.length && !busy && !error && (
+        {decision && (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-muted p-3 text-sm">
+            <span>{t('workshop.remember')}</span>
+            <Button
+              size="sm"
+              variant="outline"
+              aria-expanded={remember}
+              onClick={() => setRemember(!remember)}
+            >
+              {t('workshop.tools')}
+            </Button>
+            {remember && (
+              <div className="w-full bg-card rounded-xl p-4">
+                <Suspense fallback={<span role="status">{t('common.loading')}</span>}>
+                  <Memory bookId={bookId} chapterId={decision.chapterId} draftNote={decision.note} />
+                </Suspense>
+              </div>
+            )}
+          </div>
+        )}
+        {!decision && !items.length && !busy && !error && (
           <p className="text-muted-foreground text-sm">{t('suggestions.empty')}</p>
         )}
         {items.map((item) => (
           <article key={item.id} className="space-y-3 border-b py-4 text-sm">
             <h3 className="font-semibold">{item.title}</h3>
             <p>{item.reason}</p>
-            {item.stale && <p role="status" className="text-muted-foreground">{t('desk.staleEdit')}</p>}
+            {item.stale && (
+              <p role="status" className="text-muted-foreground">
+                {t('desk.staleEdit')}
+              </p>
+            )}
             <div className="grid gap-3 md:grid-cols-2">
               <div className="min-w-0 rounded-xl bg-muted p-4">
                 <h4 className="mb-2 font-semibold">{t('suggestions.before')}</h4>
@@ -95,7 +135,11 @@ export function Proposals({
               >
                 {t('suggestions.reject')}
               </Button>
-              <Button size="sm" disabled={busy || item.stale} onClick={() => void review(item, 'accept')}>
+              <Button
+                size="sm"
+                disabled={busy || item.stale}
+                onClick={() => void review(item, 'accept')}
+              >
                 {t('suggestions.accept')}
               </Button>
             </div>

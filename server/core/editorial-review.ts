@@ -1,3 +1,4 @@
+import { overlapIndex, paragraphKeys } from './paragraph-overlap.ts'
 import { reviewRanges } from './review-ranges.ts'
 import type { ReviewReport, ReviewRow } from '../../src/types/review.ts'
 import fs from 'node:fs/promises'
@@ -21,6 +22,7 @@ export const reviewQuery = z.object({
 })
 type Query = z.input<typeof reviewQuery>
 type Unit = ReviewRow & {
+  keys?: string[]
   first?: string
   last?: string
   opening?: string
@@ -73,7 +75,7 @@ function totals(rows: Unit[]) {
   )
 }
 // Bounded derived data only. Revisions for writes are always recomputed from disk.
-type Summary = { words: number; opening: string; ending: string; revision: string }
+type Summary = { keys: string[]; words: number; opening: string; ending: string; revision: string }
 const cache = new Map<string, { stamp: string; summary: Summary }>()
 async function summarize(file: string, root: string) {
   const real = await fs.realpath(file)
@@ -85,6 +87,7 @@ async function summarize(file: string, root: string) {
   const text = await fs.readFile(real, 'utf8')
   const excerpt = text.trim()
   const summary = {
+    keys: paragraphKeys(text),
     words: countWords(text),
     opening: excerpt.slice(0, 320),
     ending: excerpt.slice(-320),
@@ -107,6 +110,7 @@ async function inspect(dir: string, id: string) {
       counts.set(key, (counts.get(key) || 0) + 1)
   }
   const chapters: Unit[] = []
+  const overlap = overlapIndex()
   const root = await fs.realpath(dir)
   for (const ch of meta.chapters
     .filter((c) => !c.kind || c.kind === 'chapter')
@@ -134,6 +138,7 @@ async function inspect(dir: string, id: string) {
       first: ch.id,
       last: ch.id,
       ...summary,
+      repeatedParagraphs: overlap(ch.id, summary ? [summary] : []),
     })
   }
   const data = signals(notes)
@@ -172,7 +177,9 @@ function page(rows: Unit[], q: z.output<typeof reviewQuery>) {
     ranges: offset === 0 && !compare ? reviewRanges(rows) : undefined,
     ...totals(rows),
     nextOffset: offset + limit < rows.length ? offset + limit : null,
-    rows: rows.slice(offset, offset + limit).map(({ opening, ending, first, last, ...item }) => item),
+    rows: rows
+      .slice(offset, offset + limit)
+      .map(({ keys, opening, ending, first, last, ...item }) => item),
     selection,
   }
 }
@@ -197,13 +204,15 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
   if (collection.id !== loc.collectionId || !collection.tomes.some((t) => t.bookId === q.bookId))
     throw Error('Invalid collection')
   const rows: Unit[] = []
+  const overlap = overlapIndex()
   const base = await fs.realpath(dir)
   for (const tome of [...collection.tomes].sort((a, b) => a.order - b.order)) {
     const id = sanitizeSegment(tome.bookId)
     const child = path.join(dir, 'tomes', id)
     if ((await fs.realpath(child)) !== path.join(base, 'tomes', id) || rows.some((row) => row.id === id))
       throw Error('Invalid tome')
-    rows.push((await inspect(child, id)).volume)
+    const { volume, chapters } = await inspect(child, id)
+    rows.push({ ...volume, repeatedParagraphs: overlap(id, chapters) })
   }
   const shared = signals(await readThreadsFile(dir))
   return {

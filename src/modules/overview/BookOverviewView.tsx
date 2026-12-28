@@ -1,3 +1,4 @@
+import {CoauthorTools} from '@/modules/agent/CoauthorTools'
 import {ReviewDesk} from '@/modules/review/ReviewDesk'
 import {ClipboardCheck} from 'lucide-react'
 import { useBookProgress } from '@/lib/use-book-progress'
@@ -308,6 +309,7 @@ export function BookOverviewView({
                 </Button>
               </CardHeader>
               <CardContent>
+                <div className="mb-4"><CoauthorTools bookId={meta.id}/></div>
                 {AGENT_CONTEXT_FIELDS.every((f) => !meta.agentContext?.[f.key]?.trim()) ? (
                   <p className="text-muted-foreground text-sm">{t('overview.agentsEmpty')}</p>
                 ) : (

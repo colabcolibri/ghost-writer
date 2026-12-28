@@ -46,7 +46,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
     {
       title: 'Revisão editorial de livro ou coleção',
       description:
-        'Mapa paginado do miolo. scope book lista capítulos, collection lista volumes. compare retorna final do primeiro e abertura do segundo. Alertas e fios no topo pertencem ao escopo escolhido. Use nextOffset.',
+        'Mapa paginado do miolo. scope book lista capítulos, collection lista volumes. compare retorna final do primeiro e abertura do segundo. Alertas e fios no topo pertencem ao escopo escolhido. repeatedParagraphs indica parágrafos longos também presentes em itens anteriores, sem avaliar intenção. Use nextOffset.',
       inputSchema: reviewQuery.shape,
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

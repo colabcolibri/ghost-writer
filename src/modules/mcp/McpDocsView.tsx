@@ -332,9 +332,9 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                       icon={<BookOpen className="size-4" />}
                     />
                     <AppStatCard
-                      label={isEn ? 'Subagents' : 'Subagentes'}
-                      value={isEn ? 'Parallel' : 'Paralelo'}
-                      hint="gw_mutate_subtask"
+                      label={isEn ? 'Coauthor reads' : 'Leituras do Coautor'}
+                      value={isEn ? 'Up to 6' : 'Até 6'}
+                      hint="gw_execute"
                       icon={<Cpu className="size-4" />}
                     />
                     <AppStatCard

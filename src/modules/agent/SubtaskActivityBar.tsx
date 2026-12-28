@@ -306,11 +306,11 @@ export function SubtaskActivityBar({
         title={
           confirmAction?.kind === 'cancel'
             ? isEn
-              ? 'Cancel running subagent?'
-              : 'Cancelar subagente em andamento?'
+              ? 'Cancel running task?'
+              : 'Cancelar trabalho em andamento?'
             : isEn
-              ? 'Delete subagent record?'
-              : 'Excluir subagente do histórico?'
+              ? 'Delete task record?'
+              : 'Excluir trabalho do histórico?'
         }
         description={
           confirmAction?.kind === 'cancel'
@@ -319,13 +319,13 @@ export function SubtaskActivityBar({
               : `Isso vai interromper "${confirmAction.task.title}" antes de concluir o trabalho.`
             : isEn
               ? `This will permanently remove "${confirmAction?.task.title || ''}" and its output from the subtasks list.`
-              : `Isso vai remover permanentemente "${confirmAction?.task.title || ''}" e o resultado dele da lista de subagentes.`
+              : `Isso vai remover permanentemente "${confirmAction?.task.title || ''}" e o resultado dele da lista de trabalhos.`
         }
         confirmLabel={
           confirmAction?.kind === 'cancel'
             ? isEn
               ? 'Cancel subagent'
-              : 'Cancelar subagente'
+              : 'Cancelar trabalho'
             : isEn
               ? 'Delete'
               : 'Excluir'

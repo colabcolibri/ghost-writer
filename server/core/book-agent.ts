@@ -1,3 +1,4 @@
+import { composeTurn, turnContext } from './coauthor-harness.ts'
 import { INBOX_BATCH_SIZE } from '../../src/lib/agent-limits.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
@@ -43,6 +44,7 @@ export async function handleBookAgentChatStream(
   res: ServerResponse,
   payload: {
     scopeBookId?: string
+    skillId?: string
     runId?: string
     providerId: AgentProviderId
     model?: string
@@ -53,7 +55,11 @@ export async function handleBookAgentChatStream(
   },
   opts: { booksRoot: string; mcpUrl: string },
 ): Promise<void> {
+  if (payload.scopeBookId && payload.context?.bookId && payload.scopeBookId !== payload.context.bookId)
+    throw Error('Book scope mismatch')
+  const extras = await turnContext(opts.booksRoot, payload.prompt, payload.context, payload.skillId)
   return coreHandleAgentChatStream(req, res, payload, {
+    buildPrompt: (turn) => composeTurn(turn, extras, process.env.GW_MCP_MODE !== 'classic'),
     ...opts,
     inboxBookId: payload.scopeBookId ?? payload.context?.bookId,
     inboxBatchSize: INBOX_BATCH_SIZE,

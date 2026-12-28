@@ -1,8 +1,9 @@
+import {CoauthorTools,type SkillChoice} from './CoauthorTools'
 import { CoauthorSettings } from './CoauthorSettings'
 import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
 import { Proposals } from './Proposals'
 import { resumePrompt } from './conversation'
-import { MessagesSquare as DeskMessagesSquare, Network as DeskNetwork, Activity as DeskActivity, History as DeskHistory } from 'lucide-react'
+import { CoauthorNavigation, type AgentView } from './CoauthorNavigation'
 import { useCoauthorWindow } from './use-coauthor-window'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -85,7 +86,7 @@ export interface QueuedAgentPrompt {
   displayLabel?: string
 }
 
-export type AgentView = 'chat' | 'tasks' | 'activity' | 'history'
+export type {AgentView} from './CoauthorNavigation'
 
 interface StudioAgentDrawerProps {
   reload: () => Promise<void>
@@ -149,6 +150,8 @@ export function StudioAgentDrawer({
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
+  const [chosen,setChosen]=useState<SkillChoice>()
+  useEffect(()=>setChosen(undefined),[activeThreadId,bookKey,includeContext])
   const [pendingDeleteThread, setPendingDeleteThread] = useState<SavedAgentThread | null>(null)
   const [pendingDeliverBatch, setPendingDeliverBatch] = useState<AgentSubtaskRecord[] | null>(null)
   const [sessionId, setSessionId] = useState<string | undefined>(undefined)
@@ -454,7 +457,11 @@ export function StudioAgentDrawer({
   const refreshProviders = useCallback(async () => {
     setLoadingProviders(true)
     try {
-      const list = await agentRepository.listProviders()
+      let list = await agentRepository.listProviders()
+      // The first Antigravity startup can outlast the CLI readiness probe.
+      if (list.some(p => p.id === 'agy' && p.installed && !p.authenticated)) {
+        list = await agentRepository.listProviders().catch(() => list)
+      }
       setProviders(list)
       setProviderId((prev) => {
         const current = list.find((p) => p.id === prev)
@@ -603,6 +610,7 @@ export function StudioAgentDrawer({
       displayLabel?: string,
       attachments?: AgentChatAttachment[],
       quotes?: QuotedChatMessage[],
+      skill?:SkillChoice,
     ) => {
       const clean = promptText.trim()
       const validAttachments = attachments && attachments.length > 0 ? attachments : undefined
@@ -635,6 +643,7 @@ export function StudioAgentDrawer({
       }
 
       setModelPickerOpen(false)
+      if(skill)setChosen(undefined)
 
       const threadId = activeThreadId || createId('chat')
       if (!activeThreadId) {
@@ -685,6 +694,7 @@ export function StudioAgentDrawer({
             prompt: resumePrompt(effectivePrompt,messages,includeContext && !sessionId),
             sessionId: includeContext ? sessionId : undefined,
             scopeBookId: context.bookId,
+            skillId:includeContext?skill?.slug:undefined,
             context: includeContext
               ? { ...context, threadId, locale }
               : { threadId, locale },
@@ -884,7 +894,7 @@ export function StudioAgentDrawer({
     setPendingAttachments([])
     const quotesToSend = quotedMessages.length > 0 ? [...quotedMessages] : undefined
     setQuotedMessages([])
-    void sendMessage(content, undefined, attachmentsToSend, quotesToSend)
+    void sendMessage(content, undefined, attachmentsToSend, quotesToSend,chosen)
     return true
   }
 
@@ -1126,18 +1136,9 @@ export function StudioAgentDrawer({
             </ScrollArea>
           )}
 
-        <div className="desk-tabs coauthor-tabs flex shrink-0 flex-wrap">
-          {([
-            ['chat', DeskMessagesSquare, 'Chat'],
-            ['tasks', DeskNetwork, (isEn ? 'Subagents' : 'Subagentes') + (subtasks.length ? ' · ' + subtasks.length : '')],
-            ['activity', DeskActivity, isEn ? 'Activity' : 'Atividade'],
-            ['history', DeskHistory, t('app.historyButton')],
-          ] as const).map(([id, Icon, label]) => (
-            <Button key={id} size="sm" variant={view === id ? 'secondary' : 'ghost'}
-              className="h-8 flex-1 px-2 text-xs" aria-pressed={view === id}
-              onClick={() => onViewChange(id)}><Icon aria-hidden />{label}</Button>
-          ))}
-        </div>
+        <CoauthorNavigation view={view} select={onViewChange} count={subtasks.length}>
+          {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
+        </CoauthorNavigation>
         {view === 'activity' ? (
           <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-3 p-4">
@@ -1459,7 +1460,8 @@ export function StudioAgentDrawer({
                     : t('agent.contextPaused')}
                 </span>
               </div>
-              {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
+              {context.bookId && <CoauthorTools bookId={context.bookId} chapterId={context.chapterId}
+                onChoose={includeContext ? skill=>{onViewChange('chat');setChosen(skill)}:undefined}/>}
               <Button variant="ghost" size="icon" aria-label={t('agent.toggleContext')} aria-pressed={includeContext}
                 onClick={() => setIncludeContext((prev) => !prev)} title={t('agent.toggleContext')}>
                 {includeContext ? <Eye/> : <EyeOff/>}
@@ -1472,7 +1474,7 @@ export function StudioAgentDrawer({
               <span className="truncate font-medium">
                 {isEn
                   ? `${pendingInboxSubtasks.length} completed subtask(s) queued`
-                  : `${pendingInboxSubtasks.length} sub-task(s) pronta(s) na fila`}
+                  : `${pendingInboxSubtasks.length} trabalho(s) pronto(s) na fila`}
                 {runningThreadSubtasksCount > 0
                   ? isEn
                     ? ` · ${runningThreadSubtasksCount} still running`
@@ -1500,6 +1502,7 @@ export function StudioAgentDrawer({
             </div>
           )}
 
+          {chosen&&includeContext&&<Button size="sm" variant="secondary" className="max-w-full rounded-full" aria-label={t('workshop.remove',{name:chosen.name})} onClick={()=>setChosen(undefined)}><span className="truncate">{chosen.name}</span><X/></Button>}
           <ChatComposer
             value={draft}
             onChange={setDraft}
@@ -1578,7 +1581,7 @@ export function StudioAgentDrawer({
         title={
           isEn
             ? 'Deliver completed subtasks now?'
-            : 'Entregar sub-tasks prontas agora?'
+            : 'Entregar resultados ao Coautor?'
         }
         description={
           isEn
@@ -1586,12 +1589,12 @@ export function StudioAgentDrawer({
                 runningThreadSubtasksCount > 0
                   ? ` (and ${runningThreadSubtasksCount} still running in parallel)`
                   : ''
-              }. Delivering now will wake the main agent to process what is ready — any other running subtasks will keep working normally in the background.`
-            : `Você tem ${pendingDeliverBatch?.length || 0} sub-task(s) pronta(s) na fila${
+              }. The Coauthor will review available results. Other tasks will continue in the background.`
+            : `Você tem ${pendingDeliverBatch?.length || 0} trabalho(s) pronto(s) na fila${
                 runningThreadSubtasksCount > 0
                   ? ` (e ${runningThreadSubtasksCount} ainda rodando em paralelo)`
                   : ''
-              }. Entregar agora vai acordar o agente principal para processar o que já ficou pronto — as outras continuam trabalhando normalmente em background.`
+              }. O Coautor vai analisar os resultados disponíveis. Os outros trabalhos continuam em segundo plano.`
         }
         confirmLabel={isEn ? 'Deliver now' : 'Entregar agora'}
         onConfirm={() => {

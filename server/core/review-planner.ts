@@ -37,6 +37,9 @@ function compile(report: ReviewReport, rows: ReturnType<typeof candidates>): Dec
       title: r.title,
       words: r.words,
       alerts: r.alerts,
+      ...('repeatedParagraphs' in r && r.repeatedParagraphs?.length
+        ? { repeatedParagraphs: r.repeatedParagraphs.reduce((sum, m) => sum + m.count, 0) }
+        : {}),
       ...('text' in r ? { edge: r.text } : {}),
     })),
   }

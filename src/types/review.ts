@@ -7,6 +7,7 @@ export interface ReviewTotals {
   missing: number
 }
 export interface ReviewRow extends ReviewTotals {
+  repeatedParagraphs?: Array<{id:string;count:number}>
   id: string
   title: string
   alerts: number

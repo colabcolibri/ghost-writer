@@ -46,6 +46,14 @@ function friendlyToolName(
 
   const isNonFiction = bookKind === 'nonfiction'
   const map: Record<string, [string, string]> = {
+    execute: ['Combinou leituras', 'Combined reads'],
+    discover: ['Localizou ferramentas', 'Found tools'],
+    describe: ['Consultou instruções', 'Checked tool details'],
+    action: ['Executou uma operação', 'Ran an operation'],
+    read_skill: ['Consultou uma habilidade', 'Read a skill'],
+    editorial_memory: ['Consultou a memória editorial', 'Checked editorial memory'],
+    review_overview: ['Analisou a estrutura editorial', 'Checked editorial structure'],
+    propose_edit: ['Preparou uma proposta', 'Prepared a proposal'],
     list_books: ['Listou livros', 'Listed books'],
     get_book_overview: ['Leu visão geral do livro', 'Read book overview'],
     update_book_layout: ['Atualizou estilo/layout do livro', 'Updated book layout & image style'],
@@ -90,14 +98,14 @@ function friendlyToolName(
     write_file: ['Escreveu arquivo', 'Wrote file'],
     list_resources: ['Consultou guias MCP', 'Checked MCP guides'],
     read_resource: ['Leu guia MCP', 'Read MCP guide'],
-    spawn_subtask: ['Subagente paralelo', 'Parallel subagent'],
-    list_subtasks: ['Consultou subagentes', 'Checked subagents'],
-    get_subtask: ['Leu retorno de subagente', 'Read subagent result'],
-    cancel_subtask: ['Cancelou subagente', 'Cancelled subagent'],
-    invoke_subagent: ['Subagente', 'Subagent'],
-    task: ['Subagente', 'Subagent'],
-    agent: ['Subagente', 'Subagent'],
-    spawn_agent: ['Subagente', 'Subagent'],
+    spawn_subtask: ['Trabalho paralelo', 'Parallel task'],
+    list_subtasks: ['Consultou trabalhos', 'Checked tasks'],
+    get_subtask: ['Leu retorno de trabalho', 'Read task result'],
+    cancel_subtask: ['Cancelou trabalho', 'Cancelled task'],
+    invoke_subagent: ['Trabalho', 'Task'],
+    task: ['Trabalho', 'Task'],
+    agent: ['Trabalho', 'Task'],
+    spawn_agent: ['Trabalho', 'Task'],
   }
 
   const found = map[name.toLowerCase()] || map[name]
@@ -287,7 +295,7 @@ export function ToolActivityList({
                 {linkedSubtask?.result && (
                   <div className="space-y-1">
                     <p className="text-muted-foreground text-xs font-medium">
-                      {isEn ? 'Subagent summary' : 'Resumo do subagente'}
+                      {isEn ? 'Task summary' : 'Resumo do trabalho'}
                     </p>
                     <ScrollArea className="min-h-0 max-h-44">
                       <pre className="bg-surface/80 rounded-lg border p-2 font-sans text-xs leading-relaxed whitespace-pre-wrap break-words">

@@ -52,3 +52,11 @@ From **Overview → Editorial review**, select one chapter to compare snapshots,
 Configure **Coauthor → Connect → Editorial triage**. The decision role is shared by apps using the same Ghost profile. Automatic mode can use a native decision profile or a generative model. Check the displayed source and usage. A local suggestion indicates that no model recommendation was accepted. Automated tests use simulated responses and temporary workspaces.
 
 For scope rules, bounded retrieval, specialist delivery and recovery, see the [studio guide](estudio-local.md).
+
+## One Coauthor
+
+Use **Overview → Guidelines** for book-wide editorial direction. In the floating Coauthor, **Customize** manages local writing preferences and skills. Library preferences apply across books. Collection, book, part and chapter notes refine those preferences. Clear a note and save to remove it. Only save lasting preferences after reviewing proposed wording. The current provider receives relevant context when enabled.
+
+Skills are selected locally from names, descriptions and writing cues. Select a skill for one message with **Use in chat** or remove the chip to return to automatic matching. Longer instructions are available through `gw_read_skill`. **Work** tracks optional independent background tasks. The Coauthor brings the results together. **Proposals** lets you review changes and optionally keep a choice as a preference. Back up the library including `.skills` and `.coauthor`.
+
+The review report includes `repeatedParagraphs` across chapters or volumes. These are bounded normalized matches, not a judgment about authorial intent. See the [implementation limits](estudio-local.md#coautor-diretrizes-e-preferências).

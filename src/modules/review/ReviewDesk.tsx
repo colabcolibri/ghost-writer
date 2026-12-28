@@ -188,6 +188,9 @@ function Report({
                       ? ' · ' + t('desk.empty') + ' ' + row.empty
                       : ''}
                 </p>
+                {row.repeatedParagraphs?.map(match => (
+                  <p key={match.id} className="mt-1 text-xs text-primary">{t('desk.repeated',{count:match.count,other:r.rows.find(x=>x.id===match.id)?.title??match.id})}</p>
+                ))}
                 <div className="mt-2 h-1 rounded-full bg-muted">
                   <div
                     className="h-full rounded-full bg-primary/60"

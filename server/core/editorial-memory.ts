@@ -1,14 +1,10 @@
-import fs from 'node:fs/promises'
-import path from 'node:path'
+import { address, locateMemory, readPreferences } from './author-memory.ts'
 import { z } from 'zod'
 import { terms, relevance } from '../../src/lib/relevance.ts'
-import { resolveBookLocation, sanitizeSegment, type BookMetaFile } from './book-service.ts'
 import { readThreadsFile, type ThreadsFile } from './threads-service.ts'
 import { chapterRevision } from './chapter-revision.ts'
 
-export const memoryQuery = z.object({
-  bookId: z.string().min(1),
-  chapterId: z.string().min(1).optional(),
+export const memoryQuery = address.extend({
   query: z.string().max(512).default(''),
 })
 type Query = z.output<typeof memoryQuery>
@@ -62,26 +58,29 @@ function select(data: ThreadsFile, input: Query, scope: 'book' | 'collection') {
 }
 export async function editorialMemory(root: string, params: Query) {
   const input = memoryQuery.parse(params)
-  const { bookDir, collectionId, collectionDir } = await resolveBookLocation(
-    root,
-    sanitizeSegment(input.bookId),
-  )
-  const meta: BookMetaFile = JSON.parse(await fs.readFile(path.join(bookDir, 'book.json'), 'utf8'))
-  if (meta.id !== input.bookId) throw Error('Invalid volume')
-  const chapter = meta.chapters.find((c) => c.id === input.chapterId)
-  if (input.chapterId && !chapter) throw Error('Unknown chapter')
+  const location = await locateMemory(root, input)
+  const { bookDir, collectionDir, collectionId, meta, chapter, part } = location
+  const preferences = (await readPreferences(root, location))
+    .filter((x) => x.text)
+    .map(({ scope, text }) => ({
+      scope,
+      text: relevantLines(text, input.query, 280),
+    }))
   const context = meta.agentContext
   const scopes = [select(await readThreadsFile(bookDir), input, 'book')]
   if (collectionDir) scopes.push(select(await readThreadsFile(collectionDir), input, 'collection'))
   const memory = {
     bookId: meta.id,
     collectionId,
+    preferences,
+    part: part && { id: part.id, title: part.title.slice(0, 100) },
     chapter: chapter && {
       id: chapter.id,
       title: chapter.title.slice(0, 120),
       references: chapter.knowledgeRefs?.slice(0, 8),
     },
     author: {
+      visual: context?.imageStyleGuide?.slice(0, 180),
       voice: context?.writingVoice?.slice(0, 250),
       guidelines: context?.editorialGuidelines?.slice(0, 300),
       rules: context?.worldRules?.slice(0, 200),
@@ -89,7 +88,23 @@ export async function editorialMemory(root: string, params: Query) {
     },
     scopes,
   }
+  // Keep the most relevant matches even when all five levels have preferences.
+  while (JSON.stringify(memory).length > 6000) {
+    const longest = scopes.reduce((a, b) => (a.items.length >= b.items.length ? a : b))
+    if (!longest.items.pop()) break
+  }
   const text = JSON.stringify(memory)
   if (text.length > 6000) throw Error('Use a more specific query')
   return { ...memory, revision: chapterRevision(text) }
+}
+
+function relevantLines(text: string, query: string, max: number) {
+  const words = terms(query)
+  return text
+    .split(/\n+/)
+    .map((line) => ({ line, score: relevance(words, line) }))
+    .sort((a, b) => b.score - a.score)
+    .map((x) => x.line)
+    .join('\n')
+    .slice(0, max)
 }
