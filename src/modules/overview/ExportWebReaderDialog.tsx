@@ -1,3 +1,4 @@
+import { PublicationCheck } from '@/modules/editorial/PublicationCheck'
 import type { BookBundle } from '@/types/book'
 import { useState } from 'react'
 import { CheckCircle2, Download, FolderDown, Globe, Loader2, Shield } from 'lucide-react'
@@ -19,9 +20,6 @@ export function ExportWebReaderDialog({
 }: ExportWebReaderDialogProps) {
   const { t } = useI18n()
   const { id: bookId, title: bookTitle, chapters } = bundle.meta
-  const body = chapters.filter((ch) => !ch.kind || ch.kind === 'chapter')
-  const empty = body.filter((ch) => !bundle.chaptersContent[ch.id]?.trim())
-  const pending = body.filter((ch) => ch.status !== 'pronto')
   const [edition, setEdition] = useState(false)
   const [accessCode, setAccessCode] = useState('')
   const [protectCopy, setProtectCopy] = useState(false)
@@ -146,17 +144,7 @@ export function ExportWebReaderDialog({
             </Button>
           ))}
         </div>
-        <section className="space-y-2 rounded-xl border p-4 text-sm">
-          <h3 className="font-semibold">{t('overview.exportCheck', { count: body.length })}</h3>
-          <p className="text-muted-foreground">
-            {t('overview.exportPending', { count: pending.length })}
-          </p>
-          {!!empty.length && (
-            <p className="font-medium">
-              {t('overview.exportEmpty')} · {empty.map((ch) => ch.title).join(', ')}
-            </p>
-          )}
-        </section>
+        <PublicationCheck chapters={chapters} content={bundle.chaptersContent} />
         {edition ? (
           <p className="text-sm leading-relaxed">{t('overview.editionInfo')}</p>
         ) : (

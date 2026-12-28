@@ -8,6 +8,7 @@ import type { ReviewPlan, ReviewReport } from '@/types/review'
 import type { BookKind } from '@/types/book'
 
 interface Props {
+  focusId?: string
   report: ReviewReport
   bookId: string
   kind: BookKind
@@ -15,14 +16,14 @@ interface Props {
   ask: (prompt: string) => void
   flush: () => Promise<boolean>
 }
-export function ReviewTriage({ report, bookId, offset, kind, ask, flush }: Props) {
+export function ReviewTriage({ focusId, report, bookId, offset, kind, ask, flush }: Props) {
   const { t, locale } = useI18n()
   const [plan, setPlan] = useState<ReviewPlan>()
   const [failed, setFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const active = useRef<AbortController | null>(null)
   useEffect(() => () => active.current?.abort(), [])
-  const rows = report.selection ?? report.rows
+  const rows = report.selection ?? report.rows.filter((row) => !focusId || row.id === focusId)
   const titles = plan?.targets.map((id) => rows.find((r) => r.id === id)?.title).join(' → ')
   async function run() {
     if (active.current) return
@@ -39,6 +40,7 @@ export function ReviewTriage({ report, bookId, offset, kind, ask, flush }: Props
           method: 'POST',
           signal: controller.signal,
           body: JSON.stringify({
+            focusId,
             snapshot: report.snapshot,
             scope: report.scope,
             offset,
@@ -58,9 +60,12 @@ export function ReviewTriage({ report, bookId, offset, kind, ask, flush }: Props
     <section className="space-y-3 rounded-2xl border bg-muted/25 p-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="min-w-0 flex-1 basis-64">
-          <h3 className="font-semibold">{t('desk.triage')}</h3>
+          <h3 className="font-semibold">
+            {t('desk.triage')}
+            {focusId && rows[0] ? ' · ' + rows[0].title : ''}
+          </h3>
           <p className="mt-1 text-muted-foreground">
-            {t(report.selection ? 'desk.triagePair' : 'desk.triageHint')}
+            {t(report.selection ? 'desk.triagePair' : focusId ? 'desk.triageOne' : 'desk.triageHint')}
           </p>
         </div>
         {busy ? (

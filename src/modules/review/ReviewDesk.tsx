@@ -1,3 +1,4 @@
+import { ChapterHistory } from './ChapterHistory'
 import { ReviewTriage } from './ReviewTriage'
 import { ReviewSummary } from './ReviewSummary'
 import { Comparison } from './Comparison'
@@ -112,13 +113,18 @@ function Report({
         <h3 className="font-serif text-xl font-semibold">
           {t(collection ? 'desk.volumes' : 'desk.chapters')} · {r.count}
         </h3>
+        {!collection && pair.length === 1 && (
+          <ChapterHistory key={pair[0].id} bookId={bookId} chapter={pair[0]} flush={flush} ask={ask} />
+        )}
         {pair.length > 0 && (
           <Button size="sm" variant="ghost" onClick={() => setPair([])}>
             {t('desk.clear')}
           </Button>
         )}
       </div>
-      <p className="text-muted-foreground">{t('desk.hint')}</p>
+      {pair.length < 2 && (
+        <p className="text-muted-foreground">{t(collection ? 'desk.hint' : 'desk.selectHint')}</p>
+      )}
       {pair.length === 2 &&
         !loading &&
         r.selection &&
@@ -138,8 +144,19 @@ function Report({
             }
           />
         )}
-      {!loading && <ReviewTriage key={r.snapshot} report={r} bookId={bookId} offset={offset} kind={kind} ask={ask} flush={flush}/>}
-      <div className="divide-y rounded-2xl border bg-card">
+      {!loading && (
+        <ReviewTriage
+          focusId={pair.length === 1 ? pair[0].id : undefined}
+          key={JSON.stringify([r.snapshot, pair])}
+          report={r}
+          bookId={bookId}
+          offset={offset}
+          kind={kind}
+          ask={ask}
+          flush={flush}
+        />
+      )}
+      <div className="divide-y rounded-2xl border bg-card mb-14">
         {r.rows.map((row, i) => {
           const selected = pair.findIndex((item) => item.id === row.id)
           return (

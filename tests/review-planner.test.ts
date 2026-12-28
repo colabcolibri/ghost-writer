@@ -144,3 +144,48 @@ test('collection comparison keeps the two selected volumes in order', async (t) 
   assert.equal(result.source, 'generative-emulated')
   assert.deepEqual(result.targets, query.compare)
 })
+
+test('six million manuscript characters stay out of decision input and stale scope is refused', async (t) => {
+  const { root, id, signal } = await setup(t)
+  const { resolveBookLocation } = await import('../server/core/book-service.ts')
+  const { readFile, writeFile } = await import('node:fs/promises')
+  const { bookDir } = await resolveBookLocation(root, id)
+  const file = path.join(bookDir, 'book.json')
+  const meta = JSON.parse(await readFile(file, 'utf8'))
+  const template = meta.chapters.find((c) => c.id === 'cap-01')
+  const body = 'a passage '.repeat(6000)
+  meta.chapters = Array.from({ length: 100 }, (_, i) => ({
+    ...template,
+    id: 'unit-' + i,
+    file: 'chapters/u' + i + '.md',
+    title: 'Unit ' + i,
+    order: i,
+  }))
+  for (const chapter of meta.chapters) await writeFile(path.join(bookDir, chapter.file), body)
+  await writeFile(file, JSON.stringify(meta))
+  const report = await editorialReview(root, { bookId: id })
+  assert.equal(report.count, 100)
+  assert.equal(report.words, 1200000)
+  const { snapshot } = report
+  const result = await planReview(
+    root,
+    id,
+    { snapshot, focusId: 'unit-4' },
+    signal,
+    async ({ spec }) => {
+      assert.equal(spec.questions.length, 1)
+      assert.doesNotMatch(spec.input, /a passage|Unit 3/)
+      return answer()
+    },
+  )
+  assert.equal(result.source, 'generative-emulated')
+  assert.ok(result.inputChars > 0 && result.inputChars <= 4000)
+  assert.deepEqual(result.targets, ['unit-4'])
+  await assert.rejects(
+    planReview(root, id, { snapshot, focusId: 'unit-51' }, signal, async () => answer()),
+  )
+  console.log({
+    manuscriptChars: body.length * meta.chapters.length,
+    decisionEvidenceChars: result.inputChars,
+  })
+})

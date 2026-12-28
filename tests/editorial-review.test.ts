@@ -157,3 +157,67 @@ test('evidence retains the originating volume even with identical chapter IDs', 
   )
   for (const prompt of [alert, thread]) assert.ok(prompt.includes('bookId: "two", chapterId: "cap-01"'))
 })
+
+test('chapter comparison pages only the requested volume and refuses changes between pages', async (t) => {
+  const { chapterHistory } = await import('../server/core/chapter-history.ts')
+  const { recordBookSnapshot } = await import('@ghost/engine')
+  const { resolveBookLocation } = await import('../server/core/book-service.ts')
+  const root = await library(t)
+  const { id } = await createCollection(root, { title: 'Series' })
+  const { bookId } = await addTomeToCollection(root, id, { title: 'One' })
+  const other = await addTomeToCollection(root, id, { title: 'Two' })
+  const chapterId = 'cap-01'
+  const { gitRoot } = await resolveBookLocation(root, bookId)
+  await saveChapter(root, bookId, chapterId, 'old version')
+  await recordBookSnapshot(gitRoot, 'Before')
+  const query = { bookId, chapterId }
+  const { entries } = await chapterHistory(root, query)
+  const from = entries[0].hash
+  await saveChapter(root, other.bookId, chapterId, 'other volume')
+  await saveChapter(root, bookId, chapterId, 'new version ' + '🌑'.repeat(2200))
+  const first = await chapterHistory(root, { ...query, from })
+  assert.match(first.content, /old version/)
+  assert.match(first.content, /new version/)
+  assert.doesNotMatch(first.content, /other volume/)
+  assert.ok(first.nextOffset)
+  const more = { ...query, from, revision: first.revision, offset: first.nextOffset }
+  const last = await chapterHistory(root, more)
+  assert.equal(first.content.length + last.content.length, first.totalChars)
+  await saveChapter(root, bookId, chapterId, 'updated')
+  await assert.rejects(chapterHistory(root, more), /changed/)
+})
+test('memory prioritizes linked evidence and separates collection decisions', async (t) => {
+  const { editorialMemory } = await import('../server/core/editorial-memory.ts')
+  const { upsertCanonFact } = await import('../server/core/threads-service.ts')
+  const root = await library(t)
+  const { id } = await createCollection(root, { title: 'Cartas' })
+  const { bookId } = await addTomeToCollection(root, id, { title: 'Test' })
+  const query = { bookId, chapterId: 'cap-01', query: 'mare' }
+  const before = await editorialMemory(root, query)
+  await upsertCanonFact(root, bookId, { id: 'c', statement: 'A maré baixa', status: 'established' })
+  await upsertCoherenceIssue(root, bookId, {
+    scope: 'collection',
+    title: 'Eco',
+    description: 'Repetition',
+    status: 'intentional',
+    category: 'voice',
+    severity: 'suggestion',
+    locations: [{ bookId, chapterId: 'cap-01' }],
+  })
+  const after = await editorialMemory(root, query)
+  assert.notEqual(after.revision, before.revision)
+  assert.equal(after.scopes[0].items[0].kind, 'canon')
+  assert.equal(after.scopes[1].items[0].kind, 'intentional')
+  await assert.rejects(editorialMemory(root, { ...query, chapterId: 'unknown' }))
+})
+
+test('version viewer drops Git metadata but keeps manuscript punctuation and continuation', async () => {
+  const { changeLines } = await import('../src/modules/review/change-lines.ts')
+  const diff =
+    'diff --git a b\n--- file.md\n+++ file.md\n@@ -1 +1 @@\n-Old\n+New\n\\ No newline at end of file'
+  assert.deepEqual(changeLines(diff, 0), [
+    { kind: 'before', text: 'Old' },
+    { kind: 'after', text: 'New' },
+  ])
+  assert.deepEqual(changeLines('-tail', 4000, '+'), [{ kind: 'after', text: '-tail' }])
+})

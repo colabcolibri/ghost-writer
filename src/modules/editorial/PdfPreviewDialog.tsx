@@ -1,3 +1,4 @@
+import { PublicationCheck } from './PublicationCheck'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { LockOpen, Printer } from 'lucide-react'
 import { AppDialog, Badge, Button, ScrollArea } from '@/components'
@@ -33,6 +34,7 @@ export function PdfPreviewDialog({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const pagesContainerRef = useRef<HTMLDivElement>(null)
+  const [failed,setFailed]=useState(false)
   const [exporting, setExporting] = useState(false)
   const [quality, setQuality] = useState<PdfImageQualityPreset>('digital')
   const promoChapters = chaptersToRender.filter((c) => c.kind === 'promo')
@@ -56,6 +58,7 @@ export function PdfPreviewDialog({
 
   async function handleExport() {
     if (!pagesContainerRef.current) return
+    setFailed(false)
     setExporting(true)
     try {
       await exportDomPagesToPdf(pagesContainerRef.current, title, {
@@ -63,6 +66,8 @@ export function PdfPreviewDialog({
         lang: bookMeta.language || 'pt-BR',
         quality,
       })
+    } catch {
+      setFailed(true)
     } finally {
       setExporting(false)
     }
@@ -119,6 +124,7 @@ export function PdfPreviewDialog({
               </Badge>
             </button>
           )}
+          {failed&&<p role="alert" className="text-sm text-destructive">{t('desk.exportError')}</p>}
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t('common.close')}
@@ -132,7 +138,8 @@ export function PdfPreviewDialog({
       }
     >
       <ScrollArea className="bg-muted/40 h-[65vh] rounded-lg border p-6">
-        <div ref={pagesContainerRef} className="space-y-8">
+        <PublicationCheck chapters={visibleChapters} content={chaptersContent} />
+        <div ref={pagesContainerRef} className="mt-3 space-y-8">
           {visibleChapters.map((ch) => (
             <Fragment key={ch.id}>
               {visibleChapters.length > 1 && blankBeforeChapters?.[ch.id] && (

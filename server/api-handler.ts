@@ -1,3 +1,4 @@
+import {chapterHistory} from './core/chapter-history.ts'
 import { planReview } from './core/review-planner.ts'
 import { editorialReview } from './core/editorial-review.ts'
 import { recoveryHandler } from './recovery-handler.ts'
@@ -801,6 +802,16 @@ export function createWriterApiDispatcher(options: {
             return sendJson(res, 200, { ok: true })
           }
 
+          if (method === 'GET' && parts.length === 3 && parts[1] === 'review' && parts[2] === 'versions') {
+            const params = url.searchParams
+            return sendJson(res, 200, await chapterHistory(booksRoot, {
+              bookId, chapterId: params.get('chapterId') ?? '',
+              from: params.get('from') ?? undefined,
+              offset: Number(params.get('offset')),
+              revision: params.get('revision') ?? undefined,
+            }))
+          }
+
           if (method === 'POST' && parts.length === 3 && parts[1] === 'review' && parts[2] === 'plan') {
             const controller = new AbortController()
             res.once('close', () => controller.abort())
@@ -862,7 +873,9 @@ export function createWriterApiDispatcher(options: {
             }
             if (method === 'POST' && parts[2] === 'restore') {
               const body = await readBody<{ ref: string; filePath?: string }>(req)
-              const restored = await restoreBookSnapshot(gitRoot, body.ref, body.filePath)
+              const restored = await withWriteLock('book:' + gitRoot, () =>
+                restoreBookSnapshot(gitRoot, body.ref, body.filePath))
+              emitLiveTopics(['chapters','threads','history','meta','collections'])
               return sendJson(res, 200, { ok: true, ...restored })
             }
           }

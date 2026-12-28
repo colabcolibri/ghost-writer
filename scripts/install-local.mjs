@@ -41,6 +41,8 @@ if (process.argv.includes('--rollback')) {
       'dist-reader',
       'server',
       'skills',
+      'src/lib/agent-limits.ts',
+      'src/lib/relevance.ts',
       'src/lib/editorial-sections.ts',
       'src/lib/nonfiction-taxonomy.ts',
     ]) {

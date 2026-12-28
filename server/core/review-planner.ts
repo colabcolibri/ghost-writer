@@ -8,7 +8,7 @@ import type { ReviewLens, ReviewPlan, ReviewReport } from '../../src/types/revie
 
 const request = reviewQuery
   .omit({ bookId: true, limit: true })
-  .extend({ snapshot: z.string().length(64) })
+  .extend({ focusId: z.string().min(1).optional(), snapshot: z.string().length(64) })
   .strict()
 const lenses: Record<ReviewLens, string> = {
   continuity: 'Broken chronology, argument, reference or transition',
@@ -69,10 +69,14 @@ export async function planReview(
   signal: AbortSignal,
   evaluate = evaluateUnifiedDecision,
 ): Promise<ReviewPlan> {
-  const { snapshot, ...query } = request.parse(body)
+  const { focusId, snapshot, ...query } = request.parse(body)
   const read = () => editorialReview(root, { ...query, bookId })
   const report = await read()
-  const rows = candidates(report)
+  if (focusId && (report.selection || !report.rows.some((row) => row.id === focusId)))
+    throw Error('Invalid review target')
+  const rows = candidates(
+    focusId ? { ...report, rows: report.rows.filter((row) => row.id === focusId) } : report,
+  )
   const targets = report.selection ? rows.map((r) => r.id) : rows.slice(0, 1).map((r) => r.id)
   const local = (reason: ReviewPlan['reason']): ReviewPlan => ({
     source: 'local',
@@ -129,7 +133,7 @@ export async function planReview(
         return { ...local('uncertain'), ...metrics }
     }
     const lens = result.answers.lens.selectedOption
-    const index = Number(result.answers.item?.selectedOption ?? 0)
+    const index = spec.questions.length > 1 ? Number(result.answers.item.selectedOption) : 0
     return {
       ...metrics,
       source: result.mode,
@@ -138,6 +142,7 @@ export async function planReview(
     }
   } catch {
     signal.throwIfAborted()
+    if ((await read()).snapshot !== snapshot) return local('changed')
     return { ...local('unavailable'), inputChars: spec.input.length }
   } finally {
     running.delete(key)

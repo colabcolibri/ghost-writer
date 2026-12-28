@@ -1,7 +1,10 @@
+import { chapterHistory, versionQuery } from '../../core/chapter-history.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
   diffBookHistory,
+  withWriteLock,
+  emitLiveTopics,
   listBookHistory,
   recordBookSnapshot,
   restoreBookSnapshot,
@@ -10,6 +13,15 @@ import { resolveBookLocation } from '../../core/book-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
 
 export function registerHistoryTools(server: McpServer, booksRoot: string): void {
+  server.registerTool('gw_chapter_history', {
+    title: 'Comparar versões de um capítulo',
+    description: 'Sem from, lista os últimos snapshots. Com from (hash), compara com o texto atual. Passe revision e nextOffset em offset ao paginar.',
+    inputSchema:versionQuery.shape,
+    annotations:{readOnlyHint:true,openWorldHint:false},
+  },async input=>{
+    try{return jsonResult(await chapterHistory(booksRoot,input))}
+    catch(error){return errorResult(error)}
+  })
   server.registerTool(
     'gw_history_log',
     {
@@ -79,7 +91,8 @@ export function registerHistoryTools(server: McpServer, booksRoot: string): void
           return jsonResult(res)
         }
         if (!ref) throw new Error('Parâmetro "ref" é obrigatório para action="restore".')
-        const res = await restoreBookSnapshot(loc.gitRoot, ref, filePath)
+        const res = await withWriteLock('book:' + loc.gitRoot, () => restoreBookSnapshot(loc.gitRoot, ref, filePath))
+        emitLiveTopics(['chapters','threads','history','meta','collections'])
         return jsonResult({ ok: true, ...res })
       } catch (err) {
         return errorResult(err)
