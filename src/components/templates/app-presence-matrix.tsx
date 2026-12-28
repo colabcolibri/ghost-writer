@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Eye, Search, Star } from 'lucide-react'
-import { Badge, Button, Input } from '@ghost/ui'
+import { Badge, Button, Input } from '@ghost/ui/base'
 import { ENTITY_KIND_OPTIONS } from '@/lib/book-kind-modules'
 import { buildChapterBadges, type EntityPresenceRow } from '@/lib/editorial-metrics'
 import type { BookChapter, BookKind, CharacterProfile, EntityKind } from '@/types/book'

@@ -20,7 +20,7 @@ import { useLiveSync } from '@/hooks/use-live-sync'
 import { bookRepository } from '@/lib/book-repository'
 import { buildImageUsageMap, getIllustrationModeLabel } from '@/lib/image-usage'
 import { formatImageMarkdown, type IllustrationMode, type IllustrationSize } from '@/lib/markdown-utils'
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 import type { BookAsset, BookChapter } from '@/types/book'
 
 export type AssetSection = 'assets' | 'references'

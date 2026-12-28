@@ -1,4 +1,4 @@
-import { FootnoteReference } from '@ghost/ui'
+import { FootnoteReference } from '@ghost/ui/base'
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'

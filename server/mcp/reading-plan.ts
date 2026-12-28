@@ -1,3 +1,4 @@
+import { transform, maxOutput } from './code-mode/sandbox.ts'
 import { z } from 'zod'
 import type { Tool } from '@modelcontextprotocol/sdk/types.js'
 
@@ -24,9 +25,11 @@ const sources = new Set([
 export const composable = (tool: Tool) =>
   sources.has(tool.name) && tool.annotations?.readOnlyHint === true
 
+const maxReads = 6
 export const plan = z
   .object({
-    reads: z.array(operation).min(1).max(6),
+    reads: z.array(operation).min(1).max(maxReads).optional(),
+    code: z.string().trim().min(1).max(4000).optional(),
     recipe: z.enum(['fields', 'continuity', 'outline']).default('fields'),
     select: z.array(z.string().regex(/^\w+$/)).min(1).max(12).optional(),
   })
@@ -61,12 +64,14 @@ function project(
 export async function executeReads(
   input: z.infer<typeof plan>,
   find: (name: string) => Tool,
-  invoke: (call: Operation) => Promise<Record<string, unknown>>,
+  invoke: (call: Operation, signal: AbortSignal) => Promise<Record<string, unknown>>,
   signal: AbortSignal,
 ) {
-  const { reads, recipe, select } = input
+  const { reads = [], recipe, select, code } = input
+  if (!reads.length && !code) throw Error('Informe reads ou code.')
+  if (code && (select || recipe !== 'fields')) throw Error('Com code, filtre o resultado no programa.')
   if (select && recipe !== 'fields') throw Error('Use select apenas com fields.')
-  for (const { name, args } of reads) {
+  function validate({ name, args }: Operation) {
     if (!composable(find(name))) throw Error('Somente leituras autorizadas podem ser combinadas.')
     if (
       recipe !== 'fields' &&
@@ -74,10 +79,14 @@ export async function executeReads(
     )
       throw Error('Para esta receita, use gw_get_chapter sem paginação.')
   }
+  reads.forEach(validate)
   const pending = new Map<string, Promise<unknown>>()
   let inputChars = 0
-  function read(call: Operation) {
-    signal.throwIfAborted()
+  let attempts = 0
+  function read(call: Operation, requestSignal = signal) {
+    requestSignal.throwIfAborted()
+    validate(call)
+    if (++attempts > maxReads) throw Error('Máximo de seis leituras.')
     const key = JSON.stringify([
       call.name,
       Object.entries(call.args ?? {}).sort(([a], [b]) => a.localeCompare(b)),
@@ -85,7 +94,7 @@ export async function executeReads(
     if (key.length > 12000) throw Error('Consulta extensa demais.')
     const previous = pending.get(key)
     if (previous) return previous
-    const next = invoke(call).then((data) => {
+    const next = invoke(call, requestSignal).then((data) => {
       inputChars += JSON.stringify(data).length
       if (inputChars > 256000) throw Error('Use trechos menores ou menos capítulos.')
       return project(data, recipe, select)
@@ -95,13 +104,19 @@ export async function executeReads(
   }
   const result = []
   for (let i = 0; i < reads.length; i += 3) {
-    const batch = await Promise.allSettled(reads.slice(i, i + 3).map(read))
+    const batch = await Promise.allSettled(reads.slice(i, i + 3).map((call) => read(call)))
     for (const item of batch) {
       if (item.status === 'rejected') throw item.reason
       result.push(item.value)
     }
   }
-  if (JSON.stringify(result).length > 8000)
+  if (code) {
+    const output = await transform(code, result, signal, (raw, stopped) =>
+      read(operation.parse(raw), stopped),
+    )
+    return { result: output, inputChars, operations: pending.size }
+  }
+  if (JSON.stringify(result).length > maxOutput)
     throw Error('Resultado extenso. Use select, continuidade ou paginação.')
   return { result, inputChars, operations: pending.size }
 }

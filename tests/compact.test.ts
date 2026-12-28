@@ -50,11 +50,16 @@ test('Compact writer preserves direct calls and scopes nested operations', async
   const review = await load('gw_action', { name: 'gw_review_overview', args: { scope: 'book' } })
   assert.equal(review.rows[0].id, 'cap-01')
   assert.ok(!JSON.stringify(review).includes('Sunrise'))
-  const memory=await load('gw_action',{name:'gw_editorial_memory',args:{chapterId:'cap-01',query:'Sunrise'}})
-  assert.equal(memory.bookId,id)
-  assert.equal(memory.chapter.id,'cap-01')
+  const memory = await load('gw_action', {
+    name: 'gw_editorial_memory',
+    args: { chapterId: 'cap-01', query: 'Sunrise' },
+  })
+  assert.equal(memory.bookId, id)
+  assert.equal(memory.chapter.id, 'cap-01')
   assert.ok(!JSON.stringify(memory).includes('Sunrise'))
-  assert.ok((await call('gw_action',{name:'gw_editorial_memory',args:{bookId:other.id}})).isError)
+  assert.ok(
+    (await call('gw_action', { name: 'gw_editorial_memory', args: { bookId: other.id } })).isError,
+  )
   const issues = await load('gw_action', { name: 'gw_get_threads', args: { section: 'issues' } })
   assert.equal(issues.total, 0)
   assert.ok(
@@ -70,9 +75,28 @@ test('Compact writer preserves direct calls and scopes nested operations', async
   assert.equal(result.operations, 1)
   assert.ok(result.result[0].ending.endsWith('Sunset'))
   assert.ok(JSON.stringify(result).length < body.length)
+  const dynamic = await load('gw_execute', {
+    code: 'const row = read("gw_review_overview",{scope:"book"}).rows[0]; return read("gw_get_chapter",{chapterId:row.id}).content.slice(-6)',
+  })
+  assert.equal(dynamic.operations, 2)
+  assert.equal(dynamic.result, 'Sunset')
+  const shared = await load('gw_execute', {
+    reads: [read],
+    code: 'return [typeof process,typeof fetch,data[0].revision===read("gw_get_chapter",{chapterId:"cap-01"}).revision]',
+  })
+  assert.deepEqual(shared.result, ['undefined', 'undefined', true])
+  assert.equal(shared.operations, 1)
   const foreign = { ...read, args: { ...read.args, bookId: other.id } }
   for (const [name, args] of [
     ['gw_execute', { reads: [foreign] }],
+    ['gw_execute', { code: 'return read("gw_mutate_chapter",{})' }],
+    ['gw_execute', { code: 'return read("gw_get_chapter",' + JSON.stringify(foreign.args) + ')' }],
+    [
+      'gw_execute',
+      { code: 'for(let i=0;i<7;i++)read("gw_get_chapter",{chapterId:"cap-01"});return true' },
+    ],
+    ['gw_execute', { code: 'return "a".repeat(8001)' }],
+    ['gw_execute', { code: 'while(true){}' }],
     ['gw_action', foreign],
     ['gw_action', { name: 'gw_execute' }],
     ['gw_execute', { reads: [{ name: 'gw_mutate_chapter' }] }],

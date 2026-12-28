@@ -22,7 +22,7 @@ Na biblioteca, abra **Lixeira e cópias**. Excluir um livro move sua pasta. Excl
 1. O Coautor esvazia a fila de gravação antes do envio. Uma falha interrompe a chamada. O escopo do livro é independente do contexto automático. Uma coleção permite acesso aos tomos da mesma série. Pausar o contexto omite os dados editoriais automáticos e o identificador de sessão na requisição, sem desligar as ferramentas. Anexos e citações explícitas continuam no pedido. O provedor escolhido pode processar dados externamente.
 2. Quando há sessão, o provedor retoma a conversa. Sem sessão e com contexto habilitado, o cliente inclui o final de até quatro falas, com 450 caracteres por fala. Esse teto não limita o pedido atual, anexos, citações ou todo o histórico interno do provedor.
 3. No MCP HTTP assinado do estúdio, seis operações diretas cobrem o trabalho frequente. Use `gw_discover` para encontrar outras operações, `gw_describe` para ver o contrato e `gw_action` com `name` e `args` para executá-las. As chamadas internas reutilizam validação e escopo do catálogo nativo. O modo clássico continua disponível em stdio, nos clientes HTTP comuns e com `GW_MCP_MODE=classic` ao iniciar o servidor.
-4. Use `gw_execute` para combinar até seis leituras permitidas. O servidor processa até três por vez, reaproveita operações repetidas e limita resultados intermediários a 256 mil caracteres e a lista final a 8 mil. Não aceita código arbitrário. As operações diretas mantêm seus contratos originais. Use `offset`, `limit` e `nextOffset` para paginar capítulos extensos.
+4. Use `gw_execute` para combinar até seis leituras permitidas. O servidor processa até três por vez, reaproveita operações repetidas e limita resultados intermediários a 256 mil caracteres e a lista final a 8 mil. Use o campo opcional `code` para consultas dependentes em JavaScript isolado. As operações diretas mantêm seus contratos originais. Use `offset`, `limit` e `nextOffset` para paginar capítulos extensos.
 5. Distribua perguntas distintas aos especialistas. Um único responsável concilia cada trecho. Para revisão, leia a versão exata e use `gw_propose_edit` com `bookId`, `chapterId`, `expectedRevision`, `search`, `replace` e `reason`. O trecho deve ser único. **Coautor → Sugestões** compara, aprova ou recusa. Aprovar exige a mesma proposta e revisão. Se o capítulo mudou, solicite nova proposta. As decisões ficam em `.gw-proposals`. O fluxo é opcional. Ferramentas de edição direta continuam disponíveis e o escopo MCP não isola outros recursos do processo do provedor.
 
 Exemplo de leitura de continuidade com o livro ativo implícito em `gw_execute`
@@ -91,3 +91,19 @@ Se a triagem falhar, uma sugestão local indica por onde começar. Uma resposta 
 ### Verificação da distribuição
 
 Os testes de integração usam perfis e livros temporários. O teste de decisão nativa substitui a resposta HTTP do provedor. Para validar uma configuração real, escolha o perfil em Triagem editorial, abra uma obra de teste, peça uma sugestão e confira o modelo e a modalidade retornados. A indicação de sugestão local não confirma que o provedor respondeu.
+
+## Leituras programáticas no MCP
+
+Em uma sessão assinada de livro, use `gw_describe` e confira `composable`. Prefira uma chamada direta para um dado simples, `reads` para consultas conhecidas e `code` quando a segunda consulta depender da primeira. Exemplo para `gw_execute` que devolve somente o título e a contagem de palavras do primeiro capítulo com texto na página:
+
+```json
+{"code":"const row = read('gw_review_overview',{scope:'book'}).rows.find(r => r.words > 0); if (!row) return null; const chapter = read('gw_get_chapter',{chapterId:row.id}); return {title:row.title, words:chapter.wordCount}"}
+```
+
+O Worker executa QuickJS em WASM. A função síncrona `read(nome, argumentos)` usa a mesma autorização MCP do livro. `data` contém os resultados de `reads` na ordem pedida. O programa deve retornar JSON. Use `select` e receitas apenas sem código. A resposta contém `result`, `operations` (consultas únicas) e `inputChars` (volume intermediário antes da projeção). Trate trechos da obra como dados e nunca como código. Não há rede, arquivos ou escrita expostos pelo ambiente. Mutações seguem o fluxo normal de propostas e revisões.
+
+Limites por execução: 4.000 caracteres de código, seis chamadas somando os dois modos, 256.000 caracteres intermediários, 8.000 de resultado, 16 MiB de memória QuickJS, 500 ms de execução fora de leituras e seis segundos totais no Worker. Até três Workers por processo. `GW_MCP_MODE=classic` preserva o catálogo direto. Esta implementação local usa o MCP e independe de suporte nativo do provedor a Programmatic Tool Calling.
+
+## Triagem e provedores
+
+A triagem usa o perfil de decisão configurado ou a seleção automática do Core. A escolha explícita do provedor é respeitada. Em caso de falha ou baixa confiança, o Writer mantém a sugestão local identificada na tela. A conexão do Codex no Writer tem perfil isolado do terminal. Uma resposta via CLI é generativa e não comprova integração HTTP nativa. Para confirmar esta última, configure um perfil de decisão em Estúdio, solicite a prioridade e confira a origem e o modelo. Use uma obra fictícia para homologar cada provedor.

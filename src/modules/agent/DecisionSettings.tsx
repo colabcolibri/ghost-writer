@@ -1,5 +1,5 @@
 import { useEffect, useState, type ComponentProps } from 'react'
-import { ProviderModelPicker } from '@ghost/ui'
+import { ProviderModelPicker } from '@ghost/ui/base'
 import { useI18n } from '@/i18n'
 import { agentRepository, type AgentProviderId, type AgentPersistedPrefs } from '@/lib/agent-repository'
 

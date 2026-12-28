@@ -26,7 +26,7 @@ import {
   buildEditableNonfictionEntityTypes,
   type EditableNonfictionEntityType,
 } from '@/lib/nonfiction-taxonomy'
-import { DocumentLayoutSettingsForm } from '@ghost/ui'
+import { DocumentLayoutSettingsForm } from '@ghost/ui/base'
 import {
   BOOK_LAYOUT_FEATURES,
   DEFAULT_BOOK_DOCUMENT_LAYOUT,

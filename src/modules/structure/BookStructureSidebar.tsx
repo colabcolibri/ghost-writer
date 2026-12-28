@@ -1,6 +1,6 @@
 import { useBookProgress } from '@/lib/use-book-progress'
 import { formatNumber } from '@/lib/text-metrics'
-import { CommandMenu, Progress } from '@ghost/ui'
+import { CommandMenu, Progress } from '@ghost/ui/base'
 import { useEffect, useState } from 'react'
 import {
   ArrowDown,
@@ -59,7 +59,7 @@ import {
   type SectionPresetId,
 } from '@/lib/editorial-sections'
 import { CHAPTER_STATUS_META } from '@/lib/text-metrics'
-import { cn, createId } from '@ghost/ui'
+import { cn, createId } from '@ghost/ui/base'
 import type {
   BookChapter,
   BookMeta,

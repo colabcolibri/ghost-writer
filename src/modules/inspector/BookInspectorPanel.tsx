@@ -23,7 +23,7 @@ import { useI18n } from '@/i18n'
 import { searchBookContent } from '@/lib/book-search'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { captureMarkAnchor, resolveMarkAnchor } from '@/lib/mark-anchoring'
-import { CommandMenu, createId } from '@ghost/ui'
+import { CommandMenu, createId } from '@ghost/ui/base'
 import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
 import type {
   BookChapter,

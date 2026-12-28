@@ -459,7 +459,7 @@ export const en: TranslationDict = {
     triageHint: 'On request, the model receives metrics for up to six items on this page, titles, recent decisions and facts. No edits are made.',
     triagePair: 'On request, the model receives both excerpts above, titles, metrics, recent decisions and facts. No edits are made.',
     prioritize: 'Suggest priority',
-    prepareFocus: 'Prepare in Coauthor',
+    prepareFocus: 'Review priority in Coauthor',
     noSignal: 'Insufficient evidence to suggest a priority.',
     localPlan: 'Local suggestion',
     nativePlan: 'Decision API',

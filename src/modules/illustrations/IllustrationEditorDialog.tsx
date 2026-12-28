@@ -18,7 +18,7 @@ import {
   Textarea,
 } from '@/components'
 import { useI18n } from '@/i18n'
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 import type {
   BookAsset,
   BookChapter,

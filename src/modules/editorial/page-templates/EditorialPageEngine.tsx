@@ -1,5 +1,5 @@
 import { manuscriptStyle } from '@/lib/manuscript-style'
-import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui'
+import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui/base'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import {
@@ -26,7 +26,7 @@ import {
   resolveParagraphTypography,
 } from '@/lib/book-layout'
 import { resolveBookImageStyle } from '@/lib/image-filter-engine'
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { CatalogPageRenderer } from '@/modules/editorial/CatalogPageRenderer'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'

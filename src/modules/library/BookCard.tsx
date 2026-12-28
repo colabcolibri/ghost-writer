@@ -1,5 +1,5 @@
 import { ArrowRight, ChevronLeft, ChevronRight, Ellipsis, FolderMinus, Layers, Trash2 } from 'lucide-react'
-import { CommandMenu } from '@ghost/ui'
+import { CommandMenu } from '@ghost/ui/base'
 import { Button, Progress } from '@/components'
 import { useI18n } from '@/i18n'
 import { formatNumber, formatRelativeDate, pluralize } from '@/lib/text-metrics'

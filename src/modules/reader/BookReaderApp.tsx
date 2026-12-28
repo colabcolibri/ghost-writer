@@ -21,7 +21,7 @@ import {
   Type,
   X,
 } from 'lucide-react'
-import { AppSelect, DOCUMENT_FONT_OPTIONS, ScrollArea, cn, resolveDocumentFontOption } from '@ghost/ui'
+import { AppSelect, DOCUMENT_FONT_OPTIONS, ScrollArea, cn, resolveDocumentFontOption } from '@ghost/ui/base'
 import { useBookPagination } from '@/hooks/use-book-pagination'
 import {
   buildEditorialTocGroups,

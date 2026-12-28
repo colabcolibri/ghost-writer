@@ -2,7 +2,7 @@ import {
   buildMessageExcerpt,
   buildQuotedMessagesPrompt,
   type QuotedChatMessage,
-} from '@ghost/ui'
+} from '@ghost/ui/base'
 import type {
   AgentChatAttachment,
   AgentModelOption,

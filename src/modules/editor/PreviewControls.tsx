@@ -1,4 +1,4 @@
-import { CommandMenu } from '@ghost/ui'
+import { CommandMenu } from '@ghost/ui/base'
 import { BookOpen, Check, ChevronDown, FileText, Image, Printer, SlidersHorizontal } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'

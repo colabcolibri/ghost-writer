@@ -4,7 +4,7 @@ import {
   resolveDocumentParagraphTypography,
   type DocumentLayoutConfig,
   type DocumentLayoutFeatures,
-} from '@ghost/ui'
+} from '@ghost/ui/base'
 import {
   DEFAULT_BOOK_LAYOUT,
   DEFAULT_EDITORIAL_RULES,

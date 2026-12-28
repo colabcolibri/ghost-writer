@@ -4,7 +4,7 @@ import { isShowcase } from '@/lib/edition'
 import { BookCard } from './BookCard'
 import { libraryModel } from './library-model'
 import { FirstBook } from './FirstBook'
-import { CommandMenu } from '@ghost/ui'
+import { CommandMenu } from '@ghost/ui/base'
 import { useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft, ArrowDownWideNarrow, Search, PanelLeft,
@@ -466,7 +466,7 @@ export function BookLibraryView({
             </nav>
             <div className="mx-4 border-t border-current/15 py-3">
               <Button variant="ghost" className="w-full justify-start" onClick={() => setCollectionDialogOpen(true)}>
-                <FolderKanban />{t('collections.newCollection')}
+                <FolderKanban />
               </Button>
             </div>
           </ScrollArea>
@@ -477,20 +477,20 @@ export function BookLibraryView({
           </Button>}
         </aside>}
         <ScrollArea className="bg-card min-w-0 flex-1 rounded-2xl border shadow-xs">
-        <main className="mx-auto max-w-7xl space-y-6 p-5 wrap-anywhere lg:p-9">
+        <main className="mx-auto max-w-7xl space-y-4 p-4 wrap-anywhere sm:space-y-6 sm:p-5 lg:p-9">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="font-serif text-3xl font-medium tracking-tight sm:text-4xl">{selectedShelf.label}
-              {!loading && !empty && <span className="text-muted-foreground ml-3 align-middle font-sans text-sm font-normal">{model.count}</span>}
+            <h1 className="max-md:sr-only font-serif text-3xl font-medium tracking-tight sm:text-4xl">{selectedShelf.label}
+              {!loading && !empty && <span className="text-muted-foreground bg-muted ml-3 rounded-full px-2.5 py-1 align-middle font-sans text-sm font-normal tabular-nums">{model.count}</span>}
             </h1>
+              <CommandMenu title={t('library.sectionTitle')} trigger={
+                <Button className="min-w-0 flex-1 justify-start md:hidden" variant="outline"><Layers /><span className="truncate">{selectedShelf.label}</span><span className="text-muted-foreground">{model.count}</span></Button>
+              } sections={[{ items: shelves.map(item => ({ label: item.label, run: () => setShelf(item.id) })) }]} />
             {!empty && <AppButton leftIcon={<Plus />} onClick={newBook}>{t('library.newBook')}</AppButton>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex w-full flex-wrap gap-2 md:hidden">
-              <CommandMenu title={t('library.sectionTitle')} trigger={
-                <Button className="max-w-full" variant="outline"><Layers /><span className="truncate">{selectedShelf.label}</span></Button>
-              } sections={[{ items: shelves.map(item => ({ label: item.label, run: () => setShelf(item.id) })) }]} />
-              <Button variant="ghost" onClick={() => setCollectionDialogOpen(true)}>
-                <FolderKanban />{t('collections.newCollection')}
+            <div className="order-last md:hidden">
+              <Button variant="ghost" size="icon" aria-label={t('collections.newCollection')} title={t('collections.newCollection')} onClick={() => setCollectionDialogOpen(true)}>
+                <FolderKanban />
               </Button>
             </div>
             {!empty && <>
@@ -527,11 +527,11 @@ export function BookLibraryView({
               )}
               {visibleCollections.map(({ col, entries }) => (
                 <section key={col.id} className="space-y-4">
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-b pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted/50 px-4 py-3">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <Layers className="text-primary size-4" />
-                        <h3 className="font-serif text-xl font-medium">{col.title}</h3>
+                        {!model.selected && <h2 className="font-serif text-xl font-medium">{col.title}</h2>}
                         <Badge variant="secondary" className="text-xs">
                           {col.tomes.length === 1
                             ? t('collections.tomesCountSingular', { count: 1 })
@@ -550,13 +550,14 @@ export function BookLibraryView({
                         <p className="text-muted-foreground text-xs">{col.subtitle}</p>
                       )}
                     </div>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       {!isShowcase && col.tomes.length>0 && <Button size="sm" variant="outline" onClick={()=>onReviewCollection(col.tomes[0].bookId)}>
                         <BookOpen/>{t('desk.title')}
                       </Button>}
                       <Button
                         size="sm"
                         variant="ghost"
+                        aria-label={t('collections.editCollection')}
                         title={t('collections.editCollection')}
                         onClick={() => {
                           setEditCol(col)
@@ -570,6 +571,8 @@ export function BookLibraryView({
                       <Button
                         size="sm"
                         variant="outline"
+                        aria-label={t('collections.addTome')}
+                        title={t('collections.addTome')}
                         onClick={() => {
                           setTomeTargetCol(col)
                           setAddBookMode('new')
@@ -584,7 +587,7 @@ export function BookLibraryView({
                         }}
                       >
                         <Plus className="size-3.5" />
-                        {t('collections.addTome')}
+                        <span className="hidden sm:inline">{t('collections.addTome')}</span>
                       </Button>
                     </div>
                   </div>

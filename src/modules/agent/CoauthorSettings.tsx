@@ -7,7 +7,7 @@ import {
   type UiByokModelProfile,
   type UiByokProvider,
   type UiByokProviderPreset,
-} from '@ghost/ui'
+} from '@ghost/ui/base'
 import { clearCachedModels } from '@/lib/agent-chat-store'
 import {
   agentRepository,

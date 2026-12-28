@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Check, Image as ImageIcon, Plus, Search, X } from 'lucide-react'
-import { AppDialog, Badge, Button, Input, cn } from '@ghost/ui'
+import { AppDialog, Badge, Button, Input, cn } from '@ghost/ui/base'
 import { useI18n } from '@/i18n'
 import type { BookAsset } from '@/types/book'
 

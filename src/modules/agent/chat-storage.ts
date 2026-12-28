@@ -1,4 +1,4 @@
-import type { PendingChatAttachment } from '@ghost/ui'
+import type { PendingChatAttachment } from '@ghost/ui/base'
 import type { AgentChatAttachment } from '@/lib/agent-repository'
 
 interface PersistedActiveRun {

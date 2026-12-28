@@ -1,5 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
-import { GhostI18nProvider, cn } from '@ghost/ui'
+import { GhostI18nProvider, cn } from '@ghost/ui/base'
 import { Globe } from 'lucide-react'
 import { en } from './locales/en'
 import { ptBR, type TranslationDict } from './locales/pt-BR'

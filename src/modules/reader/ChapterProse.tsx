@@ -9,7 +9,7 @@ import {
   stripMarkdownFormatting,
   TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
-import { cn, FootnoteContext, Footnotes } from '@ghost/ui'
+import { cn, FootnoteContext, Footnotes } from '@ghost/ui/base'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { EditorialTable } from '@/modules/editorial/EditorialTable'
 import type { BookImageStyleConfig } from '@/types/book'

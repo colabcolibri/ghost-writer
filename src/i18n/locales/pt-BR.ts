@@ -457,7 +457,7 @@ export const ptBR = {
     triageHint: 'Ao clicar, o modelo recebe indicadores de até seis itens desta página, títulos, decisões e fatos recentes. Nenhum texto é alterado.',
     triagePair: 'Ao clicar, o modelo recebe os dois trechos acima, títulos, indicadores, decisões e fatos recentes. Nenhum texto é alterado.',
     prioritize: 'Sugerir prioridade',
-    prepareFocus: 'Preparar no Coautor',
+    prepareFocus: 'Revisar prioridade no Coautor',
     noSignal: 'Sem evidência suficiente para sugerir uma prioridade.',
     localPlan: 'Sugestão local',
     nativePlan: 'Decision API',

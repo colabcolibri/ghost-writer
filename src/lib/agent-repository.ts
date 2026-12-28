@@ -4,7 +4,7 @@ import type {
   UiByokProvider,
   UiByokProviderPreset,
   UiLlmUsageSummary,
-} from '@ghost/ui'
+} from '@ghost/ui/base'
 
 export type AgentProviderId = 'agy' | 'claude' | 'gemini' | 'codex'
 

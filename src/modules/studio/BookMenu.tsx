@@ -1,4 +1,4 @@
-import { CommandMenu } from '@ghost/ui'
+import { CommandMenu } from '@ghost/ui/base'
 import {
   BookOpen,
   BookImage,

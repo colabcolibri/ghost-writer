@@ -15,7 +15,7 @@ import { AppConfirmDialog, Badge, Button } from '@/components'
 import { useI18n } from '@/i18n'
 import type { AgentSubtaskRecord } from '@/lib/agent-repository'
 import { computeSubtaskDisplayStatus, type SubtaskDisplayStatus } from './agent-work-status'
-import { ChatMarkdown } from '@ghost/ui'
+import { ChatMarkdown } from '@ghost/ui/base'
 
 interface SubtaskActivityBarProps {
   subtasks: AgentSubtaskRecord[]

@@ -1,4 +1,4 @@
-import { CommandMenu } from '@ghost/ui'
+import { CommandMenu } from '@ghost/ui/base'
 import { ChevronDown, Languages, Moon, Palette, Server, Settings, Settings2, Sun } from 'lucide-react'
 import { Button } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'

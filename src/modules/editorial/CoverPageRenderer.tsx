@@ -7,7 +7,7 @@ import {
   type ResolvedCoverSlot,
 } from '@/lib/editorial-cover'
 import { parseImageBlock, renderInlineMarkdown, resolveBookAssetUrl } from '@/lib/markdown-utils'
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import type {
   BookCoverConfig,

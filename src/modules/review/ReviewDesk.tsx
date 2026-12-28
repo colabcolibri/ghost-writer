@@ -73,7 +73,7 @@ function Report({
   const book = { bookId, bookKind: kind, title: r.title, collectionId: r.collectionId ?? undefined }
   const peak = Math.max(1, ...r.rows.map((row) => row.words))
   return (
-    <section aria-busy={loading} className="space-y-5 text-sm">
+    <section aria-busy={loading} className="space-y-4 pb-16 text-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-1 rounded-xl bg-muted p-1">
           <Button
@@ -109,6 +109,18 @@ function Report({
         <ReviewActions book={book} collection={collection} disabled={loading} ask={ask} />
       </div>
       <ReviewSummary report={r} kind={kind} onIssues={onIssues} />
+      {!loading && (
+        <ReviewTriage
+          focusId={pair.length === 1 ? pair[0].id : undefined}
+          key={JSON.stringify([r.snapshot, pair])}
+          report={r}
+          bookId={bookId}
+          offset={offset}
+          kind={kind}
+          ask={ask}
+          flush={flush}
+        />
+      )}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-serif text-xl font-semibold">
           {t(collection ? 'desk.volumes' : 'desk.chapters')} · {r.count}
@@ -144,23 +156,11 @@ function Report({
             }
           />
         )}
-      {!loading && (
-        <ReviewTriage
-          focusId={pair.length === 1 ? pair[0].id : undefined}
-          key={JSON.stringify([r.snapshot, pair])}
-          report={r}
-          bookId={bookId}
-          offset={offset}
-          kind={kind}
-          ask={ask}
-          flush={flush}
-        />
-      )}
-      <div className="divide-y rounded-2xl border bg-card mb-14">
+      <div className="divide-y overflow-hidden rounded-2xl border bg-card">
         {r.rows.map((row, i) => {
           const selected = pair.findIndex((item) => item.id === row.id)
           return (
-            <div key={row.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
+            <div key={row.id} data-selected={selected >= 0} className="flex flex-wrap items-center gap-3 px-4 py-3 hover:bg-muted/40 data-[selected=true]:bg-primary/10">
               <Button
                 variant={selected < 0 ? 'outline' : 'default'}
                 size="sm"

@@ -78,7 +78,7 @@ export {
   type AppStatCardProps,
   type AppThemeToggleProps,
   type MultiSelectOption,
-} from '@ghost/ui'
+} from '@ghost/ui/base'
 
 // Book-domain composed templates
 export * from './templates/app-presence-matrix'

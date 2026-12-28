@@ -52,14 +52,14 @@ export function registerCompact(
       if (!tool) throw Error('Operação indisponível neste livro.')
       return tool
     }
-    async function call({ name, args = {} }: Operation) {
-      signal.throwIfAborted()
+    async function call({ name, args = {} }: Operation, requestSignal = signal) {
+      requestSignal.throwIfAborted()
       const fields = find(name).inputSchema.properties
       const params = { ...args }
       if (fields?.bookId) params.bookId ??= scope.scopeBookId
       if (scope.collectionId && fields?.collectionId) params.collectionId ??= scope.collectionId
       return CallToolResultSchema.parse(
-        await client.callTool({ name, arguments: params }, undefined, { signal }),
+        await client.callTool({ name, arguments: params }, undefined, { signal: requestSignal }),
       )
     }
     return { visible, find, call }
@@ -140,7 +140,7 @@ export function registerCompact(
     'gw_execute',
     {
       description:
-        'Até 6 leituras composable. fields filtra chaves com select. continuity resume início e fim e outline extrai títulos de gw_get_chapter. Sem escritas.',
+        'Até 6 leituras composable no total. Use reads para consultas fixas ou code (JS isolado) para dependências: const r=read("gw_review_overview",{scope:"book"}); return r.rows.map(x=>x.title). data contém reads iniciais. Sem rede. Retorne JSON até 8000 caracteres. Sem code, fields filtra chaves com select. continuity resume início e fim e outline extrai títulos de gw_get_chapter. Sem escritas.',
       inputSchema: plan.shape,
     },
     (input, { signal }) =>
@@ -149,8 +149,8 @@ export function registerCompact(
           await executeReads(
             input,
             api.find,
-            async (call) => {
-              const reply = await api.call(call)
+            async (call, stopped) => {
+              const reply = await api.call(call, stopped)
               const [part] = reply.content
               if (reply.isError || reply.content.length !== 1 || part?.type !== 'text')
                 throw Error('Falha ao consultar ' + call.name)

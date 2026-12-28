@@ -1,7 +1,7 @@
 import { ScrollArea } from '@/components'
 import { getEditorialStrings } from '@/lib/editorial-strings'
 import { renderInlineMarkdown, TEXT_ALIGN_CLASS, type TextAlign } from '@/lib/markdown-utils'
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 
 interface EditorialTableProps {
   headers: string[]

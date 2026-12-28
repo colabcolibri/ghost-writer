@@ -1,4 +1,4 @@
-import { cn } from '@ghost/ui'
+import { cn } from '@ghost/ui/base'
 
 interface BrandLogoProps {
   className?: string

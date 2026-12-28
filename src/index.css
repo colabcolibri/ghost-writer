@@ -152,7 +152,24 @@
     --library-base: var(--shelf-ink);
     --library-ink: #f7cc93;
   }
-  .writer-desk .desk-library { background: var(--library-base); }
+  .writer-desk .desk-library {
+    --foreground: #fffaf0;
+    --muted-foreground: #c4d6d1;
+    --primary: var(--library-ink);
+    --primary-foreground: var(--library-base);
+    --accent: #425e5a;
+    --accent-foreground: var(--foreground);
+    --muted: #354f4c;
+    --background: var(--library-base);
+    --card: var(--muted);
+    --border: #ffffff30;
+    --ring: var(--library-ink);
+    background: var(--background);
+    color: var(--foreground);
+    border: 0;
+  }
+  .writer-desk .desk-library .library-heading { padding-block: .75rem; }
+  .writer-desk .desk-library .library-heading strong { font-size: 1.08rem; }
   @media (min-width: 48rem) {
     .writer-desk [data-slot="app-shell-sidebar"] { margin: .75rem 0 .75rem .75rem; background: transparent; border: 0; }
     .writer-desk [data-slot="app-shell-sidebar"] .desk-library { border-radius: 1.1rem; overflow: hidden; }
