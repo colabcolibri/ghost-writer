@@ -14,6 +14,12 @@ export interface ReviewRow extends ReviewTotals {
   revision?: string
 }
 export interface ReviewReport extends ReviewTotals {
+  bookKind: import('../lib/evaluation/index').BookKind
+  editorialProfiles: import('../lib/evaluation/index').Profile[]
+  sourceRevision:string
+  outdated:boolean
+  legacyRuns:number
+
   ranges?: Array<{ first: string; last: string; offset: number; count: number; words: number }>
   snapshot: string
   memory: { intentional: string[]; canon: string[]; open: string[] }
@@ -32,7 +38,7 @@ export interface ReviewReport extends ReviewTotals {
   >
 }
 
-export type ReviewLens = 'continuity' | 'voice' | 'redundancy_conciseness' | 'clarity_rhythm'
+export type ReviewLens = import('../lib/evaluation/index').AuditPassId
 export interface ReviewPlan {
   lens: ReviewLens | null
   targets: string[]

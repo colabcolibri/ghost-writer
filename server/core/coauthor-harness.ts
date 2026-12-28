@@ -7,7 +7,9 @@ type Turn = Parameters<NonNullable<Parameters<typeof handleAgentChatStream>[3]['
 const cues: Record<string, string> = {
   'editorial-review':
     'revise revisar corrigir revisão correção gramática ortografia pontuação copidesque review proofread edit redundância',
-  'narrative-pacing': 'ritmo arco pacing progressão pedagógica estrutura tensão lacunas',
+  'nonfiction-structure':
+    'argumento argumentação conceitos tese evidências progressão pedagógica lacunas premissas didática',
+  'narrative-pacing': 'ritmo arco pacing estrutura tensão lacunas',
   'book-formatting':
     'diagramar formatação formatar imagem ilustração capa ilustrar imagens exportar formatting layout illustration',
   'author-voice': 'escreva escrever reescreva reescrever redigir voz estilo write rewrite voice style',
@@ -16,7 +18,7 @@ const cues: Record<string, string> = {
   'source-check':
     'pesquisar pesquise fontes referências citações verificar research evidence sources citations',
 }
-async function matchSkill(root: string, request: string, skillId?: string) {
+async function matchSkill(root: string, request: string, skillId?: string, kind?: string) {
   const skills = await skillStore(root).listSkills()
   const explicit = skillId ?? request.trim().match(/^\/skill\s+([a-z0-9_-]+)/i)?.[1]
   if (explicit) {
@@ -26,6 +28,9 @@ async function matchSkill(root: string, request: string, skillId?: string) {
   }
   const words = terms(request.slice(0, 1200))
   const [best] = skills
+    .filter(
+      (s) => !kind || s.slug !== (kind === 'nonfiction' ? 'narrative-pacing' : 'nonfiction-structure'),
+    )
     .map((s) => ({
       s,
       score: 3 * relevance(words, cues[s.slug] ?? '') + relevance(words, s.name + ' ' + s.description),
@@ -44,7 +49,7 @@ export async function turnContext(
   const request = prompt.split('\nCurrent request:\n').at(-1)!.trim()
   const query = request.slice(0, 512)
   const [skill, memory] = await Promise.all([
-    matchSkill(root, request, skillId),
+    matchSkill(root, request, skillId, context.bookKind),
     editorialMemory(root, { bookId: context.bookId, chapterId: context.chapterId, query }).catch(
       () => undefined,
     ),
@@ -103,7 +108,7 @@ export function composeTurn(
       : 'Use direct MCP tools with bounded reads.',
     'Apply the supplied skill, or fetch it with gw_read_skill when only an ID is supplied. Check gw_editorial_memory and gw_review_overview for deeper evidence. Work alone by default. Only delegate independent, worthwhile work via gw_mutate_subtask with threadId. Consolidate results once.',
     !turn.hasSession
-      ? 'For formatting and footnotes use gw://guide/formatting. Use gw://guide/auditing for full audits. Use gw://overview for the overview.'
+      ? `For formatting and footnotes use gw://guide/formatting. Read gw://guide/auditing${c?.bookKind ? '-' + c.bookKind : ''} for structural audits. Use gw://overview for the overview.`
       : '',
     !c?.bookId ? 'Context paused. Do not fetch book data unless explicitly requested.' : '',
     JSON.stringify(data),

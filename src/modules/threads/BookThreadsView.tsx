@@ -1,3 +1,6 @@
+import {AuditHistory} from './AuditHistory'
+import {AuditContext} from './useAuditLabels'
+import {engineVersion} from '@/lib/evaluation'
 import {locationLabel,otherVolume} from '@/lib/chapter-location'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -367,6 +370,7 @@ export function BookThreadsView({
   const latestAuditByPass = useMemo(() => {
     const map = new Map<string, { ranAt: string; summary?: string }>()
     for (const a of data.audits || []) {
+      if(a.engineVersion!==engineVersion)continue
       const prev = map.get(a.passId)
       if (!prev || a.ranAt > prev.ranAt) {
         map.set(a.passId, { ranAt: a.ranAt, summary: a.summary })
@@ -376,7 +380,7 @@ export function BookThreadsView({
   }, [data.audits])
 
   const latestAudit = useMemo(() => {
-    const sorted = [...(data.audits || [])].sort((a, b) => b.ranAt.localeCompare(a.ranAt))
+    const sorted = [...(data.audits || [])].filter(a=>a.engineVersion===engineVersion).sort((a, b) => b.ranAt.localeCompare(a.ranAt))
     return sorted[0] || null
   }, [data.audits])
 
@@ -406,7 +410,7 @@ export function BookThreadsView({
 
   async function handleCopyFullAudit() {
     const prompt = buildFullAuditPrompt(
-      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind },
+      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind,editorialProfiles:meta.editorialProfiles },
       locale,
     )
     await navigator.clipboard.writeText(prompt)
@@ -417,7 +421,7 @@ export function BookThreadsView({
   async function handleCopySpecificPass(passId: AuditPassId) {
     const prompt = buildSpecificAuditPrompt(
       passId,
-      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind },
+      { bookId: meta.id, title: meta.title, collectionId: data.collectionId, bookKind,editorialProfiles:meta.editorialProfiles },
       locale,
     )
     await navigator.clipboard.writeText(prompt)
@@ -468,7 +472,7 @@ export function BookThreadsView({
   )
 
   return (
-    <ScrollArea className="book-space h-full">
+    <AuditContext.Provider value={{kind:bookKind,issues:data.issues}}><ScrollArea className="book-space h-full">
       <div className="studio-page mx-auto max-w-6xl space-y-6 p-6 md:p-8">
         {syncError && <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border p-3 text-sm">{syncError}<Button variant="outline" onClick={()=>void refresh()}>{t('library.retry')}</Button></div>}
         <AppSectionHeader
@@ -1510,6 +1514,7 @@ export function BookThreadsView({
         }
       >
         <div className="space-y-3">
+          <AuditHistory runs={data.audits} kind={bookKind}/>
           <AuditPassCard
             highlighted
             title={
@@ -1524,8 +1529,8 @@ export function BookThreadsView({
             description={
               bookKind === 'nonfiction'
                 ? isEn
-                  ? 'Checks concepts, examples and progression. Flags obsolete records for review.'
-                  : 'Verifica conceitos, exemplos e progressão. Sinaliza fichas antigas para revisão.'
+                  ? 'Checks arguments, evidence and progression using the selected profiles.'
+                  : 'Avalia argumentos, evidências e progressão conforme os perfis selecionados.'
                 : isEn
                   ? 'Runs all fiction lenses in one pass and builds a prioritized action plan.'
                   : 'Executa todas as lentes de ficção em uma passada e gera plano de ação priorizado.'
@@ -1553,7 +1558,7 @@ export function BookThreadsView({
                         bookId: meta.id,
                         title: meta.title,
                         collectionId: data.collectionId,
-                        bookKind,
+                        bookKind,editorialProfiles:meta.editorialProfiles,
                       },
                       locale,
                     )
@@ -1561,7 +1566,7 @@ export function BookThreadsView({
                     onOpenInAgentChat(
                       prompt,
                       bookKind === 'nonfiction'
-                        ? 'Auditoria Completa + Limpeza (Não-Ficção)'
+                        ? 'Auditoria Completa (Não-Ficção)'
                         : 'Auditoria Completa (Ficção)',
                     )
                   }
@@ -1571,10 +1576,11 @@ export function BookThreadsView({
 
           <div className="space-y-1 pt-1">
             <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-              {isEn ? 'Writing Reviewers (Prose & Copy-Editing)' : 'Revisores de Escrita & Prosa (MCP + Subagentes)'}
+              {isEn ? 'Writing Reviewers (Prose & Copy-Editing)' : 'Revisão de escrita e prosa'}
             </p>
           </div>
 
+          <AuditHistory runs={data.audits} kind={bookKind}/>
           <AuditPassCard
             highlighted
             title={
@@ -1656,7 +1662,7 @@ export function BookThreadsView({
                             bookId: meta.id,
                             title: meta.title,
                             collectionId: data.collectionId,
-                            bookKind,
+                            bookKind,editorialProfiles:meta.editorialProfiles,
                           },
                           locale,
                         )
@@ -1705,7 +1711,7 @@ export function BookThreadsView({
                             bookId: meta.id,
                             title: meta.title,
                             collectionId: data.collectionId,
-                            bookKind,
+                            bookKind,editorialProfiles:meta.editorialProfiles,
                           },
                           locale,
                         )
@@ -1752,6 +1758,6 @@ export function BookThreadsView({
           }
         }}
       />
-    </ScrollArea>
+    </ScrollArea></AuditContext.Provider>
   )
 }

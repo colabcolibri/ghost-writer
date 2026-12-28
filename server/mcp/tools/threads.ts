@@ -16,20 +16,8 @@ import { errorResult, jsonResult, requireField, withBookSnapshot } from '../help
 
 const SCOPE_SCHEMA = z.enum(['book', 'collection']).optional()
 
-const AUDIT_PASS_IDS = [
-  'loose_threads',
-  'continuity',
-  'characters',
-  'timeline',
-  'voice',
-  'collection',
-  'full',
-  'prose_flow',
-  'redundancy_conciseness',
-  'clarity_rhythm',
-  'style_grammar',
-  'writing_full',
-] as const
+import {auditIds as AUDIT_PASS_IDS,categories} from '../../../src/lib/evaluation/index.ts'
+import {auditPolicy} from '../../core/audit-policy.ts'
 
 export function registerThreadTools(server: McpServer, booksRoot: string): void {
   server.registerTool('gw_editorial_memory', {
@@ -118,9 +106,10 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         id: z.string().optional().describe('ID do item (obrigatório para delete ou update_status)'),
         scope: SCOPE_SCHEMA,
         auditPassId: z
-          .string()
+          .enum(AUDIT_PASS_IDS)
           .optional()
           .describe(`Passada: ${AUDIT_PASS_IDS.join(', ')}`),
+        sourceRevision:z.string().length(64).optional().describe('Revisão do manuscrito retornada por gw_review_overview'),
         auditRunAt: z.string().optional(),
         // audit_run
         passId: z.enum(AUDIT_PASS_IDS).optional().describe('[audit_run] ID do passe executado'),
@@ -173,7 +162,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         suggestion: z.string().optional().describe('[issue] OBRIGATÓRIO: sugestão prática de correção'),
         severity: z.enum(['inconsistency', 'warning', 'suggestion']).optional(),
         category: z
-          .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
+          .enum(categories)
           .optional(),
         locations: z
           .array(
@@ -195,7 +184,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
       scope,
       auditPassId,
       auditRunAt,
-      passId,
+      passId,sourceRevision,
       summary,
       issuesReported,
       title,
@@ -217,9 +206,17 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
     }) => {
       const action = rawAction || 'upsert'
       try {
+        const pass=target==='audit_run'?passId:auditPassId
+        if(pass&&target!=='audit_run'&&action==='upsert'){
+          const policy = await auditPolicy(booksRoot, bookId, pass, scope)
+          if (target === 'issue') await policy.verify(category, locations)
+        }
         return await withBookSnapshot(booksRoot, bookId, `[mcp] ${target}.${action}`, async () => {
           if (target === 'audit_run') {
+            const review=await editorialReview(booksRoot,{bookId,scope})
+            if(sourceRevision&&sourceRevision!==review.sourceRevision)throw Error('Manuscript changed. Refresh review.')
             return recordAuditRun(booksRoot, bookId, {
+              sourceRevision:review.sourceRevision,
               passId: requireField(passId, 'passId', 'audit_run'),
               summary: requireField(summary, 'summary', 'audit_run'),
               issuesReported,
@@ -282,6 +279,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
               scope,
             )
           }
+          if (!category) throw Error('Informe a categoria do alerta.')
           if (!title || !description || !suggestion) {
             throw new Error('title, description e suggestion são obrigatórios para reportar alerta.')
           }
@@ -291,7 +289,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             description,
             suggestion,
             severity: severity || 'warning',
-            category: category || 'continuity',
+            category,
             status: status as 'open' | 'resolved' | 'intentional' | undefined,
             auditPassId,
             auditRunAt,

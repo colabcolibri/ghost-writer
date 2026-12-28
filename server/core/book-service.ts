@@ -50,6 +50,7 @@ export interface BookMetaFile {
   description: string
   bookKind?: 'fiction' | 'nonfiction'
   agentContext?: BookAgentContextFile
+  editorialProfiles?: import('../../src/lib/evaluation/index.ts').Profile[]
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   createdAt: string
@@ -66,6 +67,7 @@ export interface BookSummaryItem {
   author: string
   description: string
   bookKind?: 'fiction' | 'nonfiction'
+  editorialProfiles?: import('../../src/lib/evaluation/index.ts').Profile[]
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   updatedAt: string
@@ -560,6 +562,7 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
     agentContext: meta.agentContext || {},
     ...(bookKind === 'nonfiction'
       ? {
+          editorialProfiles: meta.editorialProfiles,
           nonfictionTaxonomy: resolveNonfictionTaxonomy(
             meta.nonfictionTaxonomy,
             existingEntities as Array<{ entityKind?: string }>,

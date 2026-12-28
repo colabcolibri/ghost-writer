@@ -54,6 +54,21 @@ export function ReviewSummary({
         </Button>
       </div>
       <div className="border-t pt-3 empty:hidden">
+        {r.legacyRuns > 0 && (
+          <p className="mb-2 text-muted-foreground">
+            {locale === 'en'
+              ? 'Previous engine · archived reviews'
+              : 'Versão anterior · análises preservadas'}{' '}
+            · {r.legacyRuns}
+          </p>
+        )}
+        {r.outdated && (
+          <p className="mb-2 font-medium">
+            {locale === 'en'
+              ? 'Manuscript or criteria changed since this review.'
+              : 'O manuscrito ou os critérios mudaram desde esta análise.'}
+          </p>
+        )}
         {r.latest ? (
           <>
             <p className="font-medium">

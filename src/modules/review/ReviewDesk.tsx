@@ -70,7 +70,7 @@ function Report({
       </div>
     )
   if (!r) return <p role="status">{t('common.loading')}</p>
-  const book = { bookId, bookKind: kind, title: r.title, collectionId: r.collectionId ?? undefined }
+  const book = { bookId, bookKind: kind, editorialProfiles:r.editorialProfiles,title: r.title, collectionId: r.collectionId ?? undefined }
   const peak = Math.max(1, ...r.rows.map((row) => row.words))
   return (
     <section aria-busy={loading} className="space-y-4 pb-16 text-sm">
@@ -150,7 +150,7 @@ function Report({
                   bookId,
                   scope,
                   pair.map((p) => p.id),
-                  locale,
+                  locale,kind,
                 ),
               )
             }

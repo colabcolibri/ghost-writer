@@ -1,3 +1,4 @@
+import { normalizeProfiles, profiles } from '@/lib/evaluation'
 import { useEffect, useState } from 'react'
 import { AlignLeft, BookOpen, Globe, Image as ImageIcon, Layers, Sparkles } from 'lucide-react'
 import {
@@ -147,6 +148,7 @@ export function BookSettingsDialog({
   const [taxonomyTypes, setTaxonomyTypes] = useState<EditableNonfictionEntityType[]>(() =>
     buildEditableNonfictionEntityTypes(meta.nonfictionTaxonomy, existingEntities),
   )
+  const [selectedProfiles, setProfiles] = useState(() => normalizeProfiles(meta.editorialProfiles))
   const [verificationCriteria, setVerificationCriteria] = useState<string[]>(
     meta.nonfictionTaxonomy?.verificationCriteria || [],
   )
@@ -172,6 +174,7 @@ export function BookSettingsDialog({
     })
     setImageStyle(resolveBookImageStyle(meta.layoutConfig))
     setTaxonomyTypes(buildEditableNonfictionEntityTypes(meta.nonfictionTaxonomy, existingEntities))
+    setProfiles(normalizeProfiles(meta.editorialProfiles))
     setVerificationCriteria(meta.nonfictionTaxonomy?.verificationCriteria || [])
   }, [open, initialTab, meta, existingEntities])
 
@@ -234,6 +237,7 @@ export function BookSettingsDialog({
       },
       description: description.trim(),
       agentContext: Object.keys(cleanedAgentContext).length > 0 ? cleanedAgentContext : undefined,
+      editorialProfiles: bookKind === 'nonfiction' ? selectedProfiles : undefined,
       nonfictionTaxonomy:
         bookKind === 'nonfiction'
           ? {
@@ -370,9 +374,7 @@ export function BookSettingsDialog({
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="fiction">{t('overview.bookKindFiction')}</SelectItem>
-                        <SelectItem value="nonfiction">
-                          {t('overview.bookKindNonfiction')}
-                        </SelectItem>
+                        <SelectItem value="nonfiction">{t('overview.bookKindNonfiction')}</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -443,9 +445,7 @@ export function BookSettingsDialog({
 
                 <div className="grid gap-3.5 sm:grid-cols-2">
                   <div className="space-y-1.5">
-                    <Label className="text-xs">
-                      {t('overview.fieldLanguage')}
-                    </Label>
+                    <Label className="text-xs">{t('overview.fieldLanguage')}</Label>
                     <Select value={language} onValueChange={(v) => v !== null && setLanguage(v)}>
                       <SelectTrigger className="w-full [&>span]:truncate">
                         <SelectValue />
@@ -471,8 +471,7 @@ export function BookSettingsDialog({
                     {translations.map((tr) => (
                       <Badge key={tr.code} variant="secondary" className="gap-1.5 pr-1">
                         <span>
-                          {tr.label} ({tr.code})
-                          {tr.title ? ` — ${tr.title}` : ''}
+                          {tr.label} ({tr.code}){tr.title ? ` — ${tr.title}` : ''}
                         </span>
                         <button
                           type="button"
@@ -570,6 +569,37 @@ export function BookSettingsDialog({
 
             {bookKind === 'nonfiction' && (
               <TabsContent value="taxonomy" className="m-0">
+                <fieldset className="mb-5 space-y-2">
+                  <legend className="font-medium">
+                    {locale === 'en' ? 'Editorial profiles' : 'Perfis de avaliação'}
+                  </legend>
+                  <p className="text-sm text-muted-foreground">
+                    {locale === 'en'
+                      ? 'Combine profiles or leave empty for a general review.'
+                      : 'Combine perfis ou deixe em branco para uma leitura geral.'}
+                  </p>
+                  <div className="flex flex-wrap gap-2">
+                    {normalizeProfiles(Object.keys(profiles)).map((id) => {
+                      const active = selectedProfiles.includes(id)
+                      return (
+                        <Button
+                          key={id}
+                          type="button"
+                          size="sm"
+                          variant={active ? 'default' : 'outline'}
+                          aria-pressed={active}
+                          onClick={() =>
+                            setProfiles((prev) =>
+                              active ? prev.filter((x) => x !== id) : [...prev, id],
+                            )
+                          }
+                        >
+                          {profiles[id][locale === 'en' ? 1 : 0]}
+                        </Button>
+                      )
+                    })}
+                  </div>
+                </fieldset>
                 <NonfictionTaxonomySettings
                   entityTypes={taxonomyTypes}
                   verificationCriteria={verificationCriteria}

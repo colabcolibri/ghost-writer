@@ -1,0 +1,67 @@
+export const FICTION_AUDIT_PASSES = [
+  {
+    id: 'loose_threads',
+    titlePt: 'Fios & Pontas Soltas',
+    titleEn: 'Threads & Loose Ends',
+    descPt: 'Mapeia promessas plantadas, pistas esquecidas e arcos sem resolução.',
+    descEn: 'Maps planted promises, forgotten clues, and unresolved story arcs.',
+  },
+  {
+    id: 'continuity',
+    titlePt: 'Continuidade & Cânone',
+    titleEn: 'Continuity & Canon',
+    descPt: 'Caça contradições factuais, objetos, lugares e regras do universo.',
+    descEn: 'Catches factual contradictions across places, objects, and world rules.',
+  },
+  {
+    id: 'characters',
+    titlePt: 'Elenco & Comportamento',
+    titleEn: 'Cast & Character Arcs',
+    descPt: 'Confere fidelidade às fichas, motivações, falas e ausências longas.',
+    descEn: 'Checks alignment with character sheets, motives, dialogue, and absences.',
+  },
+  {
+    id: 'timeline',
+    titlePt: 'Linha do Tempo & Ritmo',
+    titleEn: 'Timeline & Pacing',
+    descPt: 'Audita passagem de tempo, idades, ordem de eventos e quedas de ritmo.',
+    descEn: 'Audits elapsed time, ages, event sequence, and pacing dips.',
+  },
+  {
+    id: 'voice',
+    titlePt: 'Tom Narrativo & Identidade',
+    titleEn: 'Narrative Voice & Style',
+    descPt: 'Compara os capítulos contra a voz e regras declaradas no livro.',
+    descEn: 'Compares chapters against the book’s declared narrative voice and rules.',
+  },
+  {
+    id: 'plot',
+    titlePt: 'Causalidade e conflito',
+    titleEn: 'Plot and conflict',
+    descPt:
+      'Conecte escolhas, obstáculos e consequências. Distinga coincidência de preparação narrativa.',
+    descEn: 'Trace choices, obstacles and consequences. Distinguish coincidence from setup.',
+  },
+  {
+    id: 'pov',
+    titlePt: 'Ponto de vista',
+    titleEn: 'Point of view',
+    descPt: 'Confira o que o narrador pode saber e se mudanças de foco são sinalizadas.',
+    descEn: 'Check narrator knowledge and signals for shifts of focus.',
+  },
+  {
+    id: 'dialogue',
+    titlePt: 'Diálogo e subtexto',
+    titleEn: 'Dialogue and subtext',
+    descPt: 'Compare vozes, intenção e exposição artificial nas falas.',
+    descEn: 'Compare speaker voices, intent and forced exposition.',
+  },
+  {
+    id: 'collection',
+    collectionOnly: true,
+    titlePt: 'Travessia entre Livros (Coleção)',
+    titleEn: 'Cross-Book Continuity (Collection)',
+    descPt: 'Compara este livro com os demais volumes da coleção e elenco compartilhado.',
+    descEn: 'Cross-checks this book against every other book and shared cast in the collection.',
+  },
+] as const

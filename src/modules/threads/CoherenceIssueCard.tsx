@@ -1,3 +1,4 @@
+import {useAuditLabels} from './useAuditLabels'
 import { useState } from 'react'
 import {
   BookOpen,
@@ -44,18 +45,7 @@ export function CoherenceIssueCard({
   const [expanded, setExpanded] = useState(false)
   const severityVisual = ISSUE_SEVERITY_VISUALS[issue.severity]
 
-  const categoryLabel = (cat: CoherenceIssue['category']) => {
-    const map: Record<CoherenceIssue['category'], string> = {
-      continuity: t('threads.catContinuity'),
-      character: t('threads.catCharacter'),
-      timeline: t('threads.catTimeline'),
-      loose_thread: t('threads.catLooseThread'),
-      voice: t('threads.catVoice'),
-      world_rule: t('threads.catWorldRule'),
-    }
-    return map[cat]
-  }
-
+  const {categoryLabel}=useAuditLabels()
   const severityLabel = (sev: CoherenceIssue['severity']) => {
     if (sev === 'inconsistency') return t('threads.severityInconsistency')
     if (sev === 'warning') return t('threads.severityWarning')

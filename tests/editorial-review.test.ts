@@ -248,6 +248,8 @@ test('new audit IDs cannot reopen a matching intentional quotation', async (t) =
   const repeat = await upsertCoherenceIssue(root, id, {
     ...issue,
     id: 'audit',
+    title: 'Rephrased',
+    category: 'dialogue',
     status: 'open',
     auditPassId: 'voice',
   })

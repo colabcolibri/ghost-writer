@@ -1,3 +1,4 @@
+import {useAuditLabels} from './useAuditLabels'
 import { ChevronDown, Clock, History } from 'lucide-react'
 import { AppPopover } from '@/components'
 import { useI18n } from '@/i18n'
@@ -11,6 +12,7 @@ interface AuditSourceBadgeProps {
 }
 
 export function AuditSourceBadge({ auditRefs, auditPassId, auditRunAt }: AuditSourceBadgeProps) {
+  const {kind}=useAuditLabels()
   const { t, locale } = useI18n()
 
   const refs: AuditRef[] =
@@ -64,7 +66,7 @@ export function AuditSourceBadge({ auditRefs, auditPassId, auditRunAt }: AuditSo
               className="bg-surface/60 flex items-center justify-between gap-2 rounded-md border px-2.5 py-1.5 text-xs"
             >
               <span className="text-foreground font-medium">
-                {getAuditPassLabel(ref.passId, locale)}
+                {getAuditPassLabel(ref.passId, locale,kind)}
               </span>
               {dateText && (
                 <span className="text-muted-foreground inline-flex shrink-0 items-center gap-1 text-xs">

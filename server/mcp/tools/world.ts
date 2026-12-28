@@ -1,3 +1,4 @@
+import {assertCatalogTarget} from '../../core/catalog-policy.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -36,6 +37,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId }) => {
       try {
+        await assertCatalogTarget(booksRoot,bookId,'character')
         return jsonResult(await readCharacters(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
@@ -53,6 +55,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     },
     async ({ bookId }) => {
       try {
+        await assertCatalogTarget(booksRoot,bookId,'concept')
         return jsonResult(await readCharacters(booksRoot, bookId))
       } catch (err) {
         return errorResult(err)
@@ -143,8 +146,9 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     async ({ target, action, bookId, id, items, replaceAll }) => {
       try {
         return await withBookSnapshot(booksRoot, bookId, `[mcp] ${target}.${action}`, async () => {
+          const batch = action==='upsert'?toArray(items):[]
+          await assertCatalogTarget(booksRoot,bookId,target,batch)
           if (action === 'upsert') {
-            const batch = toArray(items)
             if (batch.length === 0 && !replaceAll) {
               throw new Error('Parâmetro "items" (1 objeto ou array) é obrigatório para action="upsert".')
             }

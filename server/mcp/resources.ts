@@ -1,3 +1,4 @@
+import { getAuditPasses } from '../../src/lib/evaluation/index.ts'
 import { markdownFootnoteGuide } from '@ghost/engine'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
@@ -8,7 +9,7 @@ const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial 
 2. Leia o índice e os metadados com \`gw_get_book_overview\` (nunca tente ler todos os capítulos de uma vez).
 3. Leia apenas o capítulo alvo com \`gw_get_chapter\`.
 4. Para edições pontuais em capítulos longos, prefira \`gw_mutate_chapter\` (\`action: "replace"\`). Use \`gw_mutate_chapter\` (\`action: "save"\`) apenas para reescritas completas ou criação de novos capítulos.
-5. Consulte personagens (\`gw_get_characters\`), base de conhecimento (\`gw_list_knowledge_files\`, \`gw_read_knowledge_file\`, \`gw_search_knowledge\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
+5. Consulte o catálogo do gênero (\`gw_get_characters\` ou \`gw_get_concepts\`), base de conhecimento (\`gw_list_knowledge_files\`, \`gw_read_knowledge_file\`, \`gw_search_knowledge\`), anotações (\`gw_get_tags\`), plano de ilustrações (\`gw_get_illustrations\`) e imagens disponíveis (\`gw_list_images\`) antes de alterar continuidade visual ou narrativa.
 6. Para salvar novas ilustrações ou retratos 3×4 de personagens, use \`gw_mutate_illustration\` (\`action: "save_image"\`, \`kind: "assets"\` ou \`"references"\`) e vincule \`avatarImage\` / \`referenceImages\` via \`gw_mutate_entity\` (\`target: "character"\`, \`action: "upsert"\`).
 
 ## Seções pré-textuais, textuais, pós-textuais e convite
@@ -48,14 +49,13 @@ ${markdownFootnoteGuide}
 - **Estilo visual global do livro (\`gw_mutate_book (target: "layout")\`):** você pode configurar tipografia (\`fontFamily\`: \`newsreader\` | \`eb-garamond\` | \`lora\` | \`merriweather\` | \`inter\`, \`fontSize\`, \`lineHeight\`, \`paragraphGap\`, \`firstLineIndent\`, \`textAlign\`: \`justify\` | \`left\`, \`hyphenation\`: \`true\` | \`false\`, \`paperColor\`: hex do papel na prévia e no PDF) e filtros não-destrutivos para todas as ilustrações (prévia + PDF): \`mode\` (\`none\` | \`duotone\` | \`grayscale\`), \`preset\` (\`ink-paper\`, \`classic-sepia\`, \`burgundy-ivory\`, \`night-indigo\`, \`moss-parchment\`, \`antique-gold\`), \`shadowColor\`, \`highlightColor\`, \`matchPaperHighlight\`, \`intensity\`, \`contrast\`, \`blendWithPaper\`, \`border\` (\`none\` | \`thin\` | \`double\`), \`corners\` (\`sharp\` | \`subtle\`), \`showCaptions\` (mostrar/ocultar legendas) e \`applyToCover\`.
 
 ## Consistência Visual (Obrigatório antes de gerar imagens)
-1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.
+1. **Sempre consulte as referências existentes primeiro:** antes de gerar qualquer ilustração de cena, capa ou retrato, em não ficção leia \`gw_get_concepts\` e em ficção leia \`gw_get_characters\` (especialmente \`physicalTraits\`, \`visualStyle\`, \`avatarImage\` e \`referenceImages\`), \`gw_get_illustrations\` e \`gw_list_images\`.
 2. **Use as imagens de referência no gerador:** passe \`avatarImage\` / \`referenceImages\` dos personagens e cenários presentes na cena para o seu gerador de imagens, mantendo traços físicos, paleta, vestimentas e objetos característicos consistentes ao longo de todo o livro e da coleção.
 3. **Atualize o plano e as fichas:** ao salvar uma nova imagem com \`gw_mutate_illustration\` (\`action: "save_image"\`), vincule-a em \`gw_mutate_illustration\` (\`action: "upsert"\`, \`assetFile\` / \`referenceImages\`) ou \`gw_mutate_entity\` (\`target: "character"\`, \`action: "upsert"\`, \`avatarImage\` / \`referenceImages\`).
 `
 
-const AUDITING_GUIDE = `# Ghost Writer — Protocolo Editorial de Auditoria & Fios Invisíveis
-
-Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerência, continuidade, elenco, linha do tempo, voz ou coleção.
+const AUDITING_GUIDE = `Consulte bookKind em gw_get_book_overview e leia gw://guide/auditing-fiction ou gw://guide/auditing-nonfiction.
+Use gw_review_overview e gw_editorial_memory para orientar a leitura. Confirme cada hipótese em gw_get_chapter. Respeite os perfis ativos, critérios do autor e decisões intencionais. Declare trechos não lidos.
 
 ## Regras de Ouro (obrigatórias em todos os passes)
 1. **Auditoria é somente leitura no manuscrito:** NUNCA edite arquivos \`.md\` (\`gw_mutate_chapter\`) durante uma auditoria, a menos que o autor peça explicitamente para corrigir depois. Grave achados apenas via \`gw_mutate_thread\` (\`target: "thread" | "canon" | "issue"\`, \`action: "upsert"\`).
@@ -72,53 +72,17 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
    - Use \`scope: "collection"\` quando o fio, fato canônico ou contradição atravessa múltiplos livros da coleção (e \`status: "ongoing"\` em \`gw_mutate_thread\` com \`target: "thread"\` para fios intencionalmente mantidos em aberto para continuar em outros livros).
 6. **Sugestão prática obrigatória em TODO alerta e síntese na auditoria:**
    - Em **toda** chamada de \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`), preencha **OBRIGATORIAMENTE** o campo \`suggestion\` com uma ação concreta do que o autor pode fazer para resolver ou lapidar o ponto.
-   - Informe **OBRIGATORIAMENTE** \`auditPassId\` (ex.: \`loose_threads\`, \`continuity\`, \`characters\`, \`timeline\`, \`voice\`, \`collection\`, \`full\`) em **todas** as chamadas de \`gw_mutate_thread\` (\`target: "thread" | "canon" | "issue"\`).
-   - Ao concluir qualquer passe, chame \`gw_mutate_thread (target: "audit_run")\` informando \`passId\`, \`summary\` (obrigatório: plano de ação priorizado) e \`issuesReported\`.
+   - Use o ID do critério como category e o passe solicitado como auditPassId. Finalize com target=audit_run, passId, summary, issuesReported. Não apague históricos.`
 
-## Regra por Tipo de Livro (\`bookKind\`)
-- **\`fiction\` (padrão):** Fios = tramas, arcos, mistérios; Cânone = regras e fatos do universo; Elenco = personagens (\`entityKind: "character"\`).
-- **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_mutate_entity\` com \`target: "concept"\`, \`action: "upsert"\`) = **respeite a taxonomia estruturante em \`nonfictionTaxonomy\`** retornada por \`gw_get_book_overview\` (tipos padrão configuráveis como \`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\` ou tipos customizados definidos com o autor, além dos \`verificationCriteria\` extras da obra). Se o livro ainda não personalizou \`nonfictionTaxonomy\`, proponha junto com o autor e salve via \`gw_mutate_book (target: "taxonomy")\`. NUNCA cadastre nomes próprios descartáveis de exemplos de um parágrafo (ex.: "Joaquim", "Marina") como \`case_study\` — para exemplos pontuais use marcações em \`gw_mutate_tags\` (\`target: "mark"\`, \`action: "add"\`, categoria \`Caso / Exemplo\`). Nunca cobre "ausência contínua" de casos pontuais em não-ficção.
-  - **Análise Vetorial Determinística (Não-Ficção):** antes de concluir qualquer auditoria de Não-Ficção, chame \`gw_vector_analysis\` (com \`sync: true\` se \`staleCount > 0\`) para obter \`conceptCoverage\`, \`uncoveredConcepts\` (conceitos cadastrados sem afinidade em nenhum capítulo) e \`redundancies\` (pares de capítulos com sobreposição ≥ 80%). Use \`gw_semantic_search\` quando precisar localizar onde uma ideia ou argumento aparece sem depender de palavras exatas.
-
-### Limpeza de Livros Migrados para Não-Ficção (somente mediante pedido explícito separado da auditoria)
-Se um livro de \`nonfiction\` ainda tiver fichas ou alertas antigos criados no modelo de ficção:
-1. Consulte \`gw_get_illustrations\` antes de remover qualquer ID de \`characters.json\`, para não quebrar \`characterIds\` de ilustrações já vinculadas.
-2. Classifique itens válidos com \`entityKind\` (\`"concept"\`, \`"practice"\` ou \`"case_study"\`) e preencha \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\` e \`aliases\` curtos via \`gw_mutate_entity\` (\`target: "concept"\`, \`action: "upsert"\`).
-3. Remova nomes próprios avulsos de exemplos pontuais e fichas obsoletas/duplicadas que não estejam vinculadas a ilustrações usando \`gw_mutate_entity\` (\`target: "character"\`, \`action: "delete"\`).
-4. Atualize alertas antigos sem \`suggestion\` passando o mesmo \`id\` em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`) ou marque alertas de ficção sem sentido — ex.: "personagem ausente" em caso pontual — como \`status: "resolved"\` via \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "update_status"\`).
-
-## Os 6 Passes Especializados (execute um foco por vez)
-
-### 1. Fios & Pontas Soltas (\`loose_threads\`)
-- Leia \`gw_get_book_overview\`, \`gw_get_threads\` e os capítulos textuais em ordem com \`gw_get_chapter\`.
-- Identifique tramas (\`plot\`), arcos de personagem (\`character_arc\`), mistérios (\`mystery\`), temas (\`theme\`) e objetos/pistas (\`object\`).
-- Para cada fio, registre via \`gw_mutate_thread\` (\`target: "thread"\`, \`action: "upsert"\`) com seus \`beats\` ordenados (\`planted\` → \`developed\` → \`twist\` → \`resolved\`).
-- Para qualquer promessa plantada e abandonada sem fechamento, reporte em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`) com \`category: "loose_thread"\`.
-
-### 2. Continuidade & Cânone (\`continuity\`)
-- Leia \`gw_get_book_overview\`, \`gw_get_threads\` e os capítulos em ordem.
-- Extraia fatos objetivos estabelecidos no texto (geografia, leis do mundo, objetos, traços físicos, relações — ou em não-ficção: \`thesis\`, \`principle\`, \`evidence\`, \`case_study\`, \`terminology\`) via \`gw_mutate_thread\` (\`target: "canon"\`, \`action: "upsert"\`, informando \`sourceChapterId\`, e sempre que aplicável \`relatedCharacterIds\`, \`relatedThreadIds\`, \`tags\` e \`sourceRef\`).
-- Confronte cada capítulo novo contra o cânone e capítulos anteriores; reporte contradições com \`category: "continuity"\` ou \`"world_rule"\` listando os dois \`locations\` em conflito.
-
-### 3. Elenco & Comportamento (\`characters\`)
-- Leia \`gw_get_characters\` (incluindo elenco compartilhado da coleção), \`gw_list_knowledge_files\` / \`gw_search_knowledge\`, \`gw_get_book_overview\` e os capítulos.
-- Verifique se ações, falas, aparência física (\`physicalTraits\`), voz (\`voiceNotes\`), frases (\`quotes\`) e papel de cada personagem condizem com sua ficha.
-- Reporte quebras de coerência psicológica, confusão de nomes/papéis ou ausências longas inexplicadas com \`category: "character"\`.
-- Registre arcos principais via \`gw_mutate_thread\` (\`target: "thread"\`, \`action: "upsert"\`, \`kind: "character_arc"\`).
-
-### 4. Linha do Tempo & Ritmo (\`timeline\`)
-- Rastreie marcadores explícitos e implícitos de tempo (dias, noites, estações, deslocamentos, idades, ordem causal).
-- Reporte impossibilidades cronológicas, saltos sem transição ou quedas severas de ritmo com \`category: "timeline"\`.
-
-### 5. Tom Narrativo & Identidade (\`voice\`)
-- Leia \`agentContext\` em \`gw_get_book_overview\` (gênero, público, voz narrativa, restrições) e \`gw_get_tags\`.
-- Aponte apenas desvios concretos de registro, tom ou estilo que conflitem com a voz declarada pelo autor (\`category: "voice"\`). Preserve sempre a identidade autoral.
-
-### 6. Travessia entre Livros (\`collection\`)
-- Consulte \`gw_get_collection_overview\`, \`gw_get_collection_characters\`, \`gw_get_threads\` e \`gw_search_collection\`.
-- Verifique se fatos, personagens compartilhados e fios abertos em volumes anteriores são respeitados neste livro.
-- Registre arcos e fatos multi-livro com \`scope: "collection"\` e conflitos entre livros com \`scope: "collection"\`.
-`
+export function genreGuide(kind: 'fiction' | 'nonfiction') {
+  return [
+    AUDITING_GUIDE.split('\n').slice(1).join('\n'),
+    kind === 'fiction'
+      ? 'Diferencie mistério deliberado de inconsistência. Compare causas, consequências e conhecimento disponível em cena.'
+      : 'Respeite a proposta do livro e verificationCriteria. Não exija exercícios em ensaios. Não confunda hipótese com evidência, nem atribuição com verificação independente. Use apenas critérios aplicáveis.',
+    ...getAuditPasses(kind).map((p) => p.id + ' — ' + p.descPt),
+  ].join('\n')
+}
 
 const WRITING_REVIEW_GUIDE = `# Ghost Writer — Protocolo de Revisão de Escrita & Subagentes
 
@@ -145,10 +109,10 @@ Para uma sugestão sem edição direta, use gw_propose_edit. Aguarde aprovação
 - Leia cada capítulo em sequência parágrafo a parágrafo **e compare as bordas entre capítulos vizinhos** (final do capítulo \`N-1\` → abertura do capítulo \`N\` → fechamento/gancho para o capítulo \`N+1\`).
 - Verifique a **costura lógica** entre um parágrafo e o seguinte, entre exemplos e teoria, entre seções/subtítulos e na passagem de um capítulo para o outro.
 - **Exemplo clássico de salto lógico:** o parágrafo A fecha falando de *"manual de truques verbais vs. linguagem de vida"* e o parágrafo B começa abruptamente com *"Podemos olhar para a CNV sob dois aspectos complementares"*, sem ponte explicando como esses dois aspectos nascem da visão de linguagem de vida.
-- Para cada salto (interno ou entre capítulos): reporte em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`, \`category: "timeline"\` ou \`"continuity"\`, \`severity: "warning"\` ou \`"suggestion"\`, \`auditPassId: "prose_flow"\`) com \`quote\` do parágrafo de chegada e uma \`suggestion\` com 1–2 opções de frase-ponte.
+- Para cada salto (interno ou entre capítulos): reporte em \`gw_mutate_thread\` (\`target: "issue"\`, \`action: "upsert"\`, \`category: "prose_flow"\`, \`severity: "warning"\` ou \`"suggestion"\`, \`auditPassId: "prose_flow"\`) com \`quote\` do parágrafo de chegada e uma \`suggestion\` com 1–2 opções de frase-ponte.
 
 ### 2. Redundância, Repetição & Enxugamento (\`redundancy_conciseness\`)
-- Em Não-Ficção, rode \`gw_vector_analysis\` primeiro para checar \`redundancies\` (pares de capítulos ≥ 80%).
+- Em Não-Ficção, se necessário use \`gw_vector_analysis\` para checar \`redundancies\` (pares de capítulos ≥ 80%).
 - Identifique ideias explicadas duas vezes dentro do mesmo capítulo ou entre capítulos sem ganho didático, além de rodeios e enchimento.
 - Reporte com \`auditPassId: "redundancy_conciseness"\` sugerindo o que cortar, fundir ou referenciar.
 
@@ -217,13 +181,23 @@ export function registerEditorialResources(server: McpServer): void {
     }),
   )
 
+  for (const kind of ['fiction', 'nonfiction'] as const) {
+    server.registerResource(
+      'auditing-' + kind,
+      'gw://guide/auditing-' + kind,
+      { title: 'Auditoria · ' + kind, mimeType: 'text/markdown' },
+      async (uri) => ({
+        contents: [{ uri: uri.href, mimeType: 'text/markdown', text: genreGuide(kind) }],
+      }),
+    )
+  }
   server.registerResource(
     'auditing-guide',
     'gw://guide/auditing',
     {
       title: 'Ghost Writer Structural & Coherence Auditing Protocol',
       description:
-        'Protocolo editorial detalhado para os 6 passes especializados de auditoria (regras de ouro, evidência obrigatória, respeito a alertas intentional e checklist por lente).',
+        'Protocolo editorial detalhado para os passes especializados de auditoria (regras de ouro, evidência obrigatória, respeito a alertas intentional e checklist por lente).',
       mimeType: 'text/markdown',
     },
     async (uri) => ({

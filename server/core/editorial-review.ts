@@ -1,3 +1,4 @@
+import { normalizeProfiles, engineVersion } from '../../src/lib/evaluation/index.ts'
 import { overlapIndex, paragraphKeys } from './paragraph-overlap.ts'
 import { reviewRanges } from './review-ranges.ts'
 import type { ReviewReport, ReviewRow } from '../../src/types/review.ts'
@@ -32,14 +33,18 @@ type Unit = ReviewRow & {
 function clip(text: string, n = 120) {
   return text.length > n ? text.slice(0, n) + '…' : text
 }
-function signals(data: ThreadsFile) {
-  const last = [...(data.audits || [])].sort((a, b) => b.ranAt.localeCompare(a.ranAt))[0]
+function signals(data: ThreadsFile, sourceRevision: string) {
+  const current = (data.audits || []).filter((a) => a.engineVersion === engineVersion)
+  const last = [...current].sort((a, b) => b.ranAt.localeCompare(a.ranAt))[0]
   const recent = <T extends { updatedAt: string }>(items: T[], label: (item: T) => string) =>
     items
       .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
       .slice(0, 3)
       .map((item) => clip(label(item), 100))
   return {
+    sourceRevision,
+    outdated: Boolean(last?.sourceRevision && last.sourceRevision !== sourceRevision),
+    legacyRuns: (data.audits || []).length - current.length,
     memory: {
       intentional: recent(
         data.issues.filter((i) => i.status === 'intentional'),
@@ -141,13 +146,22 @@ async function inspect(dir: string, id: string) {
       repeatedParagraphs: overlap(ch.id, summary ? [summary] : []),
     })
   }
-  const data = signals(notes)
+  const revision = chapterRevision(
+    JSON.stringify([
+      meta.bookKind,
+      meta.editorialProfiles,
+      meta.nonfictionTaxonomy?.verificationCriteria,
+      meta.agentContext,
+      chapters.map((c) => [c.id, c.revision, c.title, c.ready]),
+    ]),
+  )
+  const data = signals(notes, revision)
   const start = chapters[0],
     end = chapters.at(-1)
   const volume: Unit = {
     id,
     title: clip(meta.title),
-    revision: chapterRevision(JSON.stringify(chapters.map((c) => [c.id, c.revision, c.title, c.ready]))),
+    revision,
     ...totals(chapters),
     alerts: data.alerts,
     first: start?.id,
@@ -155,7 +169,13 @@ async function inspect(dir: string, id: string) {
     opening: start?.opening,
     ending: end?.ending,
   }
-  return { chapters, volume, data }
+  return {
+    chapters,
+    volume,
+    data,
+    bookKind: meta.bookKind ?? 'fiction',
+    editorialProfiles: meta.bookKind === 'nonfiction' ? normalizeProfiles(meta.editorialProfiles) : [],
+  }
 }
 function page(rows: Unit[], q: z.output<typeof reviewQuery>) {
   const { compare, offset, limit } = q
@@ -187,9 +207,11 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
   const q = reviewQuery.parse(input)
   const loc = await resolveBookLocation(root, sanitizeSegment(q.bookId))
   if (q.scope === 'book') {
-    const { chapters, data, volume } = await inspect(loc.bookDir, q.bookId)
+    const { chapters, data, volume, bookKind, editorialProfiles } = await inspect(loc.bookDir, q.bookId)
     return {
       scope: q.scope,
+      bookKind,
+      editorialProfiles,
       title: volume.title,
       collectionId: loc.collectionId || null,
       ...data,
@@ -203,6 +225,7 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
   )
   if (collection.id !== loc.collectionId || !collection.tomes.some((t) => t.bookId === q.bookId))
     throw Error('Invalid collection')
+  let bookKind: 'fiction' | 'nonfiction' = 'fiction'
   const rows: Unit[] = []
   const overlap = overlapIndex()
   const base = await fs.realpath(dir)
@@ -211,12 +234,18 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
     const child = path.join(dir, 'tomes', id)
     if ((await fs.realpath(child)) !== path.join(base, 'tomes', id) || rows.some((row) => row.id === id))
       throw Error('Invalid tome')
-    const { volume, chapters } = await inspect(child, id)
+    const { volume, chapters, bookKind: kind } = await inspect(child, id)
+    if (id === q.bookId) bookKind = kind
     rows.push({ ...volume, repeatedParagraphs: overlap(id, chapters) })
   }
-  const shared = signals(await readThreadsFile(dir))
+  const shared = signals(
+    await readThreadsFile(dir),
+    chapterRevision(JSON.stringify(rows.map((r) => [r.id, r.revision]))),
+  )
   return {
     scope: q.scope,
+    bookKind,
+    editorialProfiles: [],
     title: clip(collection.title),
     collectionId: collection.id,
     ...shared,

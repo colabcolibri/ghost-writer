@@ -1,3 +1,4 @@
+import {useAuditLabels} from './useAuditLabels'
 import { Search, X } from 'lucide-react'
 import {
   AppMultiSelect,
@@ -302,6 +303,7 @@ export function CoherenceFilterBar({
   totalCount,
 }: CoherenceFilterBarProps) {
   const { t } = useI18n()
+  const {options,categoryLabel}=useAuditLabels()
   const active = hasActiveIssueFilters(value)
 
   return (
@@ -358,12 +360,7 @@ export function CoherenceFilterBar({
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">{t('threads.filterAllCategories')}</SelectItem>
-            <SelectItem value="loose_thread">{t('threads.catLooseThread')}</SelectItem>
-            <SelectItem value="continuity">{t('threads.catContinuity')}</SelectItem>
-            <SelectItem value="character">{t('threads.catCharacter')}</SelectItem>
-            <SelectItem value="timeline">{t('threads.catTimeline')}</SelectItem>
-            <SelectItem value="voice">{t('threads.catVoice')}</SelectItem>
-            <SelectItem value="world_rule">{t('threads.catWorldRule')}</SelectItem>
+            {options.map(id=><SelectItem key={id} value={id}>{categoryLabel(id)}</SelectItem>)}
           </SelectContent>
         </Select>
 

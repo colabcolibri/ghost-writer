@@ -34,7 +34,8 @@ export const NONFICTION_REFERENCE_ENTITY_TYPES: NonfictionEntityTypeSpec[] = [
     id: 'case_study',
     label: 'Estudo de Caso / Cenário',
     description: 'Cenário pedagógico recorrente ou caso real analisado em profundidade.',
-    criteria: 'Não cadastrar nomes próprios descartáveis de exemplos curtos de um parágrafo.',
+    criteria:
+      'Só cadastrar a situação quando o livro a analisar em profundidade. Participantes de exemplos não recebem fichas individuais.',
   },
   {
     id: 'framework',
@@ -64,7 +65,7 @@ export const NONFICTION_REFERENCE_VERIFICATION_CRITERIA: string[] = [
 ]
 
 export const DEFAULT_NONFICTION_ENTITY_TYPES: NonfictionEntityTypeSpec[] =
-  NONFICTION_REFERENCE_ENTITY_TYPES.slice(0, 3)
+  NONFICTION_REFERENCE_ENTITY_TYPES.filter((t) => ['concept', 'practice', 'framework'].includes(t.id))
 
 const TYPE_BADGE_CLASSES: Record<string, string> = {
   concept: 'border-violet-500/35 bg-violet-500/12 text-violet-700 dark:text-violet-300',
@@ -104,15 +105,13 @@ export function getEntityTypeBadgeClass(typeId: string): string {
 function formatFallbackLabel(typeId: string): string {
   const ref = NONFICTION_REFERENCE_ENTITY_TYPES.find((item) => item.id === typeId)
   if (ref) return ref.label
-  return typeId
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, (ch) => ch.toUpperCase())
+  return typeId.replace(/[_-]+/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase())
 }
 
 /**
  * Resolves the active Non-Fiction taxonomy for a book without breaking legacy books:
  * - Uses `taxonomy.entityTypes` if configured on the book, otherwise falls back to the 3 defaults.
- * - Automatically preserves any `entityKind` already present in existing entities so no saved card is ever orphaned.
+ * - Preserve legacy types for display unless the author explicitly disabled them.
  */
 export function resolveNonfictionTaxonomy(
   taxonomy?: NonfictionTaxonomyConfig | null,
@@ -123,6 +122,9 @@ export function resolveNonfictionTaxonomy(
       ? taxonomy.entityTypes
       : DEFAULT_NONFICTION_ENTITY_TYPES
 
+  const disabled = new Set(
+    baseTypes.filter((t) => t.enabled === false).map((t) => slugifyEntityTypeId(t.id || t.label)),
+  )
   const seen = new Set<string>()
   const entityTypes: NonfictionEntityTypeSpec[] = []
 
@@ -144,13 +146,11 @@ export function resolveNonfictionTaxonomy(
     const raw = entity.entityKind?.trim()
     if (!raw || raw === 'character') continue
     const id = slugifyEntityTypeId(raw)
-    if (!id || seen.has(id)) continue
+    if (!id || seen.has(id) || disabled.has(id)) continue
     seen.add(id)
     const ref = NONFICTION_REFERENCE_ENTITY_TYPES.find((r) => r.id === id)
     entityTypes.push(
-      ref
-        ? { ...ref, enabled: true }
-        : { id, label: formatFallbackLabel(id), enabled: true },
+      ref ? { ...ref, enabled: true } : { id, label: formatFallbackLabel(id), enabled: true },
     )
   }
 
@@ -249,6 +249,7 @@ export function findNonfictionEntityType(
   const normalized = entityKind ? slugifyEntityTypeId(entityKind) : ''
   const found = taxonomy.entityTypes.find((item) => item.id === normalized)
   if (found) return found
+  if (normalized) return { id: normalized, label: formatFallbackLabel(normalized), enabled: false }
   return (
     taxonomy.entityTypes[0] || {
       id: normalized || 'concept',

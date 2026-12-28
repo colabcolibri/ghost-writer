@@ -15,7 +15,13 @@ import type { BookKind } from '@/types/book'
 
 type Pass = AuditPassId | 'full' | 'writing_full'
 interface Props {
-  book: { bookId: string; title: string; collectionId?: string; bookKind: BookKind }
+  book: {
+    bookId: string
+    title: string
+    collectionId?: string
+    bookKind: BookKind
+    editorialProfiles?: import('@/lib/evaluation').Profile[]
+  }
   collection: boolean
   disabled: boolean
   ask: (prompt: string) => void

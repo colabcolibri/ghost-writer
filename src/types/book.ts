@@ -213,7 +213,7 @@ export interface BookTranslationMeta {
   chapterTitles?: Record<string, string>
 }
 
-export type BookKind = 'fiction' | 'nonfiction'
+export type BookKind = import('../lib/evaluation/index').BookKind
 
 export interface BookCatalogData {
   /** Ex.: "Luciano Jr., Sérgio" (se vazio, deriva de meta.author) */
@@ -259,6 +259,7 @@ export interface BookMeta {
   author: string
   description: string
   bookKind?: BookKind
+  editorialProfiles?: import("../lib/evaluation/index.ts").Profile[]
   language?: string
   translations?: BookTranslationMeta[]
   targetWords: number
@@ -281,6 +282,7 @@ export interface BookSummary {
   author: string
   description: string
   bookKind?: BookKind
+  editorialProfiles?: import("../lib/evaluation/index.ts").Profile[]
   targetWords: number
   updatedAt: string
   chapterCount: number
@@ -452,6 +454,7 @@ export interface ThreadBeat {
 }
 
 export interface AuditRef {
+  engineVersion?: number
   passId: string
   ranAt: string
 }
@@ -493,6 +496,7 @@ export interface CanonFact {
 
 export interface AuditRunRecord {
   id: string
+  engineVersion?: number
   passId: string
   ranAt: string
   summary?: string
@@ -501,13 +505,7 @@ export interface AuditRunRecord {
 }
 
 export type CoherenceSeverity = 'inconsistency' | 'warning' | 'suggestion'
-export type CoherenceCategory =
-  | 'continuity'
-  | 'character'
-  | 'timeline'
-  | 'loose_thread'
-  | 'voice'
-  | 'world_rule'
+export type CoherenceCategory = typeof import('../lib/evaluation/index.ts').categories[number]
 export type CoherenceIssueStatus = 'open' | 'resolved' | 'intentional'
 
 export interface CoherenceIssueLocation {

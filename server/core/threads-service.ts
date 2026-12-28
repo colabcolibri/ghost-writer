@@ -1,3 +1,5 @@
+import {auditPolicy} from './audit-policy.ts'
+import {engineVersion,type categories} from '../../src/lib/evaluation/index.ts'
 import {chapterRevision} from './chapter-revision.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -51,6 +53,8 @@ export interface CanonFactRecord {
 }
 
 export interface AuditRunRecord {
+  sourceRevision?:string
+  engineVersion?:number
   id: string
   passId: string
   ranAt: string
@@ -65,7 +69,7 @@ export interface CoherenceIssueRecord {
   description: string
   suggestion?: string
   severity: 'inconsistency' | 'warning' | 'suggestion'
-  category: 'continuity' | 'character' | 'timeline' | 'loose_thread' | 'voice' | 'world_rule'
+  category: typeof categories[number]
   status: 'open' | 'resolved' | 'intentional'
   locations: Array<{ bookId?: string; chapterId: string; quote?: string }>
   auditPassId?: string
@@ -361,10 +365,13 @@ export async function upsertCoherenceIssue(
     const evidence = (locations: CoherenceIssueRecord['locations']) =>
       JSON.stringify(locations.map(loc => JSON.stringify([loc.bookId || bookId, loc.chapterId, loc.quote?.trim()])).sort())
     const quoted = input.locations?.length && input.locations.every(loc => loc.quote?.trim())
-    const previous = data.issues.find(issue => issue.status === 'intentional' && (
-      issue.id === input.id?.trim() || (quoted && issue.category === input.category &&
-        issue.title.trim() === input.title.trim() && evidence(issue.locations) === evidence(input.locations))
-    ))
+    const previous = data.issues.find(issue => {
+      const sameId = issue.id === input.id?.trim()
+      const sameEvidence = quoted && evidence(issue.locations) === evidence(input.locations)
+      // Labels and titles can change when a work moves between editorial engines.
+      if (issue.status !== 'open') return sameId || sameEvidence
+      return !sameId && sameEvidence && issue.category === input.category
+    })
     if (previous) return { ok: true, action: 'preserved', scope: resolvedScope, issue: previous }
   }
   const id = input.id?.trim() || `issue-${Date.now()}`
@@ -419,6 +426,7 @@ export async function recordAuditRun(
   booksRoot: string,
   bookId: string,
   input: {
+    sourceRevision?:string
     passId: string
     summary?: string
     issuesReported?: number
@@ -427,15 +435,18 @@ export async function recordAuditRun(
 ) {
   const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
   const data = await readThreadsFile(targetDir)
+  await auditPolicy(booksRoot,bookId,input.passId,resolvedScope)
   const audits = data.audits || []
   const record: AuditRunRecord = {
+    engineVersion,
+    sourceRevision:input.sourceRevision,
     id: `audit-${input.passId}-${Date.now()}`,
     passId: input.passId,
     ranAt: new Date().toISOString(),
     summary: input.summary?.trim() || '',
     issuesReported: input.issuesReported,
   }
-  data.audits = [record, ...audits].slice(0, 40)
+  data.audits = [record, ...audits]
   await writeThreadsFile(targetDir, data)
   return { ok: true, scope: resolvedScope, audit: { ...record, scope: resolvedScope } }
 }
