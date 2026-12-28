@@ -535,6 +535,7 @@ export interface CoherenceIssue {
 }
 
 export interface BookThreadsData {
+  revision?: string
   threads: NarrativeThread[]
   canon: CanonFact[]
   issues: CoherenceIssue[]

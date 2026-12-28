@@ -47,6 +47,14 @@ test('Compact writer preserves direct calls and scopes nested operations', async
     assert.ok(!result.isError, JSON.stringify(result.content))
     return JSON.parse((result.content as { text: string }[])[0].text)
   }
+  const review = await load('gw_action', { name: 'gw_review_overview', args: { scope: 'book' } })
+  assert.equal(review.rows[0].id, 'cap-01')
+  assert.ok(!JSON.stringify(review).includes('Sunrise'))
+  const issues = await load('gw_action', { name: 'gw_get_threads', args: { section: 'issues' } })
+  assert.equal(issues.total, 0)
+  assert.ok(
+    (await call('gw_action', { name: 'gw_review_overview', args: { bookId: other.id } })).isError,
+  )
   const read = { name: 'gw_get_chapter', args: { chapterId: 'cap-01' } }
   const direct = await load(read.name, { ...read.args, bookId: id })
   assert.deepEqual(await load('gw_action', read), direct)

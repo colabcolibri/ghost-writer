@@ -1,3 +1,4 @@
+import {locationLabel,otherVolume} from '@/lib/chapter-location'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
@@ -96,12 +97,14 @@ import type {
 } from '@/types/book'
 
 interface BookThreadsViewProps {
+  initialIssues?:boolean
   bundle: BookBundle
   onOpenChapter: (chapterId: string) => void
   onOpenInAgentChat?: (prompt: string, displayLabel?: string) => void
 }
 
 export function BookThreadsView({
+  initialIssues,
   bundle,
   onOpenChapter,
   onOpenInAgentChat,
@@ -112,8 +115,9 @@ export function BookThreadsView({
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
 
-  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon'>('threads')
+  const [activeTab, setActiveTab] = useState<'threads' | 'coherence' | 'canon'>(initialIssues?'coherence':'threads')
   const [data, setData] = useState<BookThreadsData>({ threads: [], canon: [], issues: [] })
+  const [syncError,setSyncError] = useState('')
   const [loading, setLoading] = useState(true)
   const [auditDialogOpen, setAuditDialogOpen] = useState(false)
   const [copiedPassId, setCopiedPassId] = useState<AuditPassId | 'full' | 'writing_full' | null>(null)
@@ -157,11 +161,14 @@ export function BookThreadsView({
       try {
         const res = await threadsRepository.getThreads(meta.id)
         setData(res)
+        setSyncError('')
+      } catch {
+        setSyncError(t('desk.unavailable'))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [meta.id],
+    [meta.id,t],
   )
 
   useEffect(() => {
@@ -173,10 +180,17 @@ export function BookThreadsView({
   })
 
   async function persist(next: BookThreadsData) {
+    if(!next.revision){setSyncError(t('desk.unavailable'));return false}
     markLocalMutation()
-    setData(next)
-    await threadsRepository.saveThreads(meta.id, next)
-    markLocalMutation()
+    try {
+      setData(await threadsRepository.saveThreads(meta.id,next))
+      setSyncError('')
+      markLocalMutation()
+      return true
+    } catch(error) {
+      setSyncError(t(error instanceof Error && error.message==='revision_conflict'?'desk.conflict':'desk.unavailable'))
+      return false
+    }
   }
 
   const orderedChapters = useMemo(
@@ -246,19 +260,20 @@ export function BookThreadsView({
     if (!threadTitle.trim()) return
     const now = new Date().toISOString()
     const record: NarrativeThread = {
+      ...data.threads.find(item=>item.id===editingThreadId),
       id: editingThreadId || createId('thread'),
       title: threadTitle.trim(),
       kind: threadKind,
       status: threadStatus,
       scope: data.hasCollection ? threadScope : 'book',
       description: threadDesc.trim(),
-      beats: threadBeats.filter((b) => b.chapterId && b.summary.trim()),
+      beats: threadBeats.filter((b) => b.chapterId && b.summary.trim()).map(b=>({...b,bookId:b.bookId||meta.id})),
       updatedAt: now,
     }
     const nextThreads = editingThreadId
       ? data.threads.map((tr) => (tr.id === editingThreadId ? record : tr))
       : [record, ...data.threads]
-    await persist({ ...data, threads: nextThreads })
+    if (!await persist({ ...data, threads: nextThreads })) return
     setThreadDialogOpen(false)
   }
 
@@ -308,6 +323,7 @@ export function BookThreadsView({
       statement: newCanonText.trim(),
       category: newCanonCategory || undefined,
       status: newCanonStatus !== 'established' ? newCanonStatus : undefined,
+      sourceBookId:newCanonSourceChapterId?(editingCanon?.sourceChapterId===newCanonSourceChapterId?editingCanon.sourceBookId||meta.id:meta.id):undefined,
       sourceChapterId: newCanonSourceChapterId || undefined,
       sourceRef: newCanonSourceRef.trim() || undefined,
       relatedCharacterIds: newCanonRelatedChars.length ? newCanonRelatedChars : undefined,
@@ -315,19 +331,18 @@ export function BookThreadsView({
       tags: parsedTags.length ? parsedTags : undefined,
       notes: newCanonNotes.trim() || undefined,
       scope: data.hasCollection ? newCanonScope : 'book',
-      sourceBookId: editingCanon?.sourceBookId || meta.id,
       ...(editingCanon?.auditPassId ? { auditPassId: editingCanon.auditPassId } : {}),
       ...(editingCanon?.auditRunAt ? { auditRunAt: editingCanon.auditRunAt } : {}),
       ...(editingCanon?.auditRefs ? { auditRefs: editingCanon.auditRefs } : {}),
       updatedAt: new Date().toISOString(),
     }
-    setEditingCanon(null)
-    setNewCanonText('')
-    setCanonDialogOpen(false)
     const nextCanon = editingCanon
       ? data.canon.map((c) => (c.id === fact.id ? fact : c))
       : [fact, ...data.canon]
-    await persist({ ...data, canon: nextCanon })
+    if(!await persist({ ...data, canon: nextCanon }))return
+    setEditingCanon(null)
+    setNewCanonText('')
+    setCanonDialogOpen(false)
   }
 
   const CANON_CATEGORY_LABELS: Record<string, string> = {
@@ -455,6 +470,7 @@ export function BookThreadsView({
   return (
     <ScrollArea className="book-space h-full">
       <div className="studio-page mx-auto max-w-6xl space-y-6 p-6 md:p-8">
+        {syncError && <div role="alert" className="flex items-center justify-between gap-2 rounded-xl border p-3 text-sm">{syncError}<Button variant="outline" onClick={()=>void refresh()}>{t('library.retry')}</Button></div>}
         <AppSectionHeader
           title={t('threads.title')}
           subtitle={kindLabels.threadsSubtitle}
@@ -621,7 +637,7 @@ export function BookThreadsView({
                         const statusVisual = THREAD_STATUS_VISUALS[thread.status]
                         const kindVisual = THREAD_KIND_VISUALS[thread.kind]
                         const spanLabel = formatChapterRangeLabel(
-                          thread.beats,
+                          thread.beats.filter(beat=>!otherVolume(meta.id,beat)),
                           chapterById,
                           chapterOrderById,
                           isEn,
@@ -703,6 +719,7 @@ export function BookThreadsView({
                     if (!selectedThread) return null
                     return (
                       <ThreadInspector
+                      bookId={meta.id}
                         thread={selectedThread}
                         bookKind={bookKind}
                         chapterById={chapterById}
@@ -883,14 +900,14 @@ export function BookThreadsView({
                                     : t('threads.severitySuggestion')}
                               </Badge>
                               {locs.slice(0, 3).map((loc, idx) => {
-                                const chNum = chapterOrderById.get(loc.chapterId)
-                                const ch = chapterById.get(loc.chapterId)
+                                const chNum = otherVolume(meta.id,loc)?undefined:chapterOrderById.get(loc.chapterId)
+                                const ch = otherVolume(meta.id,loc)?undefined:chapterById.get(loc.chapterId)
                                 return (
                                   <span
                                     key={`${issue.id}-loc-${idx}`}
                                     className="bg-muted text-muted-foreground rounded px-1.5 py-0 font-mono text-xs"
                                   >
-                                    {chNum ? `C${chNum}` : ch?.title.slice(0, 8) || loc.chapterId}
+                                    {chNum ? `C${chNum}` : ch?.title.slice(0, 8) || locationLabel(meta.id,loc)}
                                   </span>
                                 )
                               })}
@@ -928,6 +945,7 @@ export function BookThreadsView({
                   if (!selectedIssue) return null
                   return (
                     <CoherenceIssueInspector
+                      bookId={meta.id}
                       issue={selectedIssue}
                       chapterById={chapterById}
                       copied={copiedWorkId === selectedIssue.id}
@@ -1022,10 +1040,10 @@ export function BookThreadsView({
                         : isDraft
                           ? 'bg-amber-500'
                           : 'bg-emerald-500'
-                      const chNum = fact.sourceChapterId
+                      const chNum = (!fact.sourceBookId||fact.sourceBookId===meta.id)&&fact.sourceChapterId
                         ? chapterOrderById.get(fact.sourceChapterId)
                         : undefined
-                      const ch = fact.sourceChapterId
+                      const ch = (!fact.sourceBookId||fact.sourceBookId===meta.id)&&fact.sourceChapterId
                         ? chapterById.get(fact.sourceChapterId)
                         : undefined
 
@@ -1098,7 +1116,7 @@ export function BookThreadsView({
                       ? filteredCanon.find((c) => c.id === selectedCanonId)
                       : undefined) || filteredCanon[0]
                   if (!selectedFact) return null
-                  const sourceChapter = selectedFact.sourceChapterId
+                  const sourceChapter = (!selectedFact.sourceBookId||selectedFact.sourceBookId===meta.id)&&selectedFact.sourceChapterId
                     ? chapterById.get(selectedFact.sourceChapterId)
                     : undefined
                   const catLabel = selectedFact.category
@@ -1106,6 +1124,7 @@ export function BookThreadsView({
                     : null
                   return (
                     <CanonFactCard
+                      bookId={meta.id}
                       fact={selectedFact}
                       categoryLabel={catLabel}
                       sourceChapter={sourceChapter}
@@ -1250,11 +1269,11 @@ export function BookThreadsView({
               <div key={beat.id} className="bg-surface/60 space-y-2 rounded-lg border p-3">
                 <div className="grid gap-2 sm:grid-cols-[1fr_140px_32px]">
                   <Select
-                    value={beat.chapterId}
+                    value={otherVolume(meta.id,beat)?locationLabel(meta.id,beat):beat.chapterId}
                     onValueChange={(v) => {
                       if (v === null) return
                       setThreadBeats((prev) =>
-                        prev.map((b, i) => (i === idx ? { ...b, chapterId: v } : b)),
+                        prev.map((b, i) => (i === idx ? { ...b, bookId:meta.id, chapterId: v } : b)),
                       )
                     }}
                   >
@@ -1262,6 +1281,7 @@ export function BookThreadsView({
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
+                      {otherVolume(meta.id,beat)&&<SelectItem disabled value={locationLabel(meta.id,beat)}>{locationLabel(meta.id,beat)}</SelectItem>}
                       {orderedChapters.map((ch) => (
                         <SelectItem key={ch.id} value={ch.id}>
                           {ch.title}
@@ -1495,8 +1515,8 @@ export function BookThreadsView({
             title={
               bookKind === 'nonfiction'
                 ? isEn
-                  ? 'Full Non-Fiction Audit & Cleanup'
-                  : 'Auditoria Completa de Não-Ficção (com Limpeza)'
+                  ? 'Full Non-Fiction Audit'
+                  : 'Auditoria Completa de Não-Ficção'
                 : isEn
                   ? 'Full Fiction Audit'
                   : 'Auditoria Completa de Ficção'
@@ -1504,8 +1524,8 @@ export function BookThreadsView({
             description={
               bookKind === 'nonfiction'
                 ? isEn
-                  ? 'Reorganizes Concepts/Practices/Cases, cleans up legacy fiction alerts, and runs all 5 Non-Fiction lenses with mandatory suggestions.'
-                  : 'Reorganiza Conceitos/Práticas/Casos, limpa alertas antigos de ficção e roda todas as lentes de Não-Ficção com sugestões obrigatórias.'
+                  ? 'Checks concepts, examples and progression. Flags obsolete records for review.'
+                  : 'Verifica conceitos, exemplos e progressão. Sinaliza fichas antigas para revisão.'
                 : isEn
                   ? 'Runs all fiction lenses in one pass and builds a prioritized action plan.'
                   : 'Executa todas as lentes de ficção em uma passada e gera plano de ação priorizado.'
@@ -1564,8 +1584,8 @@ export function BookThreadsView({
             }
             description={
               isEn
-                ? 'Dispatches 4 specialist writing reviewers in parallel (prose continuity & logical jumps, redundancy, clarity/rhythm, and copy-editing).'
-                : 'Dispara os 4 revisores especialistas em paralelo via subagentes (saltos lógicos, redundância, clareza/ritmo e copidesque).'
+                ? 'Checks flow, redundancy, rhythm and copy. Delegates only independent passages.'
+                : 'Avalia continuidade, redundância, ritmo e copidesque. Delega apenas trechos independentes.'
             }
             badgeLabel={isEn ? 'Subagents' : 'Subagentes'}
             lastRunLabel={

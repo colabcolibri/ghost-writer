@@ -129,6 +129,7 @@ function WriterApp() {
   const { docked, changePlacement } = useCoauthorPlacement()
   const [agentBusy, setAgentBusy] = useState(false)
   const [agentView, setAgentView] = useState<AgentView>('chat')
+  const [reviewIssues, setReviewIssues] = useState(false)
   const [overviewTarget, setOverviewTarget] = useState<OverviewTarget>()
   const [requestedTool, setRequestedTool] = useState<'review' | 'write' | 'markdown'>()
   const { theme, toggleTheme } = useTheme()
@@ -192,6 +193,7 @@ function WriterApp() {
       return false
     }
   })
+  useEffect(()=>{if(activeView!=='threads')setReviewIssues(false)},[activeView])
   const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
@@ -400,7 +402,8 @@ function WriterApp() {
           error={error}
           onOpenStylesheet={() => navigate('/stylesheet')}
           onOpenMcpDocs={() => window.open('/mcp-guide', '_blank', 'noopener,noreferrer')}
-          onOpenBook={openBook}
+          onReviewCollection={id=>{setOverviewTarget('series');setActiveView('overview');void openBook(id)}}
+          onOpenBook={id=>{setOverviewTarget(undefined);void openBook(id)}}
           onCreateBook={createBook}
           onRefreshBooks={refreshBooks}
         />
@@ -517,6 +520,10 @@ function WriterApp() {
   const reviewing = reviewPanelOpen && activeView === 'chapter' && editorMode === 'write'
   const dockedOpen = docked && agentChatOpen
   const inspectorVisible = inspectorOpen && !dockedOpen && !reviewing
+  function askEditor(prompt:string,displayLabel?:string){
+    setQueuedAgentPrompt({id:Date.now(),prompt,displayLabel})
+    showAgent('chat')
+  }
   function overview(target: OverviewTarget) {
     setOverviewTarget(target)
     setActiveView('overview')
@@ -530,6 +537,7 @@ function WriterApp() {
     const studio = isEn ? 'Studio' : 'Estúdio'
     const add = (group: string, label: string, run: () => void, keywords?: string) =>
       items.push({ group, label, run, keywords })
+    add(book,t('desk.title'),()=>overview('review'),'comparar volumes coleção compare audit')
     add(book, labels.storyMapTab, () => overview('story-map'), 'visão geral overview')
     add(book, labels.castNav, () => setActiveView('characters'))
     add(book, labels.threadsNav, () => setActiveView('threads'), 'cânone coerência raio-x canon coherence')
@@ -732,6 +740,7 @@ function WriterApp() {
                 }
                 sections={[
                   { items: [
+                    { label:t('desk.title'),icon:<BookOpen/>,run:()=>overview('review') },
                     { label: t('overview.configureBook'), icon: <Settings2 />, run: () => overview('general') },
                     { label: t('editor.configureCover'), icon: <BookImage />, run: () => overview('cover') },
                     { label: t('overview.settingsTabLayout'), icon: <PanelsTopLeft />, run: () => overview('layout') },
@@ -820,6 +829,8 @@ function WriterApp() {
         <Suspense fallback={<ViewLoading />}>
         {activeView === 'overview' ? (
           <BookOverviewView
+            onIssues={()=>{setReviewIssues(true);setActiveView('threads')}}
+            ask={askEditor}
             beforeExport={flushSave}
             target={overviewTarget}
             onTargetHandled={() => setOverviewTarget(undefined)}
@@ -857,15 +868,15 @@ function WriterApp() {
           />
         ) : activeView === 'threads' ? (
           <BookThreadsView
+            initialIssues={reviewIssues}
             bundle={bundle}
             onOpenChapter={handleSelectChapter}
-            onOpenInAgentChat={(prompt, displayLabel) => {
-              setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
-              showAgent('chat')
-            }}
+            onOpenInAgentChat={askEditor}
           />
         ) : !activeChapter ? (
           <BookOverviewView
+            onIssues={()=>{setReviewIssues(true);setActiveView('threads')}}
+            ask={askEditor}
             beforeExport={flushSave}
             target={overviewTarget}
             onTargetHandled={() => setOverviewTarget(undefined)}
@@ -929,10 +940,7 @@ function WriterApp() {
             }
             onOpenPdfPreview={(scope) => setPdfPreviewScope(scope)}
             onOpenImagePicker={() => setImagePickerOpen(true)}
-            onOpenInAgentChat={(prompt, displayLabel) => {
-              setQueuedAgentPrompt({ id: Date.now(), prompt, displayLabel })
-              showAgent('chat')
-            }}
+            onOpenInAgentChat={askEditor}
           />
         )}
         </Suspense>

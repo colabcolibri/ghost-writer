@@ -1,3 +1,4 @@
+import {chapterRevision} from './chapter-revision.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { resolveBookLocation } from './book-service.ts'
@@ -84,17 +85,21 @@ export interface ThreadsFile {
 
 const EMPTY_THREADS: ThreadsFile = { threads: [], canon: [], issues: [], audits: [] }
 
-async function readThreadsFile(dir: string): Promise<ThreadsFile> {
+export async function readThreadsFile(dir: string): Promise<ThreadsFile> {
   try {
     const raw = await fs.readFile(path.join(dir, 'threads.json'), 'utf-8')
     const parsed = JSON.parse(raw) as Partial<ThreadsFile>
+    for(const key of ['threads','canon','issues','audits'] as const) {
+      if(parsed[key]!==undefined&&!Array.isArray(parsed[key])) throw Error('Invalid threads.json')
+    }
     return {
       threads: Array.isArray(parsed.threads) ? parsed.threads : [],
       canon: Array.isArray(parsed.canon) ? parsed.canon : [],
       issues: Array.isArray(parsed.issues) ? parsed.issues : [],
       audits: Array.isArray(parsed.audits) ? parsed.audits : [],
     }
-  } catch {
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error
     return { threads: [], canon: [], issues: [], audits: [] }
   }
 }
@@ -134,6 +139,7 @@ export async function readBookThreads(
       threads: bookData.threads.map((t) => ({ ...t, scope: 'book' })),
       canon: bookData.canon.map((c) => ({ ...c, scope: 'book' })),
       issues: bookData.issues.map((i) => ({ ...i, scope: 'book' })),
+      audits: (bookData.audits || []).map(a => ({...a,scope:'book'})),
       hasCollection: false,
     }
   }
@@ -167,12 +173,14 @@ export async function saveBookThreads(
   data: ThreadsFile,
 ): Promise<void> {
   const loc = await resolveBookLocation(booksRoot, bookId)
+  // The form edits threads, facts and alerts. Audit history belongs to recordAuditRun.
+  const local = await readThreadsFile(loc.bookDir)
   if (!loc.collectionDir) {
     await writeThreadsFile(loc.bookDir, {
       threads: data.threads.map(({ scope: _s, ...rest }) => rest),
       canon: data.canon.map(({ scope: _s, ...rest }) => rest),
       issues: data.issues.map(({ scope: _s, ...rest }) => rest),
-      audits: (data.audits || []).map(({ scope: _s, ...rest }) => rest),
+      audits: local.audits,
     })
     return
   }
@@ -181,17 +189,13 @@ export async function saveBookThreads(
     threads: data.threads.filter((t) => t.scope === 'collection').map(({ scope: _s, ...r }) => r),
     canon: data.canon.filter((c) => c.scope === 'collection').map(({ scope: _s, ...r }) => r),
     issues: data.issues.filter((i) => i.scope === 'collection').map(({ scope: _s, ...r }) => r),
-    audits: (data.audits || [])
-      .filter((a) => a.scope === 'collection')
-      .map(({ scope: _s, ...r }) => r),
+    audits: (await readThreadsFile(loc.collectionDir)).audits,
   }
   const bookPayload: ThreadsFile = {
     threads: data.threads.filter((t) => t.scope !== 'collection').map(({ scope: _s, ...r }) => r),
     canon: data.canon.filter((c) => c.scope !== 'collection').map(({ scope: _s, ...r }) => r),
     issues: data.issues.filter((i) => i.scope !== 'collection').map(({ scope: _s, ...r }) => r),
-    audits: (data.audits || [])
-      .filter((a) => a.scope !== 'collection')
-      .map(({ scope: _s, ...r }) => r),
+    audits: local.audits,
   }
   await Promise.all([
     writeThreadsFile(loc.collectionDir, colPayload),
@@ -425,3 +429,14 @@ export async function recordAuditRun(
 }
 
 export { EMPTY_THREADS }
+
+export async function editorialState(root:string,bookId:string){
+  const data = await readBookThreads(root,bookId)
+  return {...data,revision:chapterRevision(JSON.stringify(data))}
+}
+
+export async function saveEditorialState(root:string,bookId:string,data:ThreadsFile & {revision?:string}){
+  if(data.revision!==undefined && data.revision!==(await editorialState(root,bookId)).revision) return null
+  await saveBookThreads(root,bookId,data)
+  return editorialState(root,bookId)
+}

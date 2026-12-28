@@ -1,3 +1,4 @@
+import {locationLabel,otherVolume,visitLocation} from '@/lib/chapter-location'
 import {
   BookOpen,
   Check,
@@ -24,6 +25,7 @@ import {
 } from './thread-visuals'
 
 interface ThreadInspectorProps {
+  bookId:string
   thread: NarrativeThread
   bookKind: BookKind
   chapterById: Map<string, BookChapter>
@@ -36,6 +38,7 @@ interface ThreadInspectorProps {
 }
 
 export function ThreadInspector({
+  bookId,
   thread,
   bookKind,
   chapterById,
@@ -53,7 +56,7 @@ export function ThreadInspector({
   const kindVisual = THREAD_KIND_VISUALS[thread.kind]
   const statusVisual = THREAD_STATUS_VISUALS[thread.status]
 
-  const orderedBeats = [...thread.beats].sort((a, b) => {
+  const orderedBeats = thread.beats.some(beat=>otherVolume(bookId,beat))?thread.beats:[...thread.beats].sort((a, b) => {
     const orderA = chapterById.get(a.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
     const orderB = chapterById.get(b.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
     return orderA - orderB
@@ -153,8 +156,8 @@ export function ThreadInspector({
           ) : (
             <ol className="relative ml-2 space-y-3 border-l-2 border-border/80 pl-5">
               {orderedBeats.map((beat) => {
-                const ch = chapterById.get(beat.chapterId)
-                const chNum = chapterOrderById.get(beat.chapterId)
+                const ch = otherVolume(bookId,beat)?undefined:chapterById.get(beat.chapterId)
+                const chNum = otherVolume(bookId,beat)?undefined:chapterOrderById.get(beat.chapterId)
                 const beatVisual = BEAT_KIND_VISUALS[beat.kind]
                 return (
                   <li key={beat.id} className="relative">
@@ -170,12 +173,12 @@ export function ThreadInspector({
                         </span>
                         <button
                           type="button"
-                          onClick={() => ch && onOpenChapter(ch.id)}
+                          onClick={() => visitLocation(bookId,beat,onOpenChapter)}
                           className="text-primary inline-flex cursor-pointer items-center gap-1 text-xs font-medium underline-offset-4 hover:underline"
                         >
                           <BookOpen className="size-3 shrink-0" />
                           {chNum ? `C${chNum} · ` : ''}
-                          {ch ? ch.title : beat.chapterId}
+                          {ch ? ch.title : locationLabel(bookId,beat)}
                         </button>
                       </div>
                       <p className="text-foreground/90 text-sm leading-relaxed">{beat.summary}</p>

@@ -1,3 +1,4 @@
+import { editorialReview } from './core/editorial-review.ts'
 import { recoveryHandler } from './recovery-handler.ts'
 import {readBody,sendJson} from './http.ts'
 import { decide, listProposals } from './core/proposals.ts'
@@ -96,8 +97,8 @@ import {
   exportReaderPackageToFolder,
 } from './core/reader-exporter.ts'
 import {
-  readBookThreads,
-  saveBookThreads,
+  editorialState,
+  saveEditorialState,
   type ThreadsFile,
 } from './core/threads-service.ts'
 import {
@@ -798,6 +799,16 @@ export function createWriterApiDispatcher(options: {
             return sendJson(res, 200, { ok: true })
           }
 
+          if (method === 'GET' && parts[1] === 'review' && parts.length === 2) {
+            const params = url.searchParams
+            const compare = params.getAll('compare')
+            const report = await editorialReview(booksRoot,{
+              bookId,scope:params.get('scope')==='collection'?'collection':'book',
+              offset:Number(params.get('offset')),compare:compare.length?compare:undefined
+            })
+            return sendJson(res,200,report)
+          }
+
           if (parts[1] === 'proposals' && parts.length === 2) {
             if (method === 'GET') return sendJson(res,200,await listProposals(booksRoot,bookId))
             if (method === 'POST') {
@@ -897,13 +908,15 @@ export function createWriterApiDispatcher(options: {
           // GET/PUT /api/books/:bookId/threads
           if (parts[1] === 'threads' && parts.length === 2) {
             if (method === 'GET') {
-              const data = await readBookThreads(booksRoot, bookId)
+              const data = await editorialState(booksRoot, bookId)
               return sendJson(res, 200, data)
             }
             if (method === 'PUT') {
               const payload = await readBody<ThreadsFile>(req)
-              await saveBookThreads(booksRoot, bookId, payload)
-              return sendJson(res, 200, { ok: true })
+              const next = await withWriteLock('book:'+gitRoot,()=>saveEditorialState(booksRoot,bookId,payload))
+              if (!next) return sendJson(res,409,{error:'revision_conflict'})
+              emitLiveTopics(['threads'])
+              return sendJson(res, 200, { ok: true, ...next })
             }
           }
 

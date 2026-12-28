@@ -38,3 +38,32 @@ A receita retorna as extremidades de cada capítulo. Confira o trecho completo a
 A tela de exportação identifica capítulos em revisão e sem texto. O leitor web inclui servidor, recursos de leitura e opções de acesso. Osmo / Colibri gera um ZIP de conteúdo sem essas opções. Cada exportação em pasta recebe outro diretório. A filtragem por status não é automática.
 
 Rode `pnpm test`, `pnpm build` e `pnpm build:reader`. Os testes comparam caracteres de definições MCP, verificam isolamento, leituras, conflitos e recuperação. Para avaliar custo real compare as mesmas solicitações no mesmo modelo, com cache e sessões equivalentes, registrando tokens cobrados, latência e qualidade. O tamanho do catálogo por si só não mede essa economia.
+
+## Revisão editorial
+
+Abra **Livro → Revisão editorial** para examinar um volume. Na biblioteca, a ação **Revisão editorial** de uma coleção abre a mesma tela pelo primeiro tomo e seleciona a coleção. O Coautor permanece vinculado ao livro aberto e à sua coleção. O botão de auditoria prepara uma mensagem editável. Confira o escopo e envie quando quiser.
+
+| Pergunta | Como investigar |
+| --- | --- |
+| O que está faltando? | Acompanhe capítulos prontos, vazios e arquivos ausentes. Um capítulo marcado como pronto exige texto para entrar no total. A contagem da revisão considera apenas o miolo. |
+| A transição funciona? | Selecione dois números em ordem. Compare o fim de A com o início de B, inclusive entre páginas. Inverta a ordem para verificar outra hipótese. |
+| O que o agente deve avaliar? | No livro, escolha uma revisão de escrita, uma auditoria estrutural ou um foco específico. Na coleção, verifique continuidade, vocabulário e premissas entre volumes. |
+| O que foi registrado? | Confira a síntese da última auditoria e abra os alertas. A coleção mostra alertas compartilhados no topo e os de cada tomo nas linhas. A data indica a última execução registrada, sem garantir que o texto atual foi revisado. |
+
+### Contrato de leitura e gravação
+
+O mesmo serviço alimenta a interface e a ferramenta MCP `gw_review_overview`. Use o ID do livro aberto como âncora. A consulta de coleção segue o manifesto e mantém a ordem dos tomos. A lista inclui dez itens por página por padrão e aceita até vinte no MCP. Percorra `nextOffset`. A primeira leitura calcula métricas no disco. O processo reaproveita até 512 resumos de capítulos, invalidados pela identidade, tamanho e datas do arquivo.
+
+```json
+{"bookId":"volume-1","scope":"book","compare":["cap-01","cap-02"]}
+```
+
+```json
+{"bookId":"volume-1","scope":"collection","compare":["volume-1","volume-2"]}
+```
+
+A seleção devolve até 320 caracteres de cada extremidade. Consulte o capítulo original para validar hipóteses. Use `gw_get_threads` com `section` igual a `issues`, `threads`, `canon` ou `audits` para ler um índice paginado. Sem seção, permanece o contrato completo. Identifique evidências com o par livro e capítulo. Um número de capítulo pode se repetir em vários volumes.
+
+Uma comparação pontual pede apenas análise. A auditoria permite registrar achados e síntese, com cobertura e lacunas declaradas. O plano orienta o editor a aplicar várias lentes na mesma leitura, delegar apenas intervalos independentes e consolidar os resultados. A orientação é parte do prompt. O provedor ainda controla o uso das ferramentas disponíveis.
+
+O estúdio usa uma revisão dos dados editoriais para detectar gravações concorrentes. Se um agente alterar o estado antes do envio, a API responde com HTTP 409. Releia os achados antes de reaplicar a edição. O formulário preserva o histórico de auditorias em disco. Clientes anteriores sem revisão não têm a mesma proteção contra conflito.

@@ -19,10 +19,10 @@ export function useChapterContext(bookId?: string, chapter?: BookChapter) {
     if (!bookId) return
     let cancelled = false
     void Promise.all([
-      threadsRepository.getThreads(bookId),
+      threadsRepository.getThreads(bookId).catch(()=>null),
       knowledgeRepository.list(bookId).catch(() => null),
     ]).then(([data, catalog]) => {
-      if (!cancelled) setSources({ id: bookId, data, files: catalog?.files ?? [], unavailable: !catalog })
+      if (!cancelled) setSources({ id: bookId, data:data??{threads:[],canon:[],issues:[]}, files: catalog?.files ?? [], unavailable: !catalog || !data })
     })
     return () => { cancelled = true }
   }, [bookId, revision])
@@ -31,12 +31,12 @@ export function useChapterContext(bookId?: string, chapter?: BookChapter) {
     if (!chapter || !bookId) return null
     const source = sources?.id === bookId ? sources : undefined
     const data = source?.data
-    const threads = (data?.threads ?? []).filter(thread => thread.beats.some(beat => beat.chapterId === chapter.id))
+    const threads = (data?.threads ?? []).filter(thread => thread.beats.some(beat => beat.chapterId === chapter.id && (!beat.bookId || beat.bookId === bookId)))
     const ids = new Set(threads.map(thread => thread.id))
     const facts = (data?.canon ?? []).filter(fact =>
-      fact.sourceChapterId === chapter.id || fact.relatedThreadIds?.some(id => ids.has(id)))
+      (fact.sourceChapterId === chapter.id && (!fact.sourceBookId || fact.sourceBookId === bookId)) || fact.relatedThreadIds?.some(id => ids.has(id)))
     const issues = (data?.issues ?? []).filter(issue =>
-      issue.status === 'open' && issue.locations.some(loc => loc.chapterId === chapter.id))
+      issue.status === 'open' && issue.locations.some(loc => loc.chapterId === chapter.id && (!loc.bookId || loc.bookId === bookId)))
     const direct = chapter.knowledgeRefs ?? []
     const inherited = [...new Set(facts.map(fact => fact.sourceRef?.trim())
       .filter((ref): ref is string => !!ref && !direct.includes(ref)))]

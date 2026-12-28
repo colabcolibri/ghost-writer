@@ -2,7 +2,7 @@
 name: editorial-review
 description: Revisão editorial profunda de prosa, clareza, costura lógica entre parágrafos e capítulos, eliminação de redundâncias e copidesque preservando a voz do autor. Use ao revisar capítulos ou executar auditorias de escrita no Ghost Writer.
 category: Editorial & Prosa
-allowed-tools: gw_get_book_overview gw_get_chapter gw_search_book gw_mutate_chapter gw_mutate_subtask
+allowed-tools: gw_review_overview gw_propose_edit gw_get_book_overview gw_get_chapter gw_search_book gw_mutate_chapter gw_mutate_subtask
 metadata:
   id: editorial_review
   title: Revisão Editorial & Costura de Prosa
@@ -22,8 +22,8 @@ Ative quando o autor pedir revisão de estilo, copidesque, checagem de saltos l�
    - **Redundância**: ideias repetidas com palavras diferentes no mesmo capítulo ou em capítulos vizinhos?
    - **Clareza e ritmo**: períodos longos demais, voz passiva excessiva, jargões sem explicação ou clichês?
    - **Fidelidade à voz**: preserve vocabulário autoral, metáforas marcantes e intenção emocional.
-4. **Aplique correções cirúrgicas**: prefira `gw_mutate_chapter` (`action: "replace"`) para edições pontuais em vez de reescrever capítulos inteiros sem necessidade.
-5. **Escale com subagentes se o escopo for grande**: para revisar vários capítulos, dispare revisores em paralelo via `gw_mutate_subtask` (`action: "spawn"`).
+4. **Sugira antes de editar**. Use `gw_propose_edit` para revisão pelo autor. Só edite diretamente com pedido explícito e `expectedRevision`.
+5. **Coordene o escopo**. Use `gw_review_overview` e `compare`. Só delegue intervalos independentes quando preciso. Um editor consolida as evidências sem duplicar gravações.
 
 ## Anti-padrões (evitar)
 - Pasteurizar a voz do autor trocando frases vivas por texto corporativo genérico.

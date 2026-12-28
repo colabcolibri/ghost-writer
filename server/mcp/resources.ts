@@ -80,7 +80,7 @@ Leia este protocolo ANTES de executar qualquer auditoria estrutural, de coerênc
 - **\`nonfiction\` (Não-Ficção / Técnico / Guia / Ensaio):** Fios = teses, argumentos e pilares (\`theme\` / \`plot\`); Cânone = definições, princípios e terminologia (\`thesis\`, \`principle\`, \`terminology\`); Entidades (\`gw_mutate_entity\` com \`target: "concept"\`, \`action: "upsert"\`) = **respeite a taxonomia estruturante em \`nonfictionTaxonomy\`** retornada por \`gw_get_book_overview\` (tipos padrão configuráveis como \`concept\`, \`practice\`, \`case_study\`, \`framework\`, \`reference\`, \`myth\` ou tipos customizados definidos com o autor, além dos \`verificationCriteria\` extras da obra). Se o livro ainda não personalizou \`nonfictionTaxonomy\`, proponha junto com o autor e salve via \`gw_mutate_book (target: "taxonomy")\`. NUNCA cadastre nomes próprios descartáveis de exemplos de um parágrafo (ex.: "Joaquim", "Marina") como \`case_study\` — para exemplos pontuais use marcações em \`gw_mutate_tags\` (\`target: "mark"\`, \`action: "add"\`, categoria \`Caso / Exemplo\`). Nunca cobre "ausência contínua" de casos pontuais em não-ficção.
   - **Análise Vetorial Determinística (Não-Ficção):** antes de concluir qualquer auditoria de Não-Ficção, chame \`gw_vector_analysis\` (com \`sync: true\` se \`staleCount > 0\`) para obter \`conceptCoverage\`, \`uncoveredConcepts\` (conceitos cadastrados sem afinidade em nenhum capítulo) e \`redundancies\` (pares de capítulos com sobreposição ≥ 80%). Use \`gw_semantic_search\` quando precisar localizar onde uma ideia ou argumento aparece sem depender de palavras exatas.
 
-### Limpeza de Livros Migrados para Não-Ficção
+### Limpeza de Livros Migrados para Não-Ficção (somente mediante pedido explícito separado da auditoria)
 Se um livro de \`nonfiction\` ainda tiver fichas ou alertas antigos criados no modelo de ficção:
 1. Consulte \`gw_get_illustrations\` antes de remover qualquer ID de \`characters.json\`, para não quebrar \`characterIds\` de ilustrações já vinculadas.
 2. Classifique itens válidos com \`entityKind\` (\`"concept"\`, \`"practice"\` ou \`"case_study"\`) e preencha \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\` e \`aliases\` curtos via \`gw_mutate_entity\` (\`target: "concept"\`, \`action: "upsert"\`).
@@ -134,15 +134,10 @@ Leia este protocolo ANTES de executar revisões de prosa, fluidez, saltos lógic
 3. **Sem excesso nem perfeccionismo mecânico:** não exija que todo parágrafo tenha conectivo artificial ("além disso", "portanto"); sinalize apenas quando houver **salto lógico real** ou quebra de compreensão.
 4. **Rastreabilidade obrigatória:** informe \`auditPassId\` (\`prose_flow\`, \`redundancy_conciseness\`, \`clarity_rhythm\`, \`style_grammar\` ou \`writing_full\`) em todo alerta (\`gw_mutate_thread\` com \`target: "issue"\`) e finalize com \`gw_mutate_thread (target: "audit_run")\`.
 
-## Como Orquestrar com Subagentes (\`gw_mutate_subtask (action: "spawn")\`)
-Quando o autor pedir uma revisão de escrita completa (ou multi-capítulo):
-1. Leia \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\` (para não repetir alertas já existentes ou \`intentional\`).
-2. Atue como **Editor-Chefe** e dispare os revisores especialistas em paralelo via \`gw_mutate_subtask (action: "spawn")\` (1 sub-task por lente abaixo, passando \`bookId\`, \`threadId\` e instruções para consultar \`gw://guide/writing-review\`):
-   - **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)**
-   - **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)**
-   - **Revisor de Clareza & Ritmo (\`clarity_rhythm\`)**
-   - **Revisor de Copidesque & Ortografia (\`style_grammar\`)**
-3. Se o autor pedir para aplicar correções depois de aprovar, use \`gw_mutate_chapter\` (\`action: "replace"\`) com precisão.
+## Coordenação da revisão
+Comece com gw_review_overview para delimitar livro, coleção e passagens. Use compare para confrontar o final de uma unidade com a abertura de outra.
+Aplique as lentes pertinentes na mesma leitura. Delegue via gw_mutate_subtask apenas intervalos independentes que justifiquem paralelismo. Especialistas devolvem evidências ao editor, sem gravar. Só o editor consolida e registra achados, cobertura e lacunas.
+Para uma sugestão sem edição direta, use gw_propose_edit. Aguarde aprovação do autor.
 
 ## As 4 Lentes de Revisão de Escrita
 

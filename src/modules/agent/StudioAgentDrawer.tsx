@@ -774,11 +774,11 @@ export function StudioAgentDrawer({
   useEffect(() => {
     if (!open || !queuedPrompt) return
     if (consumedPromptIdRef.current === queuedPrompt.id) return
-    if (loadingProviders) return
     consumedPromptIdRef.current = queuedPrompt.id
     onConsumeQueuedPrompt()
-    setDraft(queuedPrompt.prompt)
-    if (!isProviderReady) {
+    setDraft(previous=>previous.trim() && !previous.endsWith(queuedPrompt.prompt)
+      ? previous+'\n\n'+queuedPrompt.prompt : previous.trim()?previous:queuedPrompt.prompt)
+    if (!loadingProviders && !isProviderReady) {
       setConnectOpen(true)
     }
   }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt])

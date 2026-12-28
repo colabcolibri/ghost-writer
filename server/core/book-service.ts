@@ -4,6 +4,7 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
   getSectionPreset,
+  getChapterSectionGroup,
   normalizeBookChapterOrders,
   type ChapterKind,
 } from '../../src/lib/editorial-sections.ts'
@@ -741,11 +742,14 @@ export async function saveChapter(
     } else if (options?.title || preset) {
       const nextOrder = meta.chapters.reduce((max, c) => Math.max(max, c.order), 0) + 1
       const resolvedKind = options?.kind || preset?.kind || 'chapter'
+      const group = getChapterSectionGroup(resolvedKind)
+      const defaultPart = group==='pre'?'pre-textuais':group==='post'||group==='promo'?'pos-textuais':
+        [...meta.parts].sort((a,b)=>a.order-b.order).find(part=>!['pre-textuais','pos-textuais'].includes(part.id))?.id
       const resolvedHideChrome = options?.hideChrome ?? preset?.hideChrome ?? false
       const cleanedRefs = options?.knowledgeRefs?.map((s) => s.trim()).filter(Boolean)
       meta.chapters.push({
         id: safeChapterId,
-        partId: options?.partId || meta.parts[0]?.id || 'parte-1',
+        partId: options?.partId || meta.parts.find(part=>part.id===defaultPart)?.id || meta.parts[0]?.id || 'parte-1',
         kind: resolvedKind,
         hideChrome: resolvedHideChrome || undefined,
         title: resolvedTitle,

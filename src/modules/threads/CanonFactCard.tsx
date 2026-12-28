@@ -1,3 +1,4 @@
+import {locationLabel,otherVolume,visitLocation} from '@/lib/chapter-location'
 import {
   BookOpen,
   FileText,
@@ -16,6 +17,7 @@ import { AuditSourceBadge } from './AuditSourceBadge'
 import { getCanonCategoryVisual } from './thread-visuals'
 
 interface CanonFactCardProps {
+  bookId:string
   fact: CanonFact
   categoryLabel: string | null
   sourceChapter?: BookChapter
@@ -27,6 +29,7 @@ interface CanonFactCardProps {
 }
 
 export function CanonFactCard({
+  bookId,
   fact,
   categoryLabel,
   sourceChapter,
@@ -47,7 +50,9 @@ export function CanonFactCard({
     id,
     title: threadById?.get(id)?.title || id,
   }))
-  const hasFooter = Boolean(sourceChapter || fact.sourceRef)
+  const source={bookId:fact.sourceBookId,chapterId:fact.sourceChapterId||''}
+  const hasSource=sourceChapter|| (source.chapterId && otherVolume(bookId,source))
+  const hasFooter = Boolean(hasSource || fact.sourceRef)
 
   return (
     <Card
@@ -168,15 +173,15 @@ export function CanonFactCard({
         {/* Footer: clickable source chapter & external reference */}
         {hasFooter && (
           <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-2.5">
-            {sourceChapter && (
+            {hasSource && (
               <button
                 type="button"
-                onClick={() => onOpenChapter(sourceChapter.id)}
+                onClick={() => visitLocation(bookId,source,onOpenChapter)}
                 className="text-primary hover:bg-accent/50 inline-flex max-w-full items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium transition-colors cursor-pointer"
               >
                 <BookOpen className="size-3.5 shrink-0" />
                 <span>{t('threads.canonSourcePrefix')}</span>
-                <span className="truncate">{sourceChapter.title}</span>
+                <span className="truncate">{sourceChapter?.title || locationLabel(bookId,source)}</span>
               </button>
             )}
             {fact.sourceRef && (

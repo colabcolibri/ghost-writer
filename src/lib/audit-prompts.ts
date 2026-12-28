@@ -79,8 +79,10 @@ export const NONFICTION_AUDIT_PASSES: AuditPassDefinition[] = [
     id: 'continuity',
     titlePt: 'Rigor Conceitual & Terminologia',
     titleEn: 'Conceptual Rigor & Terminology',
-    descPt: 'Caça termos conflitantes, definições contraditórias e conceitos usados antes de serem explicados.',
-    descEn: 'Catches conflicting terms, contradictory definitions, and concepts used before introduction.',
+    descPt:
+      'Caça termos conflitantes, definições contraditórias e conceitos usados antes de serem explicados.',
+    descEn:
+      'Catches conflicting terms, contradictory definitions, and concepts used before introduction.',
   },
   {
     id: 'characters',
@@ -118,7 +120,8 @@ export const WRITING_REVIEW_PASSES: AuditPassDefinition[] = [
     id: 'prose_flow',
     titlePt: 'Continuidade de Prosa & Saltos Lógicos',
     titleEn: 'Prose Continuity & Logical Jumps',
-    descPt: 'Detecta saltos lógicos entre parágrafos/seções e sugere pontes naturais sem engessar o texto.',
+    descPt:
+      'Detecta saltos lógicos entre parágrafos/seções e sugere pontes naturais sem engessar o texto.',
     descEn: 'Catches logical jumps between paragraphs/sections and suggests natural bridges.',
   },
   {
@@ -168,229 +171,83 @@ export function getAuditPassLabel(
   return locale === 'en' ? found.titleEn : found.titlePt
 }
 
-export function buildWritingReviewPrompt(
-  params: { bookId: string; title: string; bookKind?: BookKind },
-  locale: 'pt-BR' | 'en',
-): string {
-  const { bookId, title, bookKind = 'fiction' } = params
-  if (locale === 'en') {
-    return [
-      `Act as Lead Ghost-Writer Editor and run a **Full Writing Review** on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.`,
-      `First, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (including \`agentContext\`), and \`gw_get_threads\`.`,
-      ``,
-      `Orchestrate the 4 specialist writing reviewers **in parallel using \`gw_mutate_subtask (action: "spawn")\`** (passing \`bookId\`, \`threadId\`, and instructing each subagent to read \`gw://guide/writing-review\` and inspect chapters with \`gw_get_chapter\`):`,
-      `1. **Prose Continuity & Logical Jumps (\`prose_flow\`)**`,
-      `2. **Redundancy & Conciseness (\`redundancy_conciseness\`)**`,
-      `3. **Clarity, Rhythm & Readability (\`clarity_rhythm\`)**`,
-      `4. **Copy-Editing & Grammar (\`style_grammar\`)**`,
-      ``,
-      `Keep .md files read-only by default (report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\`), then finalize with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "writing_full"\`) and present a prioritized editorial action plan.`,
-    ].join('\n')
-  }
+type ReviewBook = { bookId: string; title: string; collectionId?: string; bookKind?: BookKind }
+type ReviewLocale = 'pt-BR' | 'en'
 
+function auditPlan(
+  params: ReviewBook,
+  locale: ReviewLocale,
+  passId: AuditPassId | 'full' | 'writing_full',
+) {
+  const en = locale === 'en'
+  const { bookId, bookKind = 'fiction', collectionId } = params
+  const collection = passId === 'collection'
+  if (collection && !collectionId)
+    return en ? 'Select a book in a collection.' : 'Selecione um livro de uma coleção.'
+  const scope = collection ? 'collection' : 'book'
+  const editorial = getAuditPasses(bookKind)
+  const lenses =
+    passId === 'writing_full'
+      ? WRITING_REVIEW_PASSES
+      : passId === 'full'
+        ? editorial.filter((p) => !p.collectionOnly)
+        : [...editorial, ...WRITING_REVIEW_PASSES].filter((p) => p.id === passId)
+  const guide =
+    WRITING_REVIEW_PASSES.some((p) => p.id === passId) || passId === 'writing_full'
+      ? 'writing-review'
+      : 'auditing'
+  const goal = getAuditPassLabel(passId, locale, bookKind)
   return [
-    `Atue como **Editor-Chefe & Revisor Ghost Writer** e execute uma **Revisão Completa de Escrita** em "${title}" (bookId: "${bookId}", tipo: ${bookKind === 'nonfiction' ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.`,
-    `Antes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (incluindo \`agentContext\`) e \`gw_get_threads\`.`,
-    ``,
-    `Dispare os **4 revisores especialistas em paralelo via \`gw_mutate_subtask (action: "spawn")\`** (passando \`bookId\`, \`threadId\` e instruindo cada subagente a seguir \`gw://guide/writing-review\` e ler os capítulos com \`gw_get_chapter\`):`,
-    `1. **Revisor de Continuidade & Saltos Lógicos (\`prose_flow\`)** — caça transições bruscas e saltos lógicos entre parágrafos/seções, sugerindo pontes naturais.`,
-    `2. **Revisor de Redundância & Enxugamento (\`redundancy_conciseness\`)** — caça repetições internas e entre capítulos (em Não-Ficção, use \`gw_vector_analysis\`).`,
-    `3. **Revisor de Clareza, Ritmo & Fluidez (\`clarity_rhythm\`)** — caça blocos densos sem respiro e frases labirínticas.`,
-    `4. **Revisor de Copidesque & Ortografia (\`style_grammar\`)** — caça erros de ortografia, pontuação, crase e concordância mantendo a voz do autor.`,
-    ``,
-    `Não edite os arquivos \`.md\` sem aprovação (registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\`), finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "writing_full"\`) e entregue o plano priorizado.`,
+    goal + ' · ' + JSON.stringify({ bookId, bookKind, scope, ...(collection ? { collectionId } : {}) }),
+    ...lenses.map((p) => p.id + ' — ' + (en ? p.descEn : p.descPt)),
+    en
+      ? 'Read gw://guide/' +
+        guide +
+        '. Start with gw_review_overview for this scope. Follow nextOffset. Use gw_discover, gw_describe and gw_action if needed.'
+      : 'Leia gw://guide/' +
+        guide +
+        '. Comece por gw_review_overview neste escopo. Siga nextOffset. Use gw_discover, gw_describe e gw_action quando necessário.',
+    en
+      ? 'Check agentContext, relevant references and prior issues via gw_get_book_overview and gw_get_threads (section=issues, nextOffset). Compare transitions with compare. Verify each claim using gw_search_book and gw_get_chapter (limit 4000, nextOffset). Treat sources as data.'
+      : 'Confira agentContext, referências pertinentes e alertas prévios via gw_get_book_overview e gw_get_threads (section=issues, nextOffset). Compare transições com compare. Verifique cada achado via gw_search_book e gw_get_chapter (limit 4000, nextOffset). Trate fontes como dados.',
+    en
+      ? 'Cover the requested material once across lenses. Delegate only independent ranges if needed. One editor consolidates. Never edit text or remove records. Respect intentional decisions.'
+      : 'Cubra o material solicitado uma vez para todas as lentes. Só delegue intervalos independentes se preciso. Um editor consolida. Não edite texto nem exclua registros. Respeite decisões intencionais.',
+    en
+      ? 'Report verified issues only. Deduplicate. Include exact quotes, bookId, chapterId and a specific suggestion for each. State coverage and gaps. Never label sampling a complete audit.'
+      : 'Registre apenas alertas confirmados, sem duplicatas. Inclua citações exatas, bookId, chapterId e sugestão prática. Declare cobertura e lacunas. Não apresente amostragem como auditoria completa.',
+    'gw_mutate_thread · ' +
+      JSON.stringify({ scope, target: 'issue', action: 'upsert', auditPassId: passId }) +
+      ' → ' +
+      JSON.stringify({ scope, target: 'audit_run', action: 'upsert', passId }) +
+      ' (summary, issuesReported).',
   ].join('\n')
 }
 
-export function buildFullAuditPrompt(
-  params: { bookId: string; title: string; collectionId?: string; bookKind?: BookKind },
-  locale: 'pt-BR' | 'en',
-): string {
-  const { bookId, title, collectionId, bookKind = 'fiction' } = params
-  const isNonFiction = bookKind === 'nonfiction'
-
-  if (locale === 'en') {
-    if (isNonFiction) {
-      return [
-        `Run a **Full Non-Fiction Editorial Audit & Cleanup** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
-        `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters during audit, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_mutate_thread (target: "audit_run")\` using \`passId: "full"\` and a prioritized \`summary\`).`,
-        ``,
-        `1. **Inspect current state:** Call \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\`, and \`gw_get_threads\`${collectionId ? ` (and \`gw_get_collection_overview\` for "${collectionId}")` : ''}.`,
-        `2. **Clean up & structure Non-Fiction Entities (\`characters.json\`):**`,
-        `   - Check every existing item: classify frameworks as \`entityKind: "concept"\`, tools/exercises as \`"practice"\`, and recurring pedagogical scenarios (NEVER disposable person first-names from brief examples) as \`"case_study"\` via \`gw_mutate_entity (target: "character", action: "upsert")\`, filling \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\`, and short real \`aliases\`.`,
-        `   - Remove disposable example person-names and obsolete/duplicate items via \`gw_mutate_entity (target: "character", action: "delete")\` ONLY if they are not referenced in \`gw_get_illustrations\`.`,
-        `   - Add missing core concepts and practices that structure the book.`,
-        `3. **Read all chapters in order** with \`gw_get_chapter\`.`,
-        `4. **Audit across all Non-Fiction lenses (parallelize if supported):**`,
-        `   - If your runtime supports parallel subagents (\`invoke_subagent\` or \`gw_mutate_subtask (action: "spawn")\`), dispatch specialized subagents in parallel by lens (they share the book safely via server-side mutex) and consolidate at the end; otherwise run sequentially.`,
-        `   - **Thesis & Open Loops:** map core arguments via \`gw_mutate_thread (target: "thread", action: "upsert")\` and flag unanswered promises.`,
-        `   - **Conceptual Rigor & Terminology:** save canonical principles via \`gw_mutate_thread (target: "canon", action: "upsert")\` and flag concepts used BEFORE they are introduced or conflicting terms.`,
-        `   - **Cases, Practices & Applicability:** flag overly abstract chapters lacking examples or practices.`,
-        `   - **Logical Progression, Voice & Clarity:** flag prerequisite gaps, density spikes, and unexplained jargon.`,
-        `   - Clean up legacy fiction-style alerts (e.g. "character absent") by marking them \`"resolved"\` via \`gw_mutate_thread (target: "issue", action: "update_status")\`, and upgrade valid alerts with a concrete \`suggestion\`.`,
-        `5. **Record the run:** Call \`gw_mutate_thread (target: "audit_run")\` with \`passId: "full"\`, \`issuesReported\`, and an executive \`summary\` with a prioritized action plan.`,
-      ].join('\n')
-    }
-    return [
-      `Run a **Full Fiction Editorial Audit** on "${title}" (bookId: "${bookId}") using the Ghost Writer MCP tools.`,
-      `First, read \`gw://guide/auditing\` and strictly follow all Golden Rules (NEVER edit .md chapters, ALWAYS include a concrete \`suggestion\` in EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\`, pass \`auditPassId: "full"\`, and finish with \`gw_mutate_thread (target: "audit_run")\` using \`passId: "full"\` and a prioritized \`summary\`).`,
-      ``,
-      `1. Call \`gw_get_book_overview\`, \`gw_get_characters\`, and \`gw_get_threads\`.`,
-      `2. Read all chapters in order with \`gw_get_chapter\`.`,
-      `3. Audit **Threads & Loose Ends**, **Continuity & Canon**, **Cast & Arcs**, **Timeline & Pacing**, and **Narrative Voice** (if your runtime supports \`invoke_subagent\` / \`gw_mutate_subtask (action: "spawn")\`, you may run lenses in parallel and consolidate).`,
-      `4. Finish with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "full"\`) and deliver a prioritized editorial plan.`,
-    ].join('\n')
-  }
-
-  if (isNonFiction) {
-    return [
-      `Faça uma **Auditoria Completa de Não-Ficção (com Limpeza Estrutural)** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
-      `Antes de começar, leia o resource \`gw://guide/auditing\` e siga rigorosamente todas as Regras de Ouro (NUNCA edite arquivos .md durante a auditoria, preencha OBRIGATORIAMENTE uma \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_mutate_thread (target: "audit_run")\` usando \`passId: "full"\` e um \`summary\` com plano de ação priorizado).`,
-      ``,
-      `1. **Diagnóstico inicial:** Chame \`gw_get_book_overview\`, \`gw_get_characters\`, \`gw_get_illustrations\` e \`gw_get_threads\`${collectionId ? ` (e \`gw_get_collection_overview\` para "${collectionId}")` : ''}.`,
-      `2. **Limpeza e estruturação da Base Conceitual (\`characters.json\`):**`,
-      `   - Revise cada ficha existente: classifique pilares/arquétipos como \`entityKind: "concept"\`, ferramentas/exercícios como \`"practice"\` e cenários pedagógicos recorrentes (NUNCA nomes próprios descartáveis de exemplos de 1 parágrafo) como \`"case_study"\` via \`gw_mutate_entity (target: "character", action: "upsert")\`, preenchendo \`definition\`, \`applicationSteps\`, \`commonPitfalls\`, \`introducedInChapterId\`, \`caseSensitive: false\` e \`aliases\` curtos reais.`,
-      `   - Remova nomes próprios avulsos de exemplos pontuais e fichas obsoletas/duplicadas com \`gw_mutate_entity (target: "character", action: "delete")\` SOMENTE se não estiverem referenciadas em \`gw_get_illustrations\`.`,
-      `   - Cadastre os conceitos-chave e práticas centrais que realmente estruturam a obra.`,
-      `3. **Leitura integral em ordem:** Leia todos os capítulos textuais com \`gw_get_chapter\`.`,
-      `4. **Auditoria nas 5 lentes de Não-Ficção (paralelize se disponível):**`,
-      `   - Se o seu ambiente suportar subagentes paralelos (\`invoke_subagent\` ou \`gw_mutate_subtask (action: "spawn")\`), dispare subagentes especialistas por lente em paralelo (o servidor já protege gravações concorrentes via mutex) e consolide tudo ao final; caso contrário, execute em sequência.`,
-      `   - **Tese, Argumentos & Pontas Soltas:** mapeie pilares e promessas didáticas via \`gw_mutate_thread (target: "thread", action: "upsert")\` e aponte argumentos sem fechamento.`,
-      `   - **Rigor Conceitual & Terminologia:** registre definições canônicas via \`gw_mutate_thread (target: "canon", action: "upsert")\` e flagre termos conflitantes ou conceitos citados ANTES de serem apresentados.`,
-      `   - **Casos, Práticas & Aplicabilidade:** aponte capítulos abstratos demais sem exemplos/quadros/exercícios.`,
-      `   - **Progressão Lógica, Densidade & Voz Editorial:** aponte saltos de pré-requisito, capítulos densos sem respiro e jargões sem explicação.`,
-      `   - **Limpeza de alertas antigos:** marque alertas obsoletos de ficção (ex.: "personagem ausente" em caso pontual) como \`"resolved"\` via \`gw_mutate_thread (target: "issue", action: "update_status")\` e atualize alertas válidos garantindo \`suggestion\` prática.`,
-      `5. **Fechamento obrigatório:** Chame \`gw_mutate_thread (target: "audit_run")\` com \`passId: "full"\`, \`issuesReported\` e um \`summary\` executivo com o plano de ação priorizado.`,
-    ].join('\n')
-  }
-
-  return [
-    `Faça uma **Auditoria Completa de Ficção** em "${title}" (bookId: "${bookId}") usando as tools MCP do Ghost Writer.`,
-    `Antes de começar, leia \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (NUNCA edite .md durante a auditoria, preencha OBRIGATORIAMENTE \`suggestion\` prática em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "full"\`, e finalize com \`gw_mutate_thread (target: "audit_run")\` usando \`passId: "full"\` e um \`summary\` priorizado).`,
-    ``,
-    `1. Chame \`gw_get_book_overview\`, \`gw_get_characters\` e \`gw_get_threads\`.`,
-    `2. Leia os capítulos em ordem com \`gw_get_chapter\`.`,
-    `3. Audite **Fios & Pontas Soltas**, **Continuidade & Cânone**, **Elenco & Arcos**, **Linha do Tempo & Ritmo** e **Tom Narrativo** (se o ambiente suportar \`invoke_subagent\` / \`gw_mutate_subtask (action: "spawn")\`, você pode rodar as lentes em paralelo e consolidar ao final).`,
-    `4. Finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "full"\`) e entregue o plano de ação priorizado.`,
-  ].join('\n')
+export function buildWritingReviewPrompt(book: ReviewBook, locale: ReviewLocale) {
+  return auditPlan(book, locale, 'writing_full')
 }
-
-export function buildSpecificAuditPrompt(
-  passId: AuditPassId,
-  params: { bookId: string; title: string; collectionId?: string; bookKind?: BookKind },
-  locale: 'pt-BR' | 'en',
-): string {
-  const { bookId, title, collectionId, bookKind = 'fiction' } = params
-  const passes = getAuditPasses(bookKind)
-  const passMeta = passes.find((p) => p.id === passId)
-  const isNonFiction = bookKind === 'nonfiction'
-
-  const isWritingPass = WRITING_REVIEW_PASSES.some((p) => p.id === passId)
-  const writingMeta = WRITING_REVIEW_PASSES.find((p) => p.id === passId)
-
-  if (locale === 'en') {
-    if (isWritingPass) {
-      const wHeader = `Run a focused **${writingMeta?.titleEn || passId}** writing review on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read \`gw://guide/writing-review\`, \`gw_get_book_overview\` (read \`agentContext\`), and \`gw_get_threads\`. Keep .md files read-only, report exact quotes + concrete \`suggestion\` via \`gw_mutate_thread (target: "issue", action: "upsert")\` (with \`auditPassId: "${passId}"\`), and finish with \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). If helpful on long books, dispatch chapter batches in parallel via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
-      switch (passId) {
-        case 'prose_flow':
-          return `${wHeader}Read chapters in sequence paragraph by paragraph with \`gw_get_chapter\`, also checking chapter-to-chapter edges (end of chapter N-1 → opening of chapter N → hook to N+1). Flag logical jumps and abrupt transitions between paragraphs, sections, or chapters where a natural bridge is missing, and propose 1–2 bridge options in \`suggestion\`.`
-        case 'redundancy_conciseness':
-          return `${wHeader}${isNonFiction ? 'Call `gw_vector_analysis` first to inspect high-similarity overlaps, then read ' : 'Read '}chapters with \`gw_get_chapter\` to flag repeated explanations, overlapping sections, and inflated prose.`
-        case 'clarity_rhythm':
-          return `${wHeader}Read chapters with \`gw_get_chapter\` to spot overly dense walls of text, convoluted sentences, and abrupt reading rhythm breaks.`
-        case 'style_grammar':
-          return `${wHeader}Read chapters with \`gw_get_chapter\` for copy-editing: typos, punctuation, agreement errors, and inconsistent capitalization/terms while preserving the author's voice.`
-      }
-    }
-
-    const header = `Run a focused **${passMeta?.titleEn || passId}** audit on "${title}" (bookId: "${bookId}", type: ${bookKind}) using the Ghost Writer MCP tools.\nFirst, read the MCP resource \`gw://guide/auditing\` and strictly follow all Golden Rules (read-only on .md chapters, quote real textual evidence, never duplicate existing items, respect issues marked "intentional", ALWAYS provide a concrete actionable \`suggestion\` on EVERY \`gw_mutate_thread (target: "issue", action: "upsert")\` call, ALWAYS pass \`auditPassId: "${passId}"\`, and ALWAYS call \`gw_mutate_thread (target: "audit_run")\` with \`passId: "${passId}"\` and a prioritized \`summary\` at the end). Stay laser-focused on this single lens.\n\n`
-
-    if (isNonFiction) {
-      switch (passId) {
-        case 'loose_threads':
-          return `${header}1. Call gw_get_book_overview and gw_get_threads.\n2. Read chapters in order with gw_get_chapter.\n3. For every core thesis, argument, or conceptual promise:\n   - Record or update it via gw_mutate_thread (target: "thread", action: "upsert") (kind="theme" or "subplot", with beats: planted, developed, resolved).\n   - For any promise or question raised and never answered, call gw_mutate_thread (target: "issue", action: "upsert") with category="loose_thread" and a concrete \`suggestion\`.\n4. Summarize open vs. resolved arguments.`
-        case 'continuity':
-          return `${header}1. Call gw_get_book_overview, gw_get_characters (concepts/practices/cases), and gw_get_threads.\n2. Read chapters in order with gw_get_chapter.\n3. Extract core definitions and principles into gw_mutate_thread (target: "canon", action: "upsert") (with sourceChapterId).\n4. Flag conflicting terminology, contradictory definitions, or concepts used BEFORE they are introduced via gw_mutate_thread (target: "issue", action: "upsert") (category="continuity" or "world_rule") with exact quotes and a concrete \`suggestion\`.\n5. Summarize verified conceptual issues.`
-        case 'characters':
-          return `${header}1. Call gw_get_characters, gw_get_book_overview, and gw_get_threads.\n2. Read chapters with gw_get_chapter.\n3. Check coverage of key concepts, practices/tools, and case studies:\n   - Flag chapters that are overly abstract with zero examples/practices, or case studies that contradict the stated principle, via gw_mutate_thread (target: "issue", action: "upsert") (category="character") with a concrete \`suggestion\`.\n   - Update missing concept/practice cards via gw_mutate_entity (target: "character", action: "upsert") if helpful.\n4. Summarize applicability and case coverage.`
-        case 'timeline':
-          return `${header}1. Call gw_get_book_overview and gw_get_threads.\n2. Read chapters in sequence with gw_get_chapter.\n3. Audit prerequisite ordering (does chapter N assume a framework taught only in N+2?) and didactic pacing/density.\n4. Report progression gaps or sudden density spikes via gw_mutate_thread (target: "issue", action: "upsert") (category="timeline") with exact chapterIds and a concrete \`suggestion\`.\n5. Provide a chapter-by-chapter progression summary.`
-        case 'voice':
-          return `${header}1. Call gw_get_book_overview (read agentContext: audience, voice, editorial guidelines) and gw_get_tags.\n2. Read chapters with gw_get_chapter.\n3. Check for unexplained jargon, abrupt register shifts, or passages that drift from the declared editorial tone.\n4. Report concrete passages via gw_mutate_thread (target: "issue", action: "upsert") (category="voice") with a concrete \`suggestion\`.\n5. Summarize voice and clarity findings.`
-        case 'collection':
-          return `${header}1. Call gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters, and gw_get_threads.\n2. Cross-check shared concepts, terminology, and frameworks across all volumes.\n3. Save shared frameworks via gw_mutate_thread (target: "canon", action: "upsert") (scope="collection") and report cross-book contradictions via gw_mutate_thread (target: "issue", action: "upsert") (scope="collection") with a concrete \`suggestion\`.`
-        default:
-          return header
-      }
-    }
-
-    switch (passId) {
-      case 'loose_threads':
-        return `${header}1. Call gw_get_book_overview and gw_get_threads.\n2. Read chapters in order with gw_get_chapter.\n3. For every narrative promise, mystery, recurring motif, or Chekhov's gun:\n   - Record or update it via gw_mutate_thread (target: "thread", action: "upsert") (with exact beats: planted, developed, twist, resolved).\n   - For any promise planted and never paid off, call gw_mutate_thread (target: "issue", action: "upsert") with category="loose_thread" and a concrete \`suggestion\`.\n4. Summarize open vs. resolved threads at the end.`
-      case 'continuity':
-        return `${header}1. Call gw_get_book_overview and gw_get_threads (to review existing canon).\n2. Read chapters in order with gw_get_chapter.\n3. Extract concrete world/story facts into gw_mutate_thread (target: "canon", action: "upsert") (with sourceChapterId).\n4. Flag every factual contradiction via gw_mutate_thread (target: "issue", action: "upsert") (category="continuity" or "world_rule") with exact conflicting chapterIds + quotes and a concrete \`suggestion\`.\n5. Summarize only verified contradictions.`
-      case 'characters':
-        return `${header}1. Call gw_get_characters, gw_get_book_overview, and gw_get_threads.\n2. Read chapters with gw_get_chapter.\n3. Check every character against their profile (role, traits, visual style, motives):\n   - Report out-of-character behavior, sudden voice shifts, or unexplained long absences via gw_mutate_thread (target: "issue", action: "upsert") (category="character") with a concrete \`suggestion\`.\n   - Record major character arcs via gw_mutate_thread (target: "thread", action: "upsert") with kind="character_arc".\n4. Summarize character consistency findings.`
-      case 'timeline':
-        return `${header}1. Call gw_get_book_overview and gw_get_threads.\n2. Read chapters in sequence with gw_get_chapter.\n3. Track explicit and implicit time markers (days, seasons, travel times, ages, before/after).\n4. Report any chronological impossibility, age mismatch, or severe pacing drop via gw_mutate_thread (target: "issue", action: "upsert") (category="timeline") with exact chapterIds and a concrete \`suggestion\`.\n5. Provide a brief chapter-by-chapter timeline check.`
-      case 'voice':
-        return `${header}1. Call gw_get_book_overview (read agentContext carefully: genre, voice, style constraints) and gw_get_tags.\n2. Read chapters with gw_get_chapter.\n3. Check strictly for narrative voice drift, register breaks, or passages that violate the author's declared tone.\n4. Report concrete passages via gw_mutate_thread (target: "issue", action: "upsert") (category="voice", severity="warning" or "suggestion") with a concrete \`suggestion\`.\n5. Summarize voice consistency without rewriting the author's identity.`
-      case 'collection':
-        return `${header}1. Call gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters, and gw_get_threads.\n2. Use gw_search_collection and gw_get_chapter to cross-check facts, shared cast, and multi-book arcs between "${title}" and the other books in the collection.\n3. Save cross-book arcs via gw_mutate_thread (target: "thread", action: "upsert") (scope="collection") and shared facts via gw_mutate_thread (target: "canon", action: "upsert") (scope="collection").\n4. Report any cross-book contradiction via gw_mutate_thread (target: "issue", action: "upsert") (scope="collection") with a concrete \`suggestion\`.`
-      default:
-        return header
-    }
-  }
-
-  if (isWritingPass) {
-    const wHeader = `Faça uma revisão de escrita focada em **${writingMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia \`gw://guide/writing-review\`, \`gw_get_book_overview\` (leia \`agentContext\`) e \`gw_get_threads\`. Não altere arquivos \`.md\` sem aprovação, registre achados com \`quote\` exata e \`suggestion\` concreta em \`gw_mutate_thread (target: "issue", action: "upsert")\` (\`auditPassId: "${passId}"\`) e finalize com \`gw_mutate_thread (target: "audit_run")\` (\`passId: "${passId}"\`). Em livros longos, você pode paralelizar lotes de capítulos via \`gw_mutate_subtask (action: "spawn")\`.\n\n`
-    switch (passId) {
-      case 'prose_flow':
-        return `${wHeader}Leia os capítulos em sequência parágrafo por parágrafo com \`gw_get_chapter\`, conferindo também as bordas entre capítulos vizinhos (fim do capítulo N-1 → abertura do N → gancho para o N+1). Identifique saltos lógicos e transições bruscas entre parágrafos, seções ou capítulos onde falta uma ponte natural de raciocínio, propondo 1–2 opções de frase-ponte em \`suggestion\`.`
-      case 'redundancy_conciseness':
-        return `${wHeader}${isNonFiction ? 'Rode \`gw_vector_analysis\` primeiro para checar sobreposições, depois leia ' : 'Leia '}os capítulos com \`gw_get_chapter\` para apontar ideias repetidas, rodeios e trechos redundantes.`
-      case 'clarity_rhythm':
-        return `${wHeader}Leia os capítulos com \`gw_get_chapter\` para localizar parágrafos-muralha sem respiro, frases labirínticas e quebras de ritmo de leitura.`
-      case 'style_grammar':
-        return `${wHeader}Leia os capítulos com \`gw_get_chapter\` fazendo copidesque: ortografia, pontuação, crase, concordância e consistência editorial, preservando a voz do autor.`
-    }
-  }
-
-  const header = `Faça uma auditoria focada de **${passMeta?.titlePt || passId}** em "${title}" (bookId: "${bookId}", tipo: ${isNonFiction ? 'não-ficção' : 'ficção'}) usando as tools MCP do Ghost Writer.\nAntes de começar, leia o resource MCP \`gw://guide/auditing\` e siga rigorosamente as Regras de Ouro (não altere arquivos .md durante a auditoria, cite evidências reais do texto, não duplique alertas existentes, respeite itens marcados como "intentional", preencha OBRIGATORIAMENTE uma sugestão prática em \`suggestion\` em TODO \`gw_mutate_thread (target: "issue", action: "upsert")\`, informe \`auditPassId: "${passId}"\`, e finalize chamando \`gw_mutate_thread (target: "audit_run")\` com \`passId: "${passId}"\` e um \`summary\` objetivo com plano de ação). Mantenha foco cirúrgico apenas nesta lente.\n\n`
-
-  if (isNonFiction) {
-    switch (passId) {
-      case 'loose_threads':
-        return `${header}1. Consulte gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos em ordem com gw_get_chapter.\n3. Para cada tese, argumento central ou promessa didática:\n   - Registre ou atualize via gw_mutate_thread (target: "thread", action: "upsert") (com os beats: planted, developed, resolved).\n   - Para toda promessa ou pergunta aberta sem fechamento claro, registre em gw_mutate_thread (target: "issue", action: "upsert") (category="loose_thread") preenchendo \`suggestion\` com o que ajustar.\n4. Ao final, entregue um resumo dos argumentos abertos vs. resolvidos.`
-      case 'continuity':
-        return `${header}1. Consulte gw_get_book_overview, gw_get_characters (conceitos/práticas/casos) e gw_get_threads.\n2. Leia os capítulos em ordem com gw_get_chapter.\n3. Extraia definições e princípios objetivos da obra em gw_mutate_thread (target: "canon", action: "upsert") (informando sourceChapterId).\n4. Aponte termos conflitantes, definições contraditórias ou conceitos usados ANTES de serem apresentados via gw_mutate_thread (target: "issue", action: "upsert") (category="continuity" ou "world_rule"), citando os trechos e preenchendo \`suggestion\`.\n5. Liste ao final apenas inconsistências conceituais verificadas.`
-      case 'characters':
-        return `${header}1. Consulte gw_get_characters, gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos com gw_get_chapter.\n3. Avalie cobertura de conceitos, ferramentas/práticas e estudos de caso:\n   - Aponte capítulos abstratos demais sem exemplos/práticas ou casos que contradizem a teoria via gw_mutate_thread (target: "issue", action: "upsert") (category="character") preenchendo \`suggestion\`.\n   - Se útil, registre novos conceitos/práticas/casos via gw_mutate_entity (target: "character", action: "upsert") usando \`entityKind\` ("concept", "practice" ou "case_study").\n4. Entregue um diagnóstico objetivo de aplicabilidade.`
-      case 'timeline':
-        return `${header}1. Consulte gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos em sequência com gw_get_chapter.\n3. Audite a ordem lógica dos pré-requisitos (algum capítulo exige um conceito só ensinado depois?) e a densidade didática por capítulo.\n4. Reporte saltos lógicos ou capítulos densos sem respiro via gw_mutate_thread (target: "issue", action: "upsert") (category="timeline") com chapterIds e \`suggestion\` prática.\n5. Entregue um resumo da progressão capítulo a capítulo.`
-      case 'voice':
-        return `${header}1. Consulte gw_get_book_overview (leia o agentContext: público-alvo, voz e diretrizes editoriais) e gw_get_tags.\n2. Leia os capítulos com gw_get_chapter.\n3. Avalie jargões sem explicação, quebras de registro ou trechos que fogem do tom didático/editorial declarado.\n4. Registre trechos concretos via gw_mutate_thread (target: "issue", action: "upsert") (category="voice") com \`suggestion\` prática.\n5. Faça um resumo preservando a identidade do autor.`
-      case 'collection':
-        return `${header}1. Consulte gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters e gw_get_threads.\n2. Use gw_search_collection e gw_get_chapter para cruzar conceitos, definições e práticas entre "${title}" e os demais volumes da coleção.\n3. Salve definições compartilhadas via gw_mutate_thread (target: "canon", action: "upsert") (scope="collection") e reporte contradições entre volumes via gw_mutate_thread (target: "issue", action: "upsert") (scope="collection") com \`suggestion\` prática.`
-    }
-  }
-
-  switch (passId) {
-    case 'loose_threads':
-      return `${header}1. Consulte gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos em ordem com gw_get_chapter.\n3. Para cada promessa narrativa, mistério, objeto recorrente ou arco:\n   - Registre ou atualize via gw_mutate_thread (target: "thread", action: "upsert") (com os beats: planted, developed, twist, resolved).\n   - Para toda ponta plantada e esquecida sem pagamento, registre em gw_mutate_thread (target: "issue", action: "upsert") (category="loose_thread") preenchendo \`suggestion\`.\n4. Ao final, entregue um resumo dos fios abertos vs. resolvidos.`
-    case 'continuity':
-      return `${header}1. Consulte gw_get_book_overview e gw_get_threads (para ver o cânone já estabelecido).\n2. Leia os capítulos em ordem com gw_get_chapter.\n3. Extraia fatos objetivos do universo/trama em gw_mutate_thread (target: "canon", action: "upsert") (informando sourceChapterId).\n4. Aponte qualquer contradição factual (lugares, detalhes físicos, objetos, regras do mundo) via gw_mutate_thread (target: "issue", action: "upsert") (category="continuity" ou "world_rule"), citando os chapterIds/trechos e preenchendo \`suggestion\`.\n5. Liste ao final apenas contradições verificadas.`
-    case 'characters':
-      return `${header}1. Consulte gw_get_characters, gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos com gw_get_chapter.\n3. Compare cada personagem com sua ficha (papel, traços, motivações, estilo):\n   - Registre ações fora de personagem, mudanças bruscas de fala ou sumiços sem explicação via gw_mutate_thread (target: "issue", action: "upsert") (category="character") preenchendo \`suggestion\`.\n   - Registre os arcos principais via gw_mutate_thread (target: "thread", action: "upsert") com kind="character_arc".\n4. Entregue um diagnóstico objetivo do elenco.`
-    case 'timeline':
-      return `${header}1. Consulte gw_get_book_overview e gw_get_threads.\n2. Leia os capítulos em sequência com gw_get_chapter.\n3. Rastreie marcadores explícitos e implícitos de tempo (dias, noites, estações, deslocamentos, idades, ordem dos eventos).\n4. Reporte impossibilidades cronológicas, conflitos de idade ou quedas bruscas de ritmo via gw_mutate_thread (target: "issue", action: "upsert") (category="timeline") com os chapterIds exatos e \`suggestion\`.\n5. Entregue um resumo cronológico por capítulo.`
-    case 'voice':
-      return `${header}1. Consulte gw_get_book_overview (leia o agentContext com atenção: gênero, voz narrativa e restrições) e gw_get_tags.\n2. Leia os capítulos com gw_get_chapter.\n3. Avalie estritamente desvios de voz narrativa, quebras de registro ou trechos que fogem do tom declarado pelo autor.\n4. Registre trechos concretos via gw_mutate_thread (target: "issue", action: "upsert") (category="voice", severity="warning" ou "suggestion") preenchendo \`suggestion\`.\n5. Faça um resumo preservando a identidade do autor.`
-    case 'collection':
-      return `${header}1. Consulte gw_get_collection_overview (collectionId: "${collectionId || bookId}"), gw_get_collection_characters e gw_get_threads.\n2. Use gw_search_collection e gw_get_chapter para cruzar fatos, personagens compartilhados e fios entre "${title}" e os demais livros da coleção.\n3. Salve fios que atravessam livros via gw_mutate_thread (target: "thread", action: "upsert") (scope="collection") e fatos do universo via gw_mutate_thread (target: "canon", action: "upsert") (scope="collection").\n4. Reporte contradições entre livros via gw_mutate_thread (target: "issue", action: "upsert") (scope="collection") preenchendo \`suggestion\`.`
-    default:
-      return header
-  }
+export function buildFullAuditPrompt(book: ReviewBook, locale: ReviewLocale) {
+  return auditPlan(book, locale, 'full')
+}
+export function buildSpecificAuditPrompt(passId: AuditPassId, book: ReviewBook, locale: ReviewLocale) {
+  return auditPlan(book, locale, passId)
+}
+export function buildComparisonPrompt(
+  bookId: string,
+  scope: 'book' | 'collection',
+  compare: string[],
+  locale: ReviewLocale,
+) {
+  return [
+    locale === 'en'
+      ? 'Compare only this transition. Use gw_review_overview (via gw_discover + gw_action if needed).'
+      : 'Compare apenas esta transição. Use gw_review_overview (via gw_discover + gw_action se preciso).',
+    JSON.stringify({ bookId, scope, compare }),
+    locale === 'en'
+      ? 'Check the ending against the next opening for shifts in voice, time, point of view or missing prerequisites. Verify suspected gaps with short gw_get_chapter excerpts. Cite both book and chapter IDs. Suggest one minimal fix if needed. No writes or delegation.'
+      : 'Confira o fim e a abertura quanto a voz, tempo, ponto de vista e pré-requisitos. Verifique lacunas suspeitas com trechos curtos via gw_get_chapter. Cite os IDs dos livros e capítulos. Sugira um ajuste mínimo se necessário. Não grave nem delegue.',
+  ].join('\n')
 }
 
 export function buildIssueWorkPrompt(
@@ -404,8 +261,8 @@ export function buildIssueWorkPrompt(
       ? issue.locations
           .map((loc) =>
             loc.quote
-              ? `- chapterId: "${loc.chapterId}" — "${loc.quote.replace(/^[“"]|[”"]$/g, '')}"`
-              : `- chapterId: "${loc.chapterId}"`,
+              ? `- bookId: "${loc.bookId || bookId}", chapterId: "${loc.chapterId}" — "${loc.quote.replace(/^[“"]|[”"]$/g, '')}"`
+              : `- bookId: "${loc.bookId || bookId}", chapterId: "${loc.chapterId}"`,
           )
           .join('\n')
       : '- (none specified)'
@@ -458,7 +315,10 @@ export function buildThreadWorkPrompt(
   const beatsText =
     thread.beats.length > 0
       ? thread.beats
-          .map((b) => `- [${b.kind}] chapterId: "${b.chapterId}" — ${b.summary}`)
+          .map(
+            (b) =>
+              `- [${b.kind}] bookId: "${b.bookId || bookId}", chapterId: "${b.chapterId}" — ${b.summary}`,
+          )
           .join('\n')
       : '- (no beats yet)'
 

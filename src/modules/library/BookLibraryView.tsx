@@ -102,6 +102,7 @@ interface BookLibraryViewProps {
   onBackHome?: () => void
   onOpenStylesheet: () => void
   onOpenMcpDocs?: () => void
+  onReviewCollection: (bookId:string)=>void
   onOpenBook: (bookId: string) => void
   onCreateBook: (input: CreateBookInput) => Promise<void>
   onRefreshBooks: () => Promise<void>
@@ -116,7 +117,7 @@ export function BookLibraryView({
   onBackHome,
   onOpenStylesheet,
   onOpenMcpDocs,
-  onOpenBook,
+  onOpenBook,onReviewCollection,
   onCreateBook,
   onRefreshBooks,
 }: BookLibraryViewProps) {
@@ -550,6 +551,9 @@ export function BookLibraryView({
                       )}
                     </div>
                     <div className="flex items-center gap-2">
+                      {!isShowcase && col.tomes.length>0 && <Button size="sm" variant="outline" onClick={()=>onReviewCollection(col.tomes[0].bookId)}>
+                        <BookOpen/>{t('desk.title')}
+                      </Button>}
                       <Button
                         size="sm"
                         variant="ghost"

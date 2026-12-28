@@ -1,3 +1,4 @@
+import { editorialReview, reviewQuery } from '../../core/editorial-review.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
@@ -31,19 +32,63 @@ const AUDIT_PASS_IDS = [
 
 export function registerThreadTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
+    'gw_review_overview',
+    {
+      title: 'Revisão editorial de livro ou coleção',
+      description:
+        'Mapa paginado do miolo. scope book lista capítulos, collection lista volumes. compare retorna final do primeiro e abertura do segundo. Alertas e fios no topo pertencem ao escopo escolhido. Use nextOffset.',
+      inputSchema: reviewQuery.shape,
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async (input) => {
+      try {
+        return jsonResult(await editorialReview(booksRoot, input))
+      } catch (error) {
+        return errorResult(error)
+      }
+    },
+  )
+  server.registerTool(
     'gw_get_threads',
     {
       title: 'Ler fios narrativos, cânone e alertas',
       description:
         'Retorna fios narrativos/pilares, fatos canônicos, alertas de coerência e histórico de auditorias (do livro e da coleção).',
       inputSchema: {
+        section: z
+          .enum(['threads', 'issues', 'canon', 'audits'])
+          .optional()
+          .describe('Índice resumido e paginado. Omita para formato completo legado.'),
+        scope: SCOPE_SCHEMA,
+        offset: z.number().int().min(0).optional(),
         bookId: z.string().min(1),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId }) => {
+    async ({ bookId, section, scope, offset = 0 }) => {
       try {
-        return jsonResult(await readBookThreads(booksRoot, bookId))
+        const data = await readBookThreads(booksRoot, bookId)
+        if (!section) return jsonResult(data)
+        const rows = (data[section] || []).filter((row) => !scope || row.scope === scope)
+        const items = rows.slice(offset, offset + 10).map((row) => ({
+          id: row.id,
+          scope: row.scope,
+          title: ('title' in row ? row.title : 'statement' in row ? row.statement : row.passId).slice(
+            0,
+            160,
+          ),
+          status: 'status' in row ? row.status : undefined,
+          ranAt: 'ranAt' in row ? row.ranAt : undefined,
+          locations:
+            'locations' in row
+              ? row.locations.slice(0, 3).map(({ bookId, chapterId }) => ({ bookId, chapterId }))
+              : undefined,
+        }))
+        return jsonResult({
+          items,
+          total: rows.length,
+          nextOffset: offset + 10 < rows.length ? offset + 10 : null,
+        })
       } catch (err) {
         return errorResult(err)
       }
@@ -62,16 +107,37 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         bookId: z.string().min(1),
         id: z.string().optional().describe('ID do item (obrigatório para delete ou update_status)'),
         scope: SCOPE_SCHEMA,
-        auditPassId: z.string().optional().describe(`Passada: ${AUDIT_PASS_IDS.join(', ')}`),
+        auditPassId: z
+          .string()
+          .optional()
+          .describe(`Passada: ${AUDIT_PASS_IDS.join(', ')}`),
         auditRunAt: z.string().optional(),
         // audit_run
         passId: z.enum(AUDIT_PASS_IDS).optional().describe('[audit_run] ID do passe executado'),
-        summary: z.string().optional().describe('[audit_run] Síntese executiva e plano de ação priorizado'),
-        issuesReported: z.number().int().min(0).optional().describe('[audit_run] Total de alertas reportados'),
+        summary: z
+          .string()
+          .optional()
+          .describe('[audit_run] Síntese executiva e plano de ação priorizado'),
+        issuesReported: z
+          .number()
+          .int()
+          .min(0)
+          .optional()
+          .describe('[audit_run] Total de alertas reportados'),
         // thread
         title: z.string().optional(),
-        kind: z.string().optional().describe('[thread] plot|character_arc|mystery|theme|object | [canon] rule|fact|relationship|object|world_law|thesis|principle|evidence|case_study|terminology'),
-        status: z.string().optional().describe('[thread] open|developing|ongoing|resolved|abandoned | [issue] open|resolved|intentional'),
+        kind: z
+          .string()
+          .optional()
+          .describe(
+            '[thread] plot|character_arc|mystery|theme|object | [canon] rule|fact|relationship|object|world_law|thesis|principle|evidence|case_study|terminology',
+          ),
+        status: z
+          .string()
+          .optional()
+          .describe(
+            '[thread] open|developing|ongoing|resolved|abandoned | [issue] open|resolved|intentional',
+          ),
         description: z.string().optional(),
         beats: z
           .array(
@@ -96,7 +162,9 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
         // issue
         suggestion: z.string().optional().describe('[issue] OBRIGATÓRIO: sugestão prática de correção'),
         severity: z.enum(['inconsistency', 'warning', 'suggestion']).optional(),
-        category: z.enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule']).optional(),
+        category: z
+          .enum(['continuity', 'character', 'timeline', 'loose_thread', 'voice', 'world_rule'])
+          .optional(),
         locations: z
           .array(
             z.object({

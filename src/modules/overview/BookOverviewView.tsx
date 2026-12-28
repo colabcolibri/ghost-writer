@@ -1,7 +1,10 @@
+import {ReviewDesk} from '@/modules/review/ReviewDesk'
+import {ClipboardCheck} from 'lucide-react'
 import { useBookProgress } from '@/lib/use-book-progress'
 import { useEffect, useMemo, useState } from 'react'
 import { Activity, BookOpen, ChevronDown, Cpu, FileDown, FolderOpen, Globe, Image as ImageIcon, Settings2, Sparkles, Users } from 'lucide-react'
 import {
+  AppSelect,
   AppPresenceMatrix,
   AppSectionHeader,
   Button,
@@ -46,10 +49,12 @@ import type {
   CharacterProfile,
 } from '@/types/book'
 
-export type OverviewTarget = 'story-map' | 'pacing' | 'vectors' | 'characters' | 'knowledge' | 'agents'
+export type OverviewTarget = 'review' | 'series' | 'story-map' | 'pacing' | 'vectors' | 'characters' | 'knowledge' | 'agents'
   | 'cover' | 'reader' | 'general' | 'images' | 'layout' | 'taxonomy'
 
 interface BookOverviewViewProps {
+  onIssues:()=>void
+  ask:(prompt:string)=>void
   beforeExport: () => Promise<boolean>
   target?: OverviewTarget
   onTargetHandled?: () => void
@@ -60,7 +65,7 @@ interface BookOverviewViewProps {
 }
 
 export function BookOverviewView({
-  target, onTargetHandled, beforeExport,
+  target, onTargetHandled, beforeExport, onIssues, ask,
   bundle,
   onOpenChapter,
   onUpdateMeta,
@@ -70,10 +75,12 @@ export function BookOverviewView({
   const { meta, characters, tags, chaptersContent } = bundle
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
-  const [tab, setTab] = useState('story-map')
+  const [tab, setTab] = useState('review')
+  const [series,setSeries] = useState(target==='series')
   useEffect(() => {
     if (!target) return
     switch (target) {
+      case 'review': case 'series': setSeries(target==='series'); setTab('review'); break
       case 'reader': setExportReaderOpen(true); break
       case 'cover': setCoverConfigOpen(true); break
       case 'layout': case 'general': case 'images': case 'taxonomy': openSettings(target); break
@@ -105,6 +112,7 @@ export function BookOverviewView({
   )
 
   const presenceRows = useMemo(() => {
+    if(tab!=='characters') return []
     const map = buildCharacterMap(
       orderedChapters,
       chaptersContent,
@@ -112,7 +120,7 @@ export function BookOverviewView({
       tags.ignoredMentions || [],
     )
     return buildEntityPresenceRows(bodyChapters, map, bookKind)
-  }, [orderedChapters, bodyChapters, chaptersContent, characters, tags.ignoredMentions, bookKind])
+  }, [orderedChapters, bodyChapters, chaptersContent, characters, tags.ignoredMentions, bookKind, tab])
 
   function openSettings(tab: BookSettingsTab = 'general') {
     setSettingsTab(tab)
@@ -133,10 +141,30 @@ export function BookOverviewView({
     return null
   })()
 
+  const navigation=[
+    {value:'review',label:t('desk.title'),icon:ClipboardCheck},
+    {value:'story-map',label:t('desk.map'),icon:BookOpen},
+    {value:'pacing',label:t('desk.pacing'),icon:Activity},
+    bookKind==='fiction'?{value:'characters',label:t('desk.presence'),icon:Users}:
+      {value:'vectors',label:t('desk.coverage'),icon:Cpu},
+    {value:'agents',label:t('desk.agents'),icon:Sparkles},
+    {value:'knowledge',label:t('knowledge.tabLabel'),icon:FolderOpen}
+  ]
+
   return (
     <ScrollArea className="book-space h-full">
       <div className="studio-page mx-auto max-w-5xl space-y-8 p-6 md:p-8">
-        <div className="book-hero space-y-3">
+        <Tabs value={tab} onValueChange={value => setTab(String(value))} className="overview-tabs space-y-4">
+          <div className="overview-picker">
+            <AppSelect ariaLabel={t('sidebar.overview')} value={tab} onValueChange={setTab}
+              options={navigation.map(({value,label})=>({value,label}))}/>
+          </div>
+          <TabsList className="flex h-auto w-full flex-wrap">
+            {navigation.map(({value,label,icon:Icon})=><TabsTrigger key={value} value={value} className="gap-1.5">
+              <Icon className="size-4"/>{label}
+            </TabsTrigger>)}
+          </TabsList>
+        {tab!=='review' && <div className="book-hero space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h1 className="font-serif text-3xl font-semibold tracking-tight">{meta.title}</h1>
@@ -227,46 +255,13 @@ export function BookOverviewView({
               </p>
             </div>
           )}
-        </div>
+        </div>}
 
-        <Tabs value={tab} onValueChange={value => setTab(String(value))} className="space-y-6">
-          <TabsList className="flex h-auto w-full flex-wrap sm:inline-flex sm:w-auto">
-            <TabsTrigger value="story-map" className="gap-1.5">
-              <BookOpen className="size-3.5" />
-              {kindLabels.storyMapTab}
-            </TabsTrigger>
-            <TabsTrigger value="pacing" className="gap-1.5">
-              <Activity className="size-3.5" />
-              {bookKind === 'nonfiction'
-                ? locale === 'en'
-                  ? 'Pacing & Density'
-                  : 'Ritmo & Densidade'
-                : locale === 'en'
-                  ? 'Narrative Pacing'
-                  : 'Ritmo Narrativo'}
-            </TabsTrigger>
-            {bookKind === 'fiction' ? (
-              <TabsTrigger value="characters" className="gap-1.5">
-                <Users className="size-3.5" />
-                {kindLabels.charactersTab}
-              </TabsTrigger>
-            ) : (
-              <TabsTrigger value="vectors" className="gap-1.5">
-                <Cpu className="size-3.5" />
-                {locale === 'en' ? 'Coverage & Semantics' : 'Cobertura & Semântica'}
-              </TabsTrigger>
-            )}
-            <TabsTrigger value="agents" className="gap-1.5">
-              <Sparkles className="size-3.5" />
-              {t('overview.tabAgents')}
-            </TabsTrigger>
-            <TabsTrigger value="knowledge" className="gap-1.5">
-              <FolderOpen className="size-3.5" />
-              {t('knowledge.tabLabel')}
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="story-map" className="space-y-6">
+          <TabsContent value="review">
+            <ReviewDesk key={meta.id+String(series)} bookId={meta.id} kind={bookKind} initialScope={series?'collection':'book'}
+              flush={beforeExport} onOpen={onOpenChapter} ask={ask} onIssues={onIssues}/>
+          </TabsContent>
+          <TabsContent value="story-map"  className="space-y-6">
             <StoryMapSection
               meta={meta}
               bookKind={bookKind}

@@ -1,3 +1,4 @@
+import {locationLabel,otherVolume,visitLocation} from '@/lib/chapter-location'
 import {
   BookOpen,
   Check,
@@ -14,6 +15,7 @@ import { AuditSourceBadge } from './AuditSourceBadge'
 import { ISSUE_SEVERITY_VISUALS, ISSUE_STATUS_VISUALS } from './thread-visuals'
 
 interface CoherenceIssueInspectorProps {
+  bookId:string
   issue: CoherenceIssue
   chapterById: Map<string, BookChapter>
   copied?: boolean
@@ -23,6 +25,7 @@ interface CoherenceIssueInspectorProps {
 }
 
 export function CoherenceIssueInspector({
+  bookId,
   issue,
   chapterById,
   copied = false,
@@ -117,17 +120,17 @@ export function CoherenceIssueInspector({
             </p>
             <div className="space-y-2">
               {(issue.locations ?? []).map((loc, idx) => {
-                const ch = chapterById.get(loc.chapterId)
+                const ch = otherVolume(bookId,loc)?undefined:chapterById.get(loc.chapterId)
                 return (
                   <button
                     key={`${loc.chapterId}-${idx}`}
                     type="button"
-                    onClick={() => ch && onOpenChapter(ch.id)}
+                    onClick={() => visitLocation(bookId,loc,onOpenChapter)}
                     className="bg-surface/60 hover:bg-accent/50 flex w-full cursor-pointer flex-col gap-1.5 rounded-lg border px-3.5 py-2.5 text-left transition-colors"
                   >
                     <span className="text-primary inline-flex items-center gap-1.5 text-xs font-medium">
                       <BookOpen className="size-3.5 shrink-0" />
-                      {ch ? ch.title : loc.chapterId}
+                      {ch ? ch.title : locationLabel(bookId,loc)}
                     </span>
                     {loc.quote && (
                       <span className="text-muted-foreground border-l-2 border-border pl-2.5 text-xs italic leading-relaxed">
