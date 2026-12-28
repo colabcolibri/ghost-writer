@@ -1,3 +1,4 @@
+import { ReviewTriage } from './ReviewTriage'
 import { ReviewSummary } from './ReviewSummary'
 import { Comparison } from './Comparison'
 import { ReviewActions } from './ReviewActions'
@@ -137,6 +138,7 @@ function Report({
             }
           />
         )}
+      {!loading && <ReviewTriage key={r.snapshot} report={r} bookId={bookId} offset={offset} kind={kind} ask={ask} flush={flush}/>}
       <div className="divide-y rounded-2xl border bg-card">
         {r.rows.map((row, i) => {
           const selected = pair.findIndex((item) => item.id === row.id)

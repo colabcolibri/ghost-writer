@@ -31,7 +31,26 @@ function clip(text: string, n = 120) {
 }
 function signals(data: ThreadsFile) {
   const last = [...(data.audits || [])].sort((a, b) => b.ranAt.localeCompare(a.ranAt))[0]
+  const recent = <T extends { updatedAt: string }>(items: T[], label: (item: T) => string) =>
+    items
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+      .slice(0, 3)
+      .map((item) => clip(label(item), 100))
   return {
+    memory: {
+      intentional: recent(
+        data.issues.filter((i) => i.status === 'intentional'),
+        (i) => i.title,
+      ),
+      canon: recent(
+        data.canon.filter((c) => c.status === 'established'),
+        (c) => c.statement,
+      ),
+      open: recent(
+        data.issues.filter((i) => i.status === 'open'),
+        (i) => i.title,
+      ),
+    },
     alerts: data.issues.filter((i) => i.status === 'open').length,
     openThreads: data.threads.filter((t) => !['abandoned', 'resolved'].includes(t.status)).length,
     canon: data.canon.filter((c) => c.status !== 'superseded').length,
@@ -122,6 +141,7 @@ async function inspect(dir: string, id: string) {
   const volume: Unit = {
     id,
     title: clip(meta.title),
+    revision: chapterRevision(JSON.stringify(chapters.map((c) => [c.id, c.revision, c.title, c.ready]))),
     ...totals(chapters),
     alerts: data.alerts,
     first: start?.id,
@@ -154,7 +174,7 @@ function page(rows: Unit[], q: z.output<typeof reviewQuery>) {
     selection,
   }
 }
-export async function editorialReview(root: string, input: Query): Promise<ReviewReport> {
+async function buildReport(root: string, input: Query): Promise<Omit<ReviewReport, 'snapshot'>> {
   const q = reviewQuery.parse(input)
   const loc = await resolveBookLocation(root, sanitizeSegment(q.bookId))
   if (q.scope === 'book') {
@@ -191,5 +211,9 @@ export async function editorialReview(root: string, input: Query): Promise<Revie
     ...shared,
     ...page(rows, q),
   }
+}
+export async function editorialReview(root: string, input: Query): Promise<ReviewReport> {
+  const report = await buildReport(root, input)
+  return { ...report, snapshot: chapterRevision(JSON.stringify(report)) }
 }
 export type EditorialReview = Awaited<ReturnType<typeof editorialReview>>

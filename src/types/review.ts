@@ -13,6 +13,8 @@ export interface ReviewRow extends ReviewTotals {
   revision?: string
 }
 export interface ReviewReport extends ReviewTotals {
+  snapshot: string
+  memory: { intentional: string[]; canon: string[]; open: string[] }
   scope: ReviewScope
   title: string
   collectionId: string | null
@@ -26,4 +28,17 @@ export interface ReviewReport extends ReviewTotals {
   selection?: Array<
     Pick<ReviewRow, 'id' | 'title' | 'words' | 'alerts'> & { chapterId?: string; text?: string }
   >
+}
+
+export type ReviewLens = 'continuity' | 'voice' | 'redundancy_conciseness' | 'clarity_rhythm'
+export interface ReviewPlan {
+  lens: ReviewLens | null
+  targets: string[]
+  source: 'local' | 'decisions-api' | 'generative-emulated'
+  reason?: 'unavailable' | 'uncertain' | 'empty' | 'busy' | 'changed'
+  inputChars: number
+  model?: string
+  durationMs?: number
+  inputTokens?: number
+  outputTokens?: number
 }

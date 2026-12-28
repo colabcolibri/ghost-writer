@@ -115,7 +115,9 @@ export interface AgentLoginResult {
   message: string
 }
 
+type RoleModel = {providerId?: string; model?: string}
 export interface AgentPersistedPrefs {
+  roleOverrides?: {decider?: RoleModel}
   providerId?: AgentProviderId
   modelByProvider: Partial<Record<AgentProviderId, string>>
   userName?: string
@@ -211,6 +213,7 @@ export const agentRepository = {
   },
 
   async savePrefs(patch: {
+    roleOverrides?: {decider?: RoleModel|null}
     providerId?: AgentProviderId
     modelForProvider?: { providerId: AgentProviderId; model: string }
     userName?: string

@@ -1,3 +1,4 @@
+import { DecisionSettings } from './DecisionSettings'
 import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
 import { Proposals } from './Proposals'
 import { resumePrompt } from './conversation'
@@ -1778,6 +1779,13 @@ export function StudioAgentDrawer({
           await agentRepository.savePrefs(profile)
         }}
         extraTabs={[
+          {
+            id: 'decision',
+            label: t('desk.triage'),
+            icon: <KeyRound className="size-3.5" />,
+            content: <DecisionSettings providers={providers} activeStudioProviderId={providerId}
+              byokModels={byokModels} byokProviders={byokProviders} />,
+          },
           {
             id: 'byok',
             label: isEn ? 'API Keys (BYOK)' : 'Chaves API (BYOK)',

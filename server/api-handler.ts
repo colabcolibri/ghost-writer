@@ -1,3 +1,4 @@
+import { planReview } from './core/review-planner.ts'
 import { editorialReview } from './core/editorial-review.ts'
 import { recoveryHandler } from './recovery-handler.ts'
 import {readBody,sendJson} from './http.ts'
@@ -450,6 +451,7 @@ export function createWriterApiDispatcher(options: {
               modelForProvider?: { providerId: AgentProviderId; model: string }
               userName?: string
               userRole?: string
+              roleOverrides?: Parameters<typeof writePersistedAgentPrefs>[0]['roleOverrides']
             }>(req)
             const prefs = await writePersistedAgentPrefs(body)
             return sendJson(res, 200, { prefs })
@@ -797,6 +799,18 @@ export function createWriterApiDispatcher(options: {
             await archiveBook(booksRoot, bookId, 'trash')
             emitLiveTopics([loc.collectionId ? 'collections' : 'meta'])
             return sendJson(res, 200, { ok: true })
+          }
+
+          if (method === 'POST' && parts.length === 3 && parts[1] === 'review' && parts[2] === 'plan') {
+            const controller = new AbortController()
+            res.once('close', () => controller.abort())
+            try {
+              const result = await planReview(booksRoot, bookId, await readBody(req), controller.signal)
+              if (!res.destroyed) sendJson(res, 200, result)
+            } catch {
+              if (!res.destroyed) sendJson(res, 400, { error: 'Invalid review request' })
+            }
+            return
           }
 
           if (method === 'GET' && parts[1] === 'review' && parts.length === 2) {
