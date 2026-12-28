@@ -134,6 +134,11 @@ export function HybridConceptCoverageSection({
 
   return (
     <div className="space-y-4">
+      <p className="text-muted-foreground text-sm">
+        {isEn
+          ? `${items.length - uncoveredCount} of ${items.length} entries have a mention or semantic match in the main chapters. This measures presence, not depth.`
+          : `${items.length - uncoveredCount} de ${items.length} fichas têm menção ou correspondência por significado nos capítulos do livro. Isso indica presença, sem avaliar a profundidade da explicação.`}
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />

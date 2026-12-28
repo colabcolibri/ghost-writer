@@ -112,16 +112,23 @@ export function BookOverviewView({
     [bookKind, meta.nonfictionTaxonomy, characters],
   )
 
+  // The map includes front/back matter. Coverage and pacing measure the body only.
+  const presenceChapters =
+    tab === 'story-map' || tab === 'characters'
+      ? orderedChapters
+      : tab === 'vectors' || tab === 'pacing'
+        ? bodyChapters
+        : null
   const presenceRows = useMemo(() => {
-    if(tab!=='characters') return []
+    if (!presenceChapters) return []
     const map = buildCharacterMap(
-      orderedChapters,
+      presenceChapters,
       chaptersContent,
       characters,
       tags.ignoredMentions || [],
     )
     return buildEntityPresenceRows(bodyChapters, map, bookKind)
-  }, [orderedChapters, bodyChapters, chaptersContent, characters, tags.ignoredMentions, bookKind, tab])
+  }, [presenceChapters, bodyChapters, chaptersContent, characters, tags.ignoredMentions, bookKind])
 
   function openSettings(tab: BookSettingsTab = 'general') {
     setSettingsTab(tab)

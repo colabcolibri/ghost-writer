@@ -116,6 +116,10 @@ export function VectorAnalysisPanel({
     return found ? `C${found.num}` : chapterId
   }
 
+  const semanticCoverage = useMemo(
+    () => report?.conceptCoverage.filter((hit) => chapterMap.has(hit.chapterId)) ?? [],
+    [report, chapterMap],
+  )
   const indexed = Boolean(report?.indexed)
   const redundancyCount = report?.redundancies.length ?? 0
 
@@ -185,7 +189,7 @@ export function VectorAnalysisPanel({
           {mode === 'coverage' ? (
             <HybridConceptCoverageSection
               presenceRows={presenceRows}
-              semanticCoverage={report?.conceptCoverage ?? []}
+              semanticCoverage={semanticCoverage}
               taxonomy={taxonomy}
               indexed={indexed}
               totalBodyChapters={bodyChapters.length}
