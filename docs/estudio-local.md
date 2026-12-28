@@ -67,3 +67,27 @@ A seleção devolve até 320 caracteres de cada extremidade. Consulte o capítul
 Uma comparação pontual pede apenas análise. A auditoria permite registrar achados e síntese, com cobertura e lacunas declaradas. O plano orienta o editor a aplicar várias lentes na mesma leitura, delegar apenas intervalos independentes e consolidar os resultados. A orientação é parte do prompt. O provedor ainda controla o uso das ferramentas disponíveis.
 
 O estúdio usa uma revisão dos dados editoriais para detectar gravações concorrentes. Se um agente alterar o estado antes do envio, a API responde com HTTP 409. Releia os achados antes de reaplicar a edição. O formulário preserva o histórico de auditorias em disco. Clientes anteriores sem revisão não têm a mesma proteção contra conflito.
+
+## Triagem editorial e decisões
+
+Abra **Visão geral → Revisão editorial**. Sem seleção, **Sugerir prioridade** considera até seis itens da página, priorizando alertas e itens em produção. Um número concentra a triagem naquele capítulo ou volume. Dois números comparam o encerramento do primeiro com a abertura do segundo, na ordem escolhida. A página inicial de cada relatório também oferece ao agente intervalos de trabalho em ordem de leitura.
+
+A triagem é opcional. O botão solicita uma única avaliação estruturada pelo papel `decider` do Ghost Engine. Escrever, navegar e conversar não acionam essa avaliação. Em **Coautor → Conectar IA → Triagem editorial**, escolha o modelo. O modo automático do Core procura um perfil nativo de decisão habilitado e pode usar o modelo padrão. A preferência de papel é compartilhada quando dois aplicativos usam o mesmo diretório de perfil Ghost. Uma conta CLI ou chave de modelo generativo pode consumir tokens de saída. O painel identifica a modalidade e mostra uso quando informado pelo provedor.
+
+O manuscrito continua no disco. Ao solicitar a triagem, títulos, contagens, alertas, fatos e decisões recentes podem ser enviados ao provedor escolhido. Em comparações também seguem dois trechos de até 320 caracteres. O limite de 4.000 caracteres cobre a evidência serializada, além da qual existem instruções e perguntas. Ele não limita o chat, os anexos nem a auditoria completa. Cada avaliação usa um diretório temporário. A pasta de trabalho isolada não substitui as permissões e políticas de dados do cliente de IA.
+
+Se a triagem falhar, uma sugestão local indica por onde começar. Uma resposta incerta não autoriza edição. O servidor rejeita itens fora do escopo e descarta resultados se o relatório mudar. **Preparar no Coautor** abre um rascunho editável. Confira o pedido antes de enviá-lo.
+
+### Memória e revisão por agentes
+
+- Sem sessão nativa, com contexto ligado, o Coautor inclui até quatro falas recentes e até duas falas antigas do autor relevantes para o pedido. O limite de 3.000 caracteres vale para o histórico serializado. A conversa em foco permanece separada por livro.
+- `gw_editorial_memory` recupera orientações do autor, IDs de referências do capítulo, fatos estabelecidos, fios e escolhas intencionais. Filtra por capítulo e por termos de busca. A resposta distingue livro e coleção, com até cinco registros de cada escopo. Para ler o original, procure o respectivo ID em `gw_get_threads`.
+- `gw_review_overview` retorna `ranges` na primeira página sem comparação. Para manuscritos longos, divide o material em até três intervalos contíguos por volume de palavras. Essa divisão orienta a delegação. A equipe confere transições e um único editor consolida os achados. Há até três execuções paralelas de subtarefas do Writer por processo. Pedidos idênticos ainda em execução na mesma conversa podem reutilizar a tarefa.
+- Cada resposta principal recebe até seis resultados reservados para o livro e a conversa. Se a execução falhar, os resultados continuam pendentes para nova entrega. Os resumos automáticos são parciais. Consulte `gw_get_subtasks` pelo ID para detalhes.
+- Ao redescobrir um alerta marcado como intencional, auditorias preservam a escolha por ID ou por categoria, título e localizações com citações idênticas. A mudança deliberada de status continua disponível.
+- Para comparar versões, selecione um capítulo e use **Comparar versões**. A lista inclui até 30 registros do repositório, que pode ser compartilhado pelos volumes. `gw_chapter_history` com `from` restringe a diferença ao arquivo atual do capítulo e pagina em blocos de 4.000 caracteres. Passe `revision` e `nextOffset` na leitura seguinte. Uma renomeação de arquivo pode limitar a comparação.
+- Para editar com aprovação, envie `gw_propose_edit`. Sugestões equivalentes sobre a mesma revisão são agrupadas. Quando o texto muda, descarte a proposta desatualizada e peça outra. O MCP clássico continua oferecendo as operações diretas de edição.
+
+### Verificação da distribuição
+
+Os testes de integração usam perfis e livros temporários. O teste de decisão nativa substitui a resposta HTTP do provedor. Para validar uma configuração real, escolha o perfil em Triagem editorial, abra uma obra de teste, peça uma sugestão e confira o modelo e a modalidade retornados. A indicação de sugestão local não confirma que o provedor respondeu.

@@ -44,3 +44,11 @@ For a small change, call `gw_mutate_chapter` using action replace, the exact sea
 2. Keep splitting App, library forms, agent drawer and API handlers. Preserve separate queue, projection, UI and persistence responsibilities.
 3. Benchmark paid model use on long manuscripts. Compare continuity, footnotes and citations across providers and context modes.
 4. Exercise export fidelity, keyboard navigation, screen readers and offline operation across platforms. Track legacy UI findings separately.
+
+## Editorial triage
+
+From **Overview → Editorial review**, select one chapter to compare snapshots, two chapters or volumes to inspect their transition, or leave the page unselected for prioritization. **Suggest priority** sends a bounded evidence packet to the selected decision provider only on request. The packet may include titles, metrics, issues, intentional choices, facts and two selected excerpts. The 4,000-character ceiling excludes the questions and model instructions. **Prepare in Coauthor** creates a draft for review. The normal chat does not call the decision planner.
+
+Configure **Coauthor → Connect → Editorial triage**. The decision role is shared by apps using the same Ghost profile. Automatic mode can use a native decision profile or a generative model. Check the displayed source and usage. A local suggestion indicates that no model recommendation was accepted. Automated tests use simulated responses and temporary workspaces.
+
+For scope rules, bounded retrieval, specialist delivery and recovery, see the [studio guide](estudio-local.md).

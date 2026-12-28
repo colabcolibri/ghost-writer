@@ -13,6 +13,7 @@ export interface ReviewRow extends ReviewTotals {
   revision?: string
 }
 export interface ReviewReport extends ReviewTotals {
+  ranges?: Array<{ first: string; last: string; offset: number; count: number; words: number }>
   snapshot: string
   memory: { intentional: string[]; canon: string[]; open: string[] }
   scope: ReviewScope

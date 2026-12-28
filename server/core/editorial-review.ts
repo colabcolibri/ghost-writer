@@ -1,3 +1,4 @@
+import { reviewRanges } from './review-ranges.ts'
 import type { ReviewReport, ReviewRow } from '../../src/types/review.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -168,6 +169,7 @@ function page(rows: Unit[], q: z.output<typeof reviewQuery>) {
   })
   return {
     count: rows.length,
+    ranges: offset === 0 && !compare ? reviewRanges(rows) : undefined,
     ...totals(rows),
     nextOffset: offset + limit < rows.length ? offset + limit : null,
     rows: rows.slice(offset, offset + limit).map(({ opening, ending, first, last, ...item }) => item),

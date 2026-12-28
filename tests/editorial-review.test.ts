@@ -221,3 +221,36 @@ test('version viewer drops Git metadata but keeps manuscript punctuation and con
   ])
   assert.deepEqual(changeLines('-tail', 4000, '+'), [{ kind: 'after', text: '-tail' }])
 })
+
+test('review ranges partition long books once, leave small jobs local and skip empty work', async () => {
+  const { reviewRanges } = await import('../server/core/review-ranges.ts')
+  const rows = [0, 1500, 10000, 5000, 35000, 1200, 0].map((words, i) => ({ id: String(i), words }))
+  const ranges = reviewRanges(rows)
+  assert.ok(ranges.length >= 2 && ranges.length <= 3)
+  assert.deepEqual(
+    ranges.flatMap((r) => rows.slice(r.offset, r.offset + r.count)),
+    rows,
+  )
+  assert.equal(reviewRanges(rows.slice(0, 2)).length, 1)
+  assert.deepEqual(reviewRanges(rows.slice(0, 1)), [])
+})
+test('new audit IDs cannot reopen a matching intentional quotation', async (t) => {
+  const root = await library(t)
+  const { id } = await createBook(root, { title: 'Voz' })
+  const issue = {
+    category: 'voice' as const,
+    severity: 'warning' as const,
+    title: 'Eco',
+    description: 'Repetição',
+    locations: [{ chapterId: 'cap-01', quote: 'Mar, mar' }],
+  }
+  await upsertCoherenceIssue(root, id, { ...issue, id: 'author', status: 'intentional' })
+  const repeat = await upsertCoherenceIssue(root, id, {
+    ...issue,
+    id: 'audit',
+    status: 'open',
+    auditPassId: 'voice',
+  })
+  assert.equal(repeat.action, 'preserved')
+  assert.equal((await editorialReview(root, { bookId: id })).alerts, 0)
+})

@@ -355,6 +355,18 @@ export async function upsertCoherenceIssue(
 ) {
   const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
   const data = await readThreadsFile(targetDir)
+  // An audit can rediscover a deliberate passage under a different generated ID.
+  // Reopening it is a separate, explicit status change.
+  if (input.auditPassId) {
+    const evidence = (locations: CoherenceIssueRecord['locations']) =>
+      JSON.stringify(locations.map(loc => JSON.stringify([loc.bookId || bookId, loc.chapterId, loc.quote?.trim()])).sort())
+    const quoted = input.locations?.length && input.locations.every(loc => loc.quote?.trim())
+    const previous = data.issues.find(issue => issue.status === 'intentional' && (
+      issue.id === input.id?.trim() || (quoted && issue.category === input.category &&
+        issue.title.trim() === input.title.trim() && evidence(issue.locations) === evidence(input.locations))
+    ))
+    if (previous) return { ok: true, action: 'preserved', scope: resolvedScope, issue: previous }
+  }
   const id = input.id?.trim() || `issue-${Date.now()}`
   const now = new Date().toISOString()
   const idx = data.issues.findIndex((i) => i.id === id)
