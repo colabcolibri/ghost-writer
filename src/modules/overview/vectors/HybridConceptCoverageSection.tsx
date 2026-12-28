@@ -1,11 +1,7 @@
+import { EntryReviewButton } from '../../review/EntryReviewButton'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, BookOpen, Lightbulb, Search, Sparkles, Wrench } from 'lucide-react'
-import {
-  AppMultiSelect,
-  Badge,
-  Button,
-  Input,
-} from '@/components'
+import { AppMultiSelect, Badge, Button, Input } from '@/components'
 import type { EntityPresenceRow } from '@/lib/editorial-metrics'
 import {
   findNonfictionEntityType,
@@ -17,6 +13,8 @@ import type { VectorConceptCoverageHit } from '@/lib/vector-repository'
 import type { CharacterProfile, EntityKind } from '@/types/book'
 
 interface HybridConceptCoverageSectionProps {
+  bookId: string
+  ask: (prompt: string) => void
   presenceRows: EntityPresenceRow[]
   semanticCoverage: VectorConceptCoverageHit[]
   taxonomy?: NonfictionTaxonomyConfig
@@ -32,6 +30,8 @@ interface HybridConceptCoverageSectionProps {
 type CoverageFilter = 'all' | 'covered' | 'uncovered'
 
 export function HybridConceptCoverageSection({
+  bookId,
+  ask,
   presenceRows,
   semanticCoverage,
   taxonomy,
@@ -70,16 +70,18 @@ export function HybridConceptCoverageSection({
     return map
   }, [semanticCoverage])
 
+  const [includeSimilar, setIncludeSimilar] = useState(false)
+  const hybrid = indexed && includeSimilar
   const items = useMemo(() => {
     return presenceRows.map((row) => {
       const conceptId = row.entry.character.id
       const semanticHits = semanticByConcept.get(conceptId) || []
       const lexicalChapters = Array.from(row.countsByChapter.entries()).filter(([, c]) => c > 0)
       const coveredChapterIds = new Set<string>([
-        ...semanticHits.map((h) => h.chapterId),
+        ...(hybrid ? semanticHits.map((h) => h.chapterId) : []),
         ...lexicalChapters.map(([id]) => id),
       ])
-      const isUncovered = semanticHits.length === 0 && row.bodyTotalMentions === 0
+      const isUncovered = (!hybrid || semanticHits.length === 0) && row.bodyTotalMentions === 0
       return {
         row,
         semanticHits,
@@ -88,7 +90,7 @@ export function HybridConceptCoverageSection({
         isUncovered,
       }
     })
-  }, [presenceRows, semanticByConcept])
+  }, [presenceRows, semanticByConcept, hybrid])
 
   const uncoveredCount = useMemo(() => items.filter((i) => i.isUncovered).length, [items])
 
@@ -136,9 +138,19 @@ export function HybridConceptCoverageSection({
     <div className="space-y-4">
       <p className="text-muted-foreground text-sm">
         {isEn
-          ? `${items.length - uncoveredCount} of ${items.length} entries have a mention or semantic match in the main chapters. This measures presence, not depth.`
-          : `${items.length - uncoveredCount} de ${items.length} fichas têm menção ou correspondência por significado nos capítulos do livro. Isso indica presença, sem avaliar a profundidade da explicação.`}
+          ? `${items.length - uncoveredCount} of ${items.length} entries have ${hybrid ? 'a mention or a similar passage' : 'a name or alias match'} in the main chapters. Review a passage to assess depth.`
+          : `${items.length - uncoveredCount} de ${items.length} fichas têm ${hybrid ? 'menção ou trecho semelhante' : 'menção pelo nome ou por um termo alternativo'} nos capítulos. Para avaliar a profundidade, confira os trechos com o Coautor.`}
       </p>
+      {indexed && (
+        <label className="flex items-center gap-2 text-sm">
+          <input
+            type="checkbox"
+            checked={includeSimilar}
+            onChange={(event) => setIncludeSimilar(event.target.checked)}
+          />
+          {isEn ? 'Include similar passages in counts' : 'Incluir trechos semelhantes nas contagens'}
+        </label>
+      )}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
           <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2" />
@@ -160,29 +172,25 @@ export function HybridConceptCoverageSection({
           })}
           value={selectedKinds}
           onChange={setSelectedKinds}
-          placeholder={
-            isEn ? `All types (${items.length})` : `Todos os tipos (${items.length})`
-          }
+          placeholder={isEn ? `All types (${items.length})` : `Todos os tipos (${items.length})`}
           clearLabel={isEn ? 'Clear selection' : 'Limpar seleção'}
           className="w-[220px]"
         />
 
         <div className="flex flex-wrap items-center gap-1.5 sm:ml-auto">
-          {(
-            [
-              { id: 'all' as const, label: isEn ? `All (${items.length})` : `Todos (${items.length})` },
-              {
-                id: 'covered' as const,
-                label: isEn
-                  ? `Covered (${items.length - uncoveredCount})`
-                  : `Cobertos (${items.length - uncoveredCount})`,
-              },
-              {
-                id: 'uncovered' as const,
-                label: isEn ? `Uncovered (${uncoveredCount})` : `Sem cobertura (${uncoveredCount})`,
-              },
-            ]
-          ).map((f) => (
+          {[
+            { id: 'all' as const, label: isEn ? `All (${items.length})` : `Todos (${items.length})` },
+            {
+              id: 'covered' as const,
+              label: isEn
+                ? `With matches (${items.length - uncoveredCount})`
+                : `Com ocorrência (${items.length - uncoveredCount})`,
+            },
+            {
+              id: 'uncovered' as const,
+              label: isEn ? `No match (${uncoveredCount})` : `Sem ocorrência (${uncoveredCount})`,
+            },
+          ].map((f) => (
             <Button
               key={f.id}
               type="button"
@@ -226,6 +234,16 @@ export function HybridConceptCoverageSection({
                         {meta.icon}
                         {meta.label}
                       </Badge>
+                      <EntryReviewButton
+                        bookId={bookId}
+                        ask={ask}
+                        kind="nonfiction"
+                        entity={entity}
+                        chapterIds={[
+                          ...lexicalChapters.map(([id]) => id),
+                          ...semanticHits.map((hit) => hit.chapterId),
+                        ]}
+                      />
                       {row.usedBeforeIntro && row.declaredIntroIdx !== undefined && (
                         <Badge
                           variant="outline"
@@ -242,19 +260,22 @@ export function HybridConceptCoverageSection({
                           variant="outline"
                           className="border-rose-500/40 bg-rose-500/10 text-xs text-rose-700 dark:text-rose-300"
                         >
-                          {isEn ? 'No chapter coverage' : 'Sem cobertura no texto'}
+                          {isEn
+                            ? hybrid
+                              ? 'No match detected'
+                              : 'No textual mention'
+                            : hybrid
+                              ? 'Sem ocorrência detectada'
+                              : 'Sem menção textual'}
                         </Badge>
                       )}
                     </div>
-                    {entity.role && (
-                      <p className="text-muted-foreground text-xs">{entity.role}</p>
-                    )}
+                    {entity.role && <p className="text-muted-foreground text-xs">{entity.role}</p>}
                   </div>
 
                   <div className="text-muted-foreground flex items-center gap-2 text-xs tabular-nums">
                     <span>
-                      {coveredChapterCount}/{totalBodyChapters}{' '}
-                      {isEn ? 'chapters' : 'capítulos'}
+                      {coveredChapterCount}/{totalBodyChapters} {isEn ? 'chapters' : 'capítulos'}
                     </span>
                     {row.bodyTotalMentions > 0 && (
                       <>
@@ -272,14 +293,18 @@ export function HybridConceptCoverageSection({
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span className="text-muted-foreground mr-1 inline-flex items-center gap-1 text-xs font-medium">
                       <Sparkles className="size-3" />
-                      {isEn ? 'Semantic:' : 'Semântica:'}
+                      {isEn ? 'Similar passages:' : 'Trechos semelhantes:'}
                     </span>
                     {semanticHits.slice(0, 6).map((hit) => (
                       <button
                         key={`sem-${entity.id}-${hit.chapterId}`}
                         type="button"
                         onClick={() => onOpenChapter(hit.chapterId)}
-                        title={hit.heading ? `${chapterLabel(hit.chapterId)} · ${hit.heading}` : chapterLabel(hit.chapterId)}
+                        title={
+                          hit.heading
+                            ? `${chapterLabel(hit.chapterId)} · ${hit.heading}`
+                            : chapterLabel(hit.chapterId)
+                        }
                         className="bg-primary/10 hover:bg-primary/20 text-foreground inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-primary/20 px-2 py-0.5 text-xs transition-colors"
                       >
                         <span className="font-medium">{chapterShort(hit.chapterId)}</span>
@@ -306,9 +331,7 @@ export function HybridConceptCoverageSection({
                         className="bg-muted/50 hover:bg-muted inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-0.5 text-xs transition-colors"
                       >
                         <span>{chapterShort(chId)}</span>
-                        <span className="text-muted-foreground font-mono text-xs">
-                          {count}×
-                        </span>
+                        <span className="text-muted-foreground font-mono text-xs">{count}×</span>
                       </button>
                     ))}
                   </div>

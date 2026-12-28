@@ -3,6 +3,7 @@ import { Badge } from '@/components'
 import type { VectorRedundancyPair } from '@/lib/vector-repository'
 
 interface VectorRedundanciesSectionProps {
+  total: number
   redundancies: VectorRedundancyPair[]
   indexed: boolean
   chapterLabel: (chapterId: string) => string
@@ -11,6 +12,7 @@ interface VectorRedundanciesSectionProps {
 }
 
 export function VectorRedundanciesSection({
+  total,
   redundancies,
   indexed,
   chapterLabel,
@@ -36,8 +38,8 @@ export function VectorRedundanciesSection({
         </p>
         <p className="text-muted-foreground max-w-md text-xs">
           {isEn
-            ? 'No chapter pairs reached ≥ 80% semantic similarity. Your chapters stay distinct.'
-            : 'Nenhum par de capítulos atingiu ≥ 80% de similaridade semântica. Os capítulos estão bem diferenciados.'}
+            ? 'No indexed passages in different chapters reached the similarity threshold.'
+            : 'Nenhum par de trechos indexados em capítulos diferentes atingiu o limiar de semelhança.'}
         </p>
       </div>
     )
@@ -46,9 +48,13 @@ export function VectorRedundanciesSection({
   return (
     <div className="space-y-3">
       <p className="text-muted-foreground text-xs">
+        {total > redundancies.length &&
+          (isEn
+            ? `Showing the top ${redundancies.length} of ${total}. `
+            : `Exibindo os ${redundancies.length} pares mais semelhantes de ${total}. `)}
         {isEn
-          ? 'Passages in different chapters with ≥ 80% semantic similarity. Compare both sides to decide whether to consolidate or keep as intentional reinforcement.'
-          : 'Trechos em capítulos diferentes com ≥ 80% de similaridade semântica. Compare os dois lados para decidir se consolida ou mantém como reforço intencional.'}
+          ? 'Passages can share a topic without repeating a point. Compare both sides to decide whether to consolidate or keep as intentional reinforcement.'
+          : 'A semelhança pode indicar um assunto em comum. Não implica repetição. Compare os dois lados para decidir se consolida ou mantém como reforço intencional.'}
       </p>
 
       <div className="space-y-3">

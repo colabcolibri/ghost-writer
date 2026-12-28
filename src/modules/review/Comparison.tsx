@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { ArrowLeftRight, Sparkles } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'
@@ -10,8 +11,10 @@ interface Props {
 }
 export function Comparison({ edges, reverse, prepare }: Props) {
   const { t, locale } = useI18n()
+  const panel = useRef<HTMLDivElement>(null)
+  useEffect(()=>{panel.current?.scrollIntoView({block:'nearest'})},[])
   return (
-    <div className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
+    <div ref={panel} className="space-y-3 rounded-2xl border border-primary/30 bg-primary/5 p-4">
       <div className="grid gap-3 md:grid-cols-2">
         {edges.map((edge, i) => (
           <div key={edge.id} className="min-w-0 rounded-xl bg-background p-4">

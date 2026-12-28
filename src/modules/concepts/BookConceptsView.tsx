@@ -1,3 +1,4 @@
+import { EntryReviewButton } from '../review/EntryReviewButton'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
 import { useEffect, useMemo, useState } from 'react'
@@ -42,6 +43,7 @@ import { ConceptEditorDialog } from './ConceptEditorDialog'
 import type { BookBundle, CharacterProfile, EntityKind } from '@/types/book'
 
 interface BookConceptsViewProps {
+  ask: (prompt:string)=>void
   bundle: BookBundle
   focusedConceptId: string | null
   onFocusConcept: (conceptId: string | null) => void
@@ -72,6 +74,7 @@ function ConceptDetailBlock({
 }
 
 export function BookConceptsView({
+  ask,
   bundle,
   focusedConceptId,
   onFocusConcept,
@@ -318,6 +321,7 @@ export function BookConceptsView({
                         style={{ backgroundColor: selected.color }}
                       />
                       <h2 className="font-serif text-2xl font-semibold">{selected.name}</h2>
+                      <EntryReviewButton ask={ask} bookId={bundle.meta.id} kind="nonfiction" entity={selected}/>
                       {(() => {
                         const selectedSpec = findNonfictionEntityType(activeTaxonomy, selectedKind)
                         return (

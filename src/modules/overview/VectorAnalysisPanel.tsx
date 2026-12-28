@@ -17,6 +17,9 @@ import { VectorSearchSection } from './vectors/VectorSearchSection'
 import { VectorSyncBar } from './vectors/VectorSyncBar'
 
 interface VectorAnalysisPanelProps {
+  searchOpen: boolean
+  setSearchOpen: (open: boolean) => void
+  ask: (prompt: string) => void
   bookId: string
   bodyChapters: BookChapter[]
   presenceRows: EntityPresenceRow[]
@@ -28,6 +31,9 @@ interface VectorAnalysisPanelProps {
 type EditorialMode = 'coverage' | 'redundancies'
 
 export function VectorAnalysisPanel({
+  searchOpen,
+  setSearchOpen,
+  ask,
   bookId,
   bodyChapters,
   presenceRows,
@@ -41,6 +47,9 @@ export function VectorAnalysisPanel({
   const [report, setReport] = useState<VectorAnalysisReport | null>(() =>
     vectorRepository.getCachedAnalysis(bookId),
   )
+  const preference = 'writer.autoIndex.' + bookId
+  const [auto, setAuto] = useState(() => localStorage.getItem(preference) === 'true')
+  const [checking, setChecking] = useState(true)
   const [syncing, setSyncing] = useState(false)
   const [syncProgress, setSyncProgress] = useState<VectorIndexProgress | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -59,12 +68,15 @@ export function VectorAnalysisPanel({
       .then((res) => {
         if (!active) return
         setReport(res)
-        if (res.activeJob?.running) {
+        if (res.activeJob?.running || (auto && res.indexed && res.staleCount > 0)) {
           void handleSync()
         }
       })
-      .catch(() => {
-        // ignore initial load error
+      .catch((err) => {
+        if (active) setError(String(err))
+      })
+      .finally(() => {
+        if (active) setChecking(false)
       })
     return () => {
       active = false
@@ -76,27 +88,8 @@ export function VectorAnalysisPanel({
     setSyncing(true)
     setSyncProgress({ phase: 'scanning', current: 0, total: 1 })
     setError(null)
-    let refreshingPartial = false
-    let lastRefreshCount = 0
     try {
-      const next = await vectorRepository.syncIndexStream(bookId, (prog) => {
-        setSyncProgress(prog)
-        if (
-          prog.phase === 'embedding' &&
-          prog.current > lastRefreshCount &&
-          !refreshingPartial
-        ) {
-          refreshingPartial = true
-          lastRefreshCount = prog.current
-          void vectorRepository
-            .getAnalysis(bookId)
-            .then((partial) => setReport(partial))
-            .catch(() => undefined)
-            .finally(() => {
-              refreshingPartial = false
-            })
-        }
-      })
+      const next = await vectorRepository.syncIndexStream(bookId, setSyncProgress)
       setReport(next)
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
@@ -121,18 +114,65 @@ export function VectorAnalysisPanel({
     [report, chapterMap],
   )
   const indexed = Boolean(report?.indexed)
-  const redundancyCount = report?.redundancies.length ?? 0
+  const redundancyCount = report?.redundancyTotal ?? report?.redundancies.length ?? 0
 
   return (
     <div className="space-y-5">
-      <VectorSyncBar
-        report={report}
-        syncing={syncing}
-        syncProgress={syncProgress}
-        isEn={isEn}
-        onSync={() => void handleSync()}
-        onOpenInspector={() => setInspectorOpen(true)}
-      />
+      <details
+        className="space-y-3 rounded-xl border p-3 text-sm"
+        open={syncing || Boolean(error) || (!checking && !report?.indexed)}
+      >
+        <summary className="cursor-pointer" aria-live="polite">
+          {isEn ? 'Local search details' : 'Detalhes da busca local'} ·{' '}
+          {checking || syncing
+            ? isEn
+              ? 'Updating…'
+              : 'Atualizando…'
+            : error
+              ? isEn
+                ? 'Unavailable'
+                : 'Indisponível'
+              : !report?.indexed
+                ? isEn
+                  ? 'Not configured'
+                  : 'Não configurada'
+                : report.staleCount
+                  ? isEn
+                    ? 'Partial results'
+                    : 'Resultados parciais'
+                  : isEn
+                    ? 'Up to date'
+                    : 'Em dia'}
+        </summary>
+        <p>
+          {isEn
+            ? 'The first run may download a model. Processing runs locally.'
+            : 'A primeira execução pode baixar um modelo. O processamento ocorre neste computador.'}
+        </p>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={auto}
+            onChange={(event) => {
+              setAuto(event.target.checked)
+              localStorage.setItem(preference, String(event.target.checked))
+            }}
+          />
+          {isEn
+            ? 'Refresh an existing index when I open coverage'
+            : 'Atualizar o índice existente ao abrir a cobertura deste livro'}
+        </label>
+        {!checking && (
+          <VectorSyncBar
+            report={report}
+            syncing={syncing}
+            syncProgress={syncProgress}
+            isEn={isEn}
+            onSync={() => void handleSync()}
+            onOpenInspector={() => setInspectorOpen(true)}
+          />
+        )}
+      </details>
 
       {error && (
         <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300">
@@ -142,13 +182,18 @@ export function VectorAnalysisPanel({
 
       <Card className="editorial-sheet">
         <CardContent className="space-y-5 pt-5">
-          <VectorSearchSection
-            bookId={bookId}
-            indexed={indexed}
-            chapterLabel={chapterLabel}
-            onOpenChapter={onOpenChapter}
-            isEn={isEn}
-          />
+          <details open={searchOpen} onToggle={(event) => setSearchOpen(event.currentTarget.open)}>
+            <summary className="cursor-pointer text-sm">
+              {isEn ? 'Search by meaning' : 'Buscar por significado'}
+            </summary>
+            <VectorSearchSection
+              bookId={bookId}
+              indexed={indexed}
+              chapterLabel={chapterLabel}
+              onOpenChapter={onOpenChapter}
+              isEn={isEn}
+            />
+          </details>
 
           <div className="flex flex-wrap items-center gap-2 border-t pt-4">
             <Button
@@ -176,18 +221,20 @@ export function VectorAnalysisPanel({
               onClick={() => setMode('redundancies')}
             >
               <BookOpen className="size-3.5" />
-              {isEn ? 'Chapter Overlaps' : 'Sobreposições entre Capítulos'}
+              {isEn ? 'Similar passages' : 'Trechos semelhantes'}
               <Badge
                 variant={mode === 'redundancies' ? 'secondary' : 'outline'}
                 className="ml-0.5 px-1.5 py-0 text-xs tabular-nums"
               >
-                {redundancyCount}
+                {report?.redundancies.length ?? 0}
               </Badge>
             </Button>
           </div>
 
           {mode === 'coverage' ? (
             <HybridConceptCoverageSection
+              bookId={bookId}
+              ask={ask}
               presenceRows={presenceRows}
               semanticCoverage={semanticCoverage}
               taxonomy={taxonomy}
@@ -201,6 +248,7 @@ export function VectorAnalysisPanel({
             />
           ) : (
             <VectorRedundanciesSection
+              total={redundancyCount}
               redundancies={report?.redundancies ?? []}
               indexed={indexed}
               chapterLabel={chapterLabel}

@@ -489,15 +489,13 @@ function normalizeIllustrationsList(raw: unknown): unknown[] {
     })
 }
 
-export async function loadBookBundle(booksRoot: string, bookId: string) {
-  const loc = await resolveBookLocation(booksRoot, bookId)
-  const { bookDir } = loc
-  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
-  if (!meta) return null
-
-  const localCharacters = await readEntitiesFromDir(bookDir, meta.bookKind)
-  const sharedCharacters = loc.collectionDir
-    ? await readEntitiesFromDir(loc.collectionDir, meta.bookKind)
+export async function readBookEntities(
+  {bookDir,collectionDir}: {bookDir:string;collectionDir?:string},
+  kind?: BookMetaFile['bookKind'],
+) {
+  const localCharacters = await readEntitiesFromDir(bookDir, kind)
+  const sharedCharacters = collectionDir
+    ? await readEntitiesFromDir(collectionDir, kind)
     : []
 
   const mergedMap = new Map<string, Record<string, unknown>>()
@@ -507,7 +505,16 @@ export async function loadBookBundle(booksRoot: string, bookId: string) {
   for (const c of localCharacters) {
     if (c.id) mergedMap.set(String(c.id), c)
   }
-  const characters = Array.from(mergedMap.values())
+  return Array.from(mergedMap.values())
+}
+
+export async function loadBookBundle(booksRoot: string, bookId: string) {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  const { bookDir } = loc
+  const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  if (!meta) return null
+
+  const characters = await readBookEntities(loc, meta.bookKind)
   const tags = await readJson<BookTagsFile>(path.join(bookDir, 'tags.json'), {
     categories: [],
     marks: [],
@@ -908,9 +915,12 @@ export function normalizeCharacterRecord(raw: unknown): Record<string, unknown> 
   return normalized
 }
 
-export async function readCharacters(booksRoot: string, bookId: string) {
-  const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+export async function readCharacters(booksRoot: string, bookId: string, scope: 'local' | 'effective' = 'local') {
+  const loc = await resolveBookLocation(booksRoot, bookId)
+  const { bookDir } = loc
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
+  // Local mutations must never copy inherited entries into a volume.
+  if (scope === 'effective') return readBookEntities(loc, meta?.bookKind)
   return readEntitiesFromDir(bookDir, meta?.bookKind)
 }
 

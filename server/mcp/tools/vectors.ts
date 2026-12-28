@@ -7,6 +7,23 @@ import {
 } from '../../core/vectors/vector-index-service.ts'
 import { errorResult, jsonResult } from '../helpers.ts'
 
+export function vectorPage(
+  report: Awaited<ReturnType<typeof analyzeBookVectors>>,
+  includeChunks = false,
+  offset = 0,
+  limit = 120,
+) {
+  const { chunks, conceptCoverage, ...rest } = report
+  const end = offset + limit
+  return {
+    ...rest,
+    ...(includeChunks ? { chunks } : {}),
+    conceptCoverage: conceptCoverage.slice(offset, end),
+    coverageTotal: conceptCoverage.length,
+    nextOffset: end < conceptCoverage.length ? end : null,
+  }
+}
+
 export function registerVectorTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
     'gw_semantic_search',
@@ -48,21 +65,19 @@ export function registerVectorTools(server: McpServer, booksRoot: string): void 
     {
       title: 'Analisar cobertura e redundância vetorial (Não-Ficção)',
       description:
-        'Consulta somente leitura do cruzamento determinístico por cosseno entre conceitos×capítulos (conceptCoverage), conceitos sem cobertura (uncoveredConcepts) e trechos repetidos capítulo×capítulo (redundancies ≥ 80%). Para sincronizar blocos alterados antes, use gw_mutate_vectors (action="sync").',
+        'Consulta somente leitura do cruzamento determinístico por cosseno entre conceitos×capítulos (conceptCoverage), conceitos sem cobertura (uncoveredConcepts) e trechos repetidos capítulo×capítulo (redundancies ≥ 80%). Siga nextOffset com offset para mais correspondências. Para sincronizar blocos alterados antes, use gw_mutate_vectors (action="sync").',
       inputSchema: {
         bookId: z.string().min(1),
         includeChunks: z.boolean().optional(),
+        offset: z.number().int().nonnegative().optional(),
+        limit: z.number().int().min(1).max(120).optional(),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async ({ bookId, includeChunks }) => {
+    async ({ bookId, includeChunks, offset, limit }) => {
       try {
         const report = await analyzeBookVectors(booksRoot, bookId)
-        if (includeChunks) {
-          return jsonResult(report)
-        }
-        const { chunks: _omitted, ...compact } = report
-        return jsonResult(compact)
+        return jsonResult(vectorPage(report, includeChunks, offset, limit))
       } catch (err) {
         return errorResult(err)
       }
@@ -79,17 +94,15 @@ export function registerVectorTools(server: McpServer, booksRoot: string): void 
         action: z.enum(['sync']),
         bookId: z.string().min(1),
         includeChunks: z.boolean().optional(),
+        offset: z.number().int().nonnegative().optional(),
+        limit: z.number().int().min(1).max(120).optional(),
       },
       annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
     },
-    async ({ bookId, includeChunks }) => {
+    async ({ bookId, includeChunks, offset, limit }) => {
       try {
         const report = await syncBookVectorIndex(booksRoot, bookId)
-        if (includeChunks) {
-          return jsonResult(report)
-        }
-        const { chunks: _omitted, ...compact } = report
-        return jsonResult(compact)
+        return jsonResult(vectorPage(report, includeChunks, offset, limit))
       } catch (err) {
         return errorResult(err)
       }

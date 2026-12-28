@@ -5,11 +5,8 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
-  FileDown,
-  Globe,
   History,
   Layers,
-  PanelsTopLeft,
   Settings2,
 } from 'lucide-react'
 import { Button } from '@/components'
@@ -25,19 +22,9 @@ interface Props {
   onOverview: (target: OverviewTarget) => void
   onHistory: () => void
   onReader: () => void
-  onPdf: () => void
 }
 
-export function BookMenu({
-  books,
-  bookId,
-  title,
-  onSwitch,
-  onOverview,
-  onHistory,
-  onReader,
-  onPdf,
-}: Props) {
+export function BookMenu({ books, bookId, title, onSwitch, onOverview, onHistory, onReader }: Props) {
   const { t } = useI18n()
   const current = books.find((book) => book.id === bookId)
   const volumes = current?.collectionId
@@ -67,17 +54,12 @@ export function BookMenu({
       sections={[
         {
           items: [
+            { label: t('desk.organize'), icon: <Layers />, run: () => onOverview('story-map') },
             { label: t('desk.title'), icon: <BookOpen />, run: () => onOverview('review') },
             {
               label: t('overview.configureBook'),
               icon: <Settings2 />,
               run: () => onOverview('general'),
-            },
-            { label: t('editor.configureCover'), icon: <BookImage />, run: () => onOverview('cover') },
-            {
-              label: t('overview.settingsTabLayout'),
-              icon: <PanelsTopLeft />,
-              run: () => onOverview('layout'),
             },
             { label: t('history.title'), icon: <History />, run: onHistory },
           ],
@@ -85,9 +67,8 @@ export function BookMenu({
         {
           title: t('app.readExport'),
           items: [
+            { label: t('desk.publish'), icon: <BookImage />, run: () => onOverview('publish') },
             { label: t('app.openReader'), icon: <ExternalLink />, run: onReader },
-            { label: t('overview.exportPdf'), icon: <FileDown />, run: onPdf },
-            { label: t('overview.exportWebReader'), icon: <Globe />, run: () => onOverview('reader') },
           ],
         },
         {

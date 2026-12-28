@@ -5,7 +5,13 @@ import type { ReviewReport, ReviewRow } from '../../src/types/review.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { z } from 'zod'
-import { resolveBookLocation, sanitizeSegment, countWords, type BookMetaFile } from './book-service.ts'
+import {
+  readBookEntities,
+  resolveBookLocation,
+  sanitizeSegment,
+  countWords,
+  type BookMetaFile,
+} from './book-service.ts'
 import type { CollectionFile } from './collection-service.ts'
 import { readThreadsFile, type ThreadsFile } from './threads-service.ts'
 import { chapterRevision } from './chapter-revision.ts'
@@ -33,6 +39,7 @@ type Unit = ReviewRow & {
 function clip(text: string, n = 120) {
   return text.length > n ? text.slice(0, n) + '…' : text
 }
+const severityRank = { inconsistency: 0, warning: 1, suggestion: 2 }
 function signals(data: ThreadsFile, sourceRevision: string) {
   const current = (data.audits || []).filter((a) => a.engineVersion === engineVersion)
   const last = [...current].sort((a, b) => b.ranAt.localeCompare(a.ranAt))[0]
@@ -42,6 +49,21 @@ function signals(data: ThreadsFile, sourceRevision: string) {
       .slice(0, 3)
       .map((item) => clip(label(item), 100))
   return {
+    priorities: data.issues
+      .filter((issue) => issue.status === 'open')
+      .sort(
+        (a, b) =>
+          severityRank[a.severity] - severityRank[b.severity] ||
+          (b.updatedAt || '').localeCompare(a.updatedAt || ''),
+      )
+      .slice(0, 3)
+      .map(({ id, title, suggestion, description, locations }) => ({
+        id,
+        title: clip(title, 100),
+        detail: clip(suggestion || description || '', 180),
+        chapterId: locations?.[0]?.chapterId,
+        bookId: locations?.[0]?.bookId,
+      })),
     sourceRevision,
     outdated: Boolean(last?.sourceRevision && last.sourceRevision !== sourceRevision),
     legacyRuns: (data.audits || []).length - current.length,
@@ -102,7 +124,7 @@ async function summarize(file: string, root: string) {
   cache.set(real, { stamp, summary })
   return summary
 }
-async function inspect(dir: string, id: string) {
+async function inspect(dir: string, id: string, collectionDir?: string) {
   const meta: BookMetaFile = JSON.parse(await fs.readFile(path.join(dir, 'book.json'), 'utf8'))
   if (meta.id !== id) throw Error('Invalid volume')
   const notes = await readThreadsFile(dir)
@@ -150,7 +172,8 @@ async function inspect(dir: string, id: string) {
     JSON.stringify([
       meta.bookKind,
       meta.editorialProfiles,
-      meta.nonfictionTaxonomy?.verificationCriteria,
+      meta.nonfictionTaxonomy,
+      await readBookEntities({ bookDir: dir, collectionDir }, meta.bookKind),
       meta.agentContext,
       chapters.map((c) => [c.id, c.revision, c.title, c.ready]),
     ]),
@@ -207,7 +230,11 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
   const q = reviewQuery.parse(input)
   const loc = await resolveBookLocation(root, sanitizeSegment(q.bookId))
   if (q.scope === 'book') {
-    const { chapters, data, volume, bookKind, editorialProfiles } = await inspect(loc.bookDir, q.bookId)
+    const { chapters, data, volume, bookKind, editorialProfiles } = await inspect(
+      loc.bookDir,
+      q.bookId,
+      loc.collectionDir,
+    )
     return {
       scope: q.scope,
       bookKind,
@@ -234,7 +261,7 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
     const child = path.join(dir, 'tomes', id)
     if ((await fs.realpath(child)) !== path.join(base, 'tomes', id) || rows.some((row) => row.id === id))
       throw Error('Invalid tome')
-    const { volume, chapters, bookKind: kind } = await inspect(child, id)
+    const { volume, chapters, bookKind: kind } = await inspect(child, id, dir)
     if (id === q.bookId) bookKind = kind
     rows.push({ ...volume, repeatedParagraphs: overlap(id, chapters) })
   }

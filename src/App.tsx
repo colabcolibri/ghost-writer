@@ -1,3 +1,4 @@
+import {sectionFrom} from '@/lib/writer-navigation'
 import { ChapterConflictDialog } from '@/modules/editor/ChapterConflictDialog'
 import { isShowcase } from '@/lib/edition'
 import { ChapterContextPanel } from '@/modules/inspector/ChapterContextPanel'
@@ -115,12 +116,13 @@ function WriterApp() {
   const { docked, changePlacement } = useCoauthorPlacement()
   const [agentBusy, setAgentBusy] = useState(false)
   const [agentView, setAgentView] = useState<AgentView>('chat')
-  const [reviewIssues, setReviewIssues] = useState(false)
+  const [reviewIssues, setReviewIssues] = useState<string|null>(null)
   const [overviewTarget, setOverviewTarget] = useState<OverviewTarget>()
   const [requestedTool, setRequestedTool] = useState<'review' | 'write' | 'markdown'>()
   const { theme, toggleTheme } = useTheme()
   const [route, setRoute] = useState<string>(() => window.location.pathname)
   const [initialUrl] = useState(readInitialUrlState)
+  const [section,setSection]=useState(()=>sectionFrom(new URLSearchParams(location.search).get('section')))
   const linkedChapter = useRef<typeof initialUrl | null>(initialUrl)
   const [openingLink, setOpeningLink] = useState(Boolean(initialUrl.book))
 
@@ -155,6 +157,7 @@ function WriterApp() {
   const [layoutMode, setLayoutMode] = useState<PreviewLayoutMode>(initialUrl.layoutMode)
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
+  const [connectOpen,setConnectOpen]=useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0)
@@ -179,7 +182,7 @@ function WriterApp() {
       return false
     }
   })
-  useEffect(()=>{if(activeView!=='threads')setReviewIssues(false)},[activeView])
+  useEffect(()=>{if(activeView!=='threads')setReviewIssues(null)},[activeView])
   const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
@@ -230,6 +233,7 @@ function WriterApp() {
     if (bundle) {
       params.set('book', bundle.meta.id)
       params.set('view', activeView)
+      if(activeView==='overview')params.set('section',section)
       if (activeChapterId) params.set('chapter', activeChapterId)
       params.set('mode', editorMode)
       if (editorMode === 'editorial') params.set('layout', layoutMode)
@@ -255,7 +259,7 @@ function WriterApp() {
     bundle?.meta.id,
     publicStoryId,
     studioMode,
-    activeView,
+    activeView,section,
     activeChapterId,
     editorMode,
     layoutMode,
@@ -389,7 +393,7 @@ function WriterApp() {
           onOpenStylesheet={() => navigate('/stylesheet')}
           onOpenMcpDocs={() => window.open('/mcp-guide', '_blank', 'noopener,noreferrer')}
           onReviewCollection={id=>{setOverviewTarget('series');setActiveView('overview');void openBook(id)}}
-          onOpenBook={id=>{setOverviewTarget(undefined);void openBook(id)}}
+          onOpenBook={id=>{setOverviewTarget(undefined);setSection('review');setActiveView('chapter');void openBook(id)}}
           onCreateBook={createBook}
           onRefreshBooks={refreshBooks}
         />
@@ -511,6 +515,7 @@ function WriterApp() {
     showAgent('chat')
   }
   function overview(target: OverviewTarget) {
+    if(window.innerWidth<768)setSidebarOpen(false)
     setOverviewTarget(target)
     setActiveView('overview')
   }
@@ -523,6 +528,8 @@ function WriterApp() {
     const studio = isEn ? 'Studio' : 'Estúdio'
     const add = (group: string, label: string, run: () => void, keywords?: string) =>
       items.push({ group, label, run, keywords })
+    add(book,t('desk.publish'),()=>overview('publish'),'pdf exportar capa')
+    add(book,t('desk.organize'),()=>overview('story-map'))
     add(book,t('desk.title'),()=>overview('review'),'comparar volumes coleção compare audit')
     add(book, labels.storyMapTab, () => overview('story-map'), 'visão geral overview')
     add(book, labels.castNav, () => setActiveView('characters'))
@@ -560,10 +567,10 @@ function WriterApp() {
         setScrollSpyChapterId(null)
       }
       add(editor, t('editor.modeWrite'), () => { openMode('write'); setRequestedTool('write') })
-      add(editor, t('editor.modeMapped'), () => openMode('mapped'))
+      add(editor, t('editor.modeMapped'), () => openMode('mapped'),'mapeado mapped')
       add(editor, t('editor.modeEditorial'), () => openMode('editorial'))
       if (activeChapter.kind !== 'catalog' && activeChapter.kind !== 'cover') {
-        add(editor, t('editor.reviewModeLabel'), () => { openMode('write'); setRequestedTool('review') })
+        add(editor, t('editor.reviewModeLabel'), () => { openMode('write'); setRequestedTool('review') },'revisão review')
         add(editor, 'Markdown', () => { openMode('write'); setRequestedTool('markdown') })
       }
     }
@@ -634,7 +641,6 @@ function WriterApp() {
                 onOverview={overview}
                 onHistory={() => setHistoryOpen(true)}
                 onReader={() => openReaderInNewTab(bundle.meta.id)}
-                onPdf={() => setPdfPreviewScope('book')}
               />
             </div>
 
@@ -668,7 +674,7 @@ function WriterApp() {
                 <span className="hidden sm:inline">{isEn ? 'Coauthor' : 'Coautor'}</span>
               </Button>}
               <div className="hidden sm:contents"><UpdateCheckerControl variant="badge" /></div>
-              <StudioHeaderMenu
+              <StudioHeaderMenu onAI={()=>{showAgent('chat');setConnectOpen(true)}}
                 theme={theme}
                 onToggleTheme={toggleTheme}
                 onOpenSettings={() => setSettingsOpen(true)}
@@ -701,7 +707,7 @@ function WriterApp() {
             activeChapterId={
               editorMode === 'mapped' && scrollSpyChapterId ? scrollSpyChapterId : activeChapterId
             }
-            onSelectOverview={() => setActiveView('overview')}
+            section={section} onSection={overview} onSelectOverview={() => overview('story-map')}
             onSelectCharacters={() => setActiveView('characters')}
             onSelectIllustrations={() => setActiveView('illustrations')}
             onSelectThreads={() => setActiveView('threads')}
@@ -713,6 +719,8 @@ function WriterApp() {
         }
         inspector={
           <BookInspectorPanel
+            onShowMarks={activeChapter?()=>{handleSelectChapter(activeChapter.id);setEditorMode('mapped')}:undefined}
+            onSemanticSearch={resolveBookKind(bundle.meta)==='nonfiction'?()=>{setInspectorOpen(false);overview('semantic-search')}:undefined}
             chapters={bundle.meta.chapters}
             chaptersContent={bundle.chaptersContent}
             characters={bundle.characters}
@@ -733,11 +741,15 @@ function WriterApp() {
         }
       >
         <Suspense fallback={<ViewLoading />}>
-        {activeView === 'overview' ? (
+        {activeView === 'overview' || (activeView==='chapter'&&!activeChapter) ? (
           <BookOverviewView
-            onIssues={()=>{setReviewIssues(true);setActiveView('threads')}}
+            onIssues={id=>{setReviewIssues(id??'');setActiveView('threads')}}
             ask={askEditor}
             beforeExport={flushSave}
+            section={section} changeSection={setSection} onRead={()=>openReaderInNewTab(bundle.meta.id)}
+            onResume={activeChapter?()=>handleSelectChapter(activeChapter.id):undefined}
+            onCatalog={id=>{setFocusedCharacterId(id);setActiveView('characters')}}
+            onArea={setActiveView}
             target={overviewTarget}
             onTargetHandled={() => setOverviewTarget(undefined)}
             bundle={bundle}
@@ -747,7 +759,7 @@ function WriterApp() {
           />
         ) : activeView === 'characters' ? (
           bundle.meta.bookKind === 'nonfiction' ? (
-            <BookConceptsView
+            <BookConceptsView ask={askEditor}
               bundle={bundle}
               focusedConceptId={focusedCharacterId}
               onFocusConcept={setFocusedCharacterId}
@@ -755,7 +767,7 @@ function WriterApp() {
               onJumpToLocation={handleJumpToLocation}
             />
           ) : (
-            <BookCharactersView
+            <BookCharactersView ask={askEditor}
               bundle={bundle}
               focusedCharacterId={focusedCharacterId}
               onFocusCharacter={setFocusedCharacterId}
@@ -774,24 +786,12 @@ function WriterApp() {
           />
         ) : activeView === 'threads' ? (
           <BookThreadsView
-            initialIssues={reviewIssues}
+            initialIssues={reviewIssues!==null} initialIssueId={reviewIssues||null}
             bundle={bundle}
             onOpenChapter={handleSelectChapter}
             onOpenInAgentChat={askEditor}
           />
-        ) : !activeChapter ? (
-          <BookOverviewView
-            onIssues={()=>{setReviewIssues(true);setActiveView('threads')}}
-            ask={askEditor}
-            beforeExport={flushSave}
-            target={overviewTarget}
-            onTargetHandled={() => setOverviewTarget(undefined)}
-            bundle={bundle}
-            onOpenChapter={handleSelectChapter}
-            onUpdateMeta={updateMeta}
-            onOpenPdfPreview={() => setPdfPreviewScope('book')}
-          />
-        ) : (
+        ) : activeChapter && (
           <ChapterEditorView
             reviewPanelOpen={reviewPanelOpen && !focusMode}
             setReviewPanelOpen={open => {
@@ -929,7 +929,7 @@ function WriterApp() {
         }}
       />
 
-      <StudioAgentDrawer
+      <StudioAgentDrawer connectOpen={connectOpen} setConnectOpen={setConnectOpen}
         key={bundle.meta.id}
         beforeSend={flushSave}
         reload={reloadActiveBookSilent}

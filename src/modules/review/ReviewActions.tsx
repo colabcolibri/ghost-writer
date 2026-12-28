@@ -29,6 +29,7 @@ interface Props {
 export function ReviewActions({ book, collection, disabled, ask }: Props) {
   const { t, locale } = useI18n()
   const [selected, setSelected] = useState<Pass>('full')
+  const [choose, setChoose] = useState(false)
   const passes: Pass[] = [
     'full',
     'writing_full',
@@ -46,6 +47,25 @@ export function ReviewActions({ book, collection, disabled, ask }: Props) {
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
       {!collection && (
+        <Button
+          size="sm"
+          variant="ghost"
+          aria-expanded={choose}
+          onClick={() => {
+            setChoose(!choose)
+            setSelected('full')
+          }}
+        >
+          {choose
+            ? locale === 'en'
+              ? 'Full review'
+              : 'Revisão completa'
+            : locale === 'en'
+              ? 'Choose focus'
+              : 'Escolher foco'}
+        </Button>
+      )}
+      {!collection && choose && (
         <AppSelect
           ariaLabel={t('desk.lens')}
           size="sm"
@@ -60,7 +80,15 @@ export function ReviewActions({ book, collection, disabled, ask }: Props) {
       )}
       <Button size="sm" disabled={disabled} onClick={prepare}>
         <Sparkles />
-        {t('desk.prepare')}
+        {choose
+          ? t('desk.prepare')
+          : collection
+            ? locale === 'en'
+              ? 'Review collection'
+              : 'Revisar coleção'
+            : locale === 'en'
+              ? 'Review book'
+              : 'Revisar livro'}
       </Button>
     </div>
   )

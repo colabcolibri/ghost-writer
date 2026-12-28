@@ -467,7 +467,7 @@ export function ChapterEditorView({
       .map((c) => ({ character: c, count: counts.get(c.id) || 0 }))
   }, [draftContent, characters, chapter.id, ignoredMentions])
 
-  function handleCaptureSelection() {
+  function handleCaptureSelection(action?: "clarify"|"compare") {
     const slice = getSelectedEditorText(tiptapEditor)
     if (!slice) {
       setSelectionHint(true)
@@ -475,6 +475,14 @@ export function ChapterEditorView({
       return
     }
     setSelectionHint(false)
+    if (action && onOpenInAgentChat) {
+      const en=locale==='en'
+      const request=action==='clarify'
+        ? en?'Suggest a clearer version preserving my voice.':'Sugira uma versão mais clara, mantendo minha voz.'
+        : en?'Compare this passage to the rest of the chapter for repetition and continuity.':'Compare esta passagem ao restante do capítulo quanto a repetição e continuidade.'
+      onOpenInAgentChat([request,en?'Do not edit. Selected excerpt':'Sem editar. Trecho selecionado',JSON.stringify({chapterId:chapter.id,text:slice.slice(0,3200)}),slice.length>3200?'[…]':''].join('\n'))
+      return
+    }
     setSelectedQuote(slice)
     setMarkDialogOpen(true)
   }
@@ -593,11 +601,12 @@ export function ChapterEditorView({
                 <PenLine className="size-3.5" />
                 {t('editor.modeWrite')}
               </TabsTrigger>
-              <TabsTrigger value="mapped" className="h-7 px-3 text-xs">
-                <Eye className="size-3.5" />
-                {t('editor.modeMapped')}
-              </TabsTrigger>
-              {chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
+              {(mode === 'mapped' || chapter.kind === 'catalog' || chapter.kind === 'cover') && (
+                <TabsTrigger value="mapped" className="h-7 px-3 text-xs">
+                  <Eye className="size-3.5" />{t('editor.modeMapped')}
+                </TabsTrigger>
+              )}
+              {mode === 'write' && reviewMode && !sourceMode && chapter.kind !== 'catalog' && chapter.kind !== 'cover' && (
                 <TabsTrigger value="review" className="h-7 px-3 text-xs" title={t('editor.reviewModeTitle')}>
                   <FileDiff className="size-3.5" />
                   {t('editor.reviewModeLabel')}
@@ -637,9 +646,13 @@ export function ChapterEditorView({
                   }
                   sections={[
                     { items: [
+                      { label: t('editor.modeMapped'), icon: <Eye />, run: () => { flushDraftNow(); onChangeMode('mapped') } },
+                      !sourceMode && !reviewMode && { label: t('editor.reviewModeLabel'), icon: <FileDiff />, run: () => selectTool('review') },
                       { label: t('editor.templatesLabel'), icon: <LayoutTemplate />, run: () => setTemplatesOpen(true) },
                       onOpenImagePicker && { label: t('inspector.tabImages'), icon: <Image />, run: onOpenImagePicker },
-                      !sourceMode && { label: t('editor.markPassage'), icon: <BookmarkPlus />, run: handleCaptureSelection },
+                      !sourceMode && { label: t('editor.markPassage'), icon: <BookmarkPlus />, run: () => handleCaptureSelection() },
+                      !sourceMode && onOpenInAgentChat && {label:locale==='en'?'Clarify selection':'Clarificar seleção', icon:<PenLine/>,run:()=>handleCaptureSelection('clarify')},
+                      !sourceMode && onOpenInAgentChat && {label:locale==='en'?'Compare selection':'Comparar seleção', icon:<FileDiff/>,run:()=>handleCaptureSelection('compare')},
                     ] },
                     { items: [
                       { label: sourceMode ? t('editor.modeWrite') : 'Markdown', icon: <FileCode2 />,

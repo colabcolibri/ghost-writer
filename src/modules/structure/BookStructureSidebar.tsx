@@ -1,3 +1,5 @@
+import {workArea,type BookSection} from '@/lib/writer-navigation'
+import {ClipboardCheck,Send} from 'lucide-react'
 import { useBookProgress } from '@/lib/use-book-progress'
 import { formatNumber } from '@/lib/text-metrics'
 import { CommandMenu, Progress } from '@ghost/ui/base'
@@ -76,6 +78,8 @@ interface BookStructureSidebarProps {
   illustrationsCount: number
   activeView: 'overview' | 'characters' | 'illustrations' | 'threads' | 'chapter'
   activeChapterId: string | null
+  section:BookSection
+  onSection:(id:BookSection)=>void
   onSelectOverview: () => void
   onSelectCharacters: () => void
   onSelectIllustrations: () => void
@@ -217,7 +221,7 @@ export function BookStructureSidebar({
   illustrationsCount,
   activeView,
   activeChapterId,
-  onSelectOverview,
+  onSelectOverview, section,onSection,
   onSelectCharacters,
   onSelectIllustrations,
   onSelectThreads,
@@ -680,13 +684,11 @@ export function BookStructureSidebar({
         </button>
         {bookExpanded && [
           {
-            id: 'overview' as const,
-            icon: <LayoutDashboard className="size-3.5 shrink-0" />,
-            label: t('sidebar.overview'),
-            badge: null,
-            onClick: onSelectOverview,
+            id: 'organize',icon:<LayoutDashboard className="size-4"/>,label:t('desk.organize'),badge:null,onClick:onSelectOverview,
           },
-          {
+          {id:'revise',icon:<ClipboardCheck className="size-4"/>,label:t('desk.revise'),badge:null,onClick:()=>onSection('review')},
+          {id:'publish',icon:<Send className="size-4"/>,label:t('desk.publish'),badge:null,onClick:()=>onSection('publish')},
+          ...((activeView!=='overview' && activeView!=='chapter') ? [{
             id: 'characters' as const,
             icon: <Users className="size-3.5 shrink-0" />,
             label: kindLabels.castNav,
@@ -706,12 +708,12 @@ export function BookStructureSidebar({
             label: kindLabels.threadsNav,
             badge: null,
             onClick: onSelectThreads,
-          },
+          }] : []),
         ].map((nav) => {
-          const active = activeView === nav.id
+          const active = (activeView==='overview'?workArea(section):activeView) === nav.id
           return (
             <button
-              key={nav.id}
+              key={nav.id} aria-current={active?"page":undefined}
               type="button"
               onClick={nav.onClick}
               className={cn(

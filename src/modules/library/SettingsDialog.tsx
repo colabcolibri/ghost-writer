@@ -226,6 +226,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
           </div>
         </div>
 
+        <details className="space-y-3"><summary className="cursor-pointer text-sm">{locale==='en'?'Advanced · MCP and local search':'Avançado · MCP e busca local'}</summary>
         <div className="bg-muted/40 space-y-2.5 rounded-lg border p-3">
           <div className="flex items-center justify-between gap-2">
             <Label className="text-xs">{t('settings.mcpLabel')}</Label>
@@ -425,6 +426,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
           </div>
         </div>
 
+        </details>
         <UpdateCheckerControl variant="panel" />
 
         {error && <p className="text-destructive text-xs">{error}</p>}

@@ -1077,12 +1077,12 @@ export function createWriterApiDispatcher(options: {
             const sub = subscribeToBookVectorSync(booksRoot, bookId, presetId, (progress) => {
               emit({ type: 'progress', ...progress })
             })
-            req.on('close', () => {
+            res.on('close', () => {
               sub.unsubscribe()
             })
             try {
               const report = await sub.promise
-              emit({ type: 'done', report })
+              emit({ type: 'done', report: {...report,activeJob:undefined} })
             } catch (err) {
               emit({
                 type: 'error',

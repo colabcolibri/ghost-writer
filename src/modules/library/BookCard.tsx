@@ -64,8 +64,6 @@ export function BookCard({ book, label, onOpen, onDelete, onGroup, onMoveEarlier
         {progress !== null && <Progress value={progress} aria-label={t('library.fieldTargetWords')} className="h-1" />}
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
           <span>{pluralize(book.chapterCount, t('library.chapterSingular'), t('library.chaptersCount'), locale)}</span>
-          <span>{pluralize(book.characterCount, t(nonfiction ? 'library.concept' : 'library.characterSingular'),
-            t(nonfiction ? 'library.concepts' : 'library.charactersCount'), locale)}</span>
         </div>
         <div className="text-muted-foreground flex items-center gap-2 border-t pt-3 text-xs">
           {t('library.updatedAt', { date: formatRelativeDate(book.updatedAt, locale) })}

@@ -89,6 +89,8 @@ export interface QueuedAgentPrompt {
 export type {AgentView} from './CoauthorNavigation'
 
 interface StudioAgentDrawerProps {
+  connectOpen:boolean
+  setConnectOpen:(open:boolean)=>void
   reload: () => Promise<void>
   beforeSend: () => Promise<boolean>
   open: boolean
@@ -107,6 +109,7 @@ interface StudioAgentDrawerProps {
 }
 
 export function StudioAgentDrawer({
+  connectOpen,setConnectOpen,
   beforeSend, reload,
   open,
   view, onViewChange, focusMode, docked, onDockChange, onStreamingChange,
@@ -142,7 +145,6 @@ export function StudioAgentDrawer({
   const [model, setModel] = useState<string>(
     initialPrefs.modelByProvider[initialPrefs.providerId || 'agy'] || 'auto',
   )
-  const [connectOpen, setConnectOpen] = useState(false)
   const historyListOpen = view === 'history'
   const subtasksPanelOpen = view === 'tasks'
   const [showScrollToBottom, setShowScrollToBottom] = useState(false)
@@ -898,23 +900,19 @@ export function StudioAgentDrawer({
     return true
   }
 
-  const starters = isEn
-    ? [
-        'Start a new Fiction story from scratch (follow gw://guide/book-creation)',
-        'Structure a Non-Fiction / Guide / Essay book (follow gw://guide/book-creation)',
-        'Check continuity across chapters. Compare openings and endings first, then verify suspect passages and cite the chapters. Do not edit.',
-        'Identify claims that need sources. Separate manuscript evidence from research questions and do not invent citations.',
-        'Review the pacing and submit one targeted change via gw_propose_edit. Do not edit directly.',
-        'Check if the characters here match their profiles',
-      ]
-    : [
-        'Quero começar uma história do zero (Ficção) — siga o playbook gw://guide/book-creation',
-        'Quero estruturar um livro de Não-Ficção / Guia / Ensaio — siga o playbook gw://guide/book-creation',
-        'Confira a continuidade entre capítulos. Compare inícios e finais, verifique os trechos suspeitos e cite os capítulos. Não edite.',
-        'Identifique afirmações que precisam de fontes. Separe evidências do texto de perguntas de pesquisa e não invente referências.',
-        'Revise o ritmo e proponha uma mudança pontual com gw_propose_edit. Não edite diretamente.',
-        'Confira se os personagens aqui estão fiéis às suas fichas',
-      ]
+  const nonfiction = context.bookKind === 'nonfiction'
+  const starters = [
+    nonfiction
+      ? isEn ? 'Which ideas need an example? Cite the passages.' : 'Quais ideias precisam de um exemplo? Cite os trechos.'
+      : isEn ? 'Check characters against their profiles.' : 'Confira se os personagens estão fiéis às fichas.',
+    nonfiction
+      ? isEn ? 'Which claims need sources? Do not invent references.' : 'Que afirmações precisam de fontes? Não invente referências.'
+      : isEn ? 'Check continuity between chapters. Cite passages.' : 'Confira a continuidade entre capítulos. Cite os trechos.',
+    isEn ? 'Review pacing and suggest one change without editing.' : 'Revise o ritmo e sugira uma mudança sem editar.',
+    nonfiction
+      ? isEn ? 'Help structure a nonfiction book.' : 'Ajude a estruturar um livro de não ficção.'
+      : isEn ? 'Help me start a story from scratch.' : 'Ajude a começar uma história do zero.',
+  ]
 
   return (
     <>
@@ -1136,7 +1134,7 @@ export function StudioAgentDrawer({
             </ScrollArea>
           )}
 
-        <CoauthorNavigation view={view} select={onViewChange} count={subtasks.length}>
+        <CoauthorNavigation view={view} select={onViewChange} count={runningThreadSubtasksCount + pendingInboxSubtasks.length}>
           {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
         </CoauthorNavigation>
         {view === 'activity' ? (
@@ -1278,11 +1276,11 @@ export function StudioAgentDrawer({
                     </p>
                   </div>
                   <div className="space-y-2">
-                    {starters.map((starter) => (
+                    {!draft.trim() && starters.map((starter) => (
                       <button
                         key={starter}
                         type="button"
-                        onClick={() => void sendMessage(starter)}
+                        onClick={() => setDraft(starter)}
                         className="bg-card hover:bg-accent/50 block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
                       >
                         {starter}

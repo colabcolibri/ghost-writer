@@ -142,7 +142,7 @@ export function BookPacingSection({
           icon={<ArrowUpRight className="size-4" />}
         />
         <AppStatCard
-          label={isEn ? 'Out-of-pace chapters' : 'Fora do ritmo (±30%)'}
+          label={isEn ? 'Over 30% from average' : 'Desvio acima de 30%'}
           value={stats.outliers}
           hint={
             stats.outliers === 0
@@ -181,7 +181,7 @@ export function BookPacingSection({
             {([
               { id: 'all' as const, label: isEn ? `All (${rows.length})` : `Todos (${rows.length})` },
               { id: 'short' as const, label: isEn ? 'Short (<70%)' : 'Curtos (<70%)' },
-              { id: 'balanced' as const, label: isEn ? 'Balanced' : 'No ritmo' },
+              { id: 'balanced' as const, label: isEn ? 'Near average' : 'Perto da média' },
               { id: 'long' as const, label: isEn ? 'Long (>130%)' : 'Longos (>130%)' },
             ]).map((opt) => (
               <Button
@@ -276,11 +276,10 @@ export function BookPacingSection({
 
       {/* Non-Fiction Pedagogical Density Card */}
       {isNonFiction && (
-        <Card className="editorial-sheet">
+        <details className="space-y-2">
+          <summary className="cursor-pointer text-sm">{isEn?'Lists, tables, quotes and images':'Listas, tabelas, citações e imagens'}</summary>
+          <Card className="editorial-sheet">
           <CardHeader className="border-b pb-3.5">
-            <h3 className="font-serif text-lg font-semibold">
-              {isEn ? 'Didactic Density per Chapter' : 'Densidade Didática por Capítulo'}
-            </h3>
             <p className="text-muted-foreground text-xs">
               {isEn
                 ? 'Tracks tables, lists, callout quotes, diagrams/images, and concepts covered to spot text-heavy chapters.'
@@ -310,7 +309,7 @@ export function BookPacingSection({
                         className="gap-1 border-amber-500/40 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300"
                       >
                         <AlertTriangle className="size-2.5" />
-                        {isEn ? 'Text-heavy' : 'Texto denso'}
+                        {isEn ? 'No visual breaks' : 'Sem elementos visuais'}
                       </Badge>
                     )}
                   </div>
@@ -336,7 +335,7 @@ export function BookPacingSection({
               )
             })}
           </CardContent>
-        </Card>
+        </Card></details>
       )}
     </div>
   )

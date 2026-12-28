@@ -36,6 +36,8 @@ import type {
 export type InspectorTab = 'context' | 'marks' | 'appearances' | 'search'
 
 interface BookInspectorPanelProps {
+  onSemanticSearch?:()=>void
+  onShowMarks?:()=>void
   chapters: BookChapter[]
   chaptersContent: Record<string, string>
   characters: CharacterProfile[]
@@ -52,6 +54,7 @@ interface BookInspectorPanelProps {
 const CATEGORY_COLORS = ['#2563eb', '#9333ea', '#059669', '#d97706', '#dc2626', '#db2777']
 
 export function BookInspectorPanel({
+  onSemanticSearch,onShowMarks,
   chapters,
   chaptersContent,
   characters,
@@ -258,6 +261,8 @@ export function BookInspectorPanel({
               <span className="truncate">{t('inspector.tabSearch')}</span>
             </TabsTrigger>
           </TabsList>
+          {onShowMarks && (activeTab==='marks'||activeTab==='appearances') &&
+            <Button size="sm" variant="ghost" onClick={onShowMarks}>{t('editor.modeMapped')}</Button>}
         </div>
 
         {contextPanel && <TabsContent value="context" className="mt-0 flex min-h-0 flex-1 flex-col">
@@ -398,6 +403,7 @@ export function BookInspectorPanel({
                 aria-label={t('inspector.searchPlaceholder')} className="h-10 rounded-xl pl-9 text-sm"
               />
             </div>
+            {onSemanticSearch && <Button size="sm" variant="ghost" onClick={onSemanticSearch}>{locale==='en'?'Search by meaning':'Buscar por significado'}</Button>}
           </div>
 
           <ScrollArea className="min-h-0 flex-1 p-2.5">

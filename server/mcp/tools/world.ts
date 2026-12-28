@@ -38,7 +38,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     async ({ bookId }) => {
       try {
         await assertCatalogTarget(booksRoot,bookId,'character')
-        return jsonResult(await readCharacters(booksRoot, bookId))
+        return jsonResult(await readCharacters(booksRoot, bookId, 'effective'))
       } catch (err) {
         return errorResult(err)
       }
@@ -49,14 +49,14 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     'gw_get_concepts',
     {
       title: 'Ler conceitos, práticas e casos (Não-Ficção)',
-      description: 'Retorna as fichas estruturadas em concepts.json (concept, practice, case_study, framework, reference, myth ou tipos customizados).',
+      description: 'Retorna as fichas do livro e da coleção em concepts.json (concept, practice, case_study, framework, reference, myth ou tipos customizados).',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
     async ({ bookId }) => {
       try {
         await assertCatalogTarget(booksRoot,bookId,'concept')
-        return jsonResult(await readCharacters(booksRoot, bookId))
+        return jsonResult(await readCharacters(booksRoot, bookId, 'effective'))
       } catch (err) {
         return errorResult(err)
       }

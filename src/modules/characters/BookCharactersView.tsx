@@ -1,3 +1,4 @@
+import { EntryReviewButton } from '../review/EntryReviewButton'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
 import { useEffect, useMemo, useState } from 'react'
@@ -42,6 +43,7 @@ import { CharacterEditorDialog } from '@/modules/inspector/CharacterEditorDialog
 import type { BookAsset, BookBundle, CharacterProfile } from '@/types/book'
 
 interface BookCharactersViewProps {
+  ask: (prompt:string)=>void
   bundle: BookBundle
   focusedCharacterId: string | null
   onFocusCharacter: (characterId: string | null) => void
@@ -124,6 +126,7 @@ function DossierSectionCard({
 }
 
 export function BookCharactersView({
+  ask,
   bundle,
   focusedCharacterId,
   onFocusCharacter,
@@ -376,6 +379,7 @@ export function BookCharactersView({
                           <h2 className="font-serif text-xl font-semibold tracking-tight">
                             {selected.name}
                           </h2>
+                      <EntryReviewButton ask={ask} bookId={bundle.meta.id} kind="fiction" entity={selected}/>
                           {selected.scope === 'collection' && (
                             <Badge variant="outline" className="text-xs">
                               {t('inspector.collectionBadge')}

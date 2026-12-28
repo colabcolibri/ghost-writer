@@ -62,6 +62,7 @@ export interface VectorAnalysisReport {
   dimensions?: number
   updatedAt?: string
   chunkCount: number
+  redundancyTotal?: number
   staleCount: number
   activeJob?: {
     running: boolean
@@ -216,8 +217,9 @@ export const vectorRepository = {
       }
     }
     if (!finalReport) {
-      return this.getAnalysis(bookId)
+      throw new Error("Index stream interrupted")
     }
+    delete finalReport.activeJob
     analysisClientCache.set(bookId, finalReport)
     return finalReport
   },

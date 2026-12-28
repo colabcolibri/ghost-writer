@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
-  readEntitiesFromDir,
+  readBookEntities,
   readJson,
   resolveBookLocation,
   type BookMetaFile,
@@ -14,7 +14,7 @@ import {
   cosineSimilarity,
   sha256,
   type VectorActiveJob,
-  type VectorAnalysisReport,
+  type VectorAnalysisReport as BaseReport,
   type VectorChunk,
   type VectorChunkSummary,
   type VectorConceptCoverageHit,
@@ -25,6 +25,7 @@ import {
   type VectorSearchOptions,
   type VectorUncoveredConcept,
 } from '@ghost/engine'
+type VectorAnalysisReport = BaseReport & { redundancyTotal?: number }
 
 async function collectKnowledgeTextFiles(dir: string, rootDir: string): Promise<Array<{ relPath: string; content: string }>> {
   const results: Array<{ relPath: string; content: string }> = []
@@ -70,6 +71,7 @@ async function collectBookSourceChunks(
   bookDir: string,
   bookId: string,
   meta: BookMetaFile,
+  collectionDir?: string,
 ): Promise<VectorChunk[]> {
   const chunks: VectorChunk[] = []
 
@@ -84,7 +86,7 @@ async function collectBookSourceChunks(
   }
 
   // 2. Concepts, practices & cases
-  const entities = await readEntitiesFromDir(bookDir, 'nonfiction')
+  const entities = await readBookEntities({bookDir,collectionDir}, 'nonfiction')
   for (const entity of entities) {
     const id = String(entity.id || '')
     if (!id) continue
@@ -162,6 +164,7 @@ async function collectKnowledgeStatTokens(dir: string, rootDir: string): Promise
 async function computeBookVectorFingerprint(
   bookDir: string,
   meta: BookMetaFile | null,
+  collectionDir?:string,
 ): Promise<string> {
   const parts: string[] = [
     `idx=${await statToken(path.join(bookDir, '.index', 'vectors.json'))}`,
@@ -169,6 +172,11 @@ async function computeBookVectorFingerprint(
     `concepts=${await statToken(path.join(bookDir, 'concepts.json'))}`,
     `chars=${await statToken(path.join(bookDir, 'characters.json'))}`,
   ]
+  if (collectionDir) {
+    for (const file of ['concepts.json','characters.json']) {
+      parts.push('shared:'+file+'='+await statToken(path.join(collectionDir,file)))
+    }
+  }
   if (meta) {
     for (const ch of meta.chapters) {
       parts.push(`ch:${ch.id}=${await statToken(path.join(bookDir, ch.file))}`)
@@ -248,7 +256,7 @@ export async function syncBookVectorIndex(
   }
 
   onProgress?.({ phase: 'scanning', current: 0, total: 1 })
-  const chunks = await collectBookSourceChunks(loc.bookDir, bookId, meta)
+  const chunks = await collectBookSourceChunks(loc.bookDir, bookId, meta, loc.collectionDir)
 
   const provider = new TransformersEmbeddingProvider(presetId)
   const store = new LocalVectorStore(loc.bookDir)
@@ -273,7 +281,7 @@ export async function analyzeBookVectors(
   const loc = await resolveBookLocation(booksRoot, bookId)
   const meta = await readJson<BookMetaFile | null>(path.join(loc.bookDir, 'book.json'), null)
   const activeJob = activeSyncJobs.get(bookId)?.progress
-  const fingerprint = await computeBookVectorFingerprint(loc.bookDir, meta)
+  const fingerprint = await computeBookVectorFingerprint(loc.bookDir, meta, loc.collectionDir)
 
   const cached = analysisCache.get(bookId)
   if (cached && cached.fingerprint === fingerprint) {
@@ -285,7 +293,7 @@ export async function analyzeBookVectors(
   const store = new LocalVectorStore(loc.bookDir)
   const index = await store.load()
 
-  const liveChunks = meta ? await collectBookSourceChunks(loc.bookDir, bookId, meta) : []
+  const liveChunks = meta ? await collectBookSourceChunks(loc.bookDir, bookId, meta, loc.collectionDir) : []
   const liveHashById = new Map(liveChunks.map((c) => [c.id, c.contentHash]))
 
   const bySourceType = { chapter: 0, concept: 0, knowledge: 0 }
@@ -308,10 +316,11 @@ export async function analyzeBookVectors(
     return activeJob ? { ...emptyReport, activeJob } : emptyReport
   }
 
-  const chapterChunks = index.chunks.filter(
+  const current = index.chunks.filter(c=>liveHashById.get(c.id)===c.contentHash)
+  const chapterChunks = current.filter(
     (c) => c.sourceType === 'chapter' && Array.isArray(c.embedding),
   )
-  const conceptChunks = index.chunks.filter(
+  const conceptChunks = current.filter(
     (c) => c.sourceType === 'concept' && Array.isArray(c.embedding),
   )
 
@@ -347,6 +356,9 @@ export async function analyzeBookVectors(
 
   // Deterministic crossing 2: Chapter x Chapter (redundancy pairs)
   const redundancies: VectorRedundancyPair[] = []
+  // Count every candidate, retaining only the strongest snippets. Keep ties in reading order.
+  const displayLimit = 25
+  let redundancyTotal = 0
   for (let i = 0; i < chapterChunks.length; i += 1) {
     const a = chapterChunks[i]
     for (let j = i + 1; j < chapterChunks.length; j += 1) {
@@ -354,6 +366,9 @@ export async function analyzeBookVectors(
       if (a.sourceId === b.sourceId) continue
       const score = cosineSimilarity(a.embedding!, b.embedding!)
       if (score < 0.80) continue
+      redundancyTotal++
+      const rounded = Number(score.toFixed(3))
+      if (redundancies.length === displayLimit && rounded <= redundancies[displayLimit - 1].score) continue
       redundancies.push({
         sourceChapterId: a.sourceId,
         sourceHeading: a.heading,
@@ -361,11 +376,12 @@ export async function analyzeBookVectors(
         targetChapterId: b.sourceId,
         targetHeading: b.heading,
         targetSnippet: b.text.slice(0, 180).replace(/\s+/g, ' ').trim(),
-        score: Number(score.toFixed(3)),
+        score: rounded,
       })
+      redundancies.sort((a, b) => b.score - a.score)
+      if (redundancies.length > displayLimit) redundancies.pop()
     }
   }
-  redundancies.sort((a, b) => b.score - a.score)
 
   let staleCount = 0
   const chunkSummaries: VectorChunkSummary[] = index.chunks.map((c) => {
@@ -398,9 +414,10 @@ export async function analyzeBookVectors(
     chunkCount: index.chunks.length,
     staleCount,
     bySourceType,
-    conceptCoverage: conceptCoverage.slice(0, 120),
+    conceptCoverage,
+    redundancyTotal,
     uncoveredConcepts,
-    redundancies: redundancies.slice(0, 25),
+    redundancies,
     chunks: chunkSummaries,
   }
   analysisCache.set(bookId, { fingerprint, report })

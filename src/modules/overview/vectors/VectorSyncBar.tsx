@@ -66,8 +66,8 @@ export function VectorSyncBar({
             <p className="text-muted-foreground text-xs">
               {report?.indexed
                 ? isEn
-                  ? `${report.chunkCount} semantic segments indexed · ${report.redundancies.length} chapter overlap(s) detected`
-                  : `${report.chunkCount} trechos indexados · ${report.redundancies.length} sobreposição(ões) entre capítulos`
+                  ? `${report.chunkCount} semantic segments indexed · ${report.redundancyTotal ?? report.redundancies.length} similar passage pairs`
+                  : `${report.chunkCount} trechos indexados · ${report.redundancyTotal ?? report.redundancies.length} pares de trechos semelhantes`
                 : isEn
                   ? 'Generate local embeddings to enable meaning-based search, concept coverage, and overlap detection.'
                   : 'Gere o índice vetorial local para ativar busca por significado, cobertura semântica e detecção de sobreposições.'}

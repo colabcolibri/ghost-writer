@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtemp, rm, writeFile, readFile, unlink } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
-import { createBook, saveChapter } from '../server/core/book-service.ts'
+import { createBook, saveChapter, readCharacters, resolveBookLocation, saveCharacters } from '../server/core/book-service.ts'
 import { createCollection, addTomeToCollection } from '../server/core/collection-service.ts'
 import { editorialReview } from '../server/core/editorial-review.ts'
 import {
@@ -81,6 +81,8 @@ test('collection review separates shared issues from local ones even with repeat
     ['last', 'sequel'],
   )
   await assert.rejects(editorialReview(root, { ...params, compare: [bookId, 'foreign'] }))
+  assert.deepEqual(r.priorities?.map(item=>item.id), ['shared'])
+  assert.deepEqual((await editorialReview(root, {bookId,scope:'book'})).priorities?.map(item=>item.id), ['local'])
   const original = await editorialState(root, bookId)
   await saveEditorialState(root, bookId, { ...original, audits: [] })
   assert.equal((await editorialState(root, second.bookId)).audits?.length, 1)
@@ -255,4 +257,24 @@ test('new audit IDs cannot reopen a matching intentional quotation', async (t) =
   })
   assert.equal(repeat.action, 'preserved')
   assert.equal((await editorialReview(root, { bookId: id })).alerts, 0)
+})
+
+test('effective catalog inherits shared cards without duplicating them in local edits', async t => {
+  const root = await library(t)
+  const {id} = await createCollection(root,{title:'Guides',bookKind:'nonfiction'})
+  const {bookId} = await addTomeToCollection(root,id,{title:'First'})
+  const {collectionDir} = await resolveBookLocation(root,bookId)
+  assert.ok(collectionDir)
+  const card = (id:string,name:string)=>({id,name,entityKind:'concept'})
+  const shared = path.join(collectionDir,'concepts.json')
+  await writeFile(shared,JSON.stringify([card('a','Shared'),card('b','Shared')]))
+  await saveCharacters(root,bookId,[card('a','Local')])
+  const entries = await readCharacters(root,bookId,'effective')
+  assert.deepEqual(entries.map(c=>c.name),['Local','Shared'])
+  assert.equal(entries[1].scope,'collection')
+  assert.equal((await readCharacters(root,bookId)).length,1)
+  const before = await editorialReview(root,{bookId})
+  await writeFile(shared,JSON.stringify([card('b','Revised')]))
+  const after = await editorialReview(root,{bookId})
+  assert.notEqual(before.sourceRevision,after.sourceRevision)
 })

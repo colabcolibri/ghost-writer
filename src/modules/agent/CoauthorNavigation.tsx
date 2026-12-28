@@ -1,4 +1,5 @@
-import { MessagesSquare, ListChecks, Activity, History } from 'lucide-react'
+import { CommandMenu } from '@ghost/ui/base'
+import { Ellipsis, MessagesSquare, ListChecks, Activity, History } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'
 import type { ReactNode } from 'react'
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export function CoauthorNavigation({ view, select, count, children }: Props) {
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   const links = [
     ['chat', MessagesSquare, t('workshop.conversation')],
     ['tasks', ListChecks, t('workshop.jobs') + (count ? ' · ' + count : '')],
@@ -39,9 +40,31 @@ export function CoauthorNavigation({ view, select, count, children }: Props) {
   }
   return (
     <nav className="desk-tabs coauthor-tabs flex shrink-0 flex-wrap" aria-label={t('agent.drawerTitle')}>
-      {links.slice(0, 2).map(action)}
+      {action(links[0])}
+      {(count > 0 || view === 'tasks') && action(links[1])}
       {children}
-      {links.slice(2).map(action)}
+      {action(links[3])}
+      <CommandMenu
+        title={t('agent.drawerTitle')}
+        trigger={
+          <Button
+            size="icon"
+            className="size-8"
+            variant={view === 'activity' ? 'secondary' : 'ghost'}
+            aria-label={locale === 'en' ? 'More options' : 'Mais opções'}
+          >
+            <Ellipsis />
+          </Button>
+        }
+        sections={[
+          {
+            items: links
+              .slice(1, 3)
+              .filter(([id]) => id !== 'tasks' || (!count && view !== 'tasks'))
+              .map(([id, Icon, label]) => ({ label, icon: <Icon />, run: () => select(id) })),
+          },
+        ]}
+      />
     </nav>
   )
 }

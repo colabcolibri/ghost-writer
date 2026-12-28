@@ -20,7 +20,7 @@ import {
   Users,
 } from 'lucide-react'
 import {
-  AppButton,
+
   AppConfirmDialog,
   AppDialog,
   AppThemeToggle,
@@ -464,11 +464,6 @@ export function BookLibraryView({
                 </button>
               ))}
             </nav>
-            <div className="mx-4 border-t border-current/15 py-3">
-              <Button variant="ghost" className="w-full justify-start" onClick={() => setCollectionDialogOpen(true)}>
-                <FolderKanban />
-              </Button>
-            </div>
           </ScrollArea>
           {folder && <Button variant="ghost" className="m-3 h-auto justify-start p-3" onClick={() => setSettingsOpen(true)}
             title={booksRoot || undefined}>
@@ -485,14 +480,12 @@ export function BookLibraryView({
               <CommandMenu title={t('library.sectionTitle')} trigger={
                 <Button className="min-w-0 flex-1 justify-start md:hidden" variant="outline"><Layers /><span className="truncate">{selectedShelf.label}</span><span className="text-muted-foreground">{model.count}</span></Button>
               } sections={[{ items: shelves.map(item => ({ label: item.label, run: () => setShelf(item.id) })) }]} />
-            {!empty && <AppButton leftIcon={<Plus />} onClick={newBook}>{t('library.newBook')}</AppButton>}
+            {!isShowcase && <CommandMenu title={locale==='en'?'New':'Novo'} trigger={<Button size="sm"><Plus/>{locale==='en'?'New':'Novo'}</Button>} sections={[{items:[
+{label:t('library.newBook'),icon:<BookOpen/>,run:newBook},
+{label:t('collections.newCollection'),icon:<FolderKanban/>,run:()=>setCollectionDialogOpen(true)}
+]}]}/>}
           </div>
           <div className="flex flex-wrap items-center gap-2">
-            <div className="order-last md:hidden">
-              <Button variant="ghost" size="icon" aria-label={t('collections.newCollection')} title={t('collections.newCollection')} onClick={() => setCollectionDialogOpen(true)}>
-                <FolderKanban />
-              </Button>
-            </div>
             {!empty && <>
               <div className="relative min-w-40 flex-1">
                 <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
@@ -645,6 +638,16 @@ export function BookLibraryView({
               required
             />
           </div>
+          <BookKindPicker
+            value={newBookKind}
+            onChange={setNewBookKind}
+            isEn={locale === 'en'}
+          />
+          <p className="text-sm text-muted-foreground">{newBookKind==='fiction' ?
+            (locale==='en'?'Review characters, plot and continuity.':'Revise personagens, enredo e continuidade.') :
+            (locale==='en'?'Review concepts, arguments and examples.':'Revise conceitos, argumentos e exemplos.')}</p>
+          <details className="space-y-3 rounded-xl border p-3" onInvalidCapture={e=>e.currentTarget.open=true}>
+            <summary className="cursor-pointer text-sm font-medium">{locale==='en'?'More details (optional)':'Mais detalhes (opcional)'}</summary>
           <div className="space-y-1.5">
             <Label htmlFor="book-subtitle">{t('library.fieldSubtitle')}</Label>
             <Input
@@ -658,11 +661,6 @@ export function BookLibraryView({
             <Label htmlFor="book-author">{t('library.author')}</Label>
             <Input id="book-author" value={author} onChange={event => setAuthor(event.target.value)} />
           </div>
-          <BookKindPicker
-            value={newBookKind}
-            onChange={setNewBookKind}
-            isEn={locale === 'en'}
-          />
           <div className="space-y-1.5">
             <Label htmlFor="book-target">{t('library.fieldTargetWords')}</Label>
             <Input
@@ -683,6 +681,7 @@ export function BookLibraryView({
               onChange={(e) => setDescription(e.target.value)}
             />
           </div>
+          </details>
         </form>
       </AppDialog>
 

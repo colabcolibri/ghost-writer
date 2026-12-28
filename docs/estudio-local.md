@@ -11,6 +11,21 @@ Para abrir, use `node ~/.ghost-writer/writer.mjs` e acesse http://127.0.0.1:6010
 - `data/` guarda configuração, livros e exportações em pasta. A prioridade de livros é `GW_BOOKS_DIR`, pasta escolhida na configuração e, por fim, `data/books`. Em desenvolvimento o padrão continua sendo `books` no checkout. Se a biblioteca nova estiver vazia, selecione a pasta de livros existente nas configurações. A instalação não move originais.
 - A vitrine estática é gerada separadamente com o catálogo público. O build local exclui a pasta publicada. A vitrine não recebe edições nem backups da biblioteca.
 
+## Encontrar cada ferramenta
+
+Ao abrir um livro, continue no último capítulo usado neste navegador. Em **Ferramentas** ficam as marcações, o controle de alterações, Markdown e as ações para o trecho selecionado. Use a busca de comandos para ir a um capítulo. A aba Busca do painel direito procura palavras no texto.
+
+- **Organizar** reúne mapa, fichas, fios ou argumentos, imagens, diretrizes e fontes. Uma ficha local prevalece sobre a da coleção com o mesmo identificador. As duas origens são consideradas na leitura do Coautor e na revisão.
+- **Revisar** mostra até três sugestões abertas por gravidade e atualização. Ver sugestão abre a ficha do alerta. Comparar versões consulta o histórico de um capítulo. Comparar com próximo mostra a passagem entre dois textos da página. Para comparar entre páginas, selecione os dois números na ordem desejada.
+- **Publicar** reúne capa, diagramação, leitor, PDF e exportação web. Exportar cria arquivos locais. Compartilhar é uma ação separada.
+- **Preferências → Inteligência artificial** abre as conexões do Coautor. Tarefas e atividade ficam nas opções da conversa. A integração MCP e o modelo da busca local estão nas opções avançadas das configurações.
+
+### Avaliar uma explicação
+
+Em **Revisar → Cobertura** a contagem representa fichas cadastradas. Por padrão, a contagem de ocorrências usa nomes e termos alternativos. Marque **Incluir trechos semelhantes nas contagens** para considerar também aproximações semânticas. Abra uma ficha ou use **Avaliar com Coautor** para preparar um rascunho. Confira a mensagem antes de enviar ao provedor. A resposta deve citar uma passagem, dizer o que funciona e indicar uma mudança apenas se necessária. Em ficção, use a ficha do elenco para examinar motivação, continuidade e evolução.
+
+Em **Detalhes da busca local**, gere o índice para ativar a busca por significado. O primeiro uso pode baixar o modelo. A atualização automática é opcional por livro e navegador. Ela roda ao abrir a cobertura se o índice já existe e está desatualizado. Os resultados podem ser parciais até o término. A lista de sobreposições exibe os 25 pares mais fortes e informa o total detectado.
+
 ## Recuperar trabalho
 
 O texto de um capítulo fica temporariamente no armazenamento local do navegador até a gravação no disco. Ao reabrir o mesmo livro no mesmo navegador, perfil e porta, compare o rascunho com o disco. Fechar preserva o rascunho. Salvar usa controle de revisão. A recuperação depende de espaço e permissão no navegador e não abrange edições externas, metadados ou anexos.
@@ -19,7 +34,7 @@ Na biblioteca, abra **Lixeira e cópias**. Excluir um livro move sua pasta. Excl
 
 ## Coautor, diretrizes e preferências
 
-Abra o Coautor flutuante e use **Personalizar** ao lado do contexto. Em **Visão geral → Diretrizes** ficam o público, a voz, o estilo visual, as regras e as orientações editoriais do livro. Ali também há um atalho para personalizar o Coautor.
+Abra o Coautor flutuante e use **Personalizar** ao lado do contexto. Em **Organizar → Diretrizes** ficam o público, a voz, o estilo visual, as regras e as orientações editoriais do livro. Ali também há um atalho para personalizar o Coautor.
 
 - **Memória** guarda preferências locais em `.coauthor` na pasta da biblioteca. Defina uma orientação por linha. Escolha biblioteca, coleção, livro, parte ou capítulo conforme a tela atual. A biblioteca abrange todos os seus livros, inclusive os de autores diferentes. Uma orientação específica tem prioridade sobre a geral. Apague o texto e salve para limpar a preferência.
 - **Habilidades** permite criar, editar e restaurar os padrões. A alteração vale para toda a biblioteca. **Usar na conversa** seleciona uma habilidade para a próxima mensagem digitada. Remova a etiqueta para voltar ao modo automático. No disco, cada personalização fica em `.skills/<slug>/SKILL.md`. A restauração e a exclusão arquivam a pasta personalizada em `.skills/.previous-*`.
@@ -54,7 +69,7 @@ Rode `pnpm test`, `pnpm build` e `pnpm build:reader`. Os testes comparam caracte
 
 ## Revisão editorial
 
-Abra **Livro → Revisão editorial** para examinar um volume. Na biblioteca, a ação **Revisão editorial** de uma coleção abre a mesma tela pelo primeiro tomo e seleciona a coleção. O Coautor permanece vinculado ao livro aberto e à sua coleção. O botão de auditoria prepara uma mensagem editável. Confira o escopo e envie quando quiser.
+Abra **Revisar → Revisão editorial** para examinar um volume. Na biblioteca, a ação **Revisão editorial** de uma coleção abre a mesma tela pelo primeiro tomo e seleciona a coleção. O Coautor permanece vinculado ao livro aberto e à sua coleção. O botão de auditoria prepara uma mensagem editável. Confira o escopo e envie quando quiser.
 
 | Pergunta | Como investigar |
 | --- | --- |
@@ -83,7 +98,7 @@ O estúdio usa uma revisão dos dados editoriais para detectar gravações conco
 
 ## Triagem editorial e decisões
 
-Abra **Visão geral → Revisão editorial**. Sem seleção, **Sugerir prioridade** considera até seis itens da página, priorizando alertas e itens em produção. Um número concentra a triagem naquele capítulo ou volume. Dois números comparam o encerramento do primeiro com a abertura do segundo, na ordem escolhida. A página inicial de cada relatório também oferece ao agente intervalos de trabalho em ordem de leitura.
+Abra **Revisar → Revisão editorial**. Sem seleção, **Sugerir prioridade** considera até seis itens da página, priorizando alertas e itens em produção. Um número concentra a triagem naquele capítulo ou volume. Dois números comparam o encerramento do primeiro com a abertura do segundo, na ordem escolhida. A página inicial de cada relatório também oferece ao agente intervalos de trabalho em ordem de leitura.
 
 A triagem é opcional. O botão solicita uma única avaliação estruturada pelo papel `decider` do Ghost Engine. Escrever, navegar e conversar não acionam essa avaliação. Em **Coautor → Conectar IA → Triagem editorial**, escolha o modelo. O modo automático do Core procura um perfil nativo de decisão habilitado e pode usar o modelo padrão. A preferência de papel é compartilhada quando dois aplicativos usam o mesmo diretório de perfil Ghost. Uma conta CLI ou chave de modelo generativo pode consumir tokens de saída. O painel identifica a modalidade e mostra uso quando informado pelo provedor.
 

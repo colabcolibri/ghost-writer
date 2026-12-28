@@ -22,6 +22,7 @@ export interface ReviewReport extends ReviewTotals {
 
   ranges?: Array<{ first: string; last: string; offset: number; count: number; words: number }>
   snapshot: string
+  priorities?: Array<{id:string;title:string;detail:string;chapterId?:string;bookId?:string}>
   memory: { intentional: string[]; canon: string[]; open: string[] }
   scope: ReviewScope
   title: string

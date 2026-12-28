@@ -101,13 +101,14 @@ import type {
 
 interface BookThreadsViewProps {
   initialIssues?:boolean
+  initialIssueId?:string|null
   bundle: BookBundle
   onOpenChapter: (chapterId: string) => void
   onOpenInAgentChat?: (prompt: string, displayLabel?: string) => void
 }
 
 export function BookThreadsView({
-  initialIssues,
+  initialIssues,initialIssueId=null,
   bundle,
   onOpenChapter,
   onOpenInAgentChat,
@@ -128,7 +129,7 @@ export function BookThreadsView({
   const [threadFilters, setThreadFilters] = useState<ThreadFilterState>(DEFAULT_THREAD_FILTERS)
   const [selectedThreadId, setSelectedThreadId] = useState<string | null>(null)
   const [issueFilters, setIssueFilters] = useState<IssueFilterState>(DEFAULT_ISSUE_FILTERS)
-  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(null)
+  const [selectedIssueId, setSelectedIssueId] = useState<string | null>(initialIssueId)
   const [canonFilters, setCanonFilters] = useState<CanonFilterState>(DEFAULT_CANON_FILTERS)
   const [selectedCanonId, setSelectedCanonId] = useState<string | null>(null)
 
