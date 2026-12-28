@@ -7,17 +7,7 @@ import type { OverviewTarget } from '@/modules/overview/BookOverviewView'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import {
   ArrowLeft,
-  BookOpen,
   CheckCircle2,
-  ExternalLink,
-  ChevronDown,
-  FileDown,
-  PanelsTopLeft,
-  Settings2,
-  Globe,
-  BookImage,
-  History,
-  Layers,
   Loader2,
   PanelLeftClose,
   PanelLeftOpen,
@@ -29,11 +19,6 @@ import {
   AppShell,
   Badge,
   Button,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
   TooltipProvider,
 } from '@/components'
 import { useBookPagination } from '@/hooks/use-book-pagination'
@@ -42,7 +27,8 @@ import { useBookStudio } from '@/hooks/use-book-studio'
 import { useTheme } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
 import { captureMarkAnchor } from '@/lib/mark-anchoring'
-import { CommandMenu, GitHistoryDialog, createId, StudioTools, type StudioCommand } from '@ghost/ui'
+import { BookMenu } from '@/modules/studio/BookMenu'
+import { GitHistoryDialog, createId, StudioTools, type StudioCommand } from '@ghost/ui'
 import { StudioAgentDrawer, type AgentView, type QueuedAgentPrompt } from '@/modules/agent/StudioAgentDrawer'
 import type { EditorMode, JumpTarget } from '@/modules/editor/ChapterEditorView'
 import type { PreviewLayoutMode } from '@/modules/editorial/page-templates'
@@ -613,7 +599,7 @@ function WriterApp() {
         panelStorageKey="ghost-writer:panels"
         header={
           <>
-            <div className="flex min-w-0 items-center gap-2 max-sm:[&>*:nth-child(n+3)]:hidden">
+            <div className="flex min-w-0 items-center gap-2">
               <Button
                 variant="ghost"
                 size="icon"
@@ -640,75 +626,16 @@ function WriterApp() {
                 <ArrowLeft className="size-3.5" />
                 <span className="hidden sm:inline">{t('app.backLibrary')}</span>
               </Button>
-              <div className="bg-border/70 h-4 w-px shrink-0" />
-              {(() => {
-                const activeSummary = books.find((b) => b.id === bundle.meta.id)
-                const collectionBooks = activeSummary?.collectionId
-                  ? books
-                      .filter((b) => b.collectionId === activeSummary.collectionId)
-                      .sort((a, b) => (a.tomeNumber ?? 0) - (b.tomeNumber ?? 0))
-                  : []
-                if (activeSummary?.collectionId && collectionBooks.length > 0) {
-                  const showCollectionPrefix =
-                    activeSummary.collectionTitle &&
-                    activeSummary.collectionTitle.trim().toLowerCase() !==
-                      bundle.meta.title.trim().toLowerCase()
-                  return (
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <Layers
-                        className="text-primary size-4 shrink-0"
-                        aria-label={activeSummary.collectionTitle}
-                      />
-                      {showCollectionPrefix && (
-                        <span className="text-muted-foreground hidden items-center gap-1.5 text-xs md:inline-flex">
-                          <span className="max-w-32 truncate">{activeSummary.collectionTitle}</span>
-                          <span className="opacity-40">/</span>
-                        </span>
-                      )}
-                      <Select
-                        value={bundle.meta.id}
-                        onValueChange={(nextId) => {
-                          if (nextId && nextId !== bundle.meta.id) {
-                            void openBook(nextId)
-                          }
-                        }}
-                      >
-                        <SelectTrigger
-                          title={bundle.meta.title}
-                          className="h-8 max-w-[260px] gap-1.5 border-transparent bg-transparent px-2 text-left whitespace-nowrap shadow-none hover:bg-accent/60 sm:max-w-[380px] [&_[data-slot=select-value]]:flex [&_[data-slot=select-value]]:min-w-0 [&_[data-slot=select-value]]:items-center [&_[data-slot=select-value]]:gap-1.5 [&_[data-slot=select-value]]:overflow-hidden"
-                        >
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {collectionBooks.map((colBook, idx) => (
-                            <SelectItem key={colBook.id} value={colBook.id}>
-                              <span className="text-muted-foreground shrink-0 font-sans text-xs font-medium">
-                                {t('collections.tomeBadge', {
-                                  order: colBook.tomeNumber ?? idx + 1,
-                                })}
-                              </span>
-                              <span className="text-muted-foreground/50 shrink-0 font-sans text-xs">
-                                ·
-                              </span>
-                              <span className="truncate font-serif text-sm font-semibold">
-                                {colBook.title}
-                              </span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )
-                }
-                return (
-                  <div className="flex min-w-0 items-center gap-2">
-                    <BookOpen className="text-muted-foreground size-4 shrink-0" />
-                    <span className="truncate font-serif text-base font-semibold">
-                      {bundle.meta.title}
-                    </span>
-                  </div>
-                )
-              })()}
+              <BookMenu
+                books={books}
+                bookId={bundle.meta.id}
+                title={bundle.meta.title}
+                onSwitch={id => void openBook(id)}
+                onOverview={overview}
+                onHistory={() => setHistoryOpen(true)}
+                onReader={() => openReaderInNewTab(bundle.meta.id)}
+                onPdf={() => setPdfPreviewScope('book')}
+              />
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
@@ -732,35 +659,14 @@ function WriterApp() {
                   <CheckCircle2 className="size-3.5 text-emerald-600" />
                 )}
               </span>
-              <CommandMenu title={bundle.meta.title}
-                trigger={
-                  <Button size="sm" variant="ghost" className="gap-1 px-2 text-xs" aria-label={isEn ? 'Book menu' : 'Menu do livro'}>
-                    <BookOpen /><span className="hidden md:inline">{isEn ? 'Book' : 'Livro'}</span><ChevronDown className="hidden size-3 md:inline" />
-                  </Button>
-                }
-                sections={[
-                  { items: [
-                    { label:t('desk.title'),icon:<BookOpen/>,run:()=>overview('review') },
-                    { label: t('overview.configureBook'), icon: <Settings2 />, run: () => overview('general') },
-                    { label: t('editor.configureCover'), icon: <BookImage />, run: () => overview('cover') },
-                    { label: t('overview.settingsTabLayout'), icon: <PanelsTopLeft />, run: () => overview('layout') },
-                    { label: t('history.title'), icon: <History />, run: () => setHistoryOpen(true) },
-                  ] },
-                  { title: isEn ? 'Reading and export' : 'Leitura e exportação', items: [
-                    { label: t('app.openReader'), icon: <ExternalLink />, run: () => openReaderInNewTab(bundle.meta.id) },
-                    { label: t('overview.exportPdf'), icon: <FileDown />, run: () => setPdfPreviewScope('book') },
-                    { label: t('overview.exportWebReader'), icon: <Globe />, run: () => overview('reader') },
-                  ] },
-                ]} />
-              <div className="bg-border/70 mx-0.5 h-4 w-px shrink-0" />
               <StudioTools commands={commands} focus={focusMode} onFocus={setFocusMode} />
-              <Button size="sm" className="h-8 gap-1 px-2 text-xs" variant={agentChatOpen && !focusMode ? 'secondary' : 'outline'}
+              {(docked || focusMode) && <Button size="sm" className="h-8 gap-1 px-2 text-xs" variant={agentChatOpen && !focusMode ? 'secondary' : 'outline'}
                 title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-pressed={agentChatOpen && !focusMode}
                 onClick={toggleAgent}>
                 {agentBusy ? <Loader2 className="size-5 animate-spin" /> :
                   <img src="./gw-mascot.jpg" alt="" className="size-5 rounded-full object-cover" />}
                 <span className="hidden sm:inline">{isEn ? 'Coauthor' : 'Coautor'}</span>
-              </Button>
+              </Button>}
               <div className="hidden sm:contents"><UpdateCheckerControl variant="badge" /></div>
               <StudioHeaderMenu
                 theme={theme}

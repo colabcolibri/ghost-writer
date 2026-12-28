@@ -1730,7 +1730,7 @@ export function StudioAgentDrawer({
           aria-expanded={open}
           aria-label={t(open ? 'agent.minimize' : 'agent.openFloating')}
           title={t(open ? 'agent.minimize' : 'agent.openFloating') + ' (⌘. / Ctrl+.)'}
-          className={`fixed right-5 bottom-5 z-30 size-12 overflow-hidden rounded-full border-2 p-0 shadow-lg motion-safe:transition-transform motion-safe:hover:scale-105 [&_img]:size-full ${open ? 'hidden border-primary ring-4 ring-primary/20 sm:inline-flex' : 'border-background hover:border-primary'}`}
+          className={`fixed right-5 bottom-14 z-30 size-12 overflow-hidden rounded-full border-2 p-0 shadow-lg motion-safe:transition-transform motion-safe:hover:scale-105 [&_img]:size-full ${open ? 'hidden border-primary ring-4 ring-primary/20 sm:inline-flex' : 'border-background hover:border-primary'}`}
           onClick={() => {
             if (open) return onClose()
             setExpandedWindow(false)

@@ -197,6 +197,9 @@
 @media screen {
   .chapter-controls { container: chapter / inline-size; }
   .writing-desk { container: manuscript / inline-size; }
+  @container chapter (24rem < width <= 46rem) or (width < 19rem) {
+    .preview-options span { display: none; }
+  }
   @container chapter (max-width: 37rem) {
     .chapter-controls [data-slot="tabs-trigger"] { padding-inline: .5rem; }
     .chapter-controls [data-slot="tabs-trigger"] svg { display: none; }
