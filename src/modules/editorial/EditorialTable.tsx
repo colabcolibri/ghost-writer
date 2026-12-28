@@ -32,18 +32,18 @@ export function EditorialTable({
     return (
       <div className="my-4 w-full" style={{ textIndent: 0 }}>
         {continued && (
-          <p className="text-muted-foreground mb-1 font-sans text-[0.72em] italic tracking-wide">
+          <p className="text-muted-foreground mb-1 font-sans type-table-small italic tracking-wide">
             {strings.tableContinued}
           </p>
         )}
-        <table className="w-full border-collapse text-left text-[0.86em] leading-snug">
+        <table className="w-full border-collapse text-left type-table-wide leading-snug">
           <thead style={{ display: 'table-header-group' }}>
             <tr className="border-y border-current/35 bg-black/[0.035]">
               {headers.map((header, colIdx) => (
                 <th
                   key={colIdx}
                   className={cn(
-                    'px-2.5 py-2 font-sans text-[0.85em] font-semibold tracking-wide',
+                    'px-2.5 py-2 font-sans type-table font-semibold tracking-wide',
                     TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
                   )}
                 >
@@ -75,7 +75,7 @@ export function EditorialTable({
           </tbody>
         </table>
         {continuesNext && (
-          <p className="text-muted-foreground mt-1 text-right font-sans text-[0.72em] italic tracking-wide">
+          <p className="text-muted-foreground mt-1 text-right font-sans type-table-small italic tracking-wide">
             {strings.tableContinuesNext}
           </p>
         )}
@@ -89,14 +89,14 @@ export function EditorialTable({
       style={{ textIndent: 0 }}
     >
       <ScrollArea orientation="horizontal" className="w-full">
-      <table className="w-full border-collapse text-left text-[0.9em] leading-relaxed">
+      <table className="w-full border-collapse text-left type-note leading-relaxed">
         <thead>
           <tr className="border-b border-current/20 bg-current/[0.04]">
             {headers.map((header, colIdx) => (
               <th
                 key={colIdx}
                 className={cn(
-                  'px-3.5 py-2.5 font-sans text-[0.82em] font-semibold tracking-wide',
+                  'px-3.5 py-2.5 font-sans type-table-medium font-semibold tracking-wide',
                   TEXT_ALIGN_CLASS[alignments[colIdx] || 'left'],
                 )}
               >

@@ -1,3 +1,4 @@
+import { manuscriptStyle } from '@/lib/manuscript-style'
 import { prepareFootnotes } from '@ghost/docs'
 import type { CSSProperties } from 'react'
 import {
@@ -63,12 +64,12 @@ export function ChapterProse({
 
   return (
     <article
-      className={cn('leading-[1.82]', effectiveAlignClass)}
+      className={cn('type-manuscript leading-[1.82]', effectiveAlignClass)}
       style={{
         ...proseStyle,
         textAlign: overrideTextAlign || proseStyle.textAlign,
         fontFamily,
-        fontSize: `${fontSize}px`,
+        ...manuscriptStyle(fontSize),
       }}
     >
       <FootnoteContext.Provider value={prepared.notes}>

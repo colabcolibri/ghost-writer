@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 import { useState } from 'react'
 import {
   BookOpen,
@@ -18,6 +19,7 @@ interface HomeHowItWorksProps {
 }
 
 export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
+  const { t: labelText } = useI18n()
   const isNf = track === 'nonfiction'
   const [activeStep, setActiveStep] = useState(0)
 
@@ -321,7 +323,7 @@ export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
                       ) : (
                         <img
                           src="./published/a-arte-da-escuta/assets/guilda-artistas-escuta.webp"
-                          alt="Elenco da história"
+                          alt={labelText('labels.storyCast')}
                           className="h-full min-h-[180px] w-full object-cover"
                         />
                       )}
@@ -362,8 +364,8 @@ export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
                 <div className="animate-gw-fade-up relative flex flex-col items-center justify-center gap-6 sm:flex-row">
                   {isNf ? (
                     <div className="book-cover-3d flex aspect-[148/210] w-40 shrink-0 flex-col justify-between rounded-xl border border-stone-200 bg-[#faf6ef] p-4 text-[#231d17] shadow-xl">
-                      <span className="font-mono text-[10px] tracking-widest text-stone-500 uppercase">
-                        A5 · PDF
+                      <span className="font-mono text-xs tracking-widest text-stone-500 uppercase">
+                        {labelText('labels.a5Pdf')}
                       </span>
                       <div>
                         <p className="font-serif text-lg leading-tight font-semibold">
@@ -373,20 +375,20 @@ export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
                           {isEn ? 'Method & Practice' : 'Método & Prática'}
                         </p>
                       </div>
-                      <span className="border-t border-stone-300 pt-2 font-mono text-[10px] text-stone-500">
+                      <span className="border-t border-stone-300 pt-2 font-mono text-xs text-stone-500">
                         Ghost Writer
                       </span>
                     </div>
                   ) : (
                     <img
                       src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
-                      alt="Capa do livro"
+                      alt={labelText('labels.bookCover')}
                       className="book-cover-3d aspect-[148/210] w-40 shrink-0 rounded-xl object-cover shadow-xl"
                     />
                   )}
 
                   <div className="flex aspect-[148/210] w-44 shrink-0 flex-col justify-between rounded-xl border border-stone-200 bg-[#faf6ef] p-4 text-[#231d17] shadow-xl">
-                    <div className="flex items-center justify-between text-[10px] tracking-wider text-stone-500 uppercase">
+                    <div className="flex items-center justify-between text-xs tracking-wider text-stone-500 uppercase">
                       <span>{isEn ? 'Chapter I' : 'Capítulo I'}</span>
                       <span>14</span>
                     </div>
@@ -394,7 +396,7 @@ export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
                       {!isNf && (
                         <img
                           src="./published/a-arte-da-escuta/assets/cap01-festival-das-luzes.webp"
-                          alt="Ilustração do capítulo"
+                          alt={labelText('labels.chapterIllustration')}
                           className="aspect-[16/10] w-full rounded object-cover"
                         />
                       )}
@@ -408,7 +410,7 @@ export function HomeHowItWorks({ track, isEn }: HomeHowItWorksProps) {
                             : 'As lanternas flutuavam acima dos três rios enquanto Nilo observava a praça.'}
                       </p>
                     </div>
-                    <span className="border-t border-stone-200 pt-1.5 text-center font-mono text-[10px] text-stone-500">
+                    <span className="border-t border-stone-200 pt-1.5 text-center font-mono text-xs text-stone-500">
                       {isEn ? 'Print-ready PDF A5' : 'PDF A5 pronto'}
                     </span>
                   </div>

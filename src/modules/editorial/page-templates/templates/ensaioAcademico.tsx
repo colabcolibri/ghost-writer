@@ -19,32 +19,32 @@ export const ensaioAcademicoSpec: PageTemplateSpec = {
     tocNextPageHeaderReservePx: 66,
   },
   styles: {
-    h1: 'mt-1 mb-3 border-b-[3px] border-double border-foreground/30 pb-2 text-[22px] font-semibold tracking-tight leading-snug text-balance hyphens-none',
+    h1: 'mt-1 mb-3 border-b-[3px] border-double border-foreground/30 pb-2 type-title-large font-semibold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-left',
-    h2: 'mt-3 mb-1.5 text-[14.5px] font-semibold tracking-[0.1em] uppercase text-foreground/90 text-balance hyphens-none',
+    h2: 'mt-3 mb-1.5 type-small font-semibold tracking-[0.1em] uppercase text-foreground/90 text-balance hyphens-none',
     h2DefaultAlign: 'text-left',
-    h3: 'mt-2 mb-1 text-[15.5px] font-medium italic text-foreground/90 text-balance hyphens-none',
+    h3: 'mt-2 mb-1 type-body-large font-medium italic text-foreground/90 text-balance hyphens-none',
     h3DefaultAlign: 'text-left',
-    h4: 'mt-2 mb-1 text-[13.5px] font-semibold text-foreground/85 text-balance hyphens-none',
+    h4: 'mt-2 mb-1 type-subhead font-semibold text-foreground/85 text-balance hyphens-none',
     h4DefaultAlign: 'text-left',
     blockquote:
-      'mx-4 my-3 space-y-1.5 border-l border-foreground/30 pl-3.5 text-[0.94em] leading-relaxed text-foreground/85',
+      'mx-4 my-3 space-y-1.5 border-l border-foreground/30 pl-3.5 type-aside leading-relaxed text-foreground/85',
     renderDivider: () => (
       <div className="text-muted-foreground/75 py-2 text-center font-serif text-sm">§</div>
     ),
     tocHeaderWrapperClass: 'mb-5 border-b-[3px] border-double border-foreground/25 pt-2 pb-3 text-left',
-    tocBookTitleClass: 'text-muted-foreground text-[11px] tracking-[0.16em] uppercase',
+    tocBookTitleClass: 'text-muted-foreground type-running tracking-[0.16em] uppercase',
     tocTitleClass: 'mt-1.5 text-2xl font-semibold tracking-tight text-balance hyphens-none',
     tocContinuedHeaderClass: 'mb-5 border-b border-foreground/20 pt-2 pb-2 text-left',
     tocGroupHeaderClass:
-      'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-serif text-[12px] font-semibold tracking-[0.12em] uppercase',
-    tocItemClass: 'text-[15px] leading-snug',
+      'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-serif type-caption font-semibold tracking-[0.12em] uppercase',
+    tocItemClass: 'type-body leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
     const hideOnOpening = pageIndex === 0 && !isToc
     return (
       <header
-        className={`text-muted-foreground/80 mb-5 flex shrink-0 items-center pb-1 font-serif text-[10px] tracking-[0.16em] uppercase ${
+        className={`text-muted-foreground/80 mb-5 flex shrink-0 items-center pb-1 font-serif type-folio tracking-[0.16em] uppercase ${
           isEvenPage ? 'justify-start' : 'justify-end'
         } ${hideOnOpening ? 'invisible' : ''}`}
       >
@@ -54,7 +54,7 @@ export const ensaioAcademicoSpec: PageTemplateSpec = {
   },
   renderFooter: ({ pageNumber, isEvenPage }) => (
     <footer
-      className={`text-muted-foreground/85 mt-5 flex shrink-0 border-t border-border/60 pt-1.5 font-serif text-[11px] tabular-nums ${
+      className={`text-muted-foreground/85 mt-5 flex shrink-0 border-t border-border/60 pt-1.5 font-serif type-running tabular-nums ${
         isEvenPage ? 'justify-start' : 'justify-end'
       }`}
     >

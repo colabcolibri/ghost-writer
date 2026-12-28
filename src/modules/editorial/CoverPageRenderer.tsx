@@ -96,7 +96,7 @@ function CoverFooterStamp({
         />
       )}
       {publisher && (
-        <p className="text-[10px] tracking-[0.22em] uppercase opacity-75">{publisher}</p>
+        <p className="type-folio tracking-[0.22em] uppercase opacity-75">{publisher}</p>
       )}
     </div>
   )
@@ -190,7 +190,7 @@ export function CoverPageRenderer({
         <SlotWrapper key="titleBlock" slot={slots.titleBlock}>
           <div className={cn('flex w-full flex-col space-y-2', SLOT_TEXT_ALIGN_CLASS[slots.titleBlock.align])}>
             {eyebrow && (
-              <p className="font-sans text-[10px] tracking-[0.26em] uppercase opacity-80">
+              <p className="font-sans type-folio tracking-[0.26em] uppercase opacity-80">
                 {eyebrow}
               </p>
             )}

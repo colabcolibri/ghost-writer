@@ -50,6 +50,7 @@ export function BookAssetsTab({
   onInsertMarkdown,
   onJumpToLocation,
 }: BookAssetsTabProps) {
+  const { t: labelText } = useI18n()
   const isGrid = layout === 'grid'
   const { t } = useI18n()
   const [usageFilter, setUsageFilter] = useState<UsageFilter>('all')
@@ -276,7 +277,7 @@ export function BookAssetsTab({
                       type="button"
                       onClick={() => setLightboxAsset(asset)}
                       className="bg-muted/40 group relative block w-full overflow-hidden rounded-lg border cursor-pointer"
-                      title="Ampliar imagem"
+                      title={labelText('labels.enlargeImage')}
                     >
                       <img
                         src={asset.url}
@@ -311,7 +312,7 @@ export function BookAssetsTab({
                             onClick={() => openInsertDialog(asset)}
                           >
                             <Plus className="size-3" />
-                            Inserir
+                            {labelText('labels.insert')}
                           </Button>
                         )}
                         <button
@@ -332,7 +333,7 @@ export function BookAssetsTab({
 
                     {isUsed && (
                       <div className="border-border/50 space-y-1 border-t pt-2">
-                        <p className="text-muted-foreground text-xs">Onde aparece:</p>
+                        <p className="text-muted-foreground text-xs">{labelText('labels.usedIn')}</p>
                         <div className="flex flex-wrap gap-1">
                           {usages.map((u, idx) => (
                             <button
@@ -356,7 +357,7 @@ export function BookAssetsTab({
           <div className="space-y-3 py-8 text-center">
             <ImagePlus className="text-muted-foreground mx-auto size-8 opacity-60" />
             <p className="text-muted-foreground text-xs">
-              Nenhuma referência visual cadastrada ainda.
+              {labelText('labels.noVisualReferencesYet')}
             </p>
           </div>
         ) : (
@@ -364,7 +365,7 @@ export function BookAssetsTab({
             <Input
               value={refSearch}
               onChange={(e) => setRefSearch(e.target.value)}
-              placeholder="Filtrar referências..."
+              placeholder={labelText('labels.filterReferences')}
               className="h-8 text-xs"
             />
             <div
@@ -380,7 +381,7 @@ export function BookAssetsTab({
                     type="button"
                     onClick={() => setLightboxAsset(refItem)}
                     className="bg-muted/40 group relative block w-full overflow-hidden rounded-lg border cursor-pointer"
-                    title="Ampliar referência"
+                    title={labelText('labels.enlargeReference')}
                   >
                     <img
                       src={refItem.url}
@@ -408,7 +409,7 @@ export function BookAssetsTab({
                       type="button"
                       onClick={() => setDeleteTarget(refItem)}
                       className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
-                      title="Excluir referência"
+                      title={labelText('labels.deleteReference')}
                     >
                       <Trash2 className="size-3.5" />
                     </button>
@@ -475,14 +476,14 @@ export function BookAssetsTab({
                   <SelectItem value="sm">{t('assets.sizeSm')}</SelectItem>
                   <SelectItem value="md">{t('assets.sizeMd')}</SelectItem>
                   <SelectItem value="lg">{t('assets.sizeLg')}</SelectItem>
-                  <SelectItem value="custom">Personalizado (ex.: 45%, 4.2cm, 260px)</SelectItem>
+                  <SelectItem value="custom">{labelText('labels.customEG454')}</SelectItem>
                 </SelectContent>
               </Select>
               {size === 'custom' && (
                 <Input
                   value={customSizeInput}
                   onChange={(e) => setCustomSizeInput(e.target.value)}
-                  placeholder="Ex.: 45%, 4.2cm ou 260px"
+                  placeholder={labelText('labels.eG4542cm')}
                   className="text-xs"
                 />
               )}

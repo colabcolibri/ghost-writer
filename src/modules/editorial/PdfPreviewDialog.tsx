@@ -137,7 +137,7 @@ export function PdfPreviewDialog({
             <Fragment key={ch.id}>
               {visibleChapters.length > 1 && blankBeforeChapters?.[ch.id] && (
                 <article
-                  aria-label="Página em branco (verso)"
+                  aria-label={t('labels.blankPageVerso')}
                   style={{ backgroundColor: resolveBookPaperColor(layoutConfig) }}
                   className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full items-center justify-center rounded-sm border"
                 />

@@ -148,7 +148,7 @@ export function IllustrationCard({
             onClick={() => onEdit(item)}
             className="hover:text-primary block w-full text-left transition-colors cursor-pointer"
           >
-            <h3 className="font-serif text-[15px] leading-snug font-semibold line-clamp-2">
+            <h3 className="font-serif text-base leading-snug font-semibold line-clamp-2">
               {displayTitle}
             </h3>
           </button>
@@ -189,13 +189,13 @@ export function IllustrationCard({
                   className="bg-background hover:bg-accent text-muted-foreground hover:text-foreground inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs transition-colors cursor-pointer"
                 >
                   <Layers className="size-3" />
-                  {itemRefs.length} refs
+                  {itemRefs.length} {t('labels.refs')}
                 </button>
               )}
               {item.promptNotes?.trim() && (
                 <span className="bg-primary/10 text-primary inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium">
                   <Sparkles className="size-2.5" />
-                  Prompt
+                  {t('labels.prompt')}
                 </span>
               )}
             </div>

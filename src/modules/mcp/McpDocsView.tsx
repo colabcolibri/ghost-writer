@@ -71,6 +71,7 @@ function slugifySectionId(raw: string): string {
 }
 
 export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) {
+  const { t: labelText } = useI18n()
   const { locale } = useI18n()
   const isEn = locale === 'en'
 
@@ -167,7 +168,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
           <>
             {docs && (
               <Badge variant="outline" className="tabular-nums">
-                {docs.tools.length} tools · {docs.resources.length} {isEn ? 'guides' : 'guias'}
+                {docs.tools.length} {labelText('labels.tools')} {docs.resources.length} {isEn ? 'guides' : 'guias'}
               </Badge>
             )}
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />

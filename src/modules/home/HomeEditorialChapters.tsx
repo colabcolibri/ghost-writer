@@ -52,7 +52,7 @@ export function HomeEditorialChapters({
                   </span>
                 </div>
 
-                <h3 className="font-serif text-2xl leading-snug font-normal tracking-tight sm:text-[1.65rem]">
+                <h3 className="font-serif text-2xl leading-snug font-normal tracking-tight sm:text-2xl">
                   {item.title}
                 </h3>
 

@@ -609,7 +609,7 @@ export function BookReaderApp({
 
           <div className="space-y-1">
             {lockedInfo.bookAuthor && (
-              <p className="text-[11px] tracking-[0.2em] text-stone-500 uppercase">
+              <p className="text-xs tracking-[0.2em] text-stone-500 uppercase">
                 {lockedInfo.bookAuthor}
               </p>
             )}
@@ -850,7 +850,7 @@ export function BookReaderApp({
                   <List className="size-3.5" />
                   <span className="hidden sm:inline">{isEn ? 'Contents' : 'Sumário'}</span>
                   {activeIndex >= 0 && (
-                    <span className="font-mono text-[11px] opacity-65">
+                    <span className="font-mono text-xs opacity-65">
                       {activeIndex + 1}/{readableChapters.length}
                     </span>
                   )}
@@ -901,7 +901,7 @@ export function BookReaderApp({
               </span>
               {!showCoverLanding && activeChapter && (
                 <span
-                  className="block truncate text-[11px] leading-tight"
+                  className="block truncate text-xs leading-tight"
                   style={{ color: palette.muted }}
                 >
                   {chapterPayload?.title || activeChapter.title}
@@ -957,7 +957,7 @@ export function BookReaderApp({
               title={isEn ? 'Reading appearance' : 'Aparência de leitura'}
             >
               <Type className="size-3.5" />
-              <span className="font-serif text-xs">Aa</span>
+              <Type className="size-4" aria-hidden="true" />
             </button>
 
             {onOpenStudio && (
@@ -1036,7 +1036,7 @@ export function BookReaderApp({
                     key={item.id}
                     type="button"
                     onClick={() => updateProgress((p) => ({ ...p, theme: item.id }))}
-                    className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-[11px] transition-all"
+                    className="flex cursor-pointer flex-col items-center gap-1.5 rounded-xl p-2 text-xs transition-all"
                     style={{
                       border: active
                         ? `2px solid ${palette.accent}`
@@ -1100,7 +1100,7 @@ export function BookReaderApp({
             <div className="space-y-1.5">
               <div className="flex items-center justify-between text-xs">
                 <span className="opacity-70">{isEn ? 'Text size' : 'Tamanho da fonte'}</span>
-                <span className="font-mono text-[11px] opacity-70">{progress.fontSize}px</span>
+                <span className="font-mono text-xs opacity-70">{progress.fontSize}px</span>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <button
@@ -1151,7 +1151,7 @@ export function BookReaderApp({
                       key={m.id}
                       type="button"
                       onClick={() => updateProgress((p) => ({ ...p, measure: m.id }))}
-                      className="cursor-pointer rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors"
+                      className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
                       style={{
                         border: active
                           ? `1.5px solid ${palette.accent}`
@@ -1187,7 +1187,7 @@ export function BookReaderApp({
                       onClick={() =>
                         updateProgress((p) => ({ ...p, readingMode: modeOption.id }))
                       }
-                      className="cursor-pointer rounded-lg px-2 py-1.5 text-[11px] font-medium transition-colors"
+                      className="cursor-pointer rounded-lg px-2 py-1.5 text-xs font-medium transition-colors"
                       style={{
                         border: active
                           ? `1.5px solid ${palette.accent}`
@@ -1315,7 +1315,7 @@ export function BookReaderApp({
                     >
                       {group.label && (
                         <p
-                          className="px-3 pb-1 text-[10px] font-semibold tracking-[0.18em] uppercase"
+                          className="px-3 pb-1 text-xs font-semibold tracking-[0.18em] uppercase"
                           style={{ color: palette.muted }}
                         >
                           {group.label}
@@ -1377,7 +1377,7 @@ export function BookReaderApp({
                               </span>
                               {mins > 0 && (
                                 <span
-                                  className="shrink-0 font-mono text-[10px]"
+                                  className="shrink-0 font-mono text-xs"
                                   style={{ color: palette.muted }}
                                 >
                                   {mins}m
@@ -1513,7 +1513,7 @@ export function BookReaderApp({
                     }}
                   >
                     <p
-                      className="text-[10px] tracking-[0.25em] uppercase"
+                      className="text-xs tracking-[0.25em] uppercase"
                       style={{ color: palette.muted }}
                     >
                       {meta.author}
@@ -1667,7 +1667,7 @@ export function BookReaderApp({
                       <header className="mb-10 space-y-3 text-center sm:mb-12">
                         {chPart && (
                           <p
-                            className="text-[11px] font-medium tracking-[0.24em] uppercase"
+                            className="text-xs font-medium tracking-[0.24em] uppercase"
                             style={{ color: palette.muted }}
                           >
                             {chPart.title}
@@ -1689,7 +1689,7 @@ export function BookReaderApp({
                           <button
                             type="button"
                             onClick={() => toggleChapterCompleted(ch.id)}
-                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80"
+                            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-opacity hover:opacity-80"
                             style={{
                               backgroundColor: isChRead
                                 ? 'rgba(16, 185, 129, 0.12)'
@@ -1803,7 +1803,7 @@ export function BookReaderApp({
               <header className="mb-10 space-y-3 text-center sm:mb-12">
                 {activePart && (
                   <p
-                    className="text-[11px] font-medium tracking-[0.24em] uppercase"
+                    className="text-xs font-medium tracking-[0.24em] uppercase"
                     style={{ color: palette.muted }}
                   >
                     {activePart.title}
@@ -1834,7 +1834,7 @@ export function BookReaderApp({
                           ? 'Click to mark as read'
                           : 'Clique para marcar como lida'
                     }
-                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-80"
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-medium transition-opacity hover:opacity-80"
                     style={{
                       backgroundColor: isActiveChapterRead
                         ? 'rgba(16, 185, 129, 0.12)'
@@ -1915,12 +1915,12 @@ export function BookReaderApp({
                     </span>
                     <div className="min-w-0">
                       <span
-                        className="block text-[10px] font-semibold tracking-[0.16em] uppercase"
+                        className="block text-xs font-semibold tracking-[0.16em] uppercase"
                         style={{ color: palette.muted }}
                       >
                         {isEn ? 'Previous chapter' : 'Capítulo anterior'}
                       </span>
-                      <span className="mt-0.5 block truncate font-serif text-[15px] font-medium">
+                      <span className="mt-0.5 block truncate font-serif text-base font-medium">
                         {prevChapter.title}
                       </span>
                     </div>
@@ -1947,12 +1947,12 @@ export function BookReaderApp({
                   >
                     <div className="min-w-0 flex-1 text-left sm:text-right">
                       <span
-                        className="block text-[10px] font-semibold tracking-[0.16em] uppercase"
+                        className="block text-xs font-semibold tracking-[0.16em] uppercase"
                         style={{ color: palette.accent }}
                       >
                         {isEn ? 'Next chapter' : 'Próximo capítulo'}
                       </span>
-                      <span className="mt-0.5 block truncate font-serif text-[15px] font-semibold">
+                      <span className="mt-0.5 block truncate font-serif text-base font-semibold">
                         {nextChapter.title}
                       </span>
                     </div>

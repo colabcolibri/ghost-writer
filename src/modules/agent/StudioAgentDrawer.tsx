@@ -1108,7 +1108,7 @@ export function StudioAgentDrawer({
               {/* Row 1: Title + actions */}
               <div className="flex items-center justify-between gap-2">
                 <span {...handle} title={floating ? t('agent.dragWindow') : undefined}
-                  className={`flex-1 truncate font-serif text-[15px] leading-tight font-semibold ${floating ? 'sm:touch-none sm:cursor-move sm:select-none' : ''}`}>
+                  className={`flex-1 truncate font-serif text-base leading-tight font-semibold ${floating ? 'sm:touch-none sm:cursor-move sm:select-none' : ''}`}>
                   {t('agent.drawerTitle')}
                 </span>
                 <div className="flex shrink-0 items-center gap-0.5">

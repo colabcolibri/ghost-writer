@@ -329,7 +329,7 @@ export function CharacterEditorDialog({
                   id="char-aliases"
                   value={aliases}
                   onChange={(e) => setAliases(e.target.value)}
-                  placeholder="Ex: Guardião, O Guardião"
+                  placeholder={t('labels.eGGuardianTheGuardian')}
                 />
               </div>
               <div className="space-y-1.5">
@@ -338,7 +338,7 @@ export function CharacterEditorDialog({
                   id="char-exclude"
                   value={excludeContexts}
                   onChange={(e) => setExcludeContexts(e.target.value)}
-                  placeholder="Ex: rio Nilo, Eco do Vale"
+                  placeholder={t('labels.eGNileRiverEcho')}
                 />
               </div>
             </div>

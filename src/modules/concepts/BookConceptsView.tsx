@@ -78,6 +78,7 @@ export function BookConceptsView({
   onUpdateConcepts,
   onJumpToLocation,
 }: BookConceptsViewProps) {
+  const { t: labelText } = useI18n()
   const { locale } = useI18n()
   const isEn = locale === 'en'
   const { meta, characters: concepts, chaptersContent, tags } = bundle
@@ -345,7 +346,7 @@ export function BookConceptsView({
                       )}
                       {selected.aliases && selected.aliases.length > 0 && (
                         <span className="text-muted-foreground">
-                          Aliases: <span className="font-mono">{selected.aliases.join(', ')}</span>
+                          {labelText('labels.aliases')} <span className="font-mono">{selected.aliases.join(', ')}</span>
                         </span>
                       )}
                     </div>

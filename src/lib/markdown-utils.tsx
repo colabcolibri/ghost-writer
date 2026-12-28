@@ -485,7 +485,7 @@ function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNo
       nodes.push(
         <code
           key={key}
-          className="rounded bg-black/[0.06] px-1 py-0.5 font-mono text-[0.88em] dark:bg-white/10"
+          className="rounded bg-black/[0.06] px-1 py-0.5 font-mono type-inline dark:bg-white/10"
         >
           {match[1].slice(1, -1)}
         </code>,

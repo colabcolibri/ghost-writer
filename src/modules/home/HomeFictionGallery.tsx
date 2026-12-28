@@ -44,7 +44,7 @@ export function HomeFictionGallery({
             <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
               <img
                 src="./published/a-arte-da-escuta/assets/mundo-nexalia.webp"
-                alt="Nexália"
+                alt={t('labels.nexLia')}
                 loading="lazy"
                 className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
@@ -65,7 +65,7 @@ export function HomeFictionGallery({
             <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
               <img
                 src="./published/a-arte-da-escuta/assets/guilda-artistas-escuta.webp"
-                alt="Guilda"
+                alt={t('labels.guild')}
                 loading="lazy"
                 className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03] md:aspect-[4/3.55]"
               />
@@ -86,7 +86,7 @@ export function HomeFictionGallery({
             <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
               <img
                 src="./published/a-arte-da-escuta/assets/cap01-festival-das-luzes.webp"
-                alt="Festival"
+                alt={t('labels.festival')}
                 loading="lazy"
                 className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />
@@ -107,7 +107,7 @@ export function HomeFictionGallery({
             <div className="gallery-frame border-border/70 overflow-hidden rounded-2xl border">
               <img
                 src="./published/a-arte-da-escuta/assets/cap03-teatro-sussurros.webp"
-                alt="Teatro"
+                alt={t('labels.theater')}
                 loading="lazy"
                 className="aspect-[16/10] w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
               />

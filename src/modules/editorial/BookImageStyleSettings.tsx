@@ -80,12 +80,12 @@ export function BookImageStyleSettings({
         className="text-paper-foreground rounded-xl border p-4 transition-colors"
         style={{ backgroundColor: effectivePaperHex }}
       >
-        <div className="mb-2 flex items-center justify-between text-[10px] tracking-[0.16em] uppercase opacity-60">
+        <div className="mb-2 flex items-center justify-between type-folio tracking-[0.16em] uppercase opacity-60">
           <span>{t('overview.imagePreviewTitle')}</span>
           <button
             type="button"
             onClick={() => onChange({ ...DEFAULT_BOOK_IMAGE_STYLE })}
-            className="hover:text-foreground underline cursor-pointer normal-case tracking-normal text-[11px]"
+            className="hover:text-foreground underline cursor-pointer normal-case tracking-normal type-running"
           >
             {t('overview.imageResetDefault')}
           </button>
@@ -100,7 +100,7 @@ export function BookImageStyleSettings({
               className="aspect-[4/3] w-full object-cover"
             />
             {value.showCaptions !== false && (
-              <figcaption className="mt-1 text-[10px] italic opacity-65">
+              <figcaption className="mt-1 type-folio italic opacity-65">
                 {t('overview.imagePreviewCaption')}
               </figcaption>
             )}
@@ -221,7 +221,7 @@ export function BookImageStyleSettings({
                         highlightColor: effectivePaperHex,
                       })
                     }
-                    className="text-primary hover:underline cursor-pointer text-[11px] font-medium"
+                    className="text-primary hover:underline cursor-pointer type-running font-medium"
                   >
                     {t('overview.imageUnlockHighlight')}
                   </button>
@@ -238,7 +238,7 @@ export function BookImageStyleSettings({
                       {effectivePaperHex}
                     </span>
                   </div>
-                  <span className="inline-flex shrink-0 items-center gap-1 text-[10px] font-medium">
+                  <span className="inline-flex shrink-0 items-center gap-1 type-folio font-medium">
                     <Lock className="size-3" />
                     {t('overview.imageLinkedToPaper')}
                   </span>
@@ -261,7 +261,7 @@ export function BookImageStyleSettings({
 
           {/* Quick paper-tone pills for image highlights */}
           <div className="space-y-1.5 pt-0.5">
-            <span className="text-muted-foreground block text-[11px]">
+            <span className="text-muted-foreground block type-running">
               {t('overview.imageHighlightQuickTones')}
             </span>
             <div className="flex flex-wrap gap-1.5">
@@ -273,7 +273,7 @@ export function BookImageStyleSettings({
                     highlightColor: effectivePaperHex,
                   })
                 }
-                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 type-running transition-colors cursor-pointer ${
                   value.matchPaperHighlight
                     ? 'border-primary bg-primary/10 font-medium text-foreground'
                     : 'bg-card text-muted-foreground hover:bg-accent/50'
@@ -297,7 +297,7 @@ export function BookImageStyleSettings({
                         highlightColor: preset.hex,
                       })
                     }
-                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 type-running transition-colors cursor-pointer ${
                       isSelected
                         ? 'border-primary bg-primary/10 font-medium text-foreground'
                         : 'bg-card text-muted-foreground hover:bg-accent/50'

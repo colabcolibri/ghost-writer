@@ -10,6 +10,7 @@ interface CatalogEditorViewProps {
 }
 
 export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorViewProps) {
+  const { t: labelText } = useI18n()
   const { locale } = useI18n()
   const isEn = locale === 'en'
   const data = bookMeta.catalogData || {}
@@ -62,7 +63,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.cutter ?? ''}
                 onChange={(e) => patch({ cutter: e.target.value })}
-                placeholder="Ex.: L937c"
+                placeholder={labelText('labels.catalogAuthorCode')}
                 className="font-mono"
               />
             </div>
@@ -89,7 +90,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.contributors ?? ''}
                 onChange={(e) => patch({ contributors: e.target.value })}
-                placeholder="Ex.: Revisão de Maria Silva ; Ilustrações de João Souza"
+                placeholder={labelText('labels.catalogCredits')}
               />
             </div>
           </CardContent>
@@ -139,7 +140,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.physicalDesc ?? ''}
                 onChange={(e) => patch({ physicalDesc: e.target.value })}
-                placeholder="Ex.: 180 p. ; 21 cm"
+                placeholder={labelText('labels.catalogDimensions')}
               />
             </div>
             <div className="space-y-1.5">
@@ -156,7 +157,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.cdd ?? ''}
                 onChange={(e) => patch({ cdd: e.target.value })}
-                placeholder="Ex.: 158.2"
+                placeholder={labelText('labels.catalogClassification')}
                 className="font-mono"
               />
             </div>
@@ -165,7 +166,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.cdu ?? ''}
                 onChange={(e) => patch({ cdu: e.target.value })}
-                placeholder="Opcional"
+                placeholder={labelText('labels.optional')}
                 className="font-mono"
               />
             </div>
@@ -177,7 +178,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
                 rows={2}
                 value={data.subjects ?? ''}
                 onChange={(e) => patch({ subjects: e.target.value })}
-                placeholder="1. Comunicação interpessoal. 2. Relações humanas. I. Título."
+                placeholder={labelText('labels.catalogSubjects')}
               />
             </div>
             <div className="space-y-1.5 sm:col-span-3">
@@ -187,7 +188,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
               <Input
                 value={data.librarian ?? ''}
                 onChange={(e) => patch({ librarian: e.target.value })}
-                placeholder="Ex.: Bibliotecário responsável: Nome — CRB-8/0000"
+                placeholder={labelText('labels.catalogLibrarian')}
               />
             </div>
           </CardContent>
@@ -228,7 +229,7 @@ export function CatalogEditorView({ bookMeta, onUpdateCatalog }: CatalogEditorVi
             </p>
             <CatalogCardBox fields={resolved} compact />
             {resolved.librarian && (
-              <p className="text-paper-foreground/75 text-center font-sans text-[9.5px]">
+              <p className="text-paper-foreground/75 text-center font-sans text-xs">
                 {resolved.librarian}
               </p>
             )}

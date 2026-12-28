@@ -58,7 +58,7 @@ export function HomeOpeningThreshold({
           </span>
           <img
             src="./gw-logo.jpg"
-            alt="GW — Ghost Writer"
+            alt={t('labels.gwGhostWriter')}
             className="border-border/70 size-14 rounded-2xl border object-cover shadow-lg sm:size-18"
           />
           <span className="text-muted-foreground/90 font-serif text-base tracking-[0.28em] uppercase sm:text-lg">
@@ -116,7 +116,7 @@ export function HomeOpeningThreshold({
             {/* Giant subtle Roman numeral watermark */}
             <span
               aria-hidden
-              className="font-serif text-primary/[0.08] group-hover:text-primary/[0.16] pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none italic transition-colors duration-500 select-none"
+              className="font-serif text-primary/[0.08] group-hover:text-primary/[0.16] pointer-events-none absolute -top-4 right-5 text-9xl leading-none italic transition-colors duration-500 select-none"
             >
               I
             </span>
@@ -126,7 +126,7 @@ export function HomeOpeningThreshold({
               <div className="animate-gw-float shrink-0 transition-transform duration-500 group-hover:scale-105">
                 <img
                   src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
-                  alt="A Arte da Escuta"
+                  alt={t('labels.theArtOfListening')}
                   className="book-cover-3d border-white/20 aspect-[3/4] w-22 rounded-lg border object-cover sm:w-26"
                 />
               </div>
@@ -135,7 +135,7 @@ export function HomeOpeningThreshold({
                 <div className="flex items-center gap-2">
                   <Feather className="text-primary size-4" />
                   <span className="text-primary text-xs font-semibold tracking-[0.18em] uppercase">
-                    Portal I
+                    {t('labels.portalI')}
                   </span>
                 </div>
                 <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-4xl">
@@ -186,9 +186,9 @@ export function HomeOpeningThreshold({
             {/* Giant subtle Roman numeral watermark */}
             <span
               aria-hidden
-              className="font-serif pointer-events-none absolute -top-4 right-5 text-[8rem] leading-none text-rose-400/[0.08] italic transition-colors duration-500 select-none group-hover:text-rose-400/[0.17]"
+              className="font-serif pointer-events-none absolute -top-4 right-5 text-9xl leading-none text-rose-400/[0.08] italic transition-colors duration-500 select-none group-hover:text-rose-400/[0.17]"
             >
-              II
+              {t('labels.ii')}
             </span>
 
             <div className="relative flex items-start gap-5">
@@ -208,7 +208,7 @@ export function HomeOpeningThreshold({
                 </div>
                 {/* Swiss Editorial A5 Cover */}
                 <div className="bg-paper text-paper-foreground book-cover-3d border-border/80 relative flex aspect-[3/4] w-22 flex-col justify-between rounded-lg border p-2.5 sm:w-26">
-                  <div className="flex items-center justify-between border-b border-current/15 pb-1 font-mono text-[8px] tracking-widest uppercase opacity-70">
+                  <div className="flex items-center justify-between border-b border-current/15 pb-1 font-mono text-xs tracking-widest uppercase opacity-70">
                     <span>GW</span>
                     <span>A5</span>
                   </div>
@@ -216,12 +216,12 @@ export function HomeOpeningThreshold({
                     <p className="font-serif text-xs leading-tight font-semibold">
                       {isEn ? 'Active Listening' : 'Escuta Ativa'}
                     </p>
-                    <p className="text-[9px] leading-tight opacity-70">
+                    <p className="text-xs leading-tight opacity-70">
                       {isEn ? 'Method & Practice' : 'Método & Prática'}
                     </p>
                   </div>
-                  <div className="border-t border-current/15 pt-1 font-mono text-[7px] uppercase opacity-65">
-                    36 Skills · CSV
+                  <div className="border-t border-current/15 pt-1 font-mono text-xs uppercase opacity-65">
+                    {t('labels.example36SkillsCsv')}
                   </div>
                 </div>
               </div>
@@ -230,7 +230,7 @@ export function HomeOpeningThreshold({
                 <div className="flex items-center gap-2">
                   <Compass className="size-4 text-rose-400" />
                   <span className="text-xs font-semibold tracking-[0.18em] text-rose-400 uppercase">
-                    Portal II
+                    {t('labels.portalIi')}
                   </span>
                 </div>
                 <h2 className="font-serif text-3xl leading-none font-normal tracking-tight sm:text-4xl">

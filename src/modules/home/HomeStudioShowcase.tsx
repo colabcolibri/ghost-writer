@@ -53,7 +53,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
               <span className="size-2.5 rounded-full bg-emerald-400/70" />
             </div>
             <span className="text-muted-foreground hidden font-mono text-xs sm:inline">
-              GW Studio —{' '}
+              {t('labels.gwStudio')}{' '}
               {isNf
                 ? isEn
                   ? 'Active Listening: Method & Practice'
@@ -66,7 +66,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
 
           <div
             role="tablist"
-            aria-label="GW Studio preview modes"
+            aria-label={t('labels.gwStudioPreviewModes')}
             className="bg-muted/70 flex flex-wrap items-center gap-1 rounded-lg p-1"
           >
             {tabs.map((tab) => {
@@ -168,7 +168,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                     {isNf ? (
                       <>
                         <span className="rounded-full bg-teal-500/15 px-2 py-0.5 font-medium text-teal-700 dark:text-teal-300">
-                          36-habilidades.csv
+                          {t('labels.example36HabilidadesCsv')}
                         </span>
                         <span className="rounded-full bg-indigo-500/15 px-2 py-0.5 font-medium text-indigo-700 dark:text-indigo-300">
                           {isEn ? 'Principle #4' : 'Princípio #4'}
@@ -177,13 +177,13 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                     ) : (
                       <>
                         <span className="rounded-full bg-purple-500/15 px-2 py-0.5 font-medium text-purple-600 dark:text-purple-300">
-                          Cadenza (2)
+                          {t('labels.cadenza2')}
                         </span>
                         <span className="rounded-full bg-amber-500/15 px-2 py-0.5 font-medium text-amber-700 dark:text-amber-300">
-                          Lumina (2)
+                          {t('labels.lumina2')}
                         </span>
                         <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 font-medium text-emerald-700 dark:text-emerald-300">
-                          Auris (3)
+                          {t('labels.auris3')}
                         </span>
                       </>
                     )}
@@ -321,20 +321,20 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                         {isEn ? 'Story Memory & Rules' : 'Memória da Obra & Regras'}
                       </span>
                     </div>
-                    <Badge variant="outline" className="text-[11px]">
+                    <Badge variant="outline" className="text-xs">
                       {isEn ? 'Fiction & Non-Fiction' : 'Ficção & Não-Ficção'}
                     </Badge>
                   </div>
 
                   <div className="bg-background/90 space-y-2.5 rounded-lg border border-l-4 border-l-indigo-500 p-3">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <Badge variant="outline" className="border-indigo-500/35 bg-indigo-500/12 text-[11px] text-indigo-700 dark:text-indigo-300">
+                      <Badge variant="outline" className="border-indigo-500/35 bg-indigo-500/12 text-xs text-indigo-700 dark:text-indigo-300">
                         {isNf ? (isEn ? 'Principle / Method' : 'Princípio / Método') : isEn ? 'World rule' : 'Regra do mundo'}
                       </Badge>
-                      <Badge variant="outline" className="text-[11px]">
+                      <Badge variant="outline" className="text-xs">
                         {isEn ? 'Collection' : 'Coleção'}
                       </Badge>
-                      <Badge variant="outline" className="text-muted-foreground gap-1 text-[11px] font-normal">
+                      <Badge variant="outline" className="text-muted-foreground gap-1 text-xs font-normal">
                         <History className="size-3" />
                         {isEn ? 'Audit' : 'Auditoria'}
                       </Badge>
@@ -348,7 +348,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                           ? '“The Guild’s perceptions are natural forgotten human skills — never supernatural.”'
                           : '“As percepções da Guilda são habilidades humanas naturais esquecidas — nunca sobrenaturais.”'}
                     </p>
-                    <div className="flex flex-wrap gap-1.5 text-[11px]">
+                    <div className="flex flex-wrap gap-1.5 text-xs">
                       <Badge variant="secondary" className="gap-1 font-normal">
                         <Users className="size-3" /> {isNf ? 'Persona Líder' : 'Eco · Cadenza'}
                       </Badge>
@@ -374,7 +374,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                         {isEn ? '6 AI Review Lenses' : '6 Lentes de Revisão da IA'}
                       </span>
                     </div>
-                    <Badge variant="secondary" className="text-[11px]">
+                    <Badge variant="secondary" className="text-xs">
                       {isEn ? 'Zero blind spots' : 'Rastreável'}
                     </Badge>
                   </div>
@@ -393,10 +393,10 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
 
                   <div className="bg-background/90 rounded-lg border border-l-4 border-l-amber-500 p-3.5 text-sm">
                     <div className="mb-1 flex items-center gap-1.5">
-                      <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-[11px] text-amber-800 dark:text-amber-300">
+                      <Badge variant="outline" className="border-amber-500/40 bg-amber-500/15 text-xs text-amber-800 dark:text-amber-300">
                         {isEn ? 'Warning · Timeline' : 'Atenção · Cronologia'}
                       </Badge>
-                      <span className="text-muted-foreground text-[11px]">
+                      <span className="text-muted-foreground text-xs">
                         {isEn ? 'Ch. 7 vs Ch. 4' : 'Cap. 7 vs Cap. 4'}
                       </span>
                     </div>
@@ -435,10 +435,10 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                         : 'Você: “Deixe o silêncio da praça mais vivo no Cap. 2.”'}
                     </div>
                     <div className="rounded bg-rose-500/10 px-2.5 py-1.5 font-serif text-base text-rose-700 dark:text-rose-300">
-                      - &ldquo;A praça estava silenciosa.&rdquo;
+                      {t('labels.beforeSample')}
                     </div>
                     <div className="rounded bg-emerald-500/10 px-2.5 py-1.5 font-serif text-base text-emerald-700 dark:text-emerald-300">
-                      + &ldquo;O silêncio da praça vibrava antes da primeira nota.&rdquo;
+                      {t('labels.afterSample')}
                     </div>
                   </div>
                 </div>
@@ -543,7 +543,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                 <div className="bg-card flex gap-4 rounded-xl border p-4">
                   <img
                     src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
-                    alt="Tomo I"
+                    alt={t('labels.volumeI')}
                     className="book-cover-3d aspect-[3/4] w-20 shrink-0 rounded-md object-cover"
                   />
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
@@ -569,7 +569,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                 <div className="bg-card flex gap-4 rounded-xl border border-dashed p-4">
                   <div className="bg-primary/8 border-primary/20 text-primary flex aspect-[3/4] w-20 shrink-0 flex-col items-center justify-center rounded-md border">
                     <Sparkles className="size-5" />
-                    <span className="mt-1 font-serif text-xs font-semibold">II</span>
+                    <span className="mt-1 font-serif text-xs font-semibold">{t('labels.ii')}</span>
                   </div>
                   <div className="flex min-w-0 flex-1 flex-col justify-between">
                     <div>
@@ -600,7 +600,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
               <div className="bg-paper editorial-sheet relative mx-auto flex aspect-[148/210] max-h-[340px] w-full max-w-[245px] flex-col overflow-hidden rounded-lg border">
                 <img
                   src="./published/a-arte-da-escuta/assets/capa-nilo-nexalia.webp"
-                  alt="A5 Cover"
+                  alt={t('labels.a5Cover')}
                   className="absolute inset-0 size-full object-cover"
                 />
                 <div className="relative mt-auto bg-gradient-to-t from-black/85 via-black/45 to-transparent p-4 text-white">
@@ -623,7 +623,7 @@ export function HomeStudioShowcase({ track = 'fiction' }: { track?: HomeTrack })
                 <div className="space-y-2.5">
                   <img
                     src="./published/a-arte-da-escuta/assets/cap01-festival-das-luzes.webp"
-                    alt="Scene illustration"
+                    alt={t('labels.sceneIllustration')}
                     className="aspect-[16/10] w-full rounded object-cover"
                   />
                   <p className="font-serif text-xs leading-relaxed indent-3">

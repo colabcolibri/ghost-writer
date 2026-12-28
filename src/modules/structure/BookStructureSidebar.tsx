@@ -150,10 +150,11 @@ function PageAlignmentControls({
   onChangeVertical: (next: PageVerticalAlign) => void
   onChangeText: (next: PageTextAlign) => void
 }) {
+  const { t: labelText } = useI18n()
   return (
     <div className="bg-muted/35 space-y-3 rounded-lg border p-3">
       <div className="space-y-1.5">
-        <Label className="text-xs">Alinhamento vertical na página</Label>
+        <Label className="text-xs">{labelText('labels.verticalAlignmentOnThePage')}</Label>
         <div className="bg-muted grid grid-cols-3 gap-1 rounded-md p-1">
           {(
             [
@@ -179,7 +180,7 @@ function PageAlignmentControls({
         </div>
       </div>
       <div className="space-y-1.5">
-        <Label className="text-xs">Alinhamento horizontal do conteúdo</Label>
+        <Label className="text-xs">{labelText('labels.horizontalContentAlignment')}</Label>
         <div className="bg-muted grid grid-cols-4 gap-1 rounded-md p-1">
           {(
             [

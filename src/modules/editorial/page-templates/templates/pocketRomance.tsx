@@ -20,20 +20,20 @@ export const pocketRomanceSpec: PageTemplateSpec = {
     tocNextPageHeaderReservePx: 66,
   },
   styles: {
-    h1: 'mt-2 mb-1.5 text-[23px] font-semibold tracking-tight leading-snug text-balance hyphens-none',
+    h1: 'mt-2 mb-1.5 type-display font-semibold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-center',
     renderH1Ornament: () => (
-      <div className="text-muted-foreground/70 mb-3.5 flex items-center justify-center gap-2 text-[10px]">
+      <div className="text-muted-foreground/70 mb-3.5 flex items-center justify-center gap-2 type-folio">
         <span className="bg-border h-px w-8" />
         <span>◆</span>
         <span className="bg-border h-px w-8" />
       </div>
     ),
-    h2: 'mt-2.5 mb-1.5 text-[17px] font-normal italic text-foreground/90 text-balance hyphens-none',
+    h2: 'mt-2.5 mb-1.5 type-lead font-normal italic text-foreground/90 text-balance hyphens-none',
     h2DefaultAlign: 'text-center',
-    h3: 'mt-2 mb-1 text-[15px] font-medium text-foreground/85 text-balance hyphens-none',
+    h3: 'mt-2 mb-1 type-body font-medium text-foreground/85 text-balance hyphens-none',
     h3DefaultAlign: 'text-center',
-    h4: 'mt-2 mb-1 text-[13.5px] font-semibold text-foreground/85 text-balance hyphens-none',
+    h4: 'mt-2 mb-1 type-subhead font-semibold text-foreground/85 text-balance hyphens-none',
     h4DefaultAlign: 'text-left',
     blockquote:
       'text-foreground/85 border-border/80 mx-3 my-3 space-y-1.5 border-l pl-3.5 italic',
@@ -48,13 +48,13 @@ export const pocketRomanceSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 pt-2 pb-2 text-center',
     tocGroupHeaderClass:
       'text-muted-foreground mb-1.5 border-b border-border/60 pb-1 text-center font-serif text-xs font-semibold italic tracking-wider',
-    tocItemClass: 'text-[15px] leading-snug',
+    tocItemClass: 'type-body leading-snug',
   },
   renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
     const hideOnOpening = pageIndex === 0 && !isToc
     return (
       <header
-        className={`text-muted-foreground/80 mb-5 flex shrink-0 flex-col items-center gap-1 font-serif text-[11px] italic ${
+        className={`text-muted-foreground/80 mb-5 flex shrink-0 flex-col items-center gap-1 font-serif type-running italic ${
           hideOnOpening ? 'invisible' : ''
         }`}
       >
@@ -65,7 +65,7 @@ export const pocketRomanceSpec: PageTemplateSpec = {
   },
   renderFooter: ({ pageNumber, isEvenPage }) => (
     <footer
-      className={`text-muted-foreground/85 mt-5 flex shrink-0 pt-1 font-serif text-[11px] tabular-nums ${
+      className={`text-muted-foreground/85 mt-5 flex shrink-0 pt-1 font-serif type-running tabular-nums ${
         isEvenPage ? 'justify-start' : 'justify-end'
       }`}
     >

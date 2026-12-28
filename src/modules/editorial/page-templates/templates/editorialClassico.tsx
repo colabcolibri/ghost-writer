@@ -36,15 +36,15 @@ export const editorialClassicoSpec: PageTemplateSpec = {
     tocContinuedHeaderClass: 'mb-5 border-b pt-2 pb-2.5 text-center',
     tocGroupHeaderClass:
       'text-muted-foreground mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase',
-    tocItemClass: 'text-[15px] leading-snug',
+    tocItemClass: 'type-body leading-snug',
   },
   renderHeader: ({ chapterTitle }) => (
-    <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 text-[11px] tracking-widest uppercase">
+    <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 type-running tracking-widest uppercase">
       <span className="truncate">{chapterTitle}</span>
     </header>
   ),
   renderFooter: ({ pageNumber }) => (
-    <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif text-[11px]">
+    <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif type-running">
       — {pageNumber} —
     </footer>
   ),

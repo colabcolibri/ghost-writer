@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 import { useEffect, useRef, useState } from 'react'
 import {
   AlignCenter,
@@ -115,6 +116,7 @@ function AssetUploadField({
   onPickStart,
   onUploadFile,
 }: AssetUploadFieldProps) {
+  const { t: labelText } = useI18n()
   return (
     <div className="space-y-2">
       <Label className="text-xs">{label}</Label>
@@ -159,7 +161,7 @@ function AssetUploadField({
           ) : (
             <Upload className="size-3.5" />
           )}
-          <span>Subir</span>
+          <span>{labelText('labels.upload')}</span>
         </label>
         {value && (
           <Button
@@ -167,7 +169,7 @@ function AssetUploadField({
             variant="ghost"
             size="icon"
             className="size-8 shrink-0"
-            title="Remover"
+            title={labelText('labels.remove')}
             onClick={() => onChange('')}
           >
             <X className="size-3.5" />
@@ -210,6 +212,7 @@ export function CoverConfigEditor({
   resetKey = true,
   className,
 }: CoverConfigEditorProps) {
+  const { t: labelText } = useI18n()
   const existing = bookMeta.coverConfig
   const wasActiveRef = useRef(false)
   const lastBookIdRef = useRef(bookMeta.id)
@@ -409,7 +412,7 @@ export function CoverConfigEditor({
           {/* Live miniature A5 cover preview */}
           <div className="cover-proof flex flex-col items-center gap-2 rounded-xl border p-3 md:sticky md:top-0">
             <span className="text-muted-foreground text-xs font-semibold tracking-widest uppercase">
-              Prévia A5 ao vivo
+              {labelText('labels.liveA5Preview')}
             </span>
             <div className="relative h-[341px] w-[240px] overflow-hidden rounded-sm shadow-md">
               <div
@@ -435,15 +438,15 @@ export function CoverConfigEditor({
             <TabsList className="grid w-full grid-cols-3">
               <TabsTrigger value="visual" className="gap-1.5 text-xs">
                 <ImageIcon className="size-3.5" />
-                Visual & Logo
+                {labelText('labels.designLogo')}
               </TabsTrigger>
               <TabsTrigger value="text" className="gap-1.5 text-xs">
                 <Type className="size-3.5" />
-                Textos & Selo
+                {labelText('labels.textImprint')}
               </TabsTrigger>
               <TabsTrigger value="position" className="gap-1.5 text-xs">
                 <MoveVertical className="size-3.5" />
-                Posição
+                {labelText('labels.position')}
               </TabsTrigger>
             </TabsList>
 
@@ -451,7 +454,7 @@ export function CoverConfigEditor({
               {/* Layout picker */}
               <div className="bg-surface/40 space-y-2.5 rounded-xl border p-4">
                 <Label className="text-xs font-semibold tracking-wide uppercase opacity-75">
-                  Formato da Capa
+                  {labelText('labels.coverFormat')}
                 </Label>
                 <Select
                   value={layout}
@@ -503,7 +506,7 @@ export function CoverConfigEditor({
                   {isFullBleed && (
                     <div className="grid grid-cols-2 gap-3 pt-1">
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Cor do texto sobre a imagem</Label>
+                        <Label className="text-xs">{labelText('labels.textColorOverImage')}</Label>
                         <Select
                           value={textTone}
                           onValueChange={(v) => setTextTone(v as 'light' | 'dark')}
@@ -512,13 +515,13 @@ export function CoverConfigEditor({
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="light">Claro (branco)</SelectItem>
-                            <SelectItem value="dark">Escuro (preto)</SelectItem>
+                            <SelectItem value="light">{labelText('labels.lightWhite')}</SelectItem>
+                            <SelectItem value="dark">{labelText('labels.darkBlack')}</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                       <div className="space-y-1.5">
-                        <Label className="text-xs">Véu de contraste</Label>
+                        <Label className="text-xs">{labelText('labels.contrastOverlay')}</Label>
                         <Select
                           value={overlayStrength}
                           onValueChange={(v) => setOverlayStrength(v as CoverOverlayStrength)}
@@ -544,11 +547,11 @@ export function CoverConfigEditor({
               <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
                 <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
                   <Sparkles className="size-3.5" />
-                  Logo inferior (Editora / Selo)
+                  {labelText('labels.bottomLogoPublisherImprint')}
                 </p>
                 <AssetUploadField
                   bookId={bookMeta.id}
-                  label="Arquivo do logo (PNG com fundo transparente recomendado)"
+                  label={labelText('labels.logoFileTransparentPngRecommended')}
                   emptyOptionLabel="Sem logo na capa"
                   value={logoName}
                   assets={assets}
@@ -567,7 +570,7 @@ export function CoverConfigEditor({
                 {logoName && (
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-muted-foreground mr-1 text-xs">Tamanho:</span>
+                      <span className="text-muted-foreground mr-1 text-xs">{labelText('labels.size')}</span>
                       {(['sm', 'md', 'lg'] as const).map((sz) => (
                         <button
                           key={sz}
@@ -591,7 +594,7 @@ export function CoverConfigEditor({
                         onChange={(e) => setLogoInvert(e.target.checked)}
                         className="accent-primary size-3.5 rounded"
                       />
-                      <span>Inverter logo para branco (capas escuras)</span>
+                      <span>{labelText('labels.invertLogoToWhiteFor')}</span>
                     </label>
                   </div>
                 )}
@@ -601,12 +604,12 @@ export function CoverConfigEditor({
               <div className="bg-surface/40 space-y-3 rounded-xl border p-4">
                 <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wide uppercase opacity-75">
                   <Palette className="size-3.5" />
-                  Acabamento & Paleta da Capa
+                  {labelText('labels.finishColorPalette')}
                 </p>
 
                 {supportsCustomPalette && (
                   <div className="space-y-2">
-                    <Label className="text-xs">Cor de fundo da capa</Label>
+                    <Label className="text-xs">{labelText('labels.coverBackground')}</Label>
                     <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {COVER_PALETTE_PRESETS.map((preset) => {
                         const active =
@@ -646,14 +649,14 @@ export function CoverConfigEditor({
                           }}
                           className="size-3.5 cursor-pointer rounded border-0 bg-transparent p-0"
                         />
-                        <span className="truncate">Outra cor</span>
+                        <span className="truncate">{labelText('labels.customColor')}</span>
                       </label>
                     </div>
                   </div>
                 )}
 
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Moldura editorial</Label>
+                  <Label className="text-xs">{labelText('labels.editorialFrame')}</Label>
                   <div className="grid grid-cols-3 gap-2">
                     {COVER_FRAME_OPTIONS.map((opt) => (
                       <button
@@ -678,24 +681,24 @@ export function CoverConfigEditor({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="cover-eyebrow" className="text-xs">
-                    Selo superior (Coleção / Edição)
+                    {labelText('labels.topBadgeSeriesEdition')}
                   </Label>
                   <Input
                     id="cover-eyebrow"
                     value={eyebrow}
                     onChange={(e) => setEyebrow(e.target.value)}
-                    placeholder="Ex.: Coleção Escuta Viva · 1ª Edição"
+                    placeholder={labelText('labels.eGLivingListeningFirst')}
                   />
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cover-publisher" className="text-xs">
-                    Editora / Selo (rodapé)
+                    {labelText('labels.publisherImprintFooter')}
                   </Label>
                   <Input
                     id="cover-publisher"
                     value={publisher}
                     onChange={(e) => setPublisher(e.target.value)}
-                    placeholder="Ex.: Colibri Editorial"
+                    placeholder={labelText('labels.eGColibriPress')}
                   />
                 </div>
               </div>
@@ -703,7 +706,7 @@ export function CoverConfigEditor({
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label htmlFor="cover-title" className="text-xs">
-                    Título
+                    {labelText('labels.title')}
                   </Label>
                   <Input
                     id="cover-title"
@@ -713,7 +716,7 @@ export function CoverConfigEditor({
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="cover-author" className="text-xs">
-                    Autor (quem escreveu)
+                    {labelText('labels.author')}
                   </Label>
                   <Input
                     id="cover-author"
@@ -725,7 +728,7 @@ export function CoverConfigEditor({
 
               <div className="space-y-1.5">
                 <Label htmlFor="cover-subtitle" className="text-xs">
-                  Subtítulo
+                  {labelText('labels.subtitle')}
                 </Label>
                 <Input
                   id="cover-subtitle"
@@ -736,13 +739,13 @@ export function CoverConfigEditor({
 
               <div className="space-y-1.5">
                 <Label htmlFor="cover-tagline" className="text-xs">
-                  Texto extra / Frase de capa
+                  {labelText('labels.additionalTextTagline')}
                 </Label>
                 <Textarea
                   id="cover-tagline"
                   value={tagline}
                   onChange={(e) => setTagline(e.target.value)}
-                  placeholder="Deixe vazio para puxar o texto do arquivo da capa"
+                  placeholder={labelText('labels.leaveBlankToUseText')}
                 />
               </div>
             </TabsContent>
@@ -750,7 +753,7 @@ export function CoverConfigEditor({
             <TabsContent value="position" className="mt-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <p className="text-muted-foreground text-xs">
-                  Ative só o que deseja mostrar na capa e escolha zona, alinhamento e ajuste fino.
+                  {labelText('labels.chooseWhichElementsToShow')}
                 </p>
                 <Button
                   type="button"
@@ -760,7 +763,7 @@ export function CoverConfigEditor({
                   onClick={() => setSlots({})}
                 >
                   <RotateCcw className="size-3" />
-                  Restaurar padrão
+                  {labelText('labels.restoreDefaults')}
                 </Button>
               </div>
 
@@ -795,7 +798,7 @@ export function CoverConfigEditor({
                         <div className="grid grid-cols-1 gap-2.5 border-t pt-2.5 sm:grid-cols-3">
                           <div className="space-y-1">
                             <span className="text-muted-foreground block text-xs font-medium uppercase">
-                              Zona
+                              {labelText('labels.zone')}
                             </span>
                             <div className="grid grid-cols-3 gap-1">
                               {(['top', 'middle', 'bottom'] as CoverSlotZone[]).map((z) => (
@@ -817,7 +820,7 @@ export function CoverConfigEditor({
 
                           <div className="space-y-1">
                             <span className="text-muted-foreground block text-xs font-medium uppercase">
-                              Alinhamento
+                              {labelText('labels.alignment')}
                             </span>
                             <div className="grid grid-cols-3 gap-1">
                               {(
@@ -845,7 +848,7 @@ export function CoverConfigEditor({
 
                           <div className="space-y-1">
                             <div className="flex items-center justify-between text-xs font-medium uppercase">
-                              <span className="text-muted-foreground">Ajuste Y</span>
+                              <span className="text-muted-foreground">{labelText('labels.verticalOffset')}</span>
                               <span className="font-mono">{slot.offsetY}px</span>
                             </div>
                             <input
@@ -879,6 +882,7 @@ export function CoverConfigDialog({
   bookMeta,
   onSave,
 }: CoverConfigDialogProps) {
+  const { t: labelText } = useI18n()
   const [busy, setBusy] = useState(false)
 
   return (
@@ -889,16 +893,16 @@ export function CoverConfigDialog({
         onOpenChange(next)
       }}
       preventOutsideDismiss={busy}
-      title="Estúdio da Capa"
-      description="Escolha o layout, suba a arte e o logo inferior e ajuste a posição de cada elemento ao vivo."
+      title={labelText('labels.coverStudio')}
+      description={labelText('labels.chooseALayoutUploadArtwork')}
       maxWidthClass="max-w-5xl"
       footer={
         <>
           <Button variant="outline" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {labelText('labels.cancel')}
           </Button>
           <Button type="submit" form="cover-config-form">
-            Aplicar na Capa
+            {labelText('labels.applyToCover')}
           </Button>
         </>
       }

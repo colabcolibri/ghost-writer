@@ -130,7 +130,7 @@ export function SubtaskActivityBar({
           </span>
           {(runningCount > 0 || pendingCount > 0) && subtasks.length > runningCount && (
             <span className="text-muted-foreground text-xs">
-              · {subtasks.length} total
+              · {subtasks.length} {t('labels.total')}
             </span>
           )}
         </div>

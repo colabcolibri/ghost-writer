@@ -121,7 +121,7 @@ export function CanonFactCard({
         </div>
 
         {/* Statement */}
-        <p className="text-foreground font-serif text-[15px] leading-relaxed font-medium">
+        <p className="text-foreground font-serif text-base leading-relaxed font-medium">
           {fact.statement}
         </p>
 

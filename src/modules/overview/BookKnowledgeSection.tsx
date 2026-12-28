@@ -402,7 +402,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                 value={editingPath}
                 onChange={(e) => setEditingPath(e.target.value)}
                 disabled={!isNewFile}
-                placeholder="Ex: cronologia.csv ou lore/guilda.md"
+                placeholder={t('labels.eGTimelineCsvOr')}
                 className="font-mono text-xs"
                 required
               />

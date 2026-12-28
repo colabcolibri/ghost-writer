@@ -284,7 +284,7 @@ export function PagedReaderView({
           </button>
 
           <div className="flex items-center gap-3">
-            <span className="font-mono text-[11px]" style={{ color: palette.muted }}>
+            <span className="font-mono text-xs" style={{ color: palette.muted }}>
               {bookTotalPages && bookTotalPages > 0 && startPage > 0
                 ? `${isEn ? 'Page' : 'Página'} ${startPage + pageIndex} / ${bookTotalPages}`
                 : `${isEn ? 'Page' : 'Página'} ${pageIndex + 1} / ${totalPages}`}
@@ -301,7 +301,7 @@ export function PagedReaderView({
                     ? 'Click to mark page as read'
                     : 'Clique para marcar página como lida'
               }
-              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-opacity hover:opacity-80"
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium transition-opacity hover:opacity-80"
               style={{
                 backgroundColor: isCurrentPageRead ? 'rgba(16, 185, 129, 0.12)' : palette.surface,
                 color: isCurrentPageRead ? '#059669' : palette.muted,

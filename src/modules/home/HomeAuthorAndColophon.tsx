@@ -75,7 +75,7 @@ export function HomeAuthorAndColophon({
         <div className="mx-auto flex max-w-xl flex-col items-center space-y-6">
           <img
             src="./gw-logo.jpg"
-            alt="GW — Ghost Writer"
+            alt={t('labels.gwGhostWriter')}
             className="size-14 rounded-2xl border border-border/80 object-cover shadow-sm"
           />
           <h2 className="font-serif text-3xl leading-[1.12] font-normal tracking-tight text-balance sm:text-4xl">

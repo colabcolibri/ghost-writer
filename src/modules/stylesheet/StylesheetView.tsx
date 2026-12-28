@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 import { useState } from 'react'
 import { BookOpen, Feather, Image, Palette, Plus, Sparkles, Trash2 } from 'lucide-react'
 import {
@@ -51,6 +52,7 @@ const COLOR_TOKENS = [
 ]
 
 export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewProps) {
+  const { t: labelText } = useI18n()
   const [sampleDialogOpen, setSampleDialogOpen] = useState(false)
   const [sampleConfirmOpen, setSampleConfirmOpen] = useState(false)
   const [sampleLightboxOpen, setSampleLightboxOpen] = useState(false)
@@ -61,13 +63,13 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
   return (
     <div className="writer-guide bg-background flex h-dvh flex-col overflow-hidden">
       <AppPageHeader
-        title="Stylesheet & Design System"
-        subtitle="Tokens, templates compostos e padrões editoriais"
+        title={labelText('labels.stylesheetDesignSystem')}
+        subtitle={labelText('labels.tokensCompositeTemplatesAndEditorial')}
         leading={<Palette className="text-primary size-4 shrink-0" />}
         onBack={onBack}
         actions={
           <>
-            <Badge variant="outline">Modo: {theme === 'dark' ? 'Escuro' : 'Claro'}</Badge>
+            <Badge variant="outline">{labelText('labels.mode')} {theme === 'dark' ? 'Escuro' : 'Claro'}</Badge>
             <AppThemeToggle theme={theme} onToggle={onToggleTheme} />
           </>
         }
@@ -78,8 +80,8 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
           {/* 1. Identidade Visual */}
           <section className="space-y-4">
             <AppSectionHeader
-              title="1. Identidade Visual & Tokens"
-              subtitle="Paleta editorial quente com suporte completo a Light e Dark mode."
+              title={labelText('labels.example1VisualIdentityTokens')}
+              subtitle={labelText('labels.warmEditorialPaletteWithLight')}
             />
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {COLOR_TOKENS.map((token) => (
@@ -97,28 +99,28 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
             </div>
 
             <div className="grid gap-4 md:grid-cols-2">
-              <AppCard title="Tipografia UI (Inter)" description="Interface, botões, navegação e métricas">
+              <AppCard title={labelText('labels.uiTypographyInter')} description={labelText('labels.interfaceButtonsNavigationAndMetrics')}>
                 <div className="space-y-2">
-                  <p className="text-2xl font-semibold tracking-tight">Título da Interface</p>
+                  <p className="text-2xl font-semibold tracking-tight">{labelText('labels.interfaceHeading')}</p>
                   <p className="text-muted-foreground text-sm">
-                    Texto auxiliar legível para mapas, listas de capítulos e inspetor lateral.
+                    {labelText('labels.readableSupportingTextForMaps')}
                   </p>
                 </div>
               </AppCard>
 
-              <AppCard title="Tipografia Editorial (Newsreader)" description="Escrita de capítulos e página diagramada">
+              <AppCard title={labelText('labels.editorialTypographyNewsreader')} description={labelText('labels.chapterWritingAndPageLayout')}>
                 <div className="space-y-2 font-serif">
-                  <p className="text-2xl font-semibold">A Teia Invisível</p>
+                  <p className="text-2xl font-semibold">{labelText('labels.theInvisibleWeb')}</p>
                   <p className="text-base leading-relaxed">
-                    “A escuta genuína começa quando o ruído interno silencia o suficiente para ouvirmos o não-dito.”
+                    {labelText('labels.genuineListeningBeginsWhenThe')}
                   </p>
                 </div>
               </AppCard>
             </div>
 
             <AppCard
-              title="Escala de Tamanhos de Fonte (Tailwind @theme)"
-              description="Padrão global em src/index.css: base 16px, mínimo absoluto xs 13px (proibido usar tamanhos menores que 13px)."
+              title={labelText('labels.typeScaleTailwindTheme')}
+              description={labelText('labels.theInterfaceUsesA16px')}
             >
               <div className="divide-y">
                 {[
@@ -153,83 +155,83 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
           {/* 2. Primitivos Base (ui/) */}
           <section className="space-y-4">
             <AppSectionHeader
-              title="2. Primitivos Base (src/components/ui)"
-              subtitle="Componentes shadcn puros, nunca modificados diretamente para regra de negócio."
+              title={labelText('labels.example2BasePrimitivesSrcComponents')}
+              subtitle={labelText('labels.shadcnComponentsKeepApplicationLogic')}
             />
 
             <div className="grid gap-6 md:grid-cols-2">
-              <AppCard title="Buttons & Badges">
+              <AppCard title={labelText('labels.buttonsBadges')}>
                 <div className="space-y-4">
                   <div className="flex flex-wrap gap-2">
-                    <Button>Default</Button>
-                    <Button variant="secondary">Secondary</Button>
-                    <Button variant="outline">Outline</Button>
+                    <Button>{labelText('labels.default')}</Button>
+                    <Button variant="secondary">{labelText('labels.secondary')}</Button>
+                    <Button variant="outline">{labelText('labels.outline')}</Button>
                     <Button variant="ghost">Ghost</Button>
-                    <Button variant="destructive">Destructive</Button>
+                    <Button variant="destructive">{labelText('labels.destructive')}</Button>
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Badge>Pronto</Badge>
-                    <Badge variant="secondary">Em revisão</Badge>
-                    <Badge variant="outline">Rascunho</Badge>
-                    <Badge variant="destructive">Alerta</Badge>
+                    <Badge>{labelText('labels.ready')}</Badge>
+                    <Badge variant="secondary">{labelText('labels.inReview')}</Badge>
+                    <Badge variant="outline">{labelText('labels.draft')}</Badge>
+                    <Badge variant="destructive">{labelText('labels.warning')}</Badge>
                   </div>
                 </div>
               </AppCard>
 
-              <AppCard title="Inputs, Select & Progress">
+              <AppCard title={labelText('labels.inputsSelectProgress')}>
                 <div className="space-y-3">
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
-                      <Label>Título</Label>
+                      <Label>{labelText('labels.title')}</Label>
                       <Input defaultValue="A Arte da Escuta" />
                     </div>
                     <div className="space-y-1">
-                      <Label>Status</Label>
+                      <Label>{labelText('labels.status')}</Label>
                       <Select value={selectValue} onValueChange={(v) => v !== null && setSelectValue(v)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="ideia">Ideia</SelectItem>
-                          <SelectItem value="rascunho">Rascunho</SelectItem>
-                          <SelectItem value="revisao">Em revisão</SelectItem>
-                          <SelectItem value="pronto">Pronto</SelectItem>
+                          <SelectItem value="ideia">{labelText('labels.idea')}</SelectItem>
+                          <SelectItem value="rascunho">{labelText('labels.draft')}</SelectItem>
+                          <SelectItem value="revisao">{labelText('labels.inReview')}</SelectItem>
+                          <SelectItem value="pronto">{labelText('labels.ready')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
                   </div>
                   <div className="space-y-1.5">
-                    <Label>Progresso da meta (64%)</Label>
+                    <Label>{labelText('labels.goalProgress64')}</Label>
                     <Progress value={64} />
                   </div>
                 </div>
               </AppCard>
 
-              <AppCard title="Tabs">
+              <AppCard title={labelText('labels.tabs')}>
                 <Tabs defaultValue="escrita">
                   <TabsList>
-                    <TabsTrigger value="escrita">Escrita</TabsTrigger>
-                    <TabsTrigger value="mapeado">Mapeado</TabsTrigger>
-                    <TabsTrigger value="pagina">Página</TabsTrigger>
+                    <TabsTrigger value="escrita">{labelText('labels.write')}</TabsTrigger>
+                    <TabsTrigger value="mapeado">{labelText('labels.mapped')}</TabsTrigger>
+                    <TabsTrigger value="pagina">{labelText('labels.page')}</TabsTrigger>
                   </TabsList>
                   <TabsContent value="escrita" className="text-muted-foreground text-xs">
-                    Conteúdo da aba Escrita.
+                    {labelText('labels.writeTabContent')}
                   </TabsContent>
                   <TabsContent value="mapeado" className="text-muted-foreground text-xs">
-                    Conteúdo da aba Mapeado.
+                    {labelText('labels.mappedTabContent')}
                   </TabsContent>
                   <TabsContent value="pagina" className="text-muted-foreground text-xs">
-                    Conteúdo da aba Página Editorial.
+                    {labelText('labels.pagePreviewTabContent')}
                   </TabsContent>
                 </Tabs>
               </AppCard>
 
-              <AppCard title="ScrollArea (shadcn)">
+              <AppCard title={labelText('labels.scrollareaShadcn')}>
                 <ScrollArea className="h-32 rounded-md border p-3">
                   <div className="space-y-2 text-xs">
                     {Array.from({ length: 12 }).map((_, idx) => (
                       <p key={idx} className="text-muted-foreground">
-                        Linha {idx + 1} — Exemplo de rolagem customizada com o ScrollArea do shadcn.
+                        {labelText('labels.row')} {idx + 1} {labelText('labels.customScrollingWithTheShadcn')}
                       </p>
                     ))}
                   </div>
@@ -243,66 +245,66 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
           {/* 3. Templates Compostos (App*) */}
           <section className="space-y-4">
             <AppSectionHeader
-              title="3. Templates Compostos (src/components/templates)"
-              subtitle="Componentes derivados sobre o base /ui para compor o estúdio de livros."
+              title={labelText('labels.example3CompositeTemplatesSrcComponents')}
+              subtitle={labelText('labels.reusableStudioComponentsBuiltOn')}
               action={
                 <AppButton
                   leftIcon={<Sparkles className="size-4" />}
                   onClick={() => setSampleDialogOpen(true)}
                 >
-                  Abrir AppDialog
+                  {labelText('labels.openAppdialog')}
                 </AppButton>
               }
             />
 
             <div className="grid gap-4 sm:grid-cols-3">
               <AppStatCard
-                label="AppStatCard"
+                label={labelText('labels.appstatcard')}
                 value="45.000"
                 hint="Meta de palavras"
                 icon={<Feather className="size-4" />}
               />
               <AppCard
-                title="AppCard com Lombada"
-                description="Derivado de Card com accentColor"
+                title={labelText('labels.appcardWithSpine')}
+                description={labelText('labels.basedOnCardWithAccentcolor')}
                 accentColor="#2563eb"
               >
                 <p className="text-muted-foreground text-xs">
-                  Usado nos livros e fichas com destaque visual lateral.
+                  {labelText('labels.forBooksAndRecordsWith')}
                 </p>
               </AppCard>
-              <AppCard title="AppButton States">
+              <AppCard title={labelText('labels.appbuttonStates')}>
                 <div className="flex flex-wrap gap-2">
-                  <AppButton leftIcon={<Plus className="size-4" />}>Com ícone</AppButton>
-                  <AppButton loading>Salvando</AppButton>
+                  <AppButton leftIcon={<Plus className="size-4" />}>{labelText('labels.withIcon')}</AppButton>
+                  <AppButton loading>{labelText('labels.saving')}</AppButton>
                 </div>
               </AppCard>
             </div>
 
             <AppEmptyState
               icon={<BookOpen className="size-5" />}
-              title="AppEmptyState"
-              description="Estado vazio padronizado para listas de livros, capítulos ou marcações."
+              title={labelText('labels.appemptystate')}
+              description={labelText('labels.sharedEmptyStateForBooks')}
               action={
                 <AppButton variant="outline" size="sm">
-                  Ação de exemplo
+                  {labelText('labels.sampleAction')}
                 </AppButton>
               }
             />
 
             <AppPanelSection
-              title="AppPanelSection & AppFilterBar"
-              description="Barra única de busca + filtros em pill reutilizada em Ilustrações, Acervo e Inspetor."
-              badge={<Badge variant="secondary">DRY</Badge>}
+              title={labelText('labels.apppanelsectionAppfilterbar')}
+              description={labelText('labels.searchAndFiltersUsedBy')}
+              badge={<Badge variant="secondary">{labelText('labels.dry')}</Badge>}
               actions={
                 <div className="flex flex-wrap gap-2">
                   <Button variant="outline" size="sm" onClick={() => setSampleLightboxOpen(true)}>
                     <Image className="size-3.5" />
-                    AppImageLightbox
+                    {labelText('labels.appimagelightbox')}
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => setSampleConfirmOpen(true)}>
                     <Trash2 className="size-3.5" />
-                    AppConfirmDialog
+                    {labelText('labels.appconfirmdialog')}
                   </Button>
                 </div>
               }
@@ -327,59 +329,59 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
           {/* 4. Referência Editorial & Markdown */}
           <section className="space-y-4">
             <AppSectionHeader
-              title="4. Referência Editorial (Leitor Web + PDF A5)"
-              subtitle="Sintaxe finita suportada pelo parser único em src/lib/markdown-utils.tsx."
+              title={labelText('labels.example4EditorialReferenceWebReader')}
+              subtitle={labelText('labels.syntaxSupportedByTheShared')}
             />
 
             <div className="grid gap-4 lg:grid-cols-2">
               <AppPanelSection
-                title="Blocos & Alinhamentos"
-                description="Use prefixos simples no início do parágrafo."
+                title={labelText('labels.blocksAlignment')}
+                description={labelText('labels.usePrefixesAtTheBeginning')}
               >
                 <div className="space-y-2 font-mono text-xs">
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>&gt; Citação ou epígrafe em itálico com barra lateral</code>
+                    <code>{labelText('labels.italicQuoteOrEpigraphWith')}</code>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>[center] Texto centralizado (sem recuo)</code>
+                    <code>{labelText('labels.centerCenteredTextWithoutIndentation')}</code>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>[right] Assinatura ou data à direita</code>
+                    <code>{labelText('labels.rightRightAlignedSignatureOr')}</code>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>[left] Parágrafo alinhado à esquerda</code>
+                    <code>{labelText('labels.leftLeftAlignedParagraph')}</code>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>- Item de lista simples</code>
+                    <code>{labelText('labels.listItem')}</code>
                   </div>
                 </div>
               </AppPanelSection>
 
               <AppPanelSection
-                title="Posicionamento e Tamanhos de Imagem"
-                description="5 posições × 3 tamanhos (pequena, media, grande)."
+                title={labelText('labels.imagePositioningAndSizing')}
+                description={labelText('labels.fivePositionsAndThreeSizes')}
               >
                 <div className="space-y-2 font-mono text-xs">
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>![Legenda](assets/cena.webp)</code>
-                    <p className="text-muted-foreground mt-0.5 font-sans">Centralizada (padrão)</p>
+                    <code>{labelText('labels.centerImage')}</code>
+                    <p className="text-muted-foreground mt-0.5 font-sans">{labelText('labels.centeredDefault')}</p>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>![Legenda|esquerda,pequena](assets/nilo.webp)</code>
+                    <code>{labelText('labels.leftImage')}</code>
                     <p className="text-muted-foreground mt-0.5 font-sans">
-                      Ao lado esquerdo do parágrafo seguinte
+                      {labelText('labels.leftOfTheFollowingParagraph')}
                     </p>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>![Legenda|direita,media](assets/eco.webp)</code>
+                    <code>{labelText('labels.rightImage')}</code>
                     <p className="text-muted-foreground mt-0.5 font-sans">
-                      Ao lado direito do parágrafo seguinte
+                      {labelText('labels.rightOfTheFollowingParagraph')}
                     </p>
                   </div>
                   <div className="bg-muted/50 rounded border p-2">
-                    <code>![Legenda|abertura](assets/capa.webp)</code>
+                    <code>{labelText('labels.openingImage')}</code>
                     <p className="text-muted-foreground mt-0.5 font-sans">
-                      Destaque de abertura ou pagina-inteira
+                      {labelText('labels.openingOrFullPage')}
                     </p>
                   </div>
                 </div>
@@ -392,32 +394,32 @@ export function StylesheetView({ theme, onToggleTheme, onBack }: StylesheetViewP
       <AppDialog
         open={sampleDialogOpen}
         onOpenChange={setSampleDialogOpen}
-        title="Exemplo de AppDialog"
-        description="Modal composto sobre o Dialog do shadcn."
+        title={labelText('labels.appdialogExample')}
+        description={labelText('labels.compositeModalBuiltOnThe')}
         footer={
-          <Button onClick={() => setSampleDialogOpen(false)}>Fechar</Button>
+          <Button onClick={() => setSampleDialogOpen(false)}>{labelText('labels.close')}</Button>
         }
       >
         <div className="space-y-2">
-          <Label>Anotação</Label>
-          <Textarea placeholder="Escreva uma nota..." />
+          <Label>{labelText('labels.note')}</Label>
+          <Textarea placeholder={labelText('labels.writeANote')} />
         </div>
       </AppDialog>
 
       <AppImageLightbox
         open={sampleLightboxOpen}
         onClose={() => setSampleLightboxOpen(false)}
-        title="Exemplo de AppImageLightbox"
-        description="Modal único para inspecionar ilustrações e referências em alta resolução."
+        title={labelText('labels.appimagelightboxExample')}
+        description={labelText('labels.sharedDialogForInspectingHigh')}
         imageUrl="gw-logo.jpg"
-        alt="Ghost Writer Logo"
+        alt={labelText('labels.ghostWriterLogo')}
       />
 
       <AppConfirmDialog
         open={sampleConfirmOpen}
         onOpenChange={setSampleConfirmOpen}
-        title="Confirmar ação destrutiva?"
-        description="Exemplo de AppConfirmDialog reutilizável para exclusões."
+        title={labelText('labels.confirmDestructiveAction')}
+        description={labelText('labels.reusableAppconfirmdialogForDeletion')}
         confirmLabel="Confirmar"
         onConfirm={() => setSampleConfirmOpen(false)}
       />

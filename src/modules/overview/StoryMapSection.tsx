@@ -132,7 +132,7 @@ export function StoryMapSection({
             {formatNumber(totalVisibleWords, locale)} {t('common.words')}
           </span>
           <span>·</span>
-          <span>~{estimateReadingMinutes(totalVisibleWords)} min</span>
+          <span>~{estimateReadingMinutes(totalVisibleWords)} {t('labels.min')}</span>
           <span>·</span>
           <span>
             {totalDoneCount}/{visibleChapters.length} {isEn ? 'ready' : 'prontos'}
@@ -174,7 +174,7 @@ export function StoryMapSection({
               </span>
             </div>
             <span className="text-muted-foreground text-xs tabular-nums">
-              {formatNumber(words, locale)} {t('common.words')} · ~{estimateReadingMinutes(words)} min
+              {formatNumber(words, locale)} {t('common.words')} · ~{estimateReadingMinutes(words)} {t('labels.min')}
             </span>
           </CardHeader>
 
@@ -255,7 +255,7 @@ export function StoryMapSection({
                         {formatNumber(chWords, locale)}
                       </div>
                       <div className="text-muted-foreground text-xs tabular-nums">
-                        ~{estimateReadingMinutes(chWords)} min
+                        ~{estimateReadingMinutes(chWords)} {t('labels.min')}
                       </div>
                     </div>
                     <Badge variant={status.badgeVariant} className="w-20 justify-center text-xs">

@@ -1,3 +1,4 @@
+import { useI18n } from '@/i18n'
 import { BookMarked, FileSpreadsheet, GitBranch, Sparkles } from 'lucide-react'
 import { Badge } from '@/components'
 import type { HomeTrackContent } from './home-tracks'
@@ -8,6 +9,7 @@ interface HomeNonFictionShowcaseProps {
 }
 
 export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcaseProps) {
+  const { t: labelText } = useI18n()
   return (
     <section id="galeria" className="space-y-12 py-16 md:py-24">
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-end">
@@ -30,24 +32,24 @@ export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcase
         <div className="flex flex-col justify-between gap-5 lg:col-span-5">
           <div className="flex items-start gap-4">
             <div className="bg-paper text-paper-foreground book-cover-3d border-border/80 flex aspect-[3/4] w-28 shrink-0 flex-col justify-between rounded-lg border p-3.5">
-              <span className="font-mono text-[9px] tracking-widest uppercase opacity-65">
+              <span className="font-mono text-xs tracking-widest uppercase opacity-65">
                 {isEn ? 'Method · A5' : 'Método · A5'}
               </span>
               <div className="space-y-1">
                 <p className="font-serif text-sm leading-tight font-semibold">
                   {isEn ? 'Active Listening' : 'Escuta Ativa'}
                 </p>
-                <p className="text-[10px] leading-tight opacity-75">
+                <p className="text-xs leading-tight opacity-75">
                   {isEn ? '36 Skills & Practice' : '36 Habilidades & Prática'}
                 </p>
               </div>
-              <span className="border-t border-current/15 pt-1.5 font-mono text-[8px] uppercase opacity-60">
-                GW Non-Fiction
+              <span className="border-t border-current/15 pt-1.5 font-mono text-xs uppercase opacity-60">
+                {labelText('labels.gwNonFiction')}
               </span>
             </div>
 
             <div className="space-y-2">
-              <Badge variant="outline" className="text-[11px]">
+              <Badge variant="outline" className="text-xs">
                 {isEn ? 'Conceptual Example' : 'Exemplo Conceitual'}
               </Badge>
               <h3 className="font-serif text-xl leading-snug font-normal">
@@ -62,7 +64,7 @@ export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcase
           </div>
 
           <div className="bg-background/70 space-y-2 rounded-xl border p-3.5 text-xs">
-            <p className="text-muted-foreground text-[11px] font-medium tracking-wider uppercase">
+            <p className="text-muted-foreground text-xs font-medium tracking-wider uppercase">
               {isEn ? 'Structured Parts' : 'Estrutura por Partes'}
             </p>
             {(isEn
@@ -88,13 +90,13 @@ export function HomeNonFictionShowcase({ isEn, content }: HomeNonFictionShowcase
         {/* Right: Sample Non-Fiction Chapter + CSV Knowledge + Canon Principle */}
         <div className="bg-paper text-paper-foreground flex flex-col justify-between gap-4 rounded-xl border p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-current/10 pb-3">
-            <span className="font-mono text-[11px] tracking-wider uppercase opacity-70">
+            <span className="font-mono text-xs tracking-wider uppercase opacity-70">
               {isEn ? 'Ch. 6 · The Three-Second Pause' : 'Cap. 6 · A Pausa de Três Segundos'}
             </span>
-            <div className="flex items-center gap-1.5 text-[11px]">
+            <div className="flex items-center gap-1.5 text-xs">
               <span className="inline-flex items-center gap-1 rounded-full bg-teal-500/15 px-2 py-0.5 font-medium text-teal-800 dark:text-teal-300">
                 <FileSpreadsheet className="size-3" />
-                36-habilidades.csv
+                {labelText('labels.example36HabilidadesCsv')}
               </span>
               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-500/15 px-2 py-0.5 font-medium text-indigo-800 dark:text-indigo-300">
                 <BookMarked className="size-3" />

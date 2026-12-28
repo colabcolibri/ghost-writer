@@ -305,7 +305,7 @@ export function ChapterEditorView({
     documentKey: `${bookMeta.id}::${chapter.id}`,
     content,
     placeholder: t('editor.writePlaceholder'),
-    editorClassName: 'ghost-tiptap text-paper-foreground text-[18px] leading-[1.8]',
+    editorClassName: 'ghost-tiptap text-paper-foreground text-lg leading-[1.8]',
     mentionItems: editorMentionItems,
     onChangeMarkdown: (nextMarkdown) => {
       changeDraft(nextMarkdown)
@@ -920,7 +920,7 @@ export function ChapterEditorView({
             )}
 
             {mappedScope === 'chapter' ? (
-              <div className="editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-9 font-serif text-[18px] leading-[1.8] md:px-12">
+              <div className="editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-9 font-serif text-lg leading-[1.8] md:px-12">
                 {paragraphs.map((paragraph, idx) => (
                   <p
                     key={idx}
@@ -971,7 +971,7 @@ export function ChapterEditorView({
                             key={ch.id}
                             data-mapped-chapter-id={ch.id}
                             className={cn(
-                              'editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-8 font-serif text-[18px] leading-[1.8] md:px-12',
+                              'editorial-sheet bg-paper space-y-4 rounded-xl border px-8 py-8 font-serif text-lg leading-[1.8] md:px-12',
                               isActive && 'ring-primary/25 ring-2',
                             )}
                           >

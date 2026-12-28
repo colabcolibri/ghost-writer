@@ -86,13 +86,13 @@ export function CatalogCardBox({ fields, compact = false, className }: CatalogCa
     <div
       className={cn(
         'border-paper-foreground/75 text-paper-foreground mx-auto w-full max-w-[11.5cm] border font-sans leading-snug',
-        compact ? 'p-3 text-[10.5px]' : 'px-3.5 py-3 text-[9.5px]',
+        compact ? 'p-3 type-folio-large' : 'px-3.5 py-3 type-catalog-meta',
         className,
       )}
     >
       <div className="flex gap-3">
         {/* Cutter column */}
-        <div className="w-11 shrink-0 font-mono text-[0.92em] tabular-nums">
+        <div className="w-11 shrink-0 font-mono type-catalog tabular-nums">
           {fields.cutter || '—'}
         </div>
 
@@ -118,7 +118,7 @@ export function CatalogCardBox({ fields, compact = false, className }: CatalogCa
       </div>
 
       {(fields.cdd || fields.cdu) && (
-        <div className="mt-2.5 flex items-center justify-end gap-3 font-mono text-[0.9em] tabular-nums">
+        <div className="mt-2.5 flex items-center justify-end gap-3 font-mono type-note tabular-nums">
           {fields.cdd && <span>CDD {fields.cdd}</span>}
           {fields.cdu && <span>CDU {fields.cdu}</span>}
         </div>
@@ -158,13 +158,13 @@ export function CatalogPageRenderer({
       className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.8cm] py-[1.7cm]"
     >
       {/* Top: Copyright & Editorial Credits */}
-      <div className="text-paper-foreground/80 space-y-2 font-serif text-[10.5px] leading-relaxed whitespace-pre-line">
+      <div className="text-paper-foreground/80 space-y-2 font-serif type-folio-large leading-relaxed whitespace-pre-line">
         {fields.copyrightNote}
       </div>
 
       {/* Bottom: CIP Header + Standard Box + Librarian */}
       <div className="space-y-2.5">
-        <p className="text-paper-foreground/80 text-center font-sans text-[9px] font-semibold tracking-wider uppercase">
+        <p className="text-paper-foreground/80 text-center font-sans type-catalog-note font-semibold tracking-wider uppercase">
           {isEn
             ? 'Cataloging-in-Publication (CIP)'
             : 'Dados Internacionais de Catalogação na Publicação (CIP)'}
@@ -173,7 +173,7 @@ export function CatalogPageRenderer({
         <CatalogCardBox fields={fields} />
 
         {fields.librarian && (
-          <p className="text-paper-foreground/75 text-center font-sans text-[8.5px]">
+          <p className="text-paper-foreground/75 text-center font-sans type-catalog-fine">
             {fields.librarian}
           </p>
         )}

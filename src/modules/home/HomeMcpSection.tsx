@@ -127,7 +127,7 @@ export function HomeMcpSection() {
             <div className="editorial-sheet bg-card overflow-hidden rounded-xl border">
               <div className="border-border/70 flex items-center justify-between border-b px-4 py-2.5">
                 <span className="text-muted-foreground font-mono text-xs">
-                  mcp.json · 127.0.0.1:6010/mcp
+                  {t('labels.mcpJson12700')}
                 </span>
                 <button
                   type="button"
@@ -156,7 +156,7 @@ export function HomeMcpSection() {
                 <span>
                   {isEn ? 'Built-in CLI Chat + Local MCP Server' : 'Chat CLI Integrado + Servidor MCP Local'}
                 </span>
-                <span className="font-mono">40+ tools · HTTP &amp; --stdio</span>
+                <span className="font-mono">{t('labels.mcpTransports')}</span>
               </div>
             </div>
           </div>

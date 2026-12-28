@@ -1,3 +1,4 @@
+import { manuscriptStyle } from '@/lib/manuscript-style'
 import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -34,7 +35,7 @@ import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps, PageTemplateSpec } from './types'
 
 const DROP_CAP_CLASS =
-  'first-letter:float-left first-letter:mr-2 first-letter:mt-0.5 first-letter:font-serif first-letter:text-[3.1em] first-letter:leading-[0.82] first-letter:font-semibold'
+  'first-letter:float-left first-letter:mr-2 first-letter:mt-0.5 first-letter:font-serif first-letter:type-dropcap first-letter:leading-[0.82] first-letter:font-semibold'
 
 function shouldSuppressParagraphIndent(
   prevBlockType: EditorialBlock['type'] | null,
@@ -100,7 +101,7 @@ function renderSingleBlock(
             className="mx-auto w-full object-contain"
           />
           {showCaptions && image.caption && (
-            <figcaption className="text-muted-foreground mt-1.5 text-[11px] italic">
+            <figcaption className="text-muted-foreground mt-1.5 type-running italic">
               {image.caption}
             </figcaption>
           )}
@@ -387,14 +388,14 @@ export function renderProseBlocks(
   return (
     <div
       className={cn(
-        'flex w-full flex-col font-serif',
+        'type-manuscript flex w-full flex-col font-serif',
         options?.overrideTextAlign === 'center' && 'items-center text-center',
         options?.overrideTextAlign === 'right' && 'items-end text-right',
         options?.overrideTextAlign === 'left' && 'items-start text-left',
       )}
       style={{
         ...typography.proseStyle,
-        fontSize: `${layoutConfig.fontSize}px`,
+        ...manuscriptStyle(layoutConfig.fontSize),
         lineHeight: layoutConfig.lineHeight,
         gap: `${layoutConfig.paragraphGap}px`,
       }}
@@ -900,10 +901,10 @@ export function EditorialPageEngine({
       <div className={geometry.measureWidthClass} lang={effectiveLang}>
         <div
           ref={blocksMeasureRef}
-          className="flex flex-col font-serif"
+          className="type-manuscript flex flex-col font-serif"
           style={{
             ...pageTypography.proseStyle,
-            fontSize: `${layoutConfig.fontSize}px`,
+            ...manuscriptStyle(layoutConfig.fontSize),
             lineHeight: layoutConfig.lineHeight,
             gap: `${layoutConfig.paragraphGap}px`,
           }}
