@@ -1,3 +1,4 @@
+import {editorialMemory,memoryQuery} from '../../core/editorial-memory.ts'
 import { editorialReview, reviewQuery } from '../../core/editorial-review.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
@@ -31,6 +32,15 @@ const AUDIT_PASS_IDS = [
 ] as const
 
 export function registerThreadTools(server: McpServer, booksRoot: string): void {
+  server.registerTool('gw_editorial_memory', {
+    title: 'Memória editorial',
+    description: 'Consulte por chapterId e query para recuperar voz do autor, referências, escolhas intencionais, fatos e fios do livro e da coleção. Leia os registros completos em gw_get_threads pelos IDs.',
+    inputSchema: memoryQuery.shape,
+    annotations: {readOnlyHint:true,openWorldHint:false},
+  }, async input => {
+    try { return jsonResult(await editorialMemory(booksRoot,input)) }
+    catch (error) { return errorResult(error) }
+  })
   server.registerTool(
     'gw_review_overview',
     {

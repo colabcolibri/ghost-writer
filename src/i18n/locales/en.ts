@@ -259,6 +259,7 @@ export const en: TranslationDict = {
     save: 'Save reviewed text',
   },
   desk: {
+    staleEdit: 'This chapter changed. Request a fresh suggestion before applying it.',
     triage: 'Editorial triage',
     modelHint: 'Used when you request a review priority. Other apps using the same Ghost profile share this decision setting. Chat keeps its own model.',
     autoModel: 'Automatic · decision profile or default model',

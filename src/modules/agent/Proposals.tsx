@@ -10,6 +10,7 @@ type Suggestion = {
   search: string
   replace: string
   reason: string
+  stale: boolean
   version: string
 }
 export function Proposals({
@@ -72,6 +73,7 @@ export function Proposals({
           <article key={item.id} className="space-y-3 border-b py-4 text-sm">
             <h3 className="font-semibold">{item.title}</h3>
             <p>{item.reason}</p>
+            {item.stale && <p role="status" className="text-muted-foreground">{t('desk.staleEdit')}</p>}
             <div className="grid gap-3 md:grid-cols-2">
               <div className="min-w-0 rounded-xl bg-muted p-4">
                 <h4 className="mb-2 font-semibold">{t('suggestions.before')}</h4>
@@ -93,7 +95,7 @@ export function Proposals({
               >
                 {t('suggestions.reject')}
               </Button>
-              <Button size="sm" disabled={busy} onClick={() => void review(item, 'accept')}>
+              <Button size="sm" disabled={busy || item.stale} onClick={() => void review(item, 'accept')}>
                 {t('suggestions.accept')}
               </Button>
             </div>

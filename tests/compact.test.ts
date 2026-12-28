@@ -50,6 +50,11 @@ test('Compact writer preserves direct calls and scopes nested operations', async
   const review = await load('gw_action', { name: 'gw_review_overview', args: { scope: 'book' } })
   assert.equal(review.rows[0].id, 'cap-01')
   assert.ok(!JSON.stringify(review).includes('Sunrise'))
+  const memory=await load('gw_action',{name:'gw_editorial_memory',args:{chapterId:'cap-01',query:'Sunrise'}})
+  assert.equal(memory.bookId,id)
+  assert.equal(memory.chapter.id,'cap-01')
+  assert.ok(!JSON.stringify(memory).includes('Sunrise'))
+  assert.ok((await call('gw_action',{name:'gw_editorial_memory',args:{bookId:other.id}})).isError)
   const issues = await load('gw_action', { name: 'gw_get_threads', args: { section: 'issues' } })
   assert.equal(issues.total, 0)
   assert.ok(

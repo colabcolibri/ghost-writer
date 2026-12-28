@@ -70,6 +70,7 @@ export function createGhostWriterMcpServer(
   booksRoot: string,
   scope?: McpBookScope,
   compact = false,
+  mcpUrl?: string,
 ): McpServer {
   const server = new McpServer(
     {
@@ -85,13 +86,13 @@ export function createGhostWriterMcpServer(
     installMcpScopeGuard(server, scope)
   }
   if (scope && compact) {
-    registerCompact(server, scope, () => registerAllModules(server, booksRoot),
-      () => createGhostWriterMcpServer(booksRoot, scope))
-  } else registerAllModules(server, booksRoot)
+    registerCompact(server, scope, () => registerAllModules(server, booksRoot, undefined, scope, mcpUrl),
+      () => createGhostWriterMcpServer(booksRoot, scope, false, mcpUrl))
+  } else registerAllModules(server, booksRoot, undefined, scope, mcpUrl)
   return server
 }
 
-function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (cat: string) => void): void {
+function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (cat: string) => void, scope?: McpBookScope, mcpUrl?: string): void {
   onCategory?.('Guias')
   registerEditorialResources(server)
   onCategory?.('Livros & Configuração')
@@ -111,7 +112,7 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   onCategory?.('Histórico Git')
   registerHistoryTools(server, booksRoot)
   onCategory?.('Subagentes em Paralelo')
-  registerSubtaskTools(server, booksRoot)
+  registerSubtaskTools(server, booksRoot, mcpUrl, scope)
   onCategory?.('Skills (agentskills.io)')
   registerSkillDirectoryTools(server, {
     prefix: 'gw',

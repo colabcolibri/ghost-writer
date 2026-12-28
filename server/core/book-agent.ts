@@ -1,6 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   ensureManagedMcpConfig,
+  listSubtasks,
+  withWriteLock,
   ensureWorkspaceAgyMcpPlugin,
   handleAgentChatStream as coreHandleAgentChatStream,
   signMcpScopeUrl,
@@ -57,8 +59,27 @@ export async function handleBookAgentChatStream(
 }
 
 export async function spawnBookSubtask(input: SpawnSubtaskInput) {
-  return coreSpawnSubtask({
-    ...input,
-    resolveScope: input.resolveScope ?? resolveScopedAgentEnv,
+  return withWriteLock('gw:spawn', async () => {
+    const active = await listSubtasks({
+      bookId: input.bookId,
+      threadId: input.threadId,
+      status: 'running',
+    })
+    const existing = active.find(
+      (task) =>
+        task.source === 'gw' &&
+        task.bookId === input.bookId &&
+        task.prompt === input.prompt.trim() &&
+        task.role === input.role.trim() &&
+        task.title === input.title.trim() &&
+        (!input.providerId || task.providerId === input.providerId) &&
+        (!input.model || task.model === input.model),
+    )
+    if (existing) return existing
+    return coreSpawnSubtask({
+      ...input,
+      maxConcurrent: input.maxConcurrent ?? 3,
+      resolveScope: input.resolveScope ?? resolveScopedAgentEnv,
+    })
   })
 }

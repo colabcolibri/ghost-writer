@@ -51,10 +51,13 @@ test('proposal approval checks revision, rejection preserves text and replacemen
     replace: '$&',
     reason: 'literal',
   }
-  await propose(root, change)
+  const pair=await Promise.all([propose(root, change),propose(root,change)])
+  assert.equal(pair[0].id,pair[1].id)
   assert.equal(await read(), 'First')
   const [item] = await listProposals(root, id)
+  assert.equal(item.stale,false)
   await saveChapter(root, id, 'cap-01', 'Second')
+  assert.equal((await listProposals(root,id))[0].stale,true)
   await assert.rejects(decide(root, id, { ...item, action: 'accept' }))
   await decide(root, id, { ...item, action: 'reject' })
   assert.equal(await read(), 'Second')

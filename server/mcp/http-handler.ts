@@ -34,7 +34,9 @@ export async function handleMcpHttpRequest(
         : undefined
       const compact = process.env.GW_MCP_MODE !== 'classic' && verifiedScope.verified &&
         !!verifiedScope.workspaceId && reqUrl.searchParams.get('catalog') === 'compact'
-      return createGhostWriterMcpServer(booksRoot, scope, compact)
+      const port = req.socket.localPort
+      const endpoint = port ? `http://127.0.0.1:${port}/mcp` : undefined
+      return createGhostWriterMcpServer(booksRoot, scope, compact, endpoint)
     },
   })
   await handler(req, res)

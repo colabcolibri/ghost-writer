@@ -48,16 +48,26 @@ async function check(root: string, item: Proposal) {
 }
 export async function propose(root: string, input: Proposal) {
   const item = proposal.parse(input)
-  const { dir } = await store(root, item.bookId)
-  const title = await check(root, item)
-  const id = randomUUID()
-  await writeJson(path.join(dir, id + '.json'), {
-    ...item,
-    id,
-    title,
-    createdAt: new Date().toISOString(),
+  const { dir, gitRoot } = await store(root, item.bookId)
+  return withWriteLock('book:' + gitRoot, async () => {
+    const title = await check(root, item)
+    const previous = (await pending(root, item.bookId)).find(
+      (p) =>
+        p.chapterId === item.chapterId &&
+        p.expectedRevision === item.expectedRevision &&
+        p.search === item.search &&
+        p.replace === item.replace,
+    )
+    if (previous) return { id: previous.id, status: 'pending' }
+    const id = randomUUID()
+    await writeJson(path.join(dir, id + '.json'), {
+      ...item,
+      id,
+      title,
+      createdAt: new Date().toISOString(),
+    })
+    return { id, status: 'pending' }
   })
-  return { id, status: 'pending' }
 }
 async function load(dir: string, bookId: string, id: string) {
   const file = path.join(dir, z.uuid().parse(id) + '.json')
@@ -93,8 +103,18 @@ export async function decide(root: string, bookId: string, input: unknown) {
   })
 }
 export async function listProposals(root: string, bookId: string) {
-  return (await pending(root, bookId)).map((item) => ({
+  const revisions = new Map<string, string>()
+  const items = await pending(root, bookId)
+  for (const id of new Set(items.map((item) => item.chapterId))) {
+    try {
+      revisions.set(id, chapterRevision((await readChapter(root, bookId, id)).content))
+    } catch {
+      /* Missing chapters may still have proposals to discard. */
+    }
+  }
+  return items.map((item) => ({
     ...item,
+    stale: revisions.get(item.chapterId) !== item.expectedRevision,
     version: chapterRevision(JSON.stringify(item)),
   }))
 }

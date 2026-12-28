@@ -1,11 +1,7 @@
+import type { McpBookScope } from '../scope-guard.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import {
-  cancelSubtask,
-  getSubtask,
-  listSubtasks,
-  type AgentProviderId,
-} from '@ghost/engine'
+import { cancelSubtask, getSubtask, listSubtasks, type AgentProviderId } from '@ghost/engine'
 import { spawnBookSubtask as spawnSubtask } from '../../core/book-agent.ts'
 import { errorResult, jsonResult, requireField } from '../helpers.ts'
 
@@ -13,7 +9,17 @@ export function registerSubtaskTools(
   server: McpServer,
   booksRoot: string,
   mcpUrl = 'http://127.0.0.1:6010/mcp',
+  scope?: McpBookScope,
 ): void {
+  async function scopedTask(id: string) {
+    const task = await getSubtask(id)
+    if (
+      !task ||
+      (scope && (!task.bookId || !scope.allowedBookIds.has(task.bookId) || task.source !== 'gw'))
+    )
+      throw Error('Sub-task indisponível neste escopo.')
+    return task
+  }
   server.registerTool(
     'gw_get_subtasks',
     {
@@ -23,7 +29,7 @@ export function registerSubtaskTools(
       inputSchema: {
         taskId: z.string().optional(),
         threadId: z.string().optional(),
-        bookId: z.string().optional(),
+        bookId: z.string().trim().min(1).optional(),
         status: z.enum(['running', 'done', 'error', 'cancelled']).optional(),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
@@ -31,11 +37,12 @@ export function registerSubtaskTools(
     async ({ taskId, threadId, bookId, status }) => {
       try {
         if (taskId) {
-          const task = await getSubtask(taskId)
-          if (!task) throw new Error(`Sub-task "${taskId}" não encontrada.`)
-          return jsonResult(task)
+          return jsonResult(await scopedTask(taskId))
         }
-        const tasks = await listSubtasks({ threadId, bookId, status })
+        const records = await listSubtasks({ threadId, bookId: bookId ?? scope?.scopeBookId, status })
+        const tasks = scope
+          ? records.filter((t) => t.source === 'gw' && t.bookId && scope.allowedBookIds.has(t.bookId))
+          : records
         return jsonResult({
           count: tasks.length,
           runningCount: tasks.filter((t) => t.status === 'running').length,
@@ -71,7 +78,7 @@ export function registerSubtaskTools(
         action: z.enum(['spawn', 'cancel']),
         taskId: z.string().optional().describe('[cancel] ID da sub-task'),
         threadId: z.string().optional().describe('[spawn] ID da thread atual do Studio'),
-        bookId: z.string().optional().describe('[spawn] ID do livro em foco'),
+        bookId: z.string().trim().min(1).optional().describe('[spawn] ID do livro em foco'),
         title: z.string().optional().describe('[spawn] Título curto da tarefa'),
         role: z.string().optional().describe('[spawn] Papel especialista do sub-agente'),
         prompt: z.string().optional().describe('[spawn] Instruções completas e autocontidas'),
@@ -84,6 +91,7 @@ export function registerSubtaskTools(
       try {
         if (action === 'cancel') {
           const id = requireField(taskId, 'taskId', 'action="cancel"')
+          await scopedTask(id)
           const task = await cancelSubtask(id)
           if (!task) throw new Error(`Sub-task "${id}" não encontrada.`)
           return jsonResult({ ok: true, taskId: task.id, status: task.status })
@@ -96,7 +104,7 @@ export function registerSubtaskTools(
 
         const record = await spawnSubtask({
           threadId: reqThreadId,
-          bookId,
+          bookId: bookId ?? scope?.scopeBookId,
           title: reqTitle,
           role: reqRole,
           prompt: reqPrompt,

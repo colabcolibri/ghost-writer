@@ -257,6 +257,7 @@ export const ptBR = {
     save: 'Salvar texto revisado',
   },
   desk: {
+    staleEdit: 'O capítulo mudou. Peça uma sugestão atualizada antes de aplicar.',
     triage: 'Triagem editorial',
     modelHint: 'Modelo usado ao pedir uma prioridade na revisão. A preferência de decisão é compartilhada com outros apps que usam o mesmo perfil Ghost. O chat mantém seu próprio modelo.',
     autoModel: 'Automático · perfil de decisão ou modelo padrão',

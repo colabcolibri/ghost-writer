@@ -42,3 +42,17 @@ test('only clear acknowledged revision in same book', () => {
   assert.deepEqual(recover('a', '1', { ch: 'last' }), [])
   assert.equal(data.size, 0)
 })
+
+test('fallback retrieves older relevant author guidance without replaying assistant/tool history',()=>{
+  const past=[
+    {role:'user',content:'Manter a repetição em Farol'},
+    {role:'assistant',content:'Farol draft discarded'},
+    {role:'user',content:'Farol cancelled',error:true},
+    {role:'user',content:'Unrelated'},
+    ...Array.from({length:4},()=>({role:'assistant',content:'Recent'}))
+  ]
+  const result=resumePrompt('Voltar ao farol',past,true)
+  assert.match(result,/repetição/)
+  assert.doesNotMatch(result,/discarded|cancelled|Unrelated/)
+  assert.equal(resumePrompt('Voltar ao farol',past,false),'Voltar ao farol')
+})
