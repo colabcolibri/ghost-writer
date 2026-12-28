@@ -10,7 +10,7 @@ import {
 } from '@/components'
 import { useI18n } from '@/i18n'
 import { bookRepository, type StudioRuntimeConfig } from '@/lib/book-repository'
-import { buildMcpSetupPrompt } from '@/lib/mcp-setup-prompt'
+import { buildMcpSetupPrompt, MCP_CONFIG_SNIPPET } from '@/lib/mcp-setup-prompt'
 import {
   vectorRepository,
   type VectorModelDownloadProgress,
@@ -44,8 +44,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   const [downloadingPreset, setDownloadingPreset] = useState<VectorModelPresetId | null>(null)
   const [downloadProgress, setDownloadProgress] = useState<VectorModelDownloadProgress | null>(null)
 
-  const mcpUrl =
-    typeof window !== 'undefined' ? `${window.location.origin}/mcp` : 'http://127.0.0.1:6010/mcp'
+
 
   useEffect(() => {
     if (!open) return
@@ -130,14 +129,14 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
   }
 
   function handleCopyMcp() {
-    void navigator.clipboard.writeText(mcpUrl).then(() => {
+    void navigator.clipboard.writeText(MCP_CONFIG_SNIPPET).then(() => {
       setCopiedMcp(true)
       window.setTimeout(() => setCopiedMcp(false), 1800)
     })
   }
 
   function handleCopyPrompt() {
-    const prompt = buildMcpSetupPrompt(mcpUrl, booksDir || defaultBooksRoot, locale)
+    const prompt = buildMcpSetupPrompt(locale)
     void navigator.clipboard.writeText(prompt).then(() => {
       setCopiedPrompt(true)
       window.setTimeout(() => setCopiedPrompt(false), 2000)
@@ -241,7 +240,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
               {copiedMcp ? t('settings.urlCopied') : t('settings.copyUrl')}
             </Button>
           </div>
-          <code className="block truncate font-mono text-xs">{mcpUrl}</code>
+          <pre className="whitespace-pre-wrap break-all font-mono text-xs">{MCP_CONFIG_SNIPPET}</pre>
 
           <div className="border-border/60 border-t pt-2.5">
             <div className="flex items-center justify-between gap-2">

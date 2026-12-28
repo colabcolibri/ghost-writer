@@ -973,7 +973,10 @@ function WriterApp() {
         onNavigateGwLink={(href) => {
           const routePart = href.replace(/^gw:\/\//i, '').replace(/^\/+/, '')
           const [kind, target] = routePart.split('/')
-          if (kind === 'chapter' && target) {
+          if(kind==='research'){
+            setAgentChatOpen(false)
+            overview({research:target||undefined})
+          } else if (kind === 'chapter' && target) {
             handleSelectChapter(decodeURIComponent(target))
           } else if (kind === 'character' && target) {
             setFocusedCharacterId(decodeURIComponent(target))

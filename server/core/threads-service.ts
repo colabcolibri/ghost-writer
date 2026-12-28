@@ -1,3 +1,4 @@
+import { canonCategoryId } from '../../src/lib/canon-categories.ts'
 import {auditPolicy} from './audit-policy.ts'
 import {engineVersion,type categories} from '../../src/lib/evaluation/index.ts'
 import {chapterRevision} from './chapter-revision.ts'
@@ -316,7 +317,7 @@ export async function upsertCanonFact(
   const record: CanonFactRecord = {
     id,
     statement: input.statement.trim(),
-    category: input.category?.trim() || existing?.category || '',
+    category: canonCategoryId(input.category?.trim() || existing?.category || ''),
     ...(status ? { status } : {}),
     notes: input.notes !== undefined ? input.notes.trim() : existing?.notes || '',
     sourceBookId: input.sourceBookId || existing?.sourceBookId || bookId,

@@ -1,3 +1,4 @@
+import { canonCategoryId, canonCategoryKeys } from '@/lib/canon-categories'
 import {AuditHistory} from './AuditHistory'
 import {AuditContext} from './useAuditLabels'
 import {engineVersion} from '@/lib/evaluation'
@@ -303,7 +304,7 @@ export function BookThreadsView({
   function openEditCanonDialog(fact: CanonFact) {
     setEditingCanon(fact)
     setNewCanonText(fact.statement)
-    setNewCanonCategory(fact.category || '')
+    setNewCanonCategory(canonCategoryId(fact.category || ''))
     setNewCanonStatus(fact.status || 'established')
     setNewCanonSourceChapterId(fact.sourceChapterId || '')
     setNewCanonSourceRef(fact.sourceRef || '')
@@ -349,24 +350,10 @@ export function BookThreadsView({
     setCanonDialogOpen(false)
   }
 
-  const CANON_CATEGORY_LABELS: Record<string, string> = {
-    world: t('threads.canonCatWorld'),
-    geography: t('threads.canonCatGeography'),
-    location: t('threads.canonCatLocation'),
-    organization: t('threads.canonCatOrganization'),
-    rule: t('threads.canonCatRule'),
-    world_rule: t('threads.canonCatWorldRule'),
-    timeline: t('threads.canonCatTimeline'),
-    calendar: t('threads.canonCatCalendar'),
-    character: t('threads.canonCatCharacter'),
-    object: t('threads.canonCatObject'),
-    terminology: t('threads.canonCatTerminology'),
-    plot_fact: t('threads.canonCatPlotFact'),
-    thesis: t('threads.canonCatThesis'),
-    principle: t('threads.canonCatPrinciple'),
-    evidence: t('threads.canonCatEvidence'),
-    case_study: t('threads.canonCatCaseStudy'),
-  }
+  const categoryLabels = useMemo(
+    () => new Map(Object.entries(canonCategoryKeys).map(([id, key]) => [id, t(key)])),
+    [t],
+  )
 
   const latestAuditByPass = useMemo(() => {
     const map = new Map<string, { ranAt: string; summary?: string }>()
@@ -468,8 +455,8 @@ export function BookThreadsView({
   )
 
   const filteredCanon = useMemo(
-    () => filterCanonFacts(data.canon, canonFilters),
-    [data.canon, canonFilters],
+    () => filterCanonFacts(data.canon, canonFilters, categoryLabels),
+    [data.canon, canonFilters, categoryLabels],
   )
 
   return (
@@ -1035,7 +1022,7 @@ export function BookThreadsView({
                           : filteredCanon[0]?.id === fact.id
                         : filteredCanon[0]?.id === fact.id
                       const catLabel = fact.category
-                        ? CANON_CATEGORY_LABELS[fact.category] || fact.category
+                        ? categoryLabels.get(canonCategoryId(fact.category)) || fact.category
                         : null
                       const visual = getCanonCategoryVisual(fact.category)
                       const isSuperseded = fact.status === 'superseded'
@@ -1125,7 +1112,7 @@ export function BookThreadsView({
                     ? chapterById.get(selectedFact.sourceChapterId)
                     : undefined
                   const catLabel = selectedFact.category
-                    ? CANON_CATEGORY_LABELS[selectedFact.category] || selectedFact.category
+                    ? categoryLabels.get(canonCategoryId(selectedFact.category)) || selectedFact.category
                     : null
                   return (
                     <CanonFactCard
@@ -1382,7 +1369,7 @@ export function BookThreadsView({
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">{t('threads.canonCategoryNone')}</SelectItem>
-                  {Object.entries(CANON_CATEGORY_LABELS).map(([k, label]) => (
+                  {[...categoryLabels].map(([k, label]) => (
                     <SelectItem key={k} value={k}>
                       {label}
                     </SelectItem>

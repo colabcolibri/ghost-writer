@@ -1,3 +1,5 @@
+import {researchLibrary} from './core/research.ts'
+import {researchCommand} from './research-handler.ts'
 import {coauthorRequest} from './coauthor-handler.ts'
 import {chapterHistory} from './core/chapter-history.ts'
 import { planReview } from './core/review-planner.ts'
@@ -801,6 +803,18 @@ export function createWriterApiDispatcher(options: {
           const loc = await resolveBookLocation(booksRoot, bookId)
           const { bookDir, gitRoot } = loc
 
+          if (parts[1] === 'research' && parts.length === 2) {
+            if(method==='GET')return sendJson(res,200,await researchLibrary(booksRoot,bookId))
+            if(method==='POST'){
+              try{
+                const result=await researchCommand(booksRoot,bookId,await readBody(req))
+                emitLiveTopics(['knowledge','history'])
+                return sendJson(res,200,result)
+              }catch(err){
+                return sendJson(res,400,{error:err instanceof Error?err.message:'Research unavailable'})
+              }
+            }
+          }
           // DELETE /api/books/:bookId
           if (method === 'DELETE' && parts.length === 1) {
             await archiveBook(booksRoot, bookId, 'trash')

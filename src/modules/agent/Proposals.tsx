@@ -66,7 +66,7 @@ export function Proposals({
   }
   return (
     <>
-      <Button size="sm" variant="ghost" onClick={() => void review()} disabled={busy}>
+      <Button size="sm" className="h-8 gap-1.5 px-2" variant="ghost" onClick={() => void review()} disabled={busy}>
         <FileCheck2 />
         {t('suggestions.title')}
       </Button>

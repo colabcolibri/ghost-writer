@@ -1,3 +1,4 @@
+import { canonCategoryKeys } from '../../../src/lib/canon-categories.ts'
 import {editorialMemory,memoryQuery} from '../../core/editorial-memory.ts'
 import { editorialReview, reviewQuery } from '../../core/editorial-review.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -129,7 +130,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .string()
           .optional()
           .describe(
-            '[thread] plot|character_arc|mystery|theme|object | [canon] rule|fact|relationship|object|world_law|thesis|principle|evidence|case_study|terminology',
+            '[thread] plot|character_arc|mystery|theme|object | [canon] ' + Object.keys(canonCategoryKeys).join('|'),
           ),
         status: z
           .string()

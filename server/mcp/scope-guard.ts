@@ -27,7 +27,9 @@ export async function resolveMcpBookScope(
       const raw = await fs.readFile(path.join(loc.collectionDir, 'collection.json'), 'utf-8')
       const col = JSON.parse(raw) as { tomes?: Array<{ bookId?: string }> }
       for (const tome of col.tomes || []) {
-        if (tome.bookId) allowedBookIds.add(tome.bookId)
+        if (!tome.bookId || tome.bookId === scopeBookId) continue
+        const sibling = await resolveBookLocation(booksRoot, tome.bookId)
+        if (sibling.collectionDir === loc.collectionDir) allowedBookIds.add(tome.bookId)
       }
     } catch {
       // keep at least scopeBookId if collection.json cannot be read
@@ -37,7 +39,7 @@ export async function resolveMcpBookScope(
   return {
     scopeBookId,
     collectionId: loc.collectionId || undefined,
-    scopeDir: loc.collectionDir || loc.bookDir,
+    scopeDir: loc.bookDir,
     allowedBookIds,
     allowedCollectionIds,
   }
@@ -64,6 +66,15 @@ export function installMcpScopeGuard(server: McpServer, scope: McpBookScope): vo
     listFilters: {
       books: scope.allowedBookIds,
       collections: scope.allowedCollectionIds,
+    },
+    authorizeTool: (_name, args) => {
+      const references = [args.locations, args.beats].flatMap((rows) =>
+        Array.isArray(rows) ? rows.flatMap((row) => (row?.bookId ? [row.bookId] : [])) : [],
+      )
+      if (Array.isArray(args.bookIds)) references.push(...args.bookIds)
+      if (references.some((id) => !scope.allowedBookIds.has(id)))
+        return 'Acesso negado: volume fora do escopo.'
+      return null
     },
     blockedActions: [
       {

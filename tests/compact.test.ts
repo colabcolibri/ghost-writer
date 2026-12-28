@@ -47,6 +47,11 @@ test('Compact writer preserves direct calls and scopes nested operations', async
     assert.ok(!result.isError, JSON.stringify(result.content))
     return JSON.parse((result.content as { text: string }[])[0].text)
   }
+  const savedResearch=await load('gw_action',{name:'gw_record_research',args:{question:'Cartas da ilha',summary:'Manuscrito encontrado'}})
+  assert.ok(savedResearch.saved)
+  const reused=await load('gw_execute',{reads:[{name:'gw_research',args:{query:'cartas'}}]})
+  assert.ok(JSON.stringify(reused).includes(savedResearch.id))
+  assert.ok((await call('gw_action',{name:'gw_record_research',args:{bookId:other.id,question:'X',summary:'other'}})).isError)
   const { editSkill } = await import('../server/core/coauthor-skills.ts')
   const skill = (
     await editSkill(root, {
@@ -147,7 +152,7 @@ test('Compact writer preserves direct calls and scopes nested operations', async
   assert.ok((await readChapter(root, id, 'cap-01')).content.startsWith('# Dawn'))
 })
 
-test('signed streamable HTTP negotiates compact tools, unsigned clients keep native catalog', async (t) => {
+test('HTTP exposes book tools only to the signed workspace and never to the global connection', async (t) => {
   const { createServer } = await import('node:http')
   const { signMcpScopeUrl } = await import('@ghost/engine')
   const { StreamableHTTPClientTransport } =
@@ -167,18 +172,33 @@ test('signed streamable HTTP negotiates compact tools, unsigned clients keep nat
   const address = server.address()
   assert.ok(address && typeof address !== 'string')
   const url = 'http://127.0.0.1:' + address.port + '/mcp'
-  for (const signed of [true, false]) {
-    const endpoint = new URL(signed ? signMcpScopeUrl(url, { workspaceId: id }) : url)
-    endpoint.searchParams.set('catalog', 'compact')
+  const other = await createBook(root, { title: 'Another book' })
+  await saveChapter(root,other.id,'cap-01','Private original')
+  const signed = signMcpScopeUrl(url, {workspaceId:id})
+  const connect = async (target: string) => {
     const client = new Client({ name: 'qa', version: '1' })
-    try {
-      await client.connect(new StreamableHTTPClientTransport(endpoint))
-      assert.equal(
-        (await client.listTools()).tools.some((tool) => tool.name === 'gw_discover'),
-        signed,
-      )
-    } finally {
-      await client.close()
+    t.after(() => client.close())
+    await client.connect(new StreamableHTTPClientTransport(new URL(target)))
+    return client
+  }
+  const overview = (bookId:string) => ({ name:'gw_get_book_overview',arguments:{bookId} })
+  const write = {name:'gw_mutate_chapter',arguments:{action:'save',bookId:other.id,chapterId:'cap-01',content:'Should not be saved'}}
+  const [book, classic] = await Promise.all([connect(signed+'&catalog=compact'),connect(signed)])
+  assert.ok((await book.listTools()).tools.some(tool=>tool.name==='gw_discover'))
+  for (const client of [book,classic]) {
+    assert.ok(!(await client.callTool(overview(id))).isError)
+    assert.match(JSON.stringify((await client.callTool(overview(other.id))).content),/Acesso negado/)
+    assert.match(JSON.stringify((await client.callTool(write)).content),/Acesso negado/)
+  }
+  const listing=await classic.callTool({name:'gw_list_books',arguments:{}})
+  assert.ok(!JSON.stringify(listing.content).includes(other.id))
+  for (const target of [url,url+'?scopeBook='+other.id,url+'?workspaceId='+other.id,signed+'&scopeBook='+other.id,signed+'&workspaceId='+other.id,signed+'x']) {
+    const global = await connect(target)
+    assert.ok(!global.getServerCapabilities()?.tools)
+    assert.ok((await global.listResources()).resources.length)
+    for (const request of [overview(other.id),write]) {
+      await assert.rejects(global.callTool(request),/method not found|does not support|not supported/i)
     }
   }
+  assert.equal((await readChapter(root,other.id,'cap-01')).content,'Private original')
 })

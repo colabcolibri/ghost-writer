@@ -20,6 +20,7 @@ interface Props {
   flush: () => Promise<boolean>
   onOpen: (id: string) => void
   ask: (prompt: string) => void
+  onResearch:()=>void
   onIssues: (id?:string) => void
 }
 export function ReviewDesk(props: Props) {
@@ -32,7 +33,7 @@ function Report({
   flush,
   onOpen,
   ask,
-  onIssues,
+  onIssues,onResearch,
   scope,
   switchTo,
 }: Props & { scope: ReviewScope; switchTo: (scope: ReviewScope) => void }) {
@@ -128,6 +129,9 @@ function Report({
         </p>
       )}
       <ReviewSummary report={r} kind={kind} onIssues={()=>onIssues()} />
+      {r.research && <Button variant="outline" className="h-auto whitespace-normal text-left" onClick={onResearch}>
+        {locale==='en'?'Check research':'Conferir pesquisas'} · {r.research.pending} {locale==='en'?'references to check':'referências a conferir'} · {r.research.gaps} {locale==='en'?'gaps':'lacunas'}
+      </Button>}
       {Boolean(r.priorities?.length) && (
         <section className="divide-y rounded-xl border bg-card px-4">
           <h3 className="py-3 font-semibold">

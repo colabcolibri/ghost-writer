@@ -279,8 +279,8 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                         </p>
                         <p className="text-muted-foreground text-xs leading-relaxed">
                           {isEn
-                            ? 'Point Antigravity, Claude, Codex, Gemini, or Cursor to the local endpoint.'
-                            : 'Aponte Antigravity, Claude, Codex, Gemini ou Cursor para o endpoint local.'}
+                            ? 'Use the built-in Coauthor or configure an external client via stdio --book <id>.'
+                            : 'Use o Coautor integrado ou configure o cliente externo via stdio --book <id>.'}
                         </p>
                       </div>
                       <div className="bg-surface rounded-lg border p-3.5 space-y-1">
@@ -313,8 +313,8 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                     title={isEn ? '1. Overview & Connection' : '1. Conexão & Instruções Globais'}
                     subtitle={
                       isEn
-                        ? 'Streamable HTTP endpoint and automatic rules injected into every connected AI client.'
-                        : 'Endpoint Streamable HTTP e regras automáticas recebidas por qualquer agente ao conectar.'
+                        ? 'The public endpoint serves guides only. Book tools require a scoped session.'
+                        : 'O endereço público oferece apenas guias. O acesso às ferramentas exige uma sessão vinculada ao livro.'
                     }
                   />
 
@@ -347,7 +347,7 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <AppCard
-                      title={isEn ? 'Local Streamable HTTP Endpoint' : 'Endpoint Local (Streamable HTTP)'}
+                      title={isEn ? 'Public guides' : 'Guias públicos'}
                       description={`${docs.serverName} v${docs.version}`}
                       headerAction={
                         <AppButton
@@ -369,8 +369,8 @@ export function McpDocsView({ theme, onToggleTheme, onBack }: McpDocsViewProps) 
                       title={isEn ? 'Supported Clients' : 'Clientes Compatíveis'}
                       description={
                         isEn
-                          ? 'Zero manual duplication: any MCP client sees the exact same tools and guides.'
-                          : 'Qualquer cliente MCP conectado recebe exatamente as mesmas tools e protocolos.'
+                          ? 'Available tools depend on the connection and authorized book.'
+                          : 'O catálogo varia conforme a conexão e o livro autorizado.'
                       }
                     >
                       <div className="flex flex-wrap gap-2">

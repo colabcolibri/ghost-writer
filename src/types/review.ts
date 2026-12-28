@@ -14,6 +14,7 @@ export interface ReviewRow extends ReviewTotals {
   revision?: string
 }
 export interface ReviewReport extends ReviewTotals {
+  research?: {records:number;pending:number;gaps:number;revision:string}
   bookKind: import('../lib/evaluation/index').BookKind
   editorialProfiles: import('../lib/evaluation/index').Profile[]
   sourceRevision:string

@@ -214,11 +214,11 @@ export function getPresetsByGroup(group: SectionGroup): SectionPreset[] {
 export function inferChapterPresetId(chapter: {
   kind?: ChapterKind
   presetId?: SectionPresetId
+  preset?: string
   title?: string
 }): SectionPresetId {
-  if (chapter.presetId && SECTION_PRESETS.some((p) => p.id === chapter.presetId)) {
-    return chapter.presetId
-  }
+  const preset = getSectionPreset(chapter.presetId ?? chapter.preset)
+  if (preset) return preset.id
   if (chapter.kind === 'cover') return 'capa'
   if (chapter.kind === 'toc') return 'sumario'
   if (chapter.kind === 'catalog') return 'ficha-catalografica'
@@ -258,6 +258,19 @@ export function getChapterSectionGroup(kind?: ChapterKind): SectionGroup {
   if (kind === 'backmatter') return 'post'
   if (kind === 'promo') return 'promo'
   return 'text'
+}
+
+export function supportsDropCap(kind: ChapterKind = 'chapter') {
+  return kind !== 'cover' && kind !== 'toc' && kind !== 'catalog'
+}
+
+export function resolveDropCap(
+  section: { kind?: ChapterKind; presetId?: SectionPresetId; preset?: string; dropCap?: boolean },
+  bookEnabled: boolean,
+) {
+  const kind = section.kind ?? getSectionPreset(section.presetId ?? section.preset)?.kind ?? 'chapter'
+  if (!supportsDropCap(kind)) return false
+  return section.dropCap ?? (kind === 'chapter' && bookEnabled)
 }
 
 export function resolveChapterPageAlignment(chapter: {

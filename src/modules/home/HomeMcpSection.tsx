@@ -4,13 +4,7 @@ import { Check, ChevronDown, Copy, Crosshair, FolderLock, History, Terminal } fr
 import { useI18n } from '@/i18n'
 import { HomeProviderStrip } from './HomeProviderStrip'
 
-const MCP_CONFIG_SNIPPET = `{
-  "mcpServers": {
-    "ghost-writer": {
-      "url": "http://127.0.0.1:6010/mcp"
-    }
-  }
-}`
+import { MCP_CONFIG_SNIPPET } from '@/lib/mcp-setup-prompt'
 
 export function HomeMcpSection() {
   const { t, locale } = useI18n()

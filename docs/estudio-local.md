@@ -18,7 +18,7 @@ Ao abrir um livro, continue no último capítulo usado neste navegador. Em **Fer
 - **Organizar** reúne mapa, fichas, fios ou argumentos, imagens, diretrizes e fontes. Uma ficha local prevalece sobre a da coleção com o mesmo identificador. As duas origens são consideradas na leitura do Coautor e na revisão.
 - **Revisar** mostra até três sugestões abertas por gravidade e atualização. Ver sugestão abre a ficha do alerta. Comparar versões consulta o histórico de um capítulo. Comparar com próximo mostra a passagem entre dois textos da página. Para comparar entre páginas, selecione os dois números na ordem desejada.
 - **Publicar** reúne capa, diagramação, leitor, PDF e exportação web. Exportar cria arquivos locais. Compartilhar é uma ação separada.
-- **Preferências → Inteligência artificial** abre as conexões do Coautor. Tarefas e atividade ficam nas opções da conversa. A integração MCP e o modelo da busca local estão nas opções avançadas das configurações.
+- **Preferências → Inteligência artificial** abre as conexões do Coautor. Em **Conversas**, retome conversas salvas, veja tarefas em segundo plano ou confira as ferramentas usadas. **Revisar sugestões** mostra as alterações de texto para aceitar ou recusar. Clique no modelo para trocar de conexão. A integração MCP e o modelo da busca local estão nas opções avançadas das configurações.
 
 ### Avaliar uma explicação
 
@@ -34,7 +34,7 @@ Na biblioteca, abra **Lixeira e cópias**. Excluir um livro move sua pasta. Excl
 
 ## Coautor, diretrizes e preferências
 
-Abra o Coautor flutuante e use **Personalizar** ao lado do contexto. Em **Organizar → Diretrizes** ficam o público, a voz, o estilo visual, as regras e as orientações editoriais do livro. Ali também há um atalho para personalizar o Coautor.
+Na caixa de mensagem do Coautor, clique no nome do capítulo ou da tela ao lado do microfone. O menu mostra o livro e permite **Personalizar** ou **Pausar contexto do livro**. Quando aparecer **Pausado**, abra o mesmo menu para retomar o contexto. Em **Organizar → Diretrizes** ficam o público, a voz, o estilo visual, as regras e as orientações editoriais do livro. Ali também há um atalho para personalizar o Coautor.
 
 - **Memória** guarda preferências locais em `.coauthor` na pasta da biblioteca. Defina uma orientação por linha. Escolha biblioteca, coleção, livro, parte ou capítulo conforme a tela atual. A biblioteca abrange todos os seus livros, inclusive os de autores diferentes. Uma orientação específica tem prioridade sobre a geral. Apague o texto e salve para limpar a preferência.
 - **Habilidades** permite criar, editar e restaurar os padrões. A alteração vale para toda a biblioteca. **Usar na conversa** seleciona uma habilidade para a próxima mensagem digitada. Remova a etiqueta para voltar ao modo automático. No disco, cada personalização fica em `.skills/<slug>/SKILL.md`. A restauração e a exclusão arquivam a pasta personalizada em `.skills/.previous-*`.
@@ -49,7 +49,7 @@ A revisão calcula localmente impressões digitais de parágrafos de 100 a 20.00
 
 1. O Coautor esvazia a fila de gravação antes do envio. Uma falha interrompe a chamada. O escopo do livro é independente do contexto automático. Uma coleção permite acesso aos tomos da mesma série. Pausar o contexto omite os dados editoriais automáticos e o identificador de sessão na requisição, sem desligar as ferramentas. Anexos e citações explícitas continuam no pedido. O provedor escolhido pode processar dados externamente.
 2. Quando há sessão, o provedor retoma a conversa. Sem sessão e com contexto habilitado, o cliente inclui o final de até quatro falas, com 450 caracteres por fala. Esse teto não limita o pedido atual, anexos, citações ou todo o histórico interno do provedor.
-3. No MCP HTTP assinado do estúdio, seis operações diretas cobrem o trabalho frequente. Use `gw_discover` para encontrar outras operações, `gw_describe` para ver o contrato e `gw_action` com `name` e `args` para executá-las. As chamadas internas reutilizam validação e escopo do catálogo nativo. O modo clássico continua disponível em stdio, nos clientes HTTP comuns e com `GW_MCP_MODE=classic` ao iniciar o servidor.
+3. No MCP HTTP assinado do estúdio, seis operações diretas cobrem o trabalho frequente. Use `gw_discover` para encontrar outras operações, `gw_describe` para ver o contrato e `gw_action` com `name` e `args` para executá-las. As chamadas internas reutilizam validação e escopo do catálogo nativo. O modo clássico continua disponível em stdio com `--book <id>`, nos clientes HTTP com URL assinada e com `GW_MCP_MODE=classic` ao iniciar o servidor.
 4. Use `gw_execute` para combinar até seis leituras permitidas. O servidor processa até três por vez, reaproveita operações repetidas e limita resultados intermediários a 256 mil caracteres e a lista final a 8 mil. Use o campo opcional `code` para consultas dependentes em JavaScript isolado. As operações diretas mantêm seus contratos originais. Use `offset`, `limit` e `nextOffset` para paginar capítulos extensos.
 5. Delegue somente perguntas independentes quando necessário. Um único responsável concilia cada trecho. Para revisão, leia a versão exata e use `gw_propose_edit` com `bookId`, `chapterId`, `expectedRevision`, `search`, `replace` e `reason`. O trecho deve ser único. **Coautor → Propostas** compara, aprova ou recusa. Aprovar exige a mesma proposta e revisão. Se o capítulo mudou, solicite nova proposta. As decisões ficam em `.gw-proposals`. O fluxo é opcional. Ferramentas de edição direta continuam disponíveis e o escopo MCP não isola outros recursos do processo do provedor.
 
@@ -135,3 +135,13 @@ Limites por execução: 4.000 caracteres de código, seis chamadas somando os do
 ## Triagem e provedores
 
 A triagem usa o perfil de decisão configurado ou a seleção automática do Core. A escolha explícita do provedor é respeitada. Em caso de falha ou baixa confiança, o Writer mantém a sugestão local identificada na tela. A conexão do Codex no Writer tem perfil isolado do terminal. Uma resposta via CLI é generativa e não comprova integração HTTP nativa. Para confirmar esta última, configure um perfil de decisão em Estúdio, solicite a prioridade e confira a origem e o modelo. Use uma obra fictícia para homologar cada provedor.
+
+### Pesquisas e fontes
+
+Em **Organizar → Conhecimento**, Materiais mantém os arquivos, Pesquisas reúne perguntas, sínteses e lacunas, e Fontes agrupa as referências. A caixa filtra localmente. **Consultar Crossref** envia somente a consulta digitada e grava até seis registros bibliográficos com DOI. Confira o original antes de marcar uma fonte como conferida. A bibliografia em texto inclui apenas fontes conferidas de pesquisas ativas.
+
+Com o contexto do livro ligado, o Coautor pode consultar e registrar pesquisas pelo MCP. Quando o chat reconhece uma busca web ou um pedido direto como “Pesquise…”, pode salvar a resposta concluída e seus links como alternativa. O chat identifica o salvamento e permite abrir o registro. O marcador salva uma resposta manualmente. A captura automática do chat ignora pedidos como “não salve”. Ela depende dos eventos expostos pelo provedor e da conversa carregada. Não recupera consultas internas ocultas. Respostas longas ficam como trechos de até 6.000 caracteres, com até 20 links. O histórico da conversa é independente.
+
+O arquivo local pesquisas.json fica no livro ou, para conteúdo compartilhado, na coleção. **Salvar cópia para todos os volumes** cria uma cópia independente que requer nova conferência. Arquivar retira a pesquisa da recuperação pelo Coautor e da bibliografia. A restauração fica em Arquivadas. O Coautor recebe no máximo duas sínteses curtas relevantes por turno e pode consultar os detalhes sob demanda. A revisão sinaliza pendências. Conferir uma fonte não valida automaticamente todas as afirmações.
+
+Durante a resposta, role para cima para pausar o acompanhamento. Volte ao fim ou use **Ir para o final** para retomar.

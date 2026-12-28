@@ -362,11 +362,11 @@ packages:
     version: 0.1.0-writer
 
   '@ghost/engine@file:vendor/ghost-engine.tgz':
-    resolution: {integrity: sha512-giyKzSsBtolD1sWm6kt4QIurkQVubME3We2cgxjw1u2x5idH8zwgGk9jL4u9Odt5OROJlAUT4dXgyE2PbjzWZQ==, tarball: file:vendor/ghost-engine.tgz}
+    resolution: {integrity: sha512-APW1jb6c89vWsjhexf3JIGh1UIJ2zv6dBWSqOFnVp0ALQ+/SVsH6OZDK4OAv5ItdZFEcgG/8wcisNZJdJgEYMQ==, tarball: file:vendor/ghost-engine.tgz}
     version: 0.1.0-writer
 
   '@ghost/ui@file:vendor/ghost-ui.tgz':
-    resolution: {integrity: sha512-f+q5+XSK/rQTyNixzh5AxGTW7dW7kiVy3+6jP2bPAjcrCGGio3rLui6wSuGKsMj3B55DmG31ba5XVPdep0Ub7g==, tarball: file:vendor/ghost-ui.tgz}
+    resolution: {integrity: sha512-laY2WcgZngfEZyJzU+wyu4WM3CurBZNIEmgs26zNUMXHffDGvchufnj0l6gkj9o/abRlHQPrS7rEE1em+KPV/g==, tarball: file:vendor/ghost-ui.tgz}
     version: 0.1.0-writer
     peerDependencies:
       react: ^19.0.0

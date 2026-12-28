@@ -96,7 +96,7 @@ Open **`http://127.0.0.1:6010`** in your browser:
 | **Local library** | `http://127.0.0.1:6010/` |
 | **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
 | **Public showcase** | [Published reader](https://colabcolibri.github.io/ghost-writer/) |
-| **Local MCP Endpoint** | `http://127.0.0.1:6010/mcp` |
+| **Public MCP guides** | `http://127.0.0.1:6010/mcp` |
 | **Interactive MCP Guide** | `http://127.0.0.1:6010/mcp-guide` |
 
 ---
@@ -144,28 +144,20 @@ Ghost Writer manages the MCP bridge, live book context, voice dictation, and par
 
 ### 2. Connect Any External AI Client via MCP
 
-Prefer working from another client or IDE? Ghost Writer also runs a local **Model Context Protocol (MCP)** server (`127.0.0.1` only, zero auth needed locally) so any MCP-compatible assistant can read, edit, audit, typeset, and illustrate your books safely.
-
-**Option A — Ask your AI to connect automatically:**
-
-```text
-Configure the "ghost-writer" MCP server in my AI client using Streamable HTTP
-at http://127.0.0.1:6010/mcp.
-```
-
-**Option B — Add to your MCP config manually:**
+Use a workspace-local MCP configuration. Replace the absolute path and book ID.
 
 ```json
 {
   "mcpServers": {
     "ghost-writer": {
-      "url": "http://127.0.0.1:6010/mcp"
+      "command": "node",
+      "args": ["/path/ghost-writer/server/mcp-server.ts", "--stdio", "--book", "<book-id>"]
     }
   }
 }
 ```
 
-> Want to run MCP without opening the Studio UI? Run `pnpm run mcp` (serves on `http://127.0.0.1:6011/mcp`) or `node server/mcp-server.ts --stdio`. Full tool reference: [server/mcp/README.md](server/mcp/README.md).
+For HTTP run `node server/mcp-server.ts --book <book-id>` and keep the printed URL private. The public endpoint serves guides only. See [MCP configuration](server/mcp/README.md).
 
 ---
 

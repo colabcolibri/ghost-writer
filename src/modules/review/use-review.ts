@@ -13,7 +13,7 @@ export function useReview(bookId: string, scope: ReviewScope, flush: () => Promi
   const second = pair[1]?.id
   const [version, setVersion] = useState(0)
   const refresh = () => setVersion((v) => v + 1)
-  useLiveSync(['chapters', 'threads', 'collections', 'meta'], refresh)
+  useLiveSync(['chapters', 'threads', 'collections', 'meta', 'knowledge'], refresh)
   useEffect(() => {
     const controller = new AbortController()
     const { signal } = controller

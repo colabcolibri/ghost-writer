@@ -1,0 +1,395 @@
+import { useEffect, useState } from 'react'
+import { BookOpen, ExternalLink, Search } from 'lucide-react'
+import { Button, Input } from '@/components'
+import { useI18n } from '@/i18n'
+import { useLiveSync } from '@/hooks/use-live-sync'
+import {
+  sourcesOf,
+  sourceKey,
+  type Research,
+  type ResearchLibrary,
+  type ResearchSource,
+} from '@/lib/research'
+import { library, researchAction } from './repository'
+
+import { BibliographyButton } from './BibliographyButton'
+export { BibliographyButton }
+function Citation({ source: s }: { source: ResearchSource }) {
+  const en = useI18n().locale === 'en'
+  const href = s.doi ? 'https://doi.org/' + s.doi : s.url
+  return (
+    <div className="min-w-0 space-y-1 break-words">
+      {href ? (
+        <a
+          className="font-medium text-primary underline underline-offset-2"
+          href={href}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          {s.title} <ExternalLink className="inline size-3" />
+        </a>
+      ) : (
+        <strong>{s.title}</strong>
+      )}
+      <p className="text-xs text-muted-foreground">
+        {[s.author, s.year, s.doi, s.isbn, s.location].filter(Boolean).join(' · ')}
+      </p>
+      {s.evidence && <p className="border-l-2 pl-3">{s.evidence}</p>}
+      <p className="text-xs text-muted-foreground">
+        {en ? 'Recorded' : 'Registrada'} {new Date(s.accessedAt).toLocaleDateString()} ·{' '}
+        {s.checkedAt
+          ? en
+            ? 'Checked by author'
+            : 'Conferida pelo autor'
+          : en
+            ? 'To check'
+            : 'A conferir'}
+      </p>
+    </div>
+  )
+}
+
+type Props = {
+  bookId: string
+  chapters: { id: string; title: string }[]
+  ask: (text: string) => void
+  onChapter: (id: string) => void
+  focus?: string
+  sources: boolean
+}
+export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources }: Props) {
+  const en = useI18n().locale === 'en'
+  const [data, setData] = useState<ResearchLibrary>()
+  const [error, setError] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [query, setQuery] = useState('')
+  const [selected, select] = useState(focus)
+  const [archive, setArchive] = useState(false)
+  const [version, setVersion] = useState(0)
+  const refresh = () => setVersion((v) => v + 1)
+  useLiveSync(['knowledge', 'history'], refresh)
+  useEffect(() => {
+    let active = true
+    window.addEventListener('writer-research', refresh)
+    void library(bookId)
+      .then((next) => {
+        if (active) setData(next)
+      })
+      .catch((e) => {
+        if (active) setError(e.message)
+      })
+    return () => {
+      active = false
+      window.removeEventListener('writer-research', refresh)
+    }
+  }, [bookId, version, focus])
+  useEffect(() => {
+    select(focus)
+    setArchive(false)
+    setQuery('')
+  }, [focus])
+  const items = data?.items ?? []
+  const current = items.filter((r) => r.archived === archive)
+  const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase())
+  async function run(body: object) {
+    setBusy(true)
+    setError('')
+    try {
+      const result = await researchAction(bookId, body)
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            items: [result, ...current.items.filter((item) => item.id !== result.id)],
+          },
+      )
+      select(result.archived === archive ? result.id : undefined)
+      setQuery('')
+      refresh()
+    } catch (e) {
+      setError(String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  function change(item: Research, action: 'check' | 'archive', value: boolean, index?: number) {
+    return run({
+      action,
+      value,
+      index,
+      scope: item.scope,
+      id: item.id,
+      expectedRevision: item.updatedAt,
+    })
+  }
+  const filter = (
+    <Input
+      type="search"
+      className="min-w-0 flex-1"
+      value={query}
+      onChange={(e) => setQuery(e.target.value)}
+      aria-label={en ? 'Search' : 'Buscar'}
+      placeholder={en ? 'Search topic or source' : 'Buscar tema ou fonte'}
+    />
+  )
+  const visible = current.filter((r) =>
+    matches(
+      [r.question, r.summary, ...r.sources.map((s) => s.title + ' ' + (s.author || ''))].join(' '),
+    ),
+  )
+  const refs = sourcesOf(items).filter((s) => matches([s.title, s.author, s.doi, s.isbn].join(' ')))
+  return (
+    <section className="space-y-4 pb-12 text-sm">
+      {error && (
+        <div role="alert" className="text-destructive">
+          {error}{' '}
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setError('')
+              refresh()
+            }}
+          >
+            {en ? 'Retry' : 'Atualizar'}
+          </Button>
+        </div>
+      )}
+      {!data && !error && <p role="status">{en ? 'Loading…' : 'Carregando…'}</p>}
+      {sources ? (
+        <>
+          <div className="flex flex-wrap gap-2">
+            {filter}
+            <BibliographyButton bookId={bookId} />
+          </div>
+          {!refs.length && <p>{en ? 'No matching sources.' : 'Nenhuma fonte encontrada.'}</p>}
+          {refs.map((s) => (
+            <article key={sourceKey(s)} className="space-y-2 rounded-xl border bg-card p-4">
+              <Citation source={s} />
+              <p className="text-muted-foreground">
+                {items
+                  .filter(
+                    (i) => !i.archived && i.sources.some((other) => sourceKey(other) === sourceKey(s)),
+                  )
+                  .map((i) => i.question)
+                  .join(' · ')}
+              </p>
+            </article>
+          ))}
+        </>
+      ) : (
+        <>
+          <div className="flex flex-wrap items-center gap-2">
+            {filter}
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={busy}
+              aria-pressed={archive}
+              onClick={() => {
+                setArchive(!archive)
+                select(undefined)
+              }}
+            >
+              {archive ? (en ? 'Active' : 'Ativas') : en ? 'Archived' : 'Arquivadas'}
+            </Button>
+          </div>
+          {!archive && (
+            <div className="rounded-xl border bg-card p-4 space-y-2">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  disabled={busy || !query.trim()}
+                  onClick={() =>
+                    ask(
+                      (en
+                        ? 'Research this question. Check saved sources first. Save findings using gw_record_research. '
+                        : 'Pesquise esta questão. Confira as fontes salvas antes. Registre os achados com gw_record_research. ') +
+                        query.trim(),
+                    )
+                  }
+                >
+                  {en ? 'Ask Coauthor' : 'Pesquisar com Coautor'}
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={busy || query.trim().length < 3 || query.length > 250}
+                  onClick={() => run({ action: 'crossref', query })}
+                >
+                  <Search />
+                  {busy ? (en ? 'Working…' : 'Aguarde…') : en ? 'Search Crossref' : 'Consultar Crossref'}
+                </Button>
+              </div>
+              <p className="text-muted-foreground text-xs">
+                {en
+                  ? 'Crossref receives only the typed query. Results are saved as unverified references.'
+                  : 'O Crossref recebe apenas a busca digitada. Os resultados ficam salvos como referências a conferir.'}
+              </p>
+            </div>
+          )}
+          {data && !visible.length && (
+            <p className="text-muted-foreground">
+              {en ? 'No matching research.' : 'Nenhuma pesquisa encontrada.'}
+            </p>
+          )}
+          {[...visible]
+            .sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
+            .map((r) => {
+              const expanded = selected === r.id
+              return (
+                <article key={r.id} className="rounded-xl border bg-card p-4 space-y-3">
+                  <Button
+                    className="h-auto w-full justify-start whitespace-normal break-words px-0 text-left font-serif text-base"
+                    variant="ghost"
+                    aria-expanded={expanded}
+                    onClick={() => select(expanded ? undefined : r.id)}
+                  >
+                    <BookOpen />
+                    {r.question}
+                  </Button>
+                  <p className="text-muted-foreground text-xs">
+                    {[
+                      r.scope === 'book' ? (en ? 'Book' : 'Livro') : en ? 'Collection' : 'Coleção',
+                      {
+                        agent: en ? 'Coauthor' : 'Coautor',
+                        crossref: 'Crossref',
+                        chat: en ? 'Chat' : 'Conversa',
+                        author: en ? 'Author' : 'Autor',
+                      }[r.origin],
+                      new Date(r.updatedAt).toLocaleDateString(),
+                      r.sources.length +
+                        (r.sources.length === 1
+                          ? en
+                            ? ' source'
+                            : ' fonte'
+                          : en
+                            ? ' sources'
+                            : ' fontes'),
+                      r.gaps.length + (en ? ' gaps' : ' lacunas'),
+                    ].join(' · ')}
+                  </p>
+                  {expanded && (
+                    <>
+                      <p className="whitespace-pre-wrap break-words">{r.summary}</p>
+                      {r.gaps.map((gap, i) => (
+                        <p key={i} className="text-muted-foreground">
+                          {en ? 'Open question' : 'A verificar'} · {gap}
+                        </p>
+                      ))}
+                      {r.bookId === bookId &&
+                        chapters
+                          .filter((c) => r.chapterIds.includes(c.id))
+                          .map((c) => (
+                            <Button
+                              key={c.id}
+                              size="sm"
+                              variant="outline"
+                              onClick={() => onChapter(c.id)}
+                            >
+                              {c.title}
+                            </Button>
+                          ))}
+                      {r.sources.map((s, i) => (
+                        <div
+                          key={i}
+                          className="flex flex-wrap items-center justify-between gap-2 border-t pt-3"
+                        >
+                          <Citation source={s} />
+                          {!archive && (
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              disabled={busy}
+                              onClick={() => change(r, 'check', !s.checkedAt, i)}
+                            >
+                              {s.checkedAt
+                                ? en
+                                  ? 'Undo check'
+                                  : 'Desmarcar'
+                                : en
+                                  ? 'Mark checked'
+                                  : 'Marcar como conferida'}
+                            </Button>
+                          )}
+                        </div>
+                      ))}
+                      <div className="flex flex-wrap gap-2">
+                        {!archive && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              ask(
+                                (en
+                                  ? 'Check sources and gaps in this research. Cite passages and do not edit the book. '
+                                  : 'Confira fontes e lacunas desta pesquisa. Cite passagens e não edite o livro. ') +
+                                  'gw_research id=' +
+                                  r.id,
+                              )
+                            }
+                          >
+                            {en ? 'Discuss with Coauthor' : 'Conferir com Coautor'}
+                          </Button>
+                        )}
+                        {!archive && r.bookId === bookId && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              ask(
+                                (en
+                                  ? 'Update the research using gw_research and gw_record_research. Preserve evidence and list gaps. '
+                                  : 'Atualize a pesquisa usando gw_research e gw_record_research. Preserve evidências e liste lacunas. ') +
+                                  'id=' +
+                                  r.id +
+                                  ' expectedRevision=' +
+                                  r.updatedAt,
+                              )
+                            }
+                          >
+                            {en ? 'Update research' : 'Atualizar pesquisa'}
+                          </Button>
+                        )}
+                        {!archive && data?.hasCollection && r.scope === 'book' && (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={busy}
+                            onClick={() =>
+                              run({
+                                action: 'save',
+                                origin: 'author',
+                                input: {
+                                  scope: 'collection',
+                                  question: r.question,
+                                  summary: r.summary,
+                                  gaps: r.gaps,
+                                  chapterIds: r.chapterIds,
+                                  sources: r.sources.map(({ accessedAt, checkedAt, ...s }) => s),
+                                },
+                              })
+                            }
+                          >
+                            {en ? 'Save a copy for all volumes' : 'Salvar cópia para todos os volumes'}
+                          </Button>
+                        )}
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy}
+                          onClick={() => change(r, 'archive', !archive)}
+                        >
+                          {archive ? (en ? 'Restore' : 'Restaurar') : en ? 'Archive' : 'Arquivar'}
+                        </Button>
+                      </div>
+                    </>
+                  )}
+                </article>
+              )
+            })}
+        </>
+      )}
+    </section>
+  )
+}

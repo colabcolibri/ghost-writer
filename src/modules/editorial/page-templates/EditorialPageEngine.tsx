@@ -17,6 +17,7 @@ import {
   flattenEditorialTocEntries,
   paginateMeasuredTocEntries,
   resolveChapterPageAlignment,
+  resolveDropCap,
   type FlatTocEntry,
 } from '@/lib/editorial-sections'
 import { getEditorialStrings } from '@/lib/editorial-strings'
@@ -31,7 +32,7 @@ import { CoverPageRenderer } from '@/modules/editorial/CoverPageRenderer'
 import { CatalogPageRenderer } from '@/modules/editorial/CatalogPageRenderer'
 import { EditorialImage } from '@/modules/editorial/EditorialImage'
 import { EditorialTable } from '@/modules/editorial/EditorialTable'
-import { shouldOmitPageChrome, type BookLayoutConfig } from '@/types/book'
+import { shouldOmitPageChrome, type BookChapter, type BookLayoutConfig } from '@/types/book'
 import type { PageTemplateProps, PageTemplateSpec } from './types'
 
 const DROP_CAP_CLASS =
@@ -47,11 +48,16 @@ function shouldSuppressParagraphIndent(
   return prevBlockType !== null && prevBlockType !== 'paragraph'
 }
 
-function isEligibleForDropCap(block: EditorialBlock): boolean {
-  if (block.type !== 'paragraph') return false
-  if (block.align === 'center' || block.align === 'right') return false
+export function openingDropCapIndex(blocks: EditorialBlock[], chapter: BookChapter, bookEnabled: boolean) {
+  if (!resolveDropCap(chapter, bookEnabled)) return -1
+  // Never move the initial into a later paragraph when the opening is unsuitable.
+  const index = blocks.findIndex(block => block.type === 'paragraph')
+  const block = blocks[index]
+  if (block?.type !== 'paragraph' || block.continued) return -1
   const plain = stripMarkdownFormatting(block.text)
-  return plain.length >= 24 && /^\p{L}/u.test(plain)
+  if (!/^\p{L}/u.test(plain)) return -1
+  if (chapter.dropCap === true) return index
+  return plain.length >= 24 && block.align !== 'center' && block.align !== 'right' ? index : -1
 }
 
 function renderSingleBlock(
@@ -354,7 +360,9 @@ function renderSingleBlock(
       className={cn(
         effectiveAlign ? TEXT_ALIGN_CLASS[effectiveAlign] : typography.alignClass,
         'w-full',
-        applyDropCap && DROP_CAP_CLASS,
+        applyDropCap && (effectiveAlign === 'center' || effectiveAlign === 'right'
+          ? 'first-letter:font-serif first-letter:type-dropcap first-letter:font-semibold'
+          : DROP_CAP_CLASS),
       )}
       style={{
         textIndent: `${indentPx}px`,
@@ -373,6 +381,7 @@ export function renderProseBlocks(
   spec: PageTemplateSpec,
   bookLanguage?: string,
   options?: {
+    dropCapIndex?: number
     isFirstPageOfChapter?: boolean
     prevPageLastBlockType?: EditorialBlock['type'] | null
     overrideTextAlign?: 'left' | 'center' | 'right'
@@ -382,8 +391,7 @@ export function renderProseBlocks(
   const typography = resolveParagraphTypography(layoutConfig)
   const rules = resolveEditorialRules(layoutConfig)
   const isFirstPage = options?.isFirstPageOfChapter ?? true
-  const dropCapIdx =
-    rules.dropCap && isFirstPage ? blocks.findIndex((b) => isEligibleForDropCap(b)) : -1
+  const dropCapIdx = isFirstPage ? options?.dropCapIndex : undefined
 
   return (
     <div
@@ -480,6 +488,7 @@ export function EditorialPageEngine({
 
   const { geometry, styles } = spec
   const editorialRules = resolveEditorialRules(layoutConfig)
+  const dropCapIndex = openingDropCapIndex(editorialBlocks, chapter, editorialRules.dropCap)
   const tocFirstReserve = geometry.tocFirstPageHeaderReservePx ?? 108
   const tocNextReserve = geometry.tocNextPageHeaderReservePx ?? 68
 
@@ -585,7 +594,7 @@ export function EditorialPageEngine({
       cancelled = true
       observer.disconnect()
     }
-  }, [needsPagination, notes, editorialBlocks, layoutConfig, bookTitle, chapter.title, spec.id])
+  }, [needsPagination, notes, editorialBlocks, layoutConfig, bookTitle, chapter.title, spec.id, dropCapIndex, chapter.pageTextAlign])
 
   const effectiveLang = bookLanguage?.trim() || 'pt-BR'
   const pageTypography = resolveParagraphTypography(layoutConfig)
@@ -859,6 +868,7 @@ export function EditorialPageEngine({
           ) : (
             <FootnoteContext.Provider value={notes}>
               {renderProseBlocks(editorialBlocks, bookId, layoutConfig, spec, effectiveLang, {
+                dropCapIndex,
                 isFirstPageOfChapter: true,
                 prevPageLastBlockType: null,
                 overrideTextAlign: pageAlignment.textAlign,
@@ -911,16 +921,13 @@ export function EditorialPageEngine({
         >
           {editorialBlocks.map((b, idx) => {
               const prevType = idx > 0 ? editorialBlocks[idx - 1].type : null
-              const dropCapIdx = editorialRules.dropCap
-                ? editorialBlocks.findIndex((item) => isEligibleForDropCap(item))
-                : -1
               return renderSingleBlock(b, idx, bookId, layoutConfig, spec, effectiveLang, {
                 suppressIndent: shouldSuppressParagraphIndent(
                   prevType,
                   idx === 0,
                   editorialRules.noIndentAfterHeading,
                 ),
-                applyDropCap: idx === dropCapIdx,
+                applyDropCap: idx === dropCapIndex,
                 overrideTextAlign: pageAlignment.textAlign,
                 resolveAssetUrl,
               })
@@ -964,7 +971,8 @@ export function EditorialPageEngine({
 
               <div className={cn('min-h-0 flex flex-1 flex-col overflow-hidden', pageAlignment.verticalClass)}>
                 {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang, {
-                  isFirstPageOfChapter: pageIdx === 0,
+                  dropCapIndex,
+                isFirstPageOfChapter: pageIdx === 0,
                   prevPageLastBlockType:
                     pageIdx > 0 && paginatedPages[pageIdx - 1]?.length
                       ? paginatedPages[pageIdx - 1][paginatedPages[pageIdx - 1].length - 1].type

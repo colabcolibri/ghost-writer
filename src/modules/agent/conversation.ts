@@ -1,9 +1,9 @@
 import { terms, relevance } from '../../lib/relevance.ts'
-type Turn = { role: string; content: string; streaming?: boolean; error?: unknown }
+type Turn = { role: string; content: string; streaming?: boolean; error?: unknown; legacyContext?: boolean }
 export function resumePrompt(prompt: string, turns: Turn[], resume: boolean) {
   if (!resume) return prompt
   const valid = turns.filter(
-    (m) => !m.streaming && !m.error && m.content.trim() && ['user', 'assistant'].includes(m.role),
+    (m) => !m.legacyContext && !m.streaming && !m.error && m.content.trim() && ['user', 'assistant'].includes(m.role),
   )
   if (!valid.length) return prompt
   const recent = valid.slice(-4).map(({ role, content }) => ({ role, content: content.slice(-450) }))

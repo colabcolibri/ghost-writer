@@ -32,7 +32,7 @@ The revision check currently covers chapter text. Other metadata, independent AP
 
 ## Agent contract
 
-A scoped run resolves its book or collection before starting. Missing books and invalid scopes must fail without falling back to library-wide access. Collection members share a scope. An intentionally unscoped external client still has library-level access. Treat that configuration as privileged.
+A scoped run resolves its book or collection before starting. Missing books and invalid scopes must fail without falling back to library-wide access. Collection members share a scope. Unsigned HTTP clients see public guides only. Configure external clients per workspace with `node server/mcp-server.ts --stdio --book <id>` or run the same command without `--stdio` and use the private URL it prints. The URL expires on restart. This boundary governs Writer MCP, not independent filesystem or network access.
 
 Read long chapters with `gw_get_chapter` and arguments such as `{"bookId":"novel","chapterId":"cap-01","offset":0,"limit":6000}`. Continue with nextOffset until null. Offsets count JavaScript string units. The returned revision and word count cover the complete chapter. For compatibility, omitting both range arguments returns the whole text.
 
@@ -60,3 +60,9 @@ Use **Organize → Guidelines** for book-wide editorial direction. In the floati
 Skills are selected locally from names, descriptions and writing cues. Select a skill for one message with **Use in chat** or remove the chip to return to automatic matching. Longer instructions are available through `gw_read_skill`. **Work** tracks optional independent background tasks. The Coauthor brings the results together. **Proposals** lets you review changes and optionally keep a choice as a preference. Back up the library including `.skills` and `.coauthor`.
 
 The review report includes `repeatedParagraphs` across chapters or volumes. These are bounded normalized matches, not a judgment about authorial intent. See the [implementation limits](estudio-local.md#coautor-diretrizes-e-preferências).
+
+### Research
+
+Organize → Knowledge separates materials, research and sources. Crossref receives only the typed search on explicit request. Metadata and links require author review. The bibliography exports checked references from active research. Book and collection copies are independent local pesquisas.json files. Archiving excludes records from retrieval and export.
+
+With book context on, Coauthor can use MCP to save findings. Chat can capture completed visible searches or direct research requests as a fallback, up to 6,000 characters and 20 links. “Do not save” skips automatic chat capture. Hidden provider activity is unavailable. Use the bookmark to save manually. Scroll up to pause tracking, then jump to the bottom to resume.

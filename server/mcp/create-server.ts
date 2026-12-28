@@ -1,3 +1,4 @@
+import { registerResearchTools } from './tools/research.ts'
 import { compactHint, registerCompact } from './compact.ts'
 import {skillStore} from '../core/coauthor-skills.ts'
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -106,6 +107,7 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   registerVectorTools(server, booksRoot)
   onCategory?.('Base de Conhecimento')
   registerKnowledgeTools(server, booksRoot)
+  registerResearchTools(server, booksRoot)
   onCategory?.('Histórico Git')
   registerHistoryTools(server, booksRoot)
   onCategory?.('Subagentes em Paralelo')

@@ -31,6 +31,11 @@ export interface ChatMessage {
   attachments?: AgentChatAttachment[]
   tools?: ChatToolActivity[]
   error?: string
+  legacyContext?: boolean
+  researchId?: string
+  researchBook?: string
+  researchChapter?: string
+  researchComplete?: boolean
   streaming?: boolean
 }
 
@@ -41,10 +46,12 @@ export interface SavedAgentThread {
   providerId: AgentProviderId
   model: string
   sessionId?: string
+  scopeVersion?: number
   updatedAt: string
   messages: ChatMessage[]
 }
 
+export const CHAT_SCOPE_VERSION = 1
 const STORAGE_PREFIX = 'gw:agent-threads:v1:'
 const MAX_THREADS_PER_BOOK = 30
 
@@ -74,9 +81,14 @@ export function loadAgentThreads(bookId: string): SavedAgentThread[] {
     const parsed = JSON.parse(raw) as SavedAgentThread[]
     if (!Array.isArray(parsed)) return []
     return parsed
+      .filter(t => t.bookId === bookId)
       .map((t) => ({
         ...t,
-        messages: (t.messages || []).map((m) => finalizeChatMessage(m)),
+        // Keep history visible but retire provider sessions from before MCP isolation.
+        sessionId: t.scopeVersion === CHAT_SCOPE_VERSION ? t.sessionId : undefined,
+        messages: (t.messages || []).map((m) => finalizeChatMessage(m,
+          t.scopeVersion !== CHAT_SCOPE_VERSION && m.role === 'assistant' ? { legacyContext: true, researchComplete: false } : undefined,
+        )),
       }))
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   } catch {

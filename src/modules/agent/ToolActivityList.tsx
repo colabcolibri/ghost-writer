@@ -1,3 +1,4 @@
+import { toolOutcome } from '@/lib/tool-outcome'
 import { ScrollArea } from '@/components'
 import { useState } from 'react'
 import {
@@ -188,6 +189,7 @@ export function ToolActivityList({
         const hasDetails = Boolean(tool.input || tool.output || tool.name || linkedSubtask)
         const duration = formatDuration(linkedSubtask?.durationMs ?? tool.durationMs)
         const running = linkedStatus ? linkedStatus === 'running' : tool.status === 'running'
+        const outcome = toolOutcome(tool)
         const displayDetail =
           linkedSubtask?.title ||
           subagentMeta?.title ||
@@ -205,18 +207,22 @@ export function ToolActivityList({
             >
               {running ? (
                 <Loader2 className="text-primary size-3.5 shrink-0 animate-spin" />
-              ) : linkedStatus === 'error' || linkedStatus === 'cancelled' ? (
+              ) : outcome === 'denied' || outcome === 'error' || linkedStatus === 'error' || linkedStatus === 'cancelled' ? (
                 <XCircle className="size-3.5 shrink-0 text-rose-500" />
               ) : linkedStatus === 'pending' ? (
                 <Clock className="size-3.5 shrink-0 text-amber-500" />
-              ) : tool.status === 'done' || linkedStatus === 'done' ? (
+              ) : outcome === 'confirmed' || linkedStatus === 'done' ? (
                 <CheckCircle2 className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               ) : (
                 <Wrench className="text-muted-foreground size-3.5 shrink-0" />
               )}
 
               <span className="font-medium shrink-0">
-                {friendlyToolName(tool.name, tool.detail, isEn, bookKind)}
+                {outcome === 'denied' ? (isEn ? 'Access denied' : 'Acesso bloqueado')
+                  : outcome === 'error' ? (isEn ? 'Operation failed' : 'Operação falhou')
+                  : outcome === 'unknown' && tool.name.endsWith('gw_get_book_overview')
+                    ? (isEn ? 'Requested book overview' : 'Solicitou visão geral do livro')
+                    : friendlyToolName(tool.name, tool.detail, isEn, bookKind)}
               </span>
 
               {displayDetail && (

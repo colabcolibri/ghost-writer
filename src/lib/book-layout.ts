@@ -17,6 +17,7 @@ export const DEFAULT_BOOK_PAPER_COLOR = '#faf7f0'
 export const BOOK_LAYOUT_FEATURES: DocumentLayoutFeatures = {
   margins: false,
   bookRules: true,
+  lineWrapping: true,
   customPaperPicker: true,
 }
 
@@ -45,6 +46,7 @@ export function bookLayoutToDocumentLayout(layout: BookLayoutConfig): DocumentLa
     paragraphSpacing: layout.paragraphGap ?? DEFAULT_BOOK_LAYOUT.paragraphGap,
     firstLineIndent: layout.firstLineIndent ?? DEFAULT_BOOK_LAYOUT.firstLineIndent,
     textAlign: layout.textAlign ?? DEFAULT_BOOK_LAYOUT.textAlign ?? 'justify',
+    textWrap: layout.textWrap,
     hyphenation: layout.hyphenation ?? DEFAULT_BOOK_LAYOUT.hyphenation ?? true,
     paperColor: resolveBookPaperColor(layout),
     editorialRules: resolveEditorialRules(layout),
@@ -66,6 +68,7 @@ export function applyDocumentLayoutToBookLayout(
     paragraphGap: next.paragraphSpacing,
     firstLineIndent: next.firstLineIndent,
     textAlign: next.textAlign,
+    textWrap: next.textWrap,
     hyphenation: next.hyphenation,
     paperColor: next.paperColor,
     editorialRules: next.editorialRules,

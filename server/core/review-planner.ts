@@ -29,6 +29,7 @@ function compile(report: ReviewReport, rows: ReturnType<typeof candidates>): Dec
     profiles: report.editorialProfiles,
     scope: report.scope,
     memory: report.memory,
+    research: report.research && {pendingReferences:report.research.pending,openQuestions:report.research.gaps},
     items: rows.map((r, index) => ({
       key: String(index),
       title: r.title,

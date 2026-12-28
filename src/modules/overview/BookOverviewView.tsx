@@ -1,3 +1,4 @@
+import {ResearchPanel,BibliographyButton} from '../research/ResearchPanel'
 import { sectionFrom, visibleSection, workArea, type BookSection } from '@/lib/writer-navigation'
 import { CoauthorTools } from '@/modules/agent/CoauthorTools'
 import { ReviewDesk } from '@/modules/review/ReviewDesk'
@@ -54,6 +55,7 @@ import type { BookBundle, BookMeta, CharacterProfile } from '@/types/book'
 
 export type OverviewTarget =
   | BookSection
+  | { research?:string }
   | 'semantic-search'
   | 'cover'
   | 'reader'
@@ -102,6 +104,8 @@ export function BookOverviewView({
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
   const en = locale === 'en'
+  const [knowledgeView,setKnowledgeView]=useState('materials')
+  const [focusResearch,setFocusResearch]=useState<string>()
   const [searchOpen, setSearchOpen] = useState(false)
   const series = section === 'series'
   const tab = series ? 'review' : visibleSection(section, bookKind === 'nonfiction', true)
@@ -109,7 +113,15 @@ export function BookOverviewView({
   const area = workArea(tab)
   useEffect(() => {
     if (!target) return
+    if(typeof target==='object'){
+      setFocusResearch(target.research)
+      setKnowledgeView('research')
+      changeSection('knowledge')
+      onTargetHandled?.()
+      return
+    }
     switch (target) {
+      case 'knowledge':setKnowledgeView('materials');changeSection('knowledge');break
       case 'semantic-search':
         setSearchOpen(true)
         changeSection('vectors')
@@ -394,6 +406,7 @@ export function BookOverviewView({
                   <Button variant="outline" size="sm" onClick={() => setTab('review')}>
                     {t('desk.title')}
                   </Button>
+                  <BibliographyButton bookId={meta.id}/>
                   <Button size="sm" onClick={onOpenPdfPreview}>
                     {en ? 'Preview PDF' : 'Conferir PDF'}
                   </Button>
@@ -413,6 +426,7 @@ export function BookOverviewView({
                 meta.chapters.some((ch) => ch.id === id) ? onOpenChapter(id) : onIssues()
               }
               ask={ask}
+              onResearch={()=>{setKnowledgeView('research');changeSection('knowledge')}}
               onIssues={onIssues}
             />
           </TabsContent>
@@ -520,7 +534,12 @@ export function BookOverviewView({
           )}
 
           <TabsContent value="knowledge" className="space-y-6">
-            <BookKnowledgeSection bookId={meta.id} />
+            <div className="flex flex-wrap gap-1">
+              {Object.entries({materials:en?'Materials':'Materiais',research:en?'Research':'Pesquisas',sources:en?'Sources':'Fontes'}).map(([id,label])=>
+                <Button key={id} size="sm" variant={knowledgeView===id?'secondary':'ghost'} aria-pressed={knowledgeView===id} onClick={()=>{setKnowledgeView(id);setFocusResearch(undefined)}}>{label}</Button>)}
+            </div>
+            <div hidden={knowledgeView!=='materials'}><BookKnowledgeSection bookId={meta.id}/></div>
+            {knowledgeView!=='materials'&&<ResearchPanel key={meta.id+knowledgeView} bookId={meta.id} chapters={meta.chapters} ask={ask} onChapter={onOpenChapter} focus={focusResearch} sources={knowledgeView==='sources'}/>}
           </TabsContent>
         </Tabs>
       </div>

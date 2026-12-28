@@ -5,7 +5,6 @@ import {
   ensureManagedMcpConfig,
   listSubtasks,
   withWriteLock,
-  ensureWorkspaceAgyMcpPlugin,
   handleAgentChatStream as coreHandleAgentChatStream,
   signMcpScopeUrl,
   spawnSubtask as coreSpawnSubtask,
@@ -20,23 +19,15 @@ export async function resolveScopedAgentEnv(
   booksRoot: string,
   baseMcpUrl: string,
   bookId?: string,
-): Promise<{ cwd: string; mcpUrl: string; mcpConfigPath: string }> {
-  let cwd = booksRoot
-  let mcpUrl = baseMcpUrl
-
-  if (bookId !== undefined) {
-    const scope = await resolveMcpBookScope(booksRoot, bookId.trim())
-    cwd = scope.scopeDir
-    const signed = signMcpScopeUrl(baseMcpUrl, { workspaceId: scope.scopeBookId })
-    const url = new URL(signed)
-    url.searchParams.set('scopeBook', scope.scopeBookId)
-    if (process.env.GW_MCP_MODE !== 'classic') url.searchParams.set('catalog', 'compact')
-    mcpUrl = url.toString()
-    await ensureWorkspaceAgyMcpPlugin(cwd, mcpUrl, 'ghost-writer')
-  }
-
-  const mcpConfigPath = await ensureManagedMcpConfig(mcpUrl, 'ghost-writer')
-  return { cwd, mcpUrl, mcpConfigPath }
+): Promise<{ cwd: string; mcpUrl: string; mcpConfigPath: string; agyPluginName: string }> {
+  if (!bookId?.trim()) throw Error('Abra um livro antes de iniciar o Coautor.')
+  const scope = await resolveMcpBookScope(booksRoot, bookId.trim())
+  const url = new URL(signMcpScopeUrl(baseMcpUrl, { workspaceId: scope.scopeBookId }))
+  if (process.env.GW_MCP_MODE !== 'classic') url.searchParams.set('catalog', 'compact')
+  const mcpUrl = url.toString()
+  const agyPluginName = 'ghost-writer'
+  const mcpConfigPath = await ensureManagedMcpConfig(mcpUrl, agyPluginName)
+  return { cwd: scope.scopeDir, mcpUrl, mcpConfigPath, agyPluginName }
 }
 
 export async function handleBookAgentChatStream(
@@ -85,10 +76,12 @@ export async function spawnBookSubtask(input: SpawnSubtaskInput) {
         (!input.model || task.model === input.model),
     )
     if (existing) return existing
+    const env = await resolveScopedAgentEnv(input.booksRoot, input.mcpUrl, input.bookId)
     return coreSpawnSubtask({
       ...input,
+      sandboxWorkspaceDir: env.cwd,
       maxConcurrent: input.maxConcurrent ?? 3,
-      resolveScope: input.resolveScope ?? resolveScopedAgentEnv,
+      resolveScope: async () => env,
     })
   })
 }

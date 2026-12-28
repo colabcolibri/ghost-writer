@@ -1,3 +1,4 @@
+import { canonCategoryId } from '@/lib/canon-categories'
 import {useAuditLabels} from './useAuditLabels'
 import { Search, X } from 'lucide-react'
 import {
@@ -142,7 +143,7 @@ export function filterCoherenceIssues(
   })
 }
 
-export function filterCanonFacts(facts: CanonFact[], f: CanonFilterState): CanonFact[] {
+export function filterCanonFacts(facts: CanonFact[], f: CanonFilterState, labels: ReadonlyMap<string, string>): CanonFact[] {
   const q = f.query.trim().toLowerCase()
   return facts.filter((fact) => {
     if (f.scope !== 'all') {
@@ -155,6 +156,7 @@ export function filterCanonFacts(facts: CanonFact[], f: CanonFilterState): Canon
         fact.notes || '',
         fact.sourceRef || '',
         fact.category || '',
+        labels.get(canonCategoryId(fact.category || '')) || '',
         ...(fact.tags || []),
       ]
         .join(' ')

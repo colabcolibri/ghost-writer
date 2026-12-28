@@ -1,7 +1,7 @@
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui/base'
-import { renderProseBlocks } from '@/modules/editorial/page-templates/EditorialPageEngine'
+import { openingDropCapIndex, renderProseBlocks } from '@/modules/editorial/page-templates/EditorialPageEngine'
 import {
   flattenEditorialTocEntries,
   normalizeBookChapterOrders,
@@ -84,12 +84,15 @@ function measureChapterPagesInDom(
   measurerEl.style.fontSize = `${layout.fontSize}px`
   measurerEl.style.lineHeight = String(layout.lineHeight)
   measurerEl.style.gap = `${layout.paragraphGap}px`
+  measurerEl.style.textWrap = String(typography.proseStyle.textWrap)
   measurerEl.style.hyphens = typography.hyphenation ? 'auto' : 'none'
 
   const blocks = groupEditorialBlocks(paragraphs)
-  // Measure the actual superscripts and note bodies for the book-wide TOC.
-  if (prepared.notes.length) {
+  // The simplified DOM cannot reproduce floating initials or footnotes.
+  const dropCapIndex = openingDropCapIndex(blocks, chapter, rules.dropCap)
+  if (prepared.notes.length || dropCapIndex >= 0) {
     const prose = renderProseBlocks(blocks, meta.id, layout, spec, meta.language, {
+      dropCapIndex,
       overrideTextAlign: resolveChapterPageAlignment(chapter).textAlign,
     })
     const tree = createElement(

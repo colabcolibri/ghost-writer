@@ -696,7 +696,7 @@ export function ChapterEditorView({
         chapter.kind !== 'catalog' &&
         chapter.kind !== 'cover' && (
           <MarkdownFormatToolbar
-            editor={tiptapEditor}
+            editor={tiptapEditor?.schema && !tiptapEditor.isDestroyed ? tiptapEditor : null}
             compactProse
             className="chapter-format no-print border-border/50 bg-muted/25 shrink-0 border-t-0 border-b px-5 py-1.5"
           />

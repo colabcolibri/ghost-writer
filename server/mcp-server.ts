@@ -1,9 +1,11 @@
+import { signMcpScopeUrl } from '@ghost/engine'
 import http from 'node:http'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js'
 import { resolveEffectiveBooksRoot } from './core/config-store.ts'
 import { createGhostWriterMcpServer } from './mcp/create-server.ts'
+import { resolveMcpBookScope } from './mcp/scope-guard.ts'
 import { handleMcpHttpRequest } from './mcp/http-handler.ts'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
@@ -11,20 +13,12 @@ const PROJECT_ROOT = path.resolve(__dirname, '..')
 const DEFAULT_HOST = '127.0.0.1'
 const DEFAULT_PORT = Number.parseInt(process.env.MCP_PORT || '6011', 10)
 
-async function startStdio(): Promise<void> {
-  const booksRoot = await resolveEffectiveBooksRoot(PROJECT_ROOT)
-  const server = createGhostWriterMcpServer(booksRoot)
-  const transport = new StdioServerTransport()
-  await server.connect(transport)
-  console.error(`[ghost-writer-mcp] running on stdio (books: ${booksRoot})`)
-}
-
-async function startHttp(): Promise<void> {
+async function startHttp(port: number, booksRoot: string) {
   const httpServer = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url || '/', `http://${DEFAULT_HOST}:${DEFAULT_PORT}`)
       if (url.pathname === '/mcp') {
-        await handleMcpHttpRequest(req, res, () => resolveEffectiveBooksRoot(PROJECT_ROOT))
+        await handleMcpHttpRequest(req, res, booksRoot)
         return
       }
       if (url.pathname === '/health') {
@@ -46,22 +40,35 @@ async function startHttp(): Promise<void> {
     }
   })
 
-  await new Promise<void>((resolve) => {
-    httpServer.listen(DEFAULT_PORT, DEFAULT_HOST, () => {
-      console.error(
-        `[ghost-writer-mcp] running at http://${DEFAULT_HOST}:${DEFAULT_PORT}/mcp`,
-      )
-      resolve()
-    })
+  await new Promise<void>((resolve, reject) => {
+    httpServer.once('error', reject).listen(port, DEFAULT_HOST, resolve)
   })
+  const address = httpServer.address()
+  if (!address || typeof address === 'string') throw Error('MCP listener unavailable')
+  return { httpServer, endpoint: 'http://' + DEFAULT_HOST + ':' + address.port + '/mcp' }
 }
 
 async function main(): Promise<void> {
-  if (process.argv.includes('--stdio')) {
-    await startStdio()
+  const stdio = process.argv.includes('--stdio')
+  const bookFlag = process.argv.indexOf('--book')
+  const bookId = bookFlag >= 0 ? process.argv[bookFlag + 1]?.trim() : undefined
+  if ((stdio || bookFlag >= 0) && (!bookId || bookId.startsWith('--')))
+    throw Error('Informe --book <id> para conectar ao livro.')
+  const root = await resolveEffectiveBooksRoot(PROJECT_ROOT)
+  const scope = bookId ? await resolveMcpBookScope(root, bookId) : undefined
+  // Delegated calls must return to the process that issued their scope.
+  const { httpServer, endpoint } = await startHttp(stdio ? 0 : DEFAULT_PORT, root)
+  if (stdio && scope) {
+    const server = createGhostWriterMcpServer(root, scope, false, endpoint)
+    server.server.onclose = () => httpServer.close()
+    process.stdin.once('end', () => httpServer.close())
+    await server.connect(new StdioServerTransport())
     return
   }
-  await startHttp()
+  if (scope) {
+    // Emit the private connection URL only on explicit CLI request.
+    console.log(signMcpScopeUrl(endpoint, { workspaceId: scope.scopeBookId }))
+  } else console.error('[ghost-writer-mcp] public guides only at ' + endpoint)
 }
 
 main().catch((error) => {

@@ -140,6 +140,7 @@ export interface BookLayoutConfig {
   firstLineIndent: number
   textAlign?: BookTextAlign
   hyphenation?: boolean
+  textWrap?: 'wrap' | 'pretty'
   paperColor?: string
   imageStyle?: BookImageStyleConfig
   editorialRules?: BookEditorialRules
@@ -179,6 +180,8 @@ export interface BookChapter {
   kind?: ChapterKind
   presetId?: SectionPresetId
   hideChrome?: boolean
+  /** Absent means automatic according to the section and book settings. */
+  dropCap?: boolean
   pageVerticalAlign?: PageVerticalAlign
   pageTextAlign?: PageTextAlign
   title: string

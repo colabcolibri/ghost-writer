@@ -15,6 +15,7 @@ const sources = new Set([
   'gw_search_book',
   'gw_get_book_overview',
   'gw_search_knowledge',
+  'gw_research',
   'gw_get_threads',
   'gw_editorial_memory',
   'gw_review_overview',

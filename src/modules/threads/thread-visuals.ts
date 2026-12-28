@@ -1,3 +1,4 @@
+import { canonCategoryId } from '@/lib/canon-categories'
 import type { TranslationKey } from '@/i18n'
 import type {
   BookChapter,
@@ -223,7 +224,7 @@ export const CANON_CATEGORY_VISUALS: Record<string, CanonCategoryVisual> = {
 
 export function getCanonCategoryVisual(category?: string): CanonCategoryVisual {
   if (!category) return DEFAULT_CANON_VISUAL
-  return CANON_CATEGORY_VISUALS[category.toLowerCase()] ?? DEFAULT_CANON_VISUAL
+  return CANON_CATEGORY_VISUALS[canonCategoryId(category.toLowerCase())] ?? DEFAULT_CANON_VISUAL
 }
 
 export function getThreadKindLabel(

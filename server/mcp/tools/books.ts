@@ -102,6 +102,7 @@ const layoutSchema = z.object({
   firstLineIndent: z.number().min(0).max(48).optional(),
   textAlign: z.enum(['justify', 'left']).optional(),
   hyphenation: z.boolean().optional(),
+  textWrap: z.enum(['wrap', 'pretty']).optional(),
   paperColor: z.string().optional(),
   imageStyle: z
     .object({
@@ -189,7 +190,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
       description:
         'Retorna metadados (incluindo agentContext, layoutConfig, coverConfig e nonfictionTaxonomy), partes e índice de capítulos sem carregar o conteúdo completo.',
       inputSchema: {
-        bookId: z.string().min(1).describe('ID do livro (ex: a-arte-da-escuta)'),
+        bookId: z.string().min(1).describe('ID do livro em foco. Use o ID recebido no contexto ou consulte gw_list_books.'),
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },

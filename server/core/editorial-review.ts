@@ -1,3 +1,4 @@
+import {researchLibrary} from './research.ts'
 import { normalizeProfiles, engineVersion } from '../../src/lib/evaluation/index.ts'
 import { overlapIndex, paragraphKeys } from './paragraph-overlap.ts'
 import { reviewRanges } from './review-ranges.ts'
@@ -281,6 +282,14 @@ async function buildReport(root: string, input: Query): Promise<Omit<ReviewRepor
 }
 export async function editorialReview(root: string, input: Query): Promise<ReviewReport> {
   const report = await buildReport(root, input)
+  const library=await researchLibrary(root,input.bookId).catch(()=>null)
+  const records=library?.items.filter(r=>!r.archived && (report.scope==='book'||r.scope==='collection'))??[]
+  if(records.length)report.research={
+    records:records.length,
+    pending:records.reduce((n,r)=>n+r.sources.filter(s=>!s.checkedAt).length,0),
+    gaps:records.reduce((n,r)=>n+r.gaps.length,0),
+    revision:chapterRevision(JSON.stringify(records.map(r=>[r.id,r.updatedAt])))
+  }
   return { ...report, snapshot: chapterRevision(JSON.stringify(report)) }
 }
 export type EditorialReview = Awaited<ReturnType<typeof editorialReview>>

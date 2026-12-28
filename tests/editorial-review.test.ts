@@ -278,3 +278,14 @@ test('effective catalog inherits shared cards without duplicating them in local 
   const after = await editorialReview(root,{bookId})
   assert.notEqual(before.sourceRevision,after.sourceRevision)
 })
+
+test('canon accepts the legacy MCP world law and preserves custom categories', async t => {
+  const { upsertCanonFact } = await import('../server/core/threads-service.ts')
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gw-canon-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const { id } = await createBook(root, { title: 'Canon' })
+  for (const [category, expected] of [['world_law', 'world_rule'], ['world_rule', 'world_rule'], ['Custom', 'Custom']]) {
+    const { fact } = await upsertCanonFact(root, id, { id: 'rule', statement: 'The tide rises', category })
+    assert.equal(fact.category, expected)
+  }
+})

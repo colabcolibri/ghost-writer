@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from 'react'
-import { NotebookPen } from 'lucide-react'
+import { CommandMenu } from '@ghost/ui/base'
+import { BookOpen, ChevronDown, Eye, EyeOff, NotebookPen } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'
 const Workshop = lazy(() => import('./CoauthorWorkshop'))
@@ -10,21 +11,84 @@ export type WorkshopProps = {
   chapterId?: string
   onChoose?: (skill: SkillChoice) => void
 }
-export function CoauthorTools(props: WorkshopProps) {
+type ContextMenu = {
+  book: string
+  section?: string
+  enabled: boolean
+  toggle: () => void
+}
+
+function ContextPicker({ context, customize }: { context: ContextMenu; customize: () => void }) {
+  const { t, locale } = useI18n()
+  const en = locale === 'en'
+  const { book, section, enabled, toggle } = context
+  const label = enabled ? section || book : en ? 'Paused' : 'Pausado'
+  const title = enabled ? [book, section].filter(Boolean).join(' · ') : t('agent.contextPaused')
+  return (
+    <CommandMenu
+      align="start"
+      title={book}
+      description={enabled ? section : t('agent.contextPaused')}
+      trigger={
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className={`h-7 max-w-[min(44cqw,14rem)] gap-1 rounded-full px-2 text-xs ${enabled ? 'bg-muted/70 text-muted-foreground' : 'bg-amber-500/10 text-amber-800 dark:text-amber-300'}`}
+          title={title}
+          aria-label={(en ? 'Context' : 'Contexto') + ' · ' + title}
+        >
+          {enabled ? <BookOpen className="size-3.5" /> : <EyeOff className="size-3.5" />}
+          <span className="truncate">{label}</span>
+          <ChevronDown className="size-3" />
+        </Button>
+      }
+      sections={[
+        {
+          items: [
+            {
+              label: t('workshop.tools'),
+              hint: t('workshop.title'),
+              icon: <NotebookPen />,
+              run: customize,
+            },
+            {
+              label: enabled
+                ? en
+                  ? 'Pause book context'
+                  : 'Pausar contexto do livro'
+                : en
+                  ? 'Resume book context'
+                  : 'Retomar contexto do livro',
+              icon: enabled ? <EyeOff /> : <Eye />,
+              run: toggle,
+            },
+          ],
+        },
+      ]}
+    />
+  )
+}
+
+export function CoauthorTools({ contextMenu, ...props }: WorkshopProps & { contextMenu?: ContextMenu }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
   return (
     <>
-      <Button
-        size="sm"
-        variant="ghost"
-        title={t('workshop.title')}
-        aria-label={t('workshop.title')}
-        onClick={() => setOpen(true)}
-      >
-        <NotebookPen />
-        {t('workshop.tools')}
-      </Button>
+      {contextMenu ? (
+        <ContextPicker context={contextMenu} customize={() => setOpen(true)} />
+      ) : (
+        <Button
+          size="sm"
+          variant="ghost"
+          title={t('workshop.title')}
+          aria-label={t('workshop.title')}
+          onClick={() => setOpen(true)}
+        >
+          <NotebookPen />
+          {t('workshop.tools')}
+        </Button>
+      )}
       {open && (
         <Suspense fallback={<span role="status">{t('common.loading')}</span>}>
           <Workshop

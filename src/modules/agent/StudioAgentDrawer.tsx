@@ -1,3 +1,5 @@
+import { ChatResearch } from '../research/ChatResearch'
+import { useChatScroll } from './use-chat-scroll'
 import {CoauthorTools,type SkillChoice} from './CoauthorTools'
 import { CoauthorSettings } from './CoauthorSettings'
 import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
@@ -9,11 +11,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowDown,
-  BookOpen,
   Check,
   CheckCircle2,
-  Eye,
-  EyeOff,
+  ChevronDown,
   Loader2,
   Maximize2,
   MessageSquarePlus,
@@ -52,6 +52,7 @@ import {
   buildQuotedMessagesPrompt,
   deriveThreadTitle,
   loadAgentPrefs,
+  CHAT_SCOPE_VERSION,
   loadAgentThreads,
   loadCachedModels,
   saveAgentPrefs,
@@ -126,6 +127,8 @@ export function StudioAgentDrawer({
   const initialPrefs = useMemo(() => loadAgentPrefs(), [])
   const [providers, setProviders] = useState<AgentProviderStatus[]>([])
   const [loadingProviders, setLoadingProviders] = useState(true)
+  const [providerCheckFailed, setProviderCheckFailed] = useState(false)
+  const providerCheck = useRef(0)
   const [providerId, setProviderId] = useState<AgentProviderId>(
     initialPrefs.providerId || 'agy',
   )
@@ -137,17 +140,17 @@ export function StudioAgentDrawer({
   const [modelPickerOpen, setModelPickerOpen] = useState(false)
   const [expandedWindow, setExpandedWindow] = useState(false)
   const floating = !docked && !expandedWindow
+  const [modelOptionsOpen, setModelOptionsOpen] = useState(false)
   const { panel, style, handle } = useCoauthorWindow(floating)
   const placement = docked
     ? 'inset-y-0 right-0 w-full border-l sm:w-[420px] lg:top-12 lg:shadow-none'
-    : 'inset-0 border sm:inset-auto sm:right-5 sm:bottom-20 sm:h-[min(780px,calc(100dvh-8rem))] sm:w-[min(485px,calc(100vw-2.5rem))] sm:rounded-2xl'
+    : 'inset-0 border sm:inset-auto sm:right-5 sm:bottom-5 sm:h-[min(840px,calc(100dvh-4.25rem))] sm:w-[min(485px,calc(100vw-2.5rem))] sm:rounded-2xl'
 
   const [model, setModel] = useState<string>(
     initialPrefs.modelByProvider[initialPrefs.providerId || 'agy'] || 'auto',
   )
   const historyListOpen = view === 'history'
   const subtasksPanelOpen = view === 'tasks'
-  const [showScrollToBottom, setShowScrollToBottom] = useState(false)
   const [includeContext, setIncludeContext] = useState(true)
 
   const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
@@ -174,11 +177,11 @@ export function StudioAgentDrawer({
   const abortRef = useRef<AbortController | null>(null)
   const activeRunIdRef = useRef<string | null>(null)
   const pageUnloadingRef = useRef(false)
-  const bottomRef = useRef<HTMLDivElement | null>(null)
+  const { bottomRef, showScrollToBottom, jumpToEnd } = useChatScroll(
+    open && !focusMode, !historyListOpen && view !== 'activity', activeThreadId,
+  )
   const composerWrapRef = useRef<HTMLDivElement | null>(null)
-  const isNearBottomRef = useRef(true)
   const consumedPromptIdRef = useRef<number | null>(null)
-  const scrolledThreadRef = useRef<string | null | undefined>(undefined)
 
   const userTouchedPrefsRef = useRef(false)
 
@@ -305,7 +308,7 @@ export function StudioAgentDrawer({
     if (event.type === 'done') {
       if (event.sessionId) setSessionId(event.sessionId)
       setMessages((prev) =>
-        prev.map((m) => (m.id === assistantMsgId ? finalizeChatMessage(m) : m)),
+        prev.map((m) => (m.id === assistantMsgId ? finalizeChatMessage(m,{researchComplete:m.researchComplete===false&&!m.error}) : m)),
       )
     }
   }, [])
@@ -443,6 +446,7 @@ export function StudioAgentDrawer({
       const updated: SavedAgentThread = {
         id: activeThreadId,
         bookId: bookKey,
+        scopeVersion: CHAT_SCOPE_VERSION,
         title: existing?.title || title,
         providerId,
         model,
@@ -457,13 +461,12 @@ export function StudioAgentDrawer({
   }, [activeThreadId, messages, sessionId, providerId, model, bookKey, t])
 
   const refreshProviders = useCallback(async () => {
+    const check = ++providerCheck.current
     setLoadingProviders(true)
     try {
-      let list = await agentRepository.listProviders()
-      // The first Antigravity startup can outlast the CLI readiness probe.
-      if (list.some(p => p.id === 'agy' && p.installed && !p.authenticated)) {
-        list = await agentRepository.listProviders().catch(() => list)
-      }
+      const list = await agentRepository.listProviders()
+      if (check !== providerCheck.current) return
+      setProviderCheckFailed(false)
       setProviders(list)
       setProviderId((prev) => {
         const current = list.find((p) => p.id === prev)
@@ -483,9 +486,9 @@ export function StudioAgentDrawer({
         return next
       })
     } catch {
-      // keep UI resilient
+      if (check === providerCheck.current) setProviderCheckFailed(true)
     } finally {
-      setLoadingProviders(false)
+      if (check === providerCheck.current) setLoadingProviders(false)
     }
   }, [])
 
@@ -494,54 +497,6 @@ export function StudioAgentDrawer({
       void refreshProviders()
     }
   }, [open, refreshProviders])
-
-  useEffect(() => {
-    if (!open || historyListOpen || view === 'activity') return
-    const viewport = bottomRef.current?.closest('[data-slot="scroll-area-viewport"]') as
-      | HTMLElement
-      | null
-      | undefined
-    if (!viewport) return
-
-    const updateNearBottom = () => {
-      const distance = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight
-      const near = distance <= 80
-      isNearBottomRef.current = near
-      setShowScrollToBottom(!near && viewport.scrollHeight > viewport.clientHeight + 80)
-    }
-
-    updateNearBottom()
-    viewport.addEventListener('scroll', updateNearBottom, { passive: true })
-    return () => viewport.removeEventListener('scroll', updateNearBottom)
-  }, [open, view, historyListOpen, activeThreadId, messages.length])
-
-  useEffect(() => {
-    if (!open || historyListOpen || view === 'activity') return
-    const threadKey = activeThreadId ?? '__empty__'
-    if (scrolledThreadRef.current !== threadKey) {
-      scrolledThreadRef.current = threadKey
-      isNearBottomRef.current = true
-      setShowScrollToBottom(false)
-      const raf = window.requestAnimationFrame(() => {
-        bottomRef.current?.scrollIntoView({ behavior: 'auto', block: 'end' })
-      })
-      return () => window.cancelAnimationFrame(raf)
-    }
-  }, [open, view, historyListOpen, activeThreadId])
-
-  useEffect(() => {
-    if (!open || historyListOpen || view === 'activity') return
-    const last = messages[messages.length - 1]
-    if (!last && !streaming) return
-    // Only auto-scroll if the user is already near the bottom (sticky scroll)
-    if (
-      scrolledThreadRef.current === (activeThreadId ?? '__empty__') &&
-      isNearBottomRef.current
-    ) {
-      bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [messages, streaming])
 
   const activeProvider = useMemo(
     () => providers.find((p) => p.id === providerId) ?? null,
@@ -671,11 +626,14 @@ export function StudioAgentDrawer({
           role: 'assistant',
           content: '',
           tools: [],
+          researchBook: includeContext ? context.bookId : undefined,
+          researchChapter:includeContext?context.chapterId:undefined,
+          researchComplete:includeContext?false:undefined,
           streaming: true,
         },
       ])
       setDraft('')
-      isNearBottomRef.current = true
+      jumpToEnd()
       setStreaming(true)
 
       const runId = createId('run')
@@ -761,10 +719,7 @@ export function StudioAgentDrawer({
     onConsumeQueuedPrompt()
     setDraft(previous=>previous.trim() && !previous.endsWith(queuedPrompt.prompt)
       ? previous+'\n\n'+queuedPrompt.prompt : previous.trim()?previous:queuedPrompt.prompt)
-    if (!loadingProviders && !isProviderReady) {
-      setConnectOpen(true)
-    }
-  }, [open, queuedPrompt, loadingProviders, isProviderReady, onConsumeQueuedPrompt])
+  }, [open, queuedPrompt, onConsumeQueuedPrompt])
 
   const { bookSubtasks, subtasks, refreshSubtasks, pendingInboxSubtasks, runningThreadSubtasksCount, deliverQueuedSubtasks } =
     useSpecialistInbox({ bookId:context.bookId,activeThreadId,streaming,isProviderReady,open,
@@ -883,10 +838,7 @@ export function StudioAgentDrawer({
   function handleSendFromComposer(content: string): boolean {
     if (hasUploadingAttachments) return false
     if (!content.trim() && readyAttachments.length === 0) return false
-    if (!isProviderReady) {
-      setConnectOpen(true)
-      return false
-    }
+    if (!isProviderReady) return false
     const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
     for (const item of pendingAttachments) {
       if (item.previewUrl.startsWith('blob:')) {
@@ -903,16 +855,17 @@ export function StudioAgentDrawer({
   const nonfiction = context.bookKind === 'nonfiction'
   const starters = [
     nonfiction
-      ? isEn ? 'Which ideas need an example? Cite the passages.' : 'Quais ideias precisam de um exemplo? Cite os trechos.'
-      : isEn ? 'Check characters against their profiles.' : 'Confira se os personagens estão fiéis às fichas.',
+      ? [isEn?'Find examples':'Sugerir exemplos', isEn?'Which ideas need an example? Cite the passages.':'Quais ideias precisam de um exemplo? Cite os trechos.']
+      : [isEn?'Check characters':'Revisar personagens',isEn?'Check characters against their profiles.':'Confira se os personagens estão fiéis às fichas.'],
     nonfiction
-      ? isEn ? 'Which claims need sources? Do not invent references.' : 'Que afirmações precisam de fontes? Não invente referências.'
-      : isEn ? 'Check continuity between chapters. Cite passages.' : 'Confira a continuidade entre capítulos. Cite os trechos.',
-    isEn ? 'Review pacing and suggest one change without editing.' : 'Revise o ritmo e sugira uma mudança sem editar.',
+      ? [isEn?'Check sources':'Verificar fontes',isEn?'Which claims need sources? Do not invent references.':'Que afirmações precisam de fontes? Não invente referências.']
+      : [isEn?'Check continuity':'Checar continuidade',isEn?'Check continuity between chapters. Cite passages.':'Confira a continuidade entre capítulos. Cite os trechos.'],
+    [isEn?'Review pacing':'Revisar ritmo', isEn?'Review pacing and suggest one change without editing.':'Revise o ritmo e sugira uma mudança sem editar.'],
     nonfiction
-      ? isEn ? 'Help structure a nonfiction book.' : 'Ajude a estruturar um livro de não ficção.'
-      : isEn ? 'Help me start a story from scratch.' : 'Ajude a começar uma história do zero.',
+      ? [isEn?'Outline book':'Estruturar livro',isEn?'Help structure a nonfiction book.':'Ajude a estruturar um livro de não ficção.']
+      : [isEn?'Start a story':'Criar história',isEn?'Help me start a story from scratch.':'Ajude a começar uma história do zero.'],
   ]
+  const modelLabel = availableModels.find(option=>option.id===model)?.label ?? model
 
   return (
     <>
@@ -927,26 +880,24 @@ export function StudioAgentDrawer({
         } ${expandedWindow ? 'inset-y-0 right-0 w-[min(740px,100vw)] border-l lg:top-12' : placement}`}
       >
           {/* Top bar */}
-          <div className="coauthor-heading flex items-center gap-2.5 border-b px-3.5 py-2.5">
-            <img
-              src="./gw-mascot.jpg"
-              alt="GW Mascot"
-              className="size-9 shrink-0 rounded-xl border border-border/70 object-cover shadow-xs"
-            />
-            <div className="min-w-0 flex-1 space-y-0.5">
-              {/* Row 1: Title + actions */}
-              <div className="flex items-center justify-between gap-2">
+          <div className="coauthor-heading flex shrink-0 items-center gap-1.5 border-b px-2 py-1.5">
+            <Button size="icon" variant="ghost" className="relative size-8 shrink-0 rounded-full p-0"
+              title={t('agent.minimize') + ' (⌘. / Ctrl+.)'} aria-label={t('agent.minimize')} onClick={onClose}>
+              <img src="./gw-mascot.jpg" alt="" className="size-full rounded-full object-cover" />
+              <WorkStatusBadge {...activeWorkSummary} compact />
+            </Button>
                 <span {...handle} title={floating ? t('agent.dragWindow') : undefined}
                   className={`flex-1 truncate font-serif text-base leading-tight font-semibold ${floating ? 'sm:touch-none sm:cursor-move sm:select-none' : ''}`}>
                   {t('agent.drawerTitle')}
                 </span>
                 <div className="flex shrink-0 items-center gap-0.5">
+                  <CoauthorNavigation view={view} select={onViewChange} count={runningThreadSubtasksCount + pendingInboxSubtasks.length}/>
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     className="size-7"
-                    title={t('agent.newChat')}
+                    title={t('agent.newChat')} aria-label={t('agent.newChat')}
                     onClick={handleNewConversation}
                   >
                     <MessageSquarePlus className="size-3.5" />
@@ -982,31 +933,36 @@ export function StudioAgentDrawer({
                     <X className="size-3.5" />
                   </Button>
                 </div>
-              </div>
-
-              {/* Row 2: Status pill + connected account */}
-              {(activeWorkSummary.status !== 'idle' || activeProvider?.account) && (
-                <div className="flex min-w-0 items-center gap-2 text-xs">
-                  <WorkStatusBadge {...activeWorkSummary} />
-                  {activeProvider?.account && (
-                    <span className="text-muted-foreground flex min-w-0 items-center gap-1 truncate">
-                      <ShieldCheck className="size-3 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                      <span className="truncate">{activeProvider.account.label}</span>
-                    </span>
-                  )}
-                </div>
-              )}
-            </div>
           </div>
-
-          {/* Provider + Model selector bar */}
-          <div className="bg-surface/40 space-y-1.5 border-b px-4 py-2">
+          <div className="flex shrink-0 items-center gap-1 border-b bg-surface/40 px-2 py-0.5">
+            <Button variant="ghost" size="sm" className="h-8 min-w-0 flex-1 justify-start gap-1.5 px-1.5 text-xs text-muted-foreground"
+              aria-expanded={modelOptionsOpen} aria-controls="coauthor-model-options"
+              title={isEn?'Provider and model':'Provedor e modelo'}
+              onClick={()=>setModelOptionsOpen(value=>!value)}>
+              {loadingProviders && !isProviderReady ? (
+                <><Loader2 className="size-3 animate-spin"/>{isEn?'Checking connection…':'Verificando conexão…'}</>
+              ) : providerCheckFailed && !isProviderReady ? (
+                <span>{isEn?'Connection not verified':'Conexão não verificada'}</span>
+              ) : (
+                <>
+                  <span className={isProviderReady ? 'size-2 shrink-0 rounded-full bg-emerald-600' : 'size-2 shrink-0 rounded-full bg-amber-500'} />
+                  <span className="truncate">{isProviderReady ? activeProvider?.name + ' · ' + modelLabel : (activeProvider?.name ?? t('agent.connectCta')) + (isEn?' · Offline':' · Desconectado')}</span>
+                </>
+              )}
+              <ChevronDown className={modelOptionsOpen?'size-3.5 shrink-0 rotate-180':'size-3.5 shrink-0'}/>
+            </Button>
+            {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
+          </div>
+          <div id="coauthor-model-options" hidden={!modelOptionsOpen} className="shrink-0 space-y-2 border-b px-3 py-2">
+              {activeProvider?.account && <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                <ShieldCheck className="size-3.5 shrink-0"/><span className="truncate">{activeProvider.account.label}</span>
+              </div>}
             <div className="flex items-center gap-2">
               <Select
                 value={providerId}
                 onValueChange={(v) => handleSelectProvider(v as AgentProviderId)}
               >
-                <SelectTrigger className="h-8 w-44 shrink-0 overflow-hidden text-xs">
+                <SelectTrigger className="h-8 min-w-0 flex-1 overflow-hidden text-xs">
                   <span className="truncate">
                     <SelectValue>
                       {activeProvider
@@ -1076,7 +1032,6 @@ export function StudioAgentDrawer({
               </div>
             )}
           </div>
-
           {/* Inline /model picker panel */}
           {modelPickerOpen && (
             <ScrollArea className="min-h-0 max-h-60">
@@ -1134,11 +1089,25 @@ export function StudioAgentDrawer({
             </ScrollArea>
           )}
 
-        <CoauthorNavigation view={view} select={onViewChange} count={runningThreadSubtasksCount + pendingInboxSubtasks.length}>
-          {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
-        </CoauthorNavigation>
+        {!historyListOpen && view !== 'activity' && (
+            <SubtaskActivityBar
+              subtasks={subtasks}
+              open={subtasksPanelOpen}
+              onOpenChange={next => onViewChange(next ? 'tasks' : 'chat')}
+              onCancel={(taskId) => {
+                void agentRepository.cancelSubtask(taskId).then(refreshSubtasks)
+              }}
+              onDelete={(taskId) => {
+                void agentRepository.deleteSubtask(taskId).then(refreshSubtasks)
+              }}
+              onNotifyAgent={(task) => {
+                setPendingDeliverBatch([task])
+              }}
+              onOpenGwLink={onNavigateGwLink}
+            />
+        )}
+        <ScrollArea className="coauthor-stream min-h-0 flex-1">
         {view === 'activity' ? (
-          <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-3 p-4">
               {!messages.some(message => message.tools?.length) && (
                 <p className="text-muted-foreground text-sm">
@@ -1151,9 +1120,7 @@ export function StudioAgentDrawer({
                   onOpenSubtasksHistory={() => onViewChange('tasks')} />
               ) : null)}
             </div>
-          </ScrollArea>
         ) : historyListOpen ? (
-          <ScrollArea className="min-h-0 flex-1">
             <div className="space-y-2 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground text-xs font-medium">
@@ -1223,73 +1190,26 @@ export function StudioAgentDrawer({
                 </div>
               )}
             </div>
-          </ScrollArea>
         ) : (
-          <>
-            <SubtaskActivityBar
-              subtasks={subtasks}
-              open={subtasksPanelOpen}
-              onOpenChange={next => onViewChange(next ? 'tasks' : 'chat')}
-              onCancel={(taskId) => {
-                void agentRepository.cancelSubtask(taskId).then(refreshSubtasks)
-              }}
-              onDelete={(taskId) => {
-                void agentRepository.deleteSubtask(taskId).then(refreshSubtasks)
-              }}
-              onNotifyAgent={(task) => {
-                setPendingDeliverBatch([task])
-              }}
-              onOpenGwLink={onNavigateGwLink}
-            />
-            {/* Messages stream */}
-            <div className="relative flex min-h-0 flex-1 flex-col">
-              <ScrollArea className="min-h-0 flex-1">
-              <div className="space-y-4 p-4">
-              {!loadingProviders && !isProviderReady && messages.length === 0 ? (
-                <div className="bg-card space-y-3 rounded-xl border p-5 text-center">
-                  <Plug className="text-primary mx-auto size-6" />
-                  <div className="space-y-1">
-                    <h4 className="font-serif text-lg font-semibold">
-                      {t('agent.setupCardTitle')}
-                    </h4>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {t('agent.setupCardDesc')}
-                    </p>
-                  </div>
-                  <Button size="sm" onClick={() => setConnectOpen(true)}>
-                    {t('agent.connectCta')}
-                  </Button>
-                </div>
-              ) : messages.length === 0 ? (
-                <div className="space-y-4 py-6">
-                  <div className="space-y-2 text-center">
-                    <img
-                      src="./gw-mascot.jpg"
-                      alt="GW Mascot"
-                      className="mx-auto size-16 rounded-2xl border border-border/70 object-cover shadow-md"
-                    />
-                    <h4 className="font-serif text-lg font-semibold">
-                      {t('agent.emptyTitle')}
-                    </h4>
-                    <p className="text-muted-foreground text-xs leading-relaxed">
-                      {t('agent.emptyDesc')}
-                    </p>
-                  </div>
-                  <div className="space-y-2">
-                    {!draft.trim() && starters.map((starter) => (
-                      <button
-                        key={starter}
-                        type="button"
-                        onClick={() => setDraft(starter)}
-                        className="bg-card hover:bg-accent/50 block w-full rounded-xl border px-3.5 py-2.5 text-left text-xs leading-relaxed transition-colors cursor-pointer"
-                      >
-                        {starter}
-                      </button>
+              <div className="space-y-4 px-3 pt-4 pb-8">
+              {messages.length === 0 ? (
+                <div className="space-y-3 py-2">
+                  <h4 className="font-serif text-base font-semibold">
+                    {draft.trim() ? (isEn?'Review your draft before sending':'Confira o pedido antes de enviar') : (isEn?'What are we working on?':'O que vamos trabalhar?')}
+                  </h4>
+                  {!draft.trim() && <div className="flex flex-wrap gap-2">
+                    {starters.map(([label,request]) => (
+                      <Button key={label} size="sm" variant="outline" className="h-8 rounded-full px-3 text-xs" onClick={()=>setDraft(request)}>
+                        {label}
+                      </Button>
                     ))}
-                  </div>
+                  </div>}
+                  {!draft.trim() && <p className="text-muted-foreground text-xs">
+                    {isEn?'Edit a prompt before sending.':'Você pode editar o pedido antes de enviar.'}
+                  </p>}
                 </div>
               ) : (
-                messages.map((msg) => {
+                messages.map((msg,index) => {
                   const isSystemNotice =
                     msg.role === 'user' && Boolean(msg.displayLabel?.startsWith('✓ '))
                   if (isSystemNotice) {
@@ -1378,7 +1298,11 @@ export function StudioAgentDrawer({
                       </>
                     )}
                     {canQuote && (
-                      <div className="mt-1.5 flex justify-end">
+                      <div className="mt-1.5 flex flex-wrap items-center justify-end">
+                        {msg.role==='assistant' && !msg.error && msg.content.trim() && context.bookId && (!msg.researchBook || msg.researchBook === context.bookId) &&
+                          <ChatResearch bookId={context.bookId} message={msg} question={messages[index-1]?.role==='user'?messages[index-1].content:''}
+                            open={id=>onNavigateGwLink?.('gw://research/'+(id??''))}
+                            saved={id=>setMessages(prev=>prev.map(m=>m.id===msg.id?{...m,researchId:id}:m))}/>}
                         <button
                           type="button"
                           onClick={() => {
@@ -1419,54 +1343,19 @@ export function StudioAgentDrawer({
                   )
                 })
               )}
-              <div ref={bottomRef} />
             </div>
-          </ScrollArea>
-              {showScrollToBottom && messages.length > 0 && (
+        )}
+        <div ref={composerWrapRef} className="coauthor-composer sticky bottom-0 z-10 mt-auto shrink-0 space-y-1 px-3 pt-1.5 pb-3 sm:px-5">
+              {!historyListOpen && view !== 'activity' && showScrollToBottom && messages.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => {
-                    isNearBottomRef.current = true
-                    setShowScrollToBottom(false)
-                    bottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-                  }}
-                  className="bg-background/95 hover:bg-accent text-foreground/85 border-border/80 absolute bottom-3 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md backdrop-blur-xs transition-all"
+                  onClick={jumpToEnd}
+                  className="bg-background/95 hover:bg-accent text-foreground/85 border-border/80 absolute bottom-full mb-1 left-1/2 z-20 inline-flex -translate-x-1/2 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium shadow-md backdrop-blur-xs transition-all"
                 >
                   <ArrowDown className="size-3" />
                   {isEn ? 'Jump to bottom' : 'Ir para o final'}
                 </button>
               )}
-            </div>
-          </>
-        )}
-
-        {/* Live Context Pill + Shared @ghost/ui ChatComposer */}
-        <div ref={composerWrapRef} className="bg-surface/60 space-y-2 border-t p-3">
-          {context.bookTitle && (
-            <div className="flex items-center justify-between gap-2">
-              <div className="text-muted-foreground flex min-w-0 items-center gap-1.5 text-xs">
-                <BookOpen className="size-3.5 shrink-0" />
-                <span className="truncate">
-                  {includeContext
-                    ? `${context.bookTitle}${
-                        context.chapterTitle
-                          ? ` · ${context.chapterTitle}`
-                          : context.activeViewLabel
-                            ? ` · ${context.activeViewLabel}`
-                            : ''
-                      }`
-                    : t('agent.contextPaused')}
-                </span>
-              </div>
-              {context.bookId && <CoauthorTools bookId={context.bookId} chapterId={context.chapterId}
-                onChoose={includeContext ? skill=>{onViewChange('chat');setChosen(skill)}:undefined}/>}
-              <Button variant="ghost" size="icon" aria-label={t('agent.toggleContext')} aria-pressed={includeContext}
-                onClick={() => setIncludeContext((prev) => !prev)} title={t('agent.toggleContext')}>
-                {includeContext ? <Eye/> : <EyeOff/>}
-              </Button>
-            </div>
-          )}
-
           {pendingInboxSubtasks.length > 0 && (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200">
               <span className="truncate font-medium">
@@ -1501,7 +1390,35 @@ export function StudioAgentDrawer({
           )}
 
           {chosen&&includeContext&&<Button size="sm" variant="secondary" className="max-w-full rounded-full" aria-label={t('workshop.remove',{name:chosen.name})} onClick={()=>setChosen(undefined)}><span className="truncate">{chosen.name}</span><X/></Button>}
+          {!isProviderReady && !loadingProviders && (
+            <div role="status" className="flex flex-wrap items-center gap-1 text-xs">
+              <span className="mr-auto">{providerCheckFailed
+                ? (isEn ? 'Could not check the connection.' : 'Falha ao verificar a conexão.')
+                : t('agent.connectCta')}</span>
+              <Button size="sm" variant="ghost" onClick={() => void refreshProviders()}>
+                {isEn ? 'Check again' : 'Verificar de novo'}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setConnectOpen(true)}>
+                <Plug />{isEn ? 'Connections' : 'Conexões'}
+              </Button>
+            </div>
+          )}
           <ChatComposer
+            compactActions
+            className="[&_textarea]:min-h-10 [&>div:has(>textarea)]:rounded-2xl [&>div:has(>textarea)]:shadow-md"
+            toolbarSlot={context.bookId && context.bookTitle && (
+              <CoauthorTools
+                bookId={context.bookId}
+                chapterId={context.chapterId}
+                contextMenu={{
+                  book: context.bookTitle,
+                  section: context.chapterTitle || context.activeViewLabel,
+                  enabled: includeContext,
+                  toggle: () => setIncludeContext(value => !value),
+                }}
+                onChoose={includeContext ? skill => { onViewChange('chat'); setChosen(skill) } : undefined}
+              />
+            )}
             value={draft}
             onChange={setDraft}
             onSend={({ content }) => handleSendFromComposer(content)}
@@ -1539,20 +1456,21 @@ export function StudioAgentDrawer({
             }}
           />
         </div>
+          <div ref={bottomRef} aria-hidden="true" />
+        </ScrollArea>
       </aside>
 
-      {!focusMode && (!open || floating) && (
+      {!focusMode && !open && (
         <Button
           type="button"
           size="icon"
           variant="outline"
           aria-controls="writer-coauthor"
           aria-expanded={open}
-          aria-label={t(open ? 'agent.minimize' : 'agent.openFloating')}
-          title={t(open ? 'agent.minimize' : 'agent.openFloating') + ' (⌘. / Ctrl+.)'}
-          className={`fixed right-5 bottom-5 z-30 size-12 overflow-hidden rounded-full border-2 p-0 shadow-lg motion-safe:transition-transform motion-safe:hover:scale-105 [&_img]:size-full ${open ? 'hidden border-primary ring-4 ring-primary/20 sm:inline-flex' : 'border-background hover:border-primary'}`}
+          aria-label={t('agent.openFloating')}
+          title={t('agent.openFloating') + ' (⌘. / Ctrl+.)'}
+          className={`fixed right-5 bottom-5 z-30 size-12 overflow-hidden rounded-full border-2 p-0 shadow-lg motion-safe:transition-transform motion-safe:hover:scale-105 [&_img]:size-full hover:border-primary border-background`}
           onClick={() => {
-            if (open) return onClose()
             setExpandedWindow(false)
             onOpenFloating()
           }}

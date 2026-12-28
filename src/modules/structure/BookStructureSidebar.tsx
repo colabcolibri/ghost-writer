@@ -1,3 +1,4 @@
+import { resolveEditorialRules } from '@/lib/book-layout'
 import {workArea,type BookSection} from '@/lib/writer-navigation'
 import {ClipboardCheck,Send} from 'lucide-react'
 import { useBookProgress } from '@/lib/use-book-progress'
@@ -57,6 +58,8 @@ import {
   getSectionPreset,
   inferChapterPresetId,
   normalizeBookChapterOrders,
+  resolveDropCap,
+  supportsDropCap,
   type SectionGroup,
   type SectionPresetId,
 } from '@/lib/editorial-sections'
@@ -141,6 +144,39 @@ function renderSectionIcon(
     default:
       return <BookOpen className={className} />
   }
+}
+
+function DropCapControl({ preset, bookEnabled, value, onChange }: {
+  preset: SectionPresetId
+  bookEnabled: boolean
+  value?: boolean
+  onChange: (value: boolean | undefined) => void
+}) {
+  const { t } = useI18n()
+  const kind = getSectionPreset(preset)?.kind
+  if (!supportsDropCap(kind)) return null
+  const automatic = resolveDropCap({ kind }, bookEnabled)
+  const options = {
+    auto: automatic ? t('sidebar.dropCapAutoOn') : t('sidebar.dropCapAutoOff'),
+    on: t('sidebar.dropCapOn'),
+    off: t('sidebar.dropCapOff'),
+  }
+  const current = value === undefined ? 'auto' : value ? 'on' : 'off'
+  return (
+    <div className="space-y-1.5">
+      <Label>{t('sidebar.dropCap')}</Label>
+      <Select value={current} onValueChange={v => onChange(v === 'auto' ? undefined : v === 'on')}>
+        <SelectTrigger aria-label={t('sidebar.dropCap')}>
+          <SelectValue>{options[current]}</SelectValue>
+        </SelectTrigger>
+        <SelectContent>
+          {Object.entries(options).map(([id, label]) => (
+            <SelectItem key={id} value={id}>{label}</SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    </div>
+  )
 }
 
 function PageAlignmentControls({
@@ -244,6 +280,9 @@ export function BookStructureSidebar({
   const [newChapterPartId, setNewChapterPartId] = useState('')
   const [newChapterHideChrome, setNewChapterHideChrome] = useState(false)
   const [newChapterVerticalAlign, setNewChapterVerticalAlign] = useState<PageVerticalAlign>('top')
+  const [newDropCap, setNewDropCap] = useState<boolean>()
+  const [editDropCap, setEditDropCap] = useState<boolean>()
+  const bookDropCap = resolveEditorialRules(meta.layoutConfig).dropCap
   const [newChapterTextAlign, setNewChapterTextAlign] = useState<PageTextAlign>('default')
   const [newPartTitle, setNewPartTitle] = useState('')
 
@@ -321,6 +360,7 @@ export function BookStructureSidebar({
   const orphanTextChapters = textChapters.filter((ch) => !bodyPartIds.has(ch.partId))
 
   function openNewChapterDialog(group: SectionGroup, preferredPartId?: string) {
+    setNewDropCap(undefined)
     setNewChapterGroup(group)
     const firstPreset = getPresetsByGroup(group)[0]
     if (firstPreset) {
@@ -337,6 +377,7 @@ export function BookStructureSidebar({
   }
 
   function handleSelectNewGroup(group: SectionGroup) {
+    setNewDropCap(undefined)
     setNewChapterGroup(group)
     const firstPreset = getPresetsByGroup(group)[0]
     if (firstPreset) {
@@ -397,6 +438,7 @@ export function BookStructureSidebar({
           partId,
           kind,
           presetId: newChapterPresetId,
+          dropCap: supportsDropCap(kind) ? newDropCap : undefined,
           hideChrome: newChapterHideChrome || undefined,
           pageVerticalAlign:
             isMatter && newChapterVerticalAlign !== 'top' ? newChapterVerticalAlign : undefined,
@@ -434,6 +476,7 @@ export function BookStructureSidebar({
   function openEditChapter(chapter: BookChapter) {
     const inferredPreset = inferChapterPresetId(chapter)
     setEditingChapter(chapter)
+    setEditDropCap(chapter.dropCap)
     setEditChTitle(chapter.title)
     setEditChPartId(chapter.partId)
     setEditChGroup(getChapterSectionGroup(chapter.kind))
@@ -477,6 +520,7 @@ export function BookStructureSidebar({
               partId: resolvedPartId,
               kind: resolvedKind,
               presetId: editChPresetId,
+              dropCap: supportsDropCap(resolvedKind) ? editDropCap : undefined,
               hideChrome: editChHideChrome || undefined,
               pageVerticalAlign:
                 isMatter && editChVerticalAlign !== 'top' ? editChVerticalAlign : undefined,
@@ -1059,6 +1103,12 @@ export function BookStructureSidebar({
             />
             <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
+          <DropCapControl
+            preset={newChapterPresetId}
+            bookEnabled={bookDropCap}
+            value={newDropCap}
+            onChange={setNewDropCap}
+          />
           {(() => {
             const presetKind = getSectionPreset(newChapterPresetId)?.kind
             if (presetKind !== 'frontmatter' && presetKind !== 'backmatter') return null
@@ -1189,6 +1239,12 @@ export function BookStructureSidebar({
             />
             <span>{t('sidebar.hideChromeLabel')}</span>
           </label>
+          <DropCapControl
+            preset={editChPresetId}
+            bookEnabled={bookDropCap}
+            value={editDropCap}
+            onChange={setEditDropCap}
+          />
           {(() => {
             const presetKind = getSectionPreset(editChPresetId)?.kind
             if (presetKind !== 'frontmatter' && presetKind !== 'backmatter') return null
