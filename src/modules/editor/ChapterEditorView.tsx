@@ -39,11 +39,7 @@ import {
   PopoverContent,
   PopoverTrigger,
   ScrollArea,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  AppSelect,
   Separator,
   Tabs,
   TabsList,
@@ -572,21 +568,17 @@ export function ChapterEditorView({
             <NotebookTabs /><span>{t('editor.ctxTab')}</span>
             {contextIssues > 0 && <strong className="rounded-full bg-amber-500/15 px-1.5">{contextIssues}</strong>}
           </Button>
-          <Select
+          <AppSelect
+            ariaLabel={t('editor.chapterStatus')}
+            size="sm"
+            className="w-auto min-w-30 shrink-0 border-transparent bg-transparent shadow-none hover:border-input"
             value={chapter.status}
-            onValueChange={(val) => onUpdateChapterMeta({ status: val as ChapterStatus })}
-          >
-            <SelectTrigger className="h-8 w-auto min-w-30 shrink-0 whitespace-nowrap border-transparent bg-transparent text-xs shadow-none hover:border-input">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {(Object.keys(CHAPTER_STATUS_META) as ChapterStatus[]).map((statusKey) => (
-                <SelectItem key={statusKey} value={statusKey}>
-                  {t(`status.${statusKey}`)}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+            onValueChange={(value) => onUpdateChapterMeta({ status: value as ChapterStatus })}
+            options={(Object.keys(CHAPTER_STATUS_META) as ChapterStatus[]).map((value) => ({
+              value,
+              label: t(`status.${value}`),
+            }))}
+          />
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2">

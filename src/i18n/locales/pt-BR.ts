@@ -721,6 +721,7 @@ export const ptBR = {
     pronto: 'Pronto',
   },
   editor: {
+    chapterStatus: 'Status do capítulo',
     modeWrite: 'Escrever',
     modeMapped: 'Mapeado',
     modeEditorial: 'Prévia',

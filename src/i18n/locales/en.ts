@@ -722,6 +722,7 @@ export const en: TranslationDict = {
     pronto: 'Ready',
   },
   editor: {
+    chapterStatus: 'Chapter status',
     modeWrite: 'Write',
     modeMapped: 'Mapped',
     modeEditorial: 'Preview',
