@@ -368,7 +368,10 @@ function WriterApp() {
   if (publicStoryId && !bundle) {
     return (
       <TooltipProvider>
-        <StoryViewerView storyId={publicStoryId} />
+        <StoryViewerView
+          storyId={publicStoryId}
+          onBackHome={isShowcase ? () => setPublicStoryId(null) : undefined}
+        />
       </TooltipProvider>
     )
   }

@@ -40,6 +40,9 @@ export function HomeHeader({
 
         {activePortal && (
           <nav className="text-muted-foreground hidden items-center gap-5 text-sm font-medium lg:flex">
+            <a href="#livro-jogo" className="hover:text-foreground transition-colors">
+              {t('home.gamebookNav')}
+            </a>
             <a href="#como-funciona" className="hover:text-foreground transition-colors">
               {isEn ? 'How it works' : 'Como funciona'}
             </a>

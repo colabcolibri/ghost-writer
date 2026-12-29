@@ -1,3 +1,5 @@
+import { GITHUB_REPO_URL } from '@/lib/showcase-gamebook'
+import { GamebookShowcase } from './GamebookShowcase'
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, PenTool } from 'lucide-react'
 import { Button, ScrollArea } from '@/components'
@@ -18,7 +20,6 @@ interface PublicHomeViewProps {
   onOpenStudio: () => void
 }
 
-const GITHUB_REPO_URL = 'https://github.com/colabcolibri/ghost-writer'
 const CREATOR_SITE_URL = 'https://sergioluciano.com'
 
 export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProps) {
@@ -73,6 +74,7 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
         <ScrollArea className="min-h-0 flex-1">
           <HomeOpeningThreshold
             isEn={isEn}
+            storyId={featuredStory?.id}
             fictionMeta={fictionMeta}
             nonfictionMeta={nonfictionMeta}
             onOpenPortal={openPortal}
@@ -134,6 +136,8 @@ export function PublicHomeView({ onOpenStory, onOpenStudio }: PublicHomeViewProp
                 </div>
               </div>
             </section>
+
+            <GamebookShowcase />
 
             {/* HOW IT WORKS IN 4 HUMAN STEPS + BEFORE/AFTER COMPARISON */}
             <HomeHowItWorks track={activePortal} isEn={isEn} />

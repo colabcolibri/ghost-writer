@@ -1,5 +1,7 @@
 import { useState } from 'react'
-import { ArrowRight, Compass, Feather, FileSpreadsheet } from 'lucide-react'
+import { ArrowRight, BookOpen, Compass, Feather, FileSpreadsheet } from 'lucide-react'
+import { Button } from '@/components'
+import { GamebookShowcase, PlayGamebookLink } from './GamebookShowcase'
 import { useI18n } from '@/i18n'
 import type { HomeTrack, HomeTrackContent } from './home-tracks'
 
@@ -7,6 +9,7 @@ interface HomeOpeningThresholdProps {
   isEn: boolean
   fictionMeta: HomeTrackContent
   nonfictionMeta: HomeTrackContent
+  storyId?: string
   onOpenPortal: (track: HomeTrack) => void
 }
 
@@ -14,6 +17,7 @@ export function HomeOpeningThreshold({
   isEn,
   fictionMeta,
   nonfictionMeta,
+  storyId,
   onOpenPortal,
 }: HomeOpeningThresholdProps) {
   const { t } = useI18n()
@@ -73,23 +77,28 @@ export function HomeOpeningThreshold({
           </span>
         </h1>
 
-        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-3xl text-lg leading-relaxed sm:text-xl">
-          <span className="block">
-            {isEn
-              ? 'A quiet studio on your computer for writing fiction or non-fiction'
-              : 'Um estúdio no seu computador para escrever ficção ou não-ficção'}
-          </span>
-          <span className="block">
-            {isEn
-              ? 'alongside your AI — without ever losing the thread.'
-              : 'ao lado da sua IA — sem nunca perder o fio da história.'}
-          </span>
+        <p className="animate-gw-fade-up gw-delay-2 text-muted-foreground mx-auto max-w-3xl text-lg leading-relaxed text-balance sm:text-xl">
+          {t('home.writeIntro')}
         </p>
+        <div className="flex flex-wrap justify-center gap-3">
+          {storyId && (
+            <Button
+              nativeButton={false}
+              render={<a href={`?story=${encodeURIComponent(storyId)}`} />}
+              variant="outline"
+              className="h-11 rounded-full px-5"
+            >
+              <BookOpen className="size-4" />
+              {t('home.readChapters')}
+            </Button>
+          )}
+          <PlayGamebookLink inHero />
+        </div>
       </section>
 
       {/* THE TWO GRAND PORTALS — INTERACTIVE ARCHITECTURAL THRESHOLDS */}
-      <section className="mt-10 lg:mt-12">
-        <div className="grid gap-6 pb-2 md:grid-cols-2">
+      <section className="mt-7 lg:mt-9">
+        <div className="grid gap-6 pb-6 md:grid-cols-2">
           {/* PORTAL I — FICTION */}
           <button
             type="button"
@@ -253,6 +262,7 @@ export function HomeOpeningThreshold({
           </button>
         </div>
       </section>
+      <GamebookShowcase />
     </main>
   )
 }

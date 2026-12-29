@@ -22,5 +22,32 @@ test('Pages includes the chapter sample and skips blank volumes and gamebooks', 
   const output = path.join(root, 'public/published')
   assert.deepEqual((await readdir(output)).sort(), ['catalog.json', 'sample'])
   const catalog = JSON.parse(await readFile(path.join(output, 'catalog.json'), 'utf8'))
-  assert.deepEqual(catalog.map((book: { id: string }) => book.id), ['sample'])
+  assert.deepEqual(
+    catalog.map((book: { id: string }) => book.id),
+    ['sample'],
+  )
+})
+
+test('Pages builds the approved gamebook in the offline reader and as a linked PDF', async (t) => {
+  const { showcaseGamebook: sample } = await import('../src/lib/showcase-gamebook.ts')
+  const root = await mkdtemp(path.join(os.tmpdir(), 'gw-gamebook-showcase-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await mkdir(path.join(root, 'examples'))
+  await writeFile(path.join(root, sample.source), await readFile(sample.source))
+  await writeFile(path.join(root, 'examples/private.ghost'), 'Unpublished manuscript')
+  const script = fileURLToPath(new URL('../scripts/publish-gamebook.mjs', import.meta.url))
+  execFileSync(process.execPath, [script], { cwd: root })
+  const output = path.join(root, 'public')
+  const html = await readFile(path.join(output, sample.reader), 'utf8')
+  assert.ok(html.includes(`<title>${sample.title}</title>`))
+  assert.match(html, /<script type="module">/)
+  assert.match(html, /Pedir a Dalva/)
+  assert.doesNotMatch(html, /Lia retorna à rádio|Unpublished manuscript/)
+  const pdf = await readFile(path.join(output, sample.print), 'latin1')
+  assert.match(pdf, /^%PDF-/)
+  assert.match(pdf, /\/Subtype\s*\/Link/)
+  assert.deepEqual(
+    (await readdir(path.join(output, 'published/gamebooks'))).sort(),
+    [path.basename(sample.reader), path.basename(sample.print)].sort(),
+  )
 })

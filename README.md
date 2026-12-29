@@ -5,23 +5,41 @@
 <h1 align="center">Ghost Writer</h1>
 
 <p align="center">
-  Write a novel, build a branching gamebook, or turn research into a nonfiction book.<br />
-  Keep the manuscript, editorial notes and sources together on your computer.
+  A local writing studio for fiction and nonfiction.<br />
+  Plan, write, illustrate, review and publish books in chapters or interactive scenes.
 </p>
 
 <p align="center">
-  <a href="https://colabcolibri.github.io/ghost-writer/">Read the sample book</a> ·
-  <a href="#quick-start">Quick start</a> ·
-  <a href="#make-a-gamebook">Gamebooks</a> ·
-  <a href="#publish-and-export">Publishing</a> ·
-  <a href="#coauthor-and-mcp">Coauthor and MCP</a>
+  <a href="https://colabcolibri.github.io/ghost-writer/">Explore the studio</a> ·
+  <a href="https://colabcolibri.github.io/ghost-writer/?story=a-arte-da-escuta">Read a book</a> ·
+  <a href="https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.html">Play a gamebook</a> ·
+  <a href="#quick-start">Install locally</a>
 </p>
 
 **Em português** · [Instalar e usar o estúdio](docs/estudio-local.md) · [Criar um livro-jogo](docs/ficcao-interativa.md) · [Compartilhar fontes entre volumes](docs/conhecimento-da-colecao.md)
 
-Ghost Writer is a local writing studio with a browser interface. A linear book stores chapters in Markdown. A gamebook stores scenes, choices and rules in a plain-text Ghost Script manuscript. Both formats support fiction and nonfiction, collections, research and editorial review. You can write, play and export without connecting an AI provider.
+## What you can do
 
-![A new gamebook in the Portuguese interface with a scene title, a writing area, reader choices and a short guide](docs/images/gamebook-editor.png)
+Ghost Writer keeps the manuscript, the decisions behind it and the material you used to write it in one library on your computer. Write in a browser with the studio running locally. You can draft, review, play and export without an AI account.
+
+| In the studio | How it helps |
+| --- | --- |
+| [Fiction](#fiction) | Keep character portraits, story threads, illustrations and established facts beside the chapter you are writing. |
+| [Nonfiction](#nonfiction) | Plan the reader’s progress from a first definition to a practical exercise. Check prerequisites and coverage. |
+| [Gamebooks](#gamebooks) | Give the reader choices, remember previous decisions and test paths through a story or a teaching scenario. |
+| [Research and collections](#research-and-collections) | Collect files, findings and citations for one book or share them across a series. |
+| [Editing and review](#editing-and-review) | Compare drafts, search by meaning, track continuity and manage translated editions. |
+| [Coauthor and MCP](#coauthor-and-mcp) | Dictate a prompt, attach images, run editorial checks or connect an external agent. |
+| [Design and publication](#publish-and-export) | Lay out pages, style illustrations and export a PDF or a digital reader. |
+
+## Try the published examples
+
+GitHub Pages hosts a [read-only preview](https://colabcolibri.github.io/ghost-writer/?studio=1). Both examples open in your browser without an installation. Use the local studio to edit a manuscript.
+
+| Edition | What to try |
+| --- | --- |
+| [**A Arte da Escuta / The Art of Listening**](https://colabcolibri.github.io/ghost-writer/?story=a-arte-da-escuta) · Portuguese and English | Follow Nilo through Nexália, switch languages and explore the illustrated chapters. The [sample volume](books/a-arte-da-escuta/tomes/a-arte-da-escuta) includes the cast, threads, illustration plan and translations. |
+| [**A frequência das águas**](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.html) · Portuguese | Help Lia decide what to put on air during the radio station’s last broadcast. Listen to a tape or head for the ferry. Your earlier choices change which of four endings you can reach. [Try the numbered PDF](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.pdf) or [read the source](examples/a-frequencia-das-aguas.ghost). |
 
 ## Quick start
 
@@ -34,7 +52,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. Keep the studio on loopback. GitHub Pages hosts a [read-only showcase](https://colabcolibri.github.io/ghost-writer/) with the bilingual sample *A Arte da Escuta / The Art of Listening*.
+Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. Keep the studio on loopback.
 
 **Before writing your own book**, choose a library folder outside this checkout in Settings or set `GW_BOOKS_DIR`. The development default is `books/`. The sample collection under `books/a-arte-da-escuta/` is tracked in this public repository. Changing the library folder selects a different location and leaves existing files in place.
 
@@ -49,53 +67,34 @@ node ~/.ghost-writer/writer.mjs
 
 The installer prints the launcher path. By default, releases live in `~/.ghost-writer/releases/` and the installed library starts in `~/.ghost-writer/data/books/`. To update, pull the latest code, install the locked dependencies again, rerun `pnpm install:local` and restart the launcher. To switch back to the previous release, run `pnpm rollback:local` and restart. This changes the application version and leaves library data in place.
 
-If you use [Barão Launcher](https://github.com/colabcolibri/barao-launcher), register the printed launcher command or run `pnpm dev` in the checkout. Use `http://127.0.0.1:6010/` as the application URL.
+### Run with Barão Launcher
+
+In [Barão Launcher](https://github.com/colabcolibri/barao-launcher), select **Add App**, choose the checkout as the working directory and use `pnpm dev`, port `6010` and URL `http://127.0.0.1:6010/`. For a separate local installation, use the launcher command printed by the installer instead.
+
+With Barão MCP enabled, you can also ask your agent to set up the development checkout.
+
+```text
+Register Ghost Writer in Barão Launcher using this checkout as the working
+directory. Start it with pnpm dev on port 6010 and open http://127.0.0.1:6010/.
+```
 
 ## Choose a manuscript
 
-| Project | Start here | Editorial tools |
-| --- | --- | --- |
-| Linear book | Create a book and choose **Linear book**. Write chapters in reading order. | Organize parts, track revisions, compare passages, review pacing and prepare translations. |
-| Gamebook | Choose **Gamebook**. Start blank, load a playable example or adapt an existing linear book. | Plan the plot, link scenes, explore the story tree, test routes and review individual scenes. |
-| Collection | Create a collection in the library or group an existing book. | Share documents, research and references across volumes, including linear books and gamebooks. |
+Choose **fiction** or **nonfiction** to set the editorial tools. Then choose a **linear book** for chapters in reading order or a **gamebook** for scenes connected by choices. Either format can belong to a collection. Adapting a linear book to a gamebook creates a separate copy and keeps the original intact.
 
-**Format** determines how readers move through the manuscript. **Genre** determines which editorial records you work with. Fiction uses characters, story threads and canon. Nonfiction uses concepts, practices and their coverage. Adapting a linear book creates an independent gamebook and keeps the original manuscript intact.
+### Fiction
 
-## Make a gamebook
+Organize parts and chapters, then build a cast with dossiers and portrait references. Record what a character knows, where a clue appears and when a thread should resolve. Use canon and coherence alerts to investigate contradictions. Keep an illustration plan next to the text so the same character or location stays recognizable across chapters.
 
-1. In **Write**, give the opening scene a title and write the text the reader sees. A scene can hold several paragraphs of narrative and dialogue.
-2. Select **Add choice**. Enter the action, such as *Open the letter*, and create a destination called *The secret*. You can also link to an existing scene.
-3. Write the consequence, return to the opening scene and add a second choice. A scene with no choices ends that path.
-4. Use **Map** to inspect connections and **Play** to try each route. In **Audit**, investigate unreachable scenes, missed milestones and failed tests. In **Review**, leave notes and approve scenes.
-5. Save the manuscript. Open **Publish** to preview a digital edition or check print compatibility.
+### Nonfiction
 
-You can also begin in **Plot**. Write the premise and define milestones. If the reader can learn a secret in either the kitchen or the garden, select both scenes for one milestone. The audit can then show a route that reaches an ending without visiting either scene.
+Organize the argument around pillars, concepts and practices. Link them to chapters and check where readers first encounter each idea. For a handbook, for example, check whether you introduce a method before asking readers to apply it. Review concept coverage, repetition and the density of new material across the book.
 
-![Plot planner showing a required discovery and a route that misses it](docs/images/gamebook-plot.png)
+### Gamebooks
 
-### Try Ghost Script
+Write a full scene, add a choice and create its destination or link to an existing scene. Mark plot milestones, inspect branches on the map and play through the consequences. The visual editor and Ghost Script share one manuscript. Use the audit to find unreachable scenes, missed milestones and failed route tests.
 
-The visual editor and the code editor work on the same manuscript. In a blank gamebook, open **More tools → Show script**, paste this example and choose **Play**.
-
-```text
-@lang en
-@plot Someone has been answering letters addressed to an empty house.
-
-:: porch | The envelope
-The envelope is still warm. On the back, in your own handwriting, is tomorrow's date.
-+ Open it -> letter
-+ Slip it under the door -> door
-
-:: letter | A familiar hand
-The first line reads, “This time, please wait for me.”
-@finish
-
-:: door | A reply
-A second envelope slides back. This one is addressed to your daughter.
-@finish
-```
-
-For a longer example, [A frequência das águas](examples/a-frequencia-das-aguas.ghost) follows a radio presenter through four endings. [Os nomes do mar](examples/os-nomes-do-mar.ghost) exercises 100 passages. The [gamebook guide](docs/ficcao-interativa.md) covers variables, inventory, conditional prose, calls and returns, dice, replay tests and print limits.
+[Build your first gamebook](docs/gamebooks.md) · [Ghost Script reference in Portuguese](docs/ficcao-interativa.md) · [100-passage example](examples/os-nomes-do-mar.ghost)
 
 ## Research and collections
 
@@ -107,21 +106,18 @@ Open **Knowledge** on a collection to add material before creating its first vol
 
 Shared edits affect every volume. See [collection knowledge](docs/conhecimento-da-colecao.md) for scope, conflicts and what happens when a book leaves a collection.
 
-## Publish and export
+## Editing and review
 
-| Edition | Output |
-| --- | --- |
-| Linear book | Paginated A5 PDF or a web reader package with a Node server, assets and optional access code. |
-| Digital gamebook | Offline HTML, a static website ZIP or a Node reader package. Readers can save progress, revisit decisions and transfer a saved game as JSON. |
-| Printed gamebook | A5 PDF with numbered sections, linked choices and page references. Keep manuscript order or shuffle sections with a repeatable seed. Continuous layout lets sections share a page. |
-
-The print engine can expand finite story states into numbered sections. Dice rolls require the manual tracking proof or a digital edition. Automatic print expansion stops at 3,000 sections or 30,000 transitions. A partial audit does not establish that every route works. Check the generated PDF and test the important paths before release.
-
-Export creates local files. The offline gamebook contains the playable story, including alternative paths. Keep unreleased editions private.
+- **Manuscript.** Draft chapters in Markdown, rearrange the structure and switch to a paginated preview. Compare versions before restoring text. Create named snapshots in History at editorial milestones.
+- **Continuity.** Review threads, open issues and established facts across the series. Use the [editorial evaluation guide](docs/editorial-evaluation.md) to understand the review criteria.
+- **Local semantic search.** Configure an embedding model in Settings and index the book. Look for related passages, overlapping chapters or gaps in concept coverage. The initial model download requires a connection.
+- **Translations.** Maintain language editions alongside the original. Check translated titles, chapter text and reading order in the reader before publication.
 
 ## Coauthor and MCP
 
 Use **Coauthor** to connect a configured Claude, Codex, Gemini or Antigravity CLI. Review which book context and attachments you are sending to the provider. You can set editorial preferences, choose skills, request a review or inspect proposed edits.
+
+Use the [built-in skills](skills) for author voice, pacing, nonfiction structure, continuity, source checks, formatting and editorial review. The chat accepts images and voice dictation where supported. Background tasks let you keep working during longer reviews.
 
 The [gamebook skill](skills/gamebook/SKILL.md) and [authoring manual](skills/gamebook/references/manual.md) describe how the agent reads the saved story, checks routes and proposes changes. Review a proposal as a draft before saving it.
 
@@ -140,6 +136,35 @@ For an external MCP client, configure a project-specific command with an absolut
 
 Use the same library folder as the studio. A scoped session includes the other volumes in the selected collection. The public `/mcp` endpoint serves guides only. For scoped HTTP, run `node server/mcp-server.ts --book <book-id>` and keep the printed URL private. See the [MCP guide](server/mcp/README.md) for read plans, tools and permissions.
 
+## Publish and export
+
+Preview the chapter manuscript on A5 pages. Choose an editorial template, adjust typography and paragraph spacing, and check headings, tables and page breaks. Style the cover and apply monochrome or duotone treatments without changing the original artwork.
+
+| Edition | Output |
+| --- | --- |
+| Linear book | Paginated A5 PDF or a web reader package with a Node server, assets and optional access code. |
+| Digital gamebook | Offline HTML, a static website ZIP or a Node reader package. Readers can save progress, revisit decisions and transfer a saved game as JSON. |
+| Printed gamebook | A5 PDF with numbered sections, linked choices and page references. Keep manuscript order or shuffle sections with a repeatable seed. Continuous layout lets sections share a page. |
+
+The print engine can expand finite story states into numbered sections. Dice rolls require the manual tracking proof or a digital edition. Automatic print expansion stops at 3,000 sections or 30,000 transitions. A partial audit does not establish that every route works. Check the generated PDF and test the important paths before release.
+
+For a self-hosted chapter reader, unpack the exported ZIP and run `node server.mjs` in the package directory. The reader offers themes, bookmarks and browser-saved progress. The server accepts `HOST`, `PORT`, `READER_ACCESS_CODE` and `READER_PROTECT_COPY`.
+
+Export creates local files. The offline gamebook contains the playable story, including alternative paths. Keep unreleased editions private.
+
+## Technical reference
+
+The interface uses React, TypeScript, Vite, Tailwind CSS and Ghost UI. The local Node API manages the library, revisions, publishing and agent sessions.
+
+| Path | Contents |
+| --- | --- |
+| `books/<id>/` | `book.json`, Markdown chapters or `narrative.ghost`, editorial JSON, assets and translations. Collection volumes live under `books/<collection>/tomes/`. |
+| [src/modules](src/modules) | Library, chapter and scene editors, research, art direction, review, reader and public homepage. |
+| [src/lib/editorial](src/lib/editorial) | Page templates and shared layout settings. |
+| [narrative](narrative) | Ghost Script compiler, runtime, route checks and print expansion. |
+| [server/core](server/core) | Persistence, history, local vectors, coauthor, reader packaging and PDF generation. |
+| [server/mcp](server/mcp) | Tools, guides and scope checks for MCP clients. |
+
 ## Development and recovery
 
 | Command | Purpose |
@@ -151,13 +176,13 @@ Use the same library folder as the studio. A scoped session includes the other v
 | `pnpm start:prod` | Serve the built studio and API locally. |
 | `pnpm build:showcase` | Regenerate `public/published/` and build the static sample site in `dist-showcase/`. |
 
-The [Pages workflow](.github/workflows/deploy.yml) runs on pushes to `main`. Review the [publication allowlist](scripts/publish-stories.mjs) before pushing sample content. The chapter showcase skips interactive volumes. Export gamebooks through their own publishing panel.
+The [Pages workflow](.github/workflows/deploy.yml) runs on pushes to `main`. Review changes to the public samples before pushing. The [chapter publisher](scripts/publish-stories.mjs) builds the chapter catalog. The [gamebook publisher](scripts/publish-gamebook.mjs) renders only the [selected example](src/lib/showcase-gamebook.ts) as HTML and PDF. Local gamebooks stay out of both pipelines.
 
 Back up the entire library, including hidden history folders. Browser drafts can help recover unsaved edits on the same device, profile and port. Use **More tools → Saved versions** to compare earlier gamebook manuscripts and restore one as a draft.
 
 - [Local studio, backups and distribution](docs/local-studio.md)
 - [Ghost Script engine](narrative/index.ts) and [visual editor](src/modules/narrative/Studio.tsx)
 - [Print fonts and attribution](server/fonts/README.md)
-- [Project license](LICENSE) and [vendor runtime terms](vendor/LICENSE)
+- [Non-commercial license](LICENSE) and [vendor runtime terms](vendor/LICENSE)
 
 Created by [Sérgio Luciano Jr.](https://sergioluciano.com) · Colab Colibri

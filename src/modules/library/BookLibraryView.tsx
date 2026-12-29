@@ -1,3 +1,4 @@
+import { GamebookShowcase } from '@/modules/home/GamebookShowcase'
 import {FormatPicker,type Format} from './FormatPicker'
 import {GuidedSelect} from '../narrative/Help'
 import { RecoveryDialog } from './RecoveryDialog'
@@ -488,6 +489,7 @@ export function BookLibraryView({
         </aside>}
         <ScrollArea className="bg-card min-w-0 flex-1 rounded-2xl border shadow-xs">
         <main className="mx-auto max-w-7xl space-y-4 p-4 wrap-anywhere sm:space-y-6 sm:p-5 lg:p-9">
+          {isShowcase && <GamebookShowcase />}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="max-md:sr-only font-serif text-3xl font-medium tracking-tight sm:text-4xl">{selectedShelf.label}
               {!loading && !empty && <span className="text-muted-foreground bg-muted ml-3 rounded-full px-2.5 py-1 align-middle font-sans text-sm font-normal tabular-nums">{model.count}</span>}

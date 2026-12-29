@@ -10,9 +10,9 @@ Install the locked dependencies, run `pnpm test`, then `pnpm build` and `pnpm st
 | --- | --- | --- |
 | dist | `pnpm build` | Local studio with the two brand assets. The build checks for accidental inclusion of manuscripts and static catalog files. |
 | dist-reader | `pnpm build:reader` | Reader shell. Edition export supplies the selected content. |
-| dist-showcase | `pnpm build:showcase` | Static portal and sample from the publication allowlist. This command regenerates public/published. |
+| dist-showcase | `pnpm build:showcase` | Static portal, chapter reader and the [selected gamebook](../src/lib/showcase-gamebook.ts) in HTML and numbered PDF. This command regenerates public/published. |
 
-A push to main runs the Pages workflow for the showcase. Review the allowlist and changes to the sample before merging. A local API outage should show an error with retry. Never substitute sample books for a failed local request.
+A push to main runs the Pages workflow for the showcase. Review the [chapter allowlist](../scripts/publish-stories.mjs) and changes to both samples before merging. The gamebook comes from a single file in `examples/` and stays outside the chapter catalog. A local API outage should show an error with retry. Never substitute sample books for a failed local request.
 
 ## Author workflow
 
