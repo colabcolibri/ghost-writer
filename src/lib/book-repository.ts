@@ -12,6 +12,8 @@ import type {
 } from '@/types/book'
 
 export interface CreateBookInput {
+  format?: 'linear' | 'interactive'
+  adaptFrom?: string
   title: string
   subtitle?: string
   author?: string

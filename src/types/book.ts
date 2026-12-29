@@ -1,4 +1,4 @@
-import type { ChapterKind } from '@/lib/editorial-sections'
+import type { ChapterKind } from '../lib/editorial-sections'
 
 export type { ChapterKind }
 export type ChapterStatus = 'ideia' | 'rascunho' | 'revisao' | 'pronto'
@@ -103,7 +103,7 @@ export const DEFAULT_BOOK_IMAGE_STYLE: BookImageStyleConfig = {
 }
 
 export type BookTextAlign = 'justify' | 'left'
-export type BookFontFamilyId = 'newsreader' | 'eb-garamond' | 'lora' | 'merriweather' | 'inter'
+export type BookFontFamilyId = import('@ghost/docs').DocumentFontFamilyId
 
 export interface BookEditorialRules {
   /** Move a heading (or stacked headings) to the next page if the following content does not fit */
@@ -202,10 +202,10 @@ export function shouldOmitPageChrome(chapter: BookChapter): boolean {
   )
 }
 
-import type { NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
-import type { SectionPresetId } from '@/lib/editorial-sections'
+import type { NonfictionTaxonomyConfig } from '../lib/nonfiction-taxonomy'
+import type { SectionPresetId } from '../lib/editorial-sections'
 
-export type { NonfictionEntityTypeSpec, NonfictionTaxonomyConfig } from '@/lib/nonfiction-taxonomy'
+export type { NonfictionEntityTypeSpec, NonfictionTaxonomyConfig } from '../lib/nonfiction-taxonomy'
 
 export interface BookTranslationMeta {
   code: string
@@ -261,6 +261,9 @@ export interface BookMeta {
   subtitle: string
   author: string
   description: string
+  format?: 'linear' | 'interactive'
+  adaptedFrom?: string
+  hasNarrative?: boolean
   bookKind?: BookKind
   editorialProfiles?: import("../lib/evaluation/index.ts").Profile[]
   language?: string
@@ -284,10 +287,14 @@ export interface BookSummary {
   subtitle: string
   author: string
   description: string
+  format?: 'linear' | 'interactive'
+  adaptedFrom?: string
+  hasNarrative?: boolean
   bookKind?: BookKind
   editorialProfiles?: import("../lib/evaluation/index.ts").Profile[]
   targetWords: number
   updatedAt: string
+  passageCount?: number
   chapterCount: number
   characterCount: number
   totalWords: number

@@ -1,261 +1,163 @@
 <p align="center">
-  <img src="public/gw-logo.jpg" alt="GW — Ghost Writer" width="88" style="border-radius: 18px;" />
+  <img src="public/gw-logo.jpg" alt="Ghost Writer" width="88" />
 </p>
 
-<h1 align="center">GW — Ghost Writer</h1>
+<h1 align="center">Ghost Writer</h1>
 
 <p align="center">
-  <strong>A local-first editorial studio with living memory — write, illustrate, typeset, and publish Fiction &amp; Non-Fiction books alongside your favorite AI.</strong>
-</p>
-
-<p align="center">
-  <img src="https://img.shields.io/badge/Local--First-Markdown%20%2B%20JSON-261e1a?style=flat-square" alt="Local-First" />
-  <img src="https://img.shields.io/badge/Fiction%20%26%20Non--Fiction-Modular%20Studio-7c2d12?style=flat-square" alt="Fiction and Non-Fiction" />
-  <img src="https://img.shields.io/badge/Vectors-Local%20bge--m3%201024d-4338ca?style=flat-square" alt="Local Vectors" />
-  <img src="https://img.shields.io/badge/AI%20Native-Claude%20%C2%B7%20Codex%20%C2%B7%20Gemini%20%C2%B7%20Antigravity-1f2937?style=flat-square" alt="AI Native" />
-  <img src="https://img.shields.io/badge/Export-A5%20PDF%20%2B%20Web%20Reader-0f766e?style=flat-square" alt="Export" />
+  Write a novel, build a branching gamebook, or turn research into a nonfiction book.<br />
+  Keep the manuscript, editorial notes and sources together on your computer.
 </p>
 
 <p align="center">
-  <a href="#what-you-can-do">What You Can Do</a> •
-  <a href="#quick-start">Quick Start</a> •
-  <a href="#run-with-barão-launcher-recommended">Barão Launcher</a> •
-  <a href="#connect-your-ai">Connect Your AI</a> •
-  <a href="#publish--export">Publish &amp; Export</a> •
-  <a href="#technical-reference">Technical Reference</a>
+  <a href="https://colabcolibri.github.io/ghost-writer/">Read the sample book</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#make-a-gamebook">Gamebooks</a> ·
+  <a href="#publish-and-export">Publishing</a> ·
+  <a href="#coauthor-and-mcp">Coauthor and MCP</a>
 </p>
 
----
+**Em português** · [Instalar e usar o estúdio](docs/estudio-local.md) · [Criar um livro-jogo](docs/ficcao-interativa.md) · [Compartilhar fontes entre volumes](docs/conhecimento-da-colecao.md)
 
-See [Local studio and release boundaries](docs/local-studio.md) for storage, draft recovery, MCP and distribution.
+Ghost Writer is a local writing studio with a browser interface. A linear book stores chapters in Markdown. A gamebook stores scenes, choices and rules in a plain-text Ghost Script manuscript. Both formats support fiction and nonfiction, collections, research and editorial review. You can write, play and export without connecting an AI provider.
 
-## Why Ghost Writer?
+![A new gamebook in the Portuguese interface with a scene title, a writing area, reader choices and a short guide](docs/images/gamebook-editor.png)
 
-Writing a full book with AI usually breaks down after chapter three: tone drifts, characters change eye color, subplots vanish, and illustrations lose visual consistency.
+## Quick start
 
-**Ghost Writer** keeps your **entire book's living memory** right beside your chapters — locally on your machine, in plain Markdown and JSON. Write manually, dictate by voice, chat with built-in AI providers, or connect any MCP-compatible agent — the studio saves drafts to disk. Create named snapshots for important milestones.
-
----
-
-## What You Can Do
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>✍️ Modular Fiction &amp; Non-Fiction Studio</h3>
-      <p>Dedicated workspaces by work type (<code>bookKind</code>): <strong>Fiction</strong> (cast dossiers, 3×4 portraits, narrative pacing) and <strong>Non-Fiction</strong> (Concepts &amp; Practices in <code>concepts.json</code>, didactic density, prerequisite checks). Enforces pure collections, voice dictation, and live AI sync.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🧠 Living Memory, Audits &amp; Local Vectors</h3>
-      <p>Master-detail workspace for <strong>Threads / Pillars</strong>, <strong>Coherence Alerts</strong>, and <strong>Canon / Principles</strong>. Includes specialized AI audits with parallel subagents and a local <strong>1024d semantic vector index</strong> (<code>Xenova/bge-m3</code>) for concept coverage, chapter overlap detection, and <code>gw_semantic_search</code>.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🤖 Built-In AI Co-Author &amp; Multimodal Chat</h3>
-      <p>Chat natively inside the studio using <strong>Claude</strong>, <strong>OpenAI Codex</strong>, <strong>Gemini</strong>, or <strong>Antigravity</strong> — or connect external clients via MCP. Paste multiple images (<code>Ctrl+V</code>), run parallel background subagents without blocking chat, and manage local vector models in Master Settings.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>🎨 A5 Typesetting, 6 Templates &amp; PDF</h3>
-      <p>Live paginated A5 preview with <strong>6 editorial templates</strong> (3 Fiction + 3 Non-Fiction), multi-page tables with repeating headers, widow/heading protection, floated images, non-destructive SVG <strong>Duotone / B&amp;W filters</strong>, custom cover overlays/logo, and 1:1 PDF export.</p>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>🌐 Standalone Digital Web Reader</h3>
-      <p>Export any book as a self-hosted <code>.zip</code> or folder with a zero-dependency Node micro-server. Chapters stay private on the server (streamed one at a time), with optional access code protection, themes, bookmarks, and browser-saved reading progress.</p>
-    </td>
-    <td width="50%" valign="top">
-      <h3>📚 Collections, Translations &amp; Time Machine</h3>
-      <p>Group multi-book series into shared-memory Collections (Tomes), manage translated editions side by side, and roll back any edit safely with automatic internal Git snapshots.</p>
-    </td>
-  </tr>
-</table>
-
----
-
-## Quick Start
-
-For a separate local installation run `pnpm install:local` after installing dependencies. Start it with `node ~/.ghost-writer/writer.mjs`. The library stays outside versioned releases. See the [local studio, recovery and agent guide](docs/estudio-local.md) for update and rollback instructions.
-
-For development in a checkout
-
-> **Requirements:** [Node.js 22.18+](https://nodejs.org/) and [pnpm](https://pnpm.io/)
+Install [Node.js](https://nodejs.org/) 22.18 or later, [pnpm](https://pnpm.io/) and Git. The repository includes the compiled Ghost runtime packages needed by Writer.
 
 ```bash
 git clone https://github.com/colabcolibri/ghost-writer.git
 cd ghost-writer
-pnpm install
-pnpm run dev
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-Open **`http://127.0.0.1:6010`** in your browser:
+Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. Keep the studio on loopback. GitHub Pages hosts a [read-only showcase](https://colabcolibri.github.io/ghost-writer/) with the bilingual sample *A Arte da Escuta / The Art of Listening*.
 
-| Surface | URL |
-| :--- | :--- |
-| **Local library** | `http://127.0.0.1:6010/` |
-| **Writing Studio** | `http://127.0.0.1:6010/?studio=1` |
-| **Public showcase** | [Published reader](https://colabcolibri.github.io/ghost-writer/) |
-| **Public MCP guides** | `http://127.0.0.1:6010/mcp` |
-| **Interactive MCP Guide** | `http://127.0.0.1:6010/mcp-guide` |
+**Before writing your own book**, choose a library folder outside this checkout in Settings or set `GW_BOOKS_DIR`. The development default is `books/`. The sample collection under `books/a-arte-da-escuta/` is tracked in this public repository. Changing the library folder selects a different location and leaves existing files in place.
 
----
+### Install a separate local copy
 
-## Run with Barão Launcher (Recommended)
+After installing dependencies, run the following from the checkout. Stop the development server first if it is using port 6010.
 
-Don't want to keep terminal tabs open to start, stop, or inspect logs? Use **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** — a lightweight desktop service manager for macOS, Windows, and Linux.
+```bash
+pnpm install:local
+node ~/.ghost-writer/writer.mjs
+```
 
-### Fastest way (let your AI configure it via Barão MCP)
+The installer prints the launcher path. By default, releases live in `~/.ghost-writer/releases/` and the installed library starts in `~/.ghost-writer/data/books/`. To update, pull the latest code, install the locked dependencies again, rerun `pnpm install:local` and restart the launcher. To switch back to the previous release, run `pnpm rollback:local` and restart. This changes the application version and leaves library data in place.
 
-1. Download and install **[Barão Launcher](https://github.com/colabcolibri/barao-launcher)** and enable **Barão MCP** in your AI agent.
-2. Clone this repo (or point to your local `ghost-writer` folder).
-3. Paste this prompt into your AI agent:
+If you use [Barão Launcher](https://github.com/colabcolibri/barao-launcher), register the printed launcher command or run `pnpm dev` in the checkout. Use `http://127.0.0.1:6010/` as the application URL.
+
+## Choose a manuscript
+
+| Project | Start here | Editorial tools |
+| --- | --- | --- |
+| Linear book | Create a book and choose **Linear book**. Write chapters in reading order. | Organize parts, track revisions, compare passages, review pacing and prepare translations. |
+| Gamebook | Choose **Gamebook**. Start blank, load a playable example or adapt an existing linear book. | Plan the plot, link scenes, explore the story tree, test routes and review individual scenes. |
+| Collection | Create a collection in the library or group an existing book. | Share documents, research and references across volumes, including linear books and gamebooks. |
+
+**Format** determines how readers move through the manuscript. **Genre** determines which editorial records you work with. Fiction uses characters, story threads and canon. Nonfiction uses concepts, practices and their coverage. Adapting a linear book creates an independent gamebook and keeps the original manuscript intact.
+
+## Make a gamebook
+
+1. In **Write**, give the opening scene a title and write the text the reader sees. A scene can hold several paragraphs of narrative and dialogue.
+2. Select **Add choice**. Enter the action, such as *Open the letter*, and create a destination called *The secret*. You can also link to an existing scene.
+3. Write the consequence, return to the opening scene and add a second choice. A scene with no choices ends that path.
+4. Use **Map** to inspect connections and **Play** to try each route. In **Audit**, investigate unreachable scenes, missed milestones and failed tests. In **Review**, leave notes and approve scenes.
+5. Save the manuscript. Open **Publish** to preview a digital edition or check print compatibility.
+
+You can also begin in **Plot**. Write the premise and define milestones. If the reader can learn a secret in either the kitchen or the garden, select both scenes for one milestone. The audit can then show a route that reaches an ending without visiting either scene.
+
+![Plot planner showing a required discovery and a route that misses it](docs/images/gamebook-plot.png)
+
+### Try Ghost Script
+
+The visual editor and the code editor work on the same manuscript. In a blank gamebook, open **More tools → Show script**, paste this example and choose **Play**.
 
 ```text
-Using Barão MCP, register Ghost Writer in Barão Launcher pointing to my local
-ghost-writer folder, with command "pnpm run dev", port 6010, and URL
-"http://127.0.0.1:6010/?studio=1", then start the service.
+@lang en
+@plot Someone has been answering letters addressed to an empty house.
+
+:: porch | The envelope
+The envelope is still warm. On the back, in your own handwriting, is tomorrow's date.
++ Open it -> letter
++ Slip it under the door -> door
+
+:: letter | A familiar hand
+The first line reads, “This time, please wait for me.”
+@finish
+
+:: door | A reply
+A second envelope slides back. This one is addressed to your daughter.
+@finish
 ```
 
-### Manual setup in Barão Launcher
+For a longer example, [A frequência das águas](examples/a-frequencia-das-aguas.ghost) follows a radio presenter through four endings. [Os nomes do mar](examples/os-nomes-do-mar.ghost) exercises 100 passages. The [gamebook guide](docs/ficcao-interativa.md) covers variables, inventory, conditional prose, calls and returns, dice, replay tests and print limits.
 
-1. Open **Barão Launcher** → **Add App**.
-2. Fill in:
-   - **Name:** `Ghost Writer`
-   - **Directory:** `/path/to/ghost-writer`
-   - **Command:** `pnpm run dev`
-   - **Port:** `6010`
-   - **URL:** `http://127.0.0.1:6010/?studio=1`
-3. Click **Start** — both the Writing Studio and the local MCP endpoint (`http://127.0.0.1:6010/mcp`) stay online together.
+## Research and collections
 
----
+Open **Knowledge** on a collection to add material before creating its first volume. From a book, open **Organize → Knowledge** or use the book menu. Choose **This book** or **Collection** when adding a file or a reference.
 
-## Connect Your AI
+- **Materials** holds notes, Word documents, PDFs and text or data files. Moving a file to a collection preserves its relative path. A name conflict stops the move.
+- **Research** keeps questions, findings, sources and gaps together. Crossref receives the query you submit. Review the results before citing them.
+- **Sources** lets you add bibliographic references and export a deduplicated bibliography of checked sources. Moving a research record shares all its sources and preserves the original chapter links.
 
-You have **two ways** to work with AI in Ghost Writer — use either one or both together:
+Shared edits affect every volume. See [collection knowledge](docs/conhecimento-da-colecao.md) for scope, conflicts and what happens when a book leaves a collection.
 
-### 1. Built-In Studio AI (Fastest — No Setup Needed)
+## Publish and export
 
-Open the floating **Studio AI Co-Author** drawer inside Ghost Writer (`/?studio=1`), click the **plug icon**, and connect your existing CLI account directly inside the app:
+| Edition | Output |
+| --- | --- |
+| Linear book | Paginated A5 PDF or a web reader package with a Node server, assets and optional access code. |
+| Digital gamebook | Offline HTML, a static website ZIP or a Node reader package. Readers can save progress, revisit decisions and transfer a saved game as JSON. |
+| Printed gamebook | A5 PDF with numbered sections, linked choices and page references. Keep manuscript order or shuffle sections with a repeatable seed. Continuous layout lets sections share a page. |
 
-- **Claude** · **OpenAI Codex** · **Gemini** · **Antigravity**
+The print engine can expand finite story states into numbered sections. Dice rolls require the manual tracking proof or a digital edition. Automatic print expansion stops at 3,000 sections or 30,000 transitions. A partial audit does not establish that every route works. Check the generated PDF and test the important paths before release.
 
-Ghost Writer manages the MCP bridge, live book context, voice dictation, and parallel background subagents automatically — zero config files to edit.
+Export creates local files. The offline gamebook contains the playable story, including alternative paths. Keep unreleased editions private.
 
-### 2. Connect Any External AI Client via MCP
+## Coauthor and MCP
 
-Use a workspace-local MCP configuration. Replace the absolute path and book ID.
+Use **Coauthor** to connect a configured Claude, Codex, Gemini or Antigravity CLI. Review which book context and attachments you are sending to the provider. You can set editorial preferences, choose skills, request a review or inspect proposed edits.
+
+The [gamebook skill](skills/gamebook/SKILL.md) and [authoring manual](skills/gamebook/references/manual.md) describe how the agent reads the saved story, checks routes and proposes changes. Review a proposal as a draft before saving it.
+
+For an external MCP client, configure a project-specific command with an absolute path and the book ID from the studio URL.
 
 ```json
 {
   "mcpServers": {
     "ghost-writer": {
       "command": "node",
-      "args": ["/path/ghost-writer/server/mcp-server.ts", "--stdio", "--book", "<book-id>"]
+      "args": ["/absolute/path/ghost-writer/server/mcp-server.ts", "--stdio", "--book", "<book-id>"]
     }
   }
 }
 ```
 
-For HTTP run `node server/mcp-server.ts --book <book-id>` and keep the printed URL private. The public endpoint serves guides only. See [MCP configuration](server/mcp/README.md).
+Use the same library folder as the studio. A scoped session includes the other volumes in the selected collection. The public `/mcp` endpoint serves guides only. For scoped HTTP, run `node server/mcp-server.ts --book <book-id>` and keep the printed URL private. See the [MCP guide](server/mcp/README.md) for read plans, tools and permissions.
 
----
-
-## Publish & Export
-
-From any book's **Overview**, you can publish in two formats with one click:
-
-| Format | Best For | How It Works |
-| :--- | :--- | :--- |
-| **Export Book (PDF)** | Print, KDP, beta PDFs | 1:1 print-ready **A5 (14.8 × 21 cm)** PDF preserving exact pagination, fonts, paper color, hyphenation, duotone filters, and cover layout. |
-| **Export Web Reader** | Online reading, launch pages, private beta readers | Downloads a self-contained **`.zip`** (or saves to `exports/gw-reader-<slug>/`) with a zero-dependency Node `server.mjs`, `Dockerfile`, and private `data/` folder. Run `node server.mjs` or deploy to Coolify, Fly.io, Render, Railway, or any VPS. |
-
----
-
-## Sample Book Included
-
-Ghost Writer ships with a complete bilingual example — ***A Arte da Escuta / The Art of Listening*** (`pt-BR` & `en`) — with 19 structured sections, full cast dossiers, 3×4 character portraits, living threads, canon facts, and an illustration plan. Open it in the **Reader** (`/?story=a-arte-da-escuta`) or inspect it inside the **Studio** (`/?studio=1`).
-
----
-
-## Technical Reference
-
-<details>
-<summary><strong>📁 Project &amp; Book Folder Structure</strong></summary>
-
-```text
-├── books/                          # Local books & collections (Markdown + JSON + assets)
-│   ├── <book-id>/                  # Standalone book (isolated .git history)
-│   │   ├── book.json               # Metadata, bookKind, layoutConfig, coverConfig, agentContext
-│   │   ├── characters.json         # Fiction cast dossiers & 3×4 visual references
-│   │   ├── concepts.json           # Non-Fiction concepts, practices & case scenarios
-│   │   ├── illustrations.json      # Scene-by-scene illustration / diagram plan
-│   │   ├── threads.json            # Threads/pillars, canon/principles, coherence issues & audits
-│   │   ├── .index/vectors.json     # Local semantic vector index (gitignored, 1024d bge-m3)
-│   │   ├── conhecimento/           # Knowledge base files (Markdown, TXT, CSV)
-│   │   ├── chapters/               # Original Markdown chapters
-│   │   ├── translations/           # Translated editions (e.g. en/chapters/*.md)
-│   │   └── assets/                 # Final illustrations & cover art
-│   └── <collection-id>/            # Multi-book Collection (pure Fiction or Non-Fiction, unified .git)
-│       ├── collection.json         # Collection metadata, bookKind & ordered Tome list
-│       ├── characters.json         # Shared cast (Fiction) or concepts.json (Non-Fiction)
-│       ├── threads.json            # Shared threads/pillars, canon & cross-book issues
-│       ├── referencias/            # Shared knowledge base & references
-│       └── tomes/                  # Individual Tome book folders
-├── server/
-│   ├── core/
-│   │   ├── agent/                  # Embedded CLI runner, adapters, parallel subtask manager
-│   │   ├── vectors/                # LocalVectorStore, bge-m3 1024d provider & semantic crossings
-│   │   ├── book-service.ts         # Path-sandboxed book persistence & coexistence
-│   │   ├── book-history.ts         # Internal Git snapshots, diffs & safe rollback
-│   │   ├── collection-service.ts   # Collections, Tomes & bookKind purity enforcement
-│   │   ├── threads-service.ts      # Threads/pillars, canon, coherence & audit runs
-│   │   ├── knowledge-service.ts    # Book/collection knowledge base
-│   │   ├── reader-exporter.ts      # Standalone Web Reader packager + micro-server generator
-│   │   └── zip-builder.ts          # Zero-dependency Node DEFLATE ZIP builder
-│   ├── mcp/                        # 33 Read/Mutate MCP tools & 4 editorial guides (gw://guide/*)
-│   ├── books-api-plugin.ts         # Local Vite middleware API + /mcp + /api/vectors endpoints
-│   └── mcp-server.ts               # Standalone MCP server (HTTP 6011 or --stdio)
-├── src/
-│   ├── i18n/                       # Typed internationalization (pt-BR & en)
-│   ├── lib/                        # Editorial metrics, detector, duotone engine, vector client
-│   └── modules/                    # Home, Reader, Library, Overview, Concepts, Characters, Threads, Agent
-├── reader.html                     # Standalone Web Reader entry point
-├── vite.reader.config.ts           # Lightweight reader-only build (~100 kB gzip)
-└── scripts/publish-stories.mjs     # Compiles books/ into static public/published/ preview
-```
-
-</details>
-
-<details>
-<summary><strong>⚙️ Scripts &amp; Environment Variables</strong></summary>
+## Development and recovery
 
 | Command | Purpose |
-| :--- | :--- |
-| `pnpm run dev` | Starts Studio UI (`127.0.0.1:6010`) + local API + embedded MCP (`/mcp`) |
-| `pnpm run build` | Builds and checks the local studio in `dist/` |
-| `pnpm start:prod` | Serves the local build on loopback at port 6010 |
-| `pnpm build:showcase` | Regenerates the allowlisted sample and builds the public site in `dist-showcase/` |
-| `pnpm run build:reader` | Builds the lightweight standalone Web Reader bundle (`dist-reader/`) |
-| `pnpm run mcp` | Runs standalone MCP server on `http://127.0.0.1:6011/mcp` |
+| --- | --- |
+| `pnpm test` | Run the automated tests, including story compilation, scoped MCP, editorial review and export. |
+| `pnpm check` | Check UI conventions and TypeScript projects. |
+| `pnpm build` | Build and verify the local studio in `dist/`. |
+| `pnpm build:reader` | Build the linear web reader in `dist-reader/`. |
+| `pnpm start:prod` | Serve the built studio and API locally. |
+| `pnpm build:showcase` | Regenerate `public/published/` and build the static sample site in `dist-showcase/`. |
 
-**Optional environment variables:**
-- `GW_BOOKS_DIR=/path/to/your/books` — store manuscripts outside the repository (e.g. a synced cloud folder).
-- Inside exported Web Reader packages: `PORT`, `HOST`, `READER_ACCESS_CODE`, `READER_PROTECT_COPY`.
+The [Pages workflow](.github/workflows/deploy.yml) runs on pushes to `main`. Review the [publication allowlist](scripts/publish-stories.mjs) before pushing sample content. The chapter showcase skips interactive volumes. Export gamebooks through their own publishing panel.
 
-</details>
+Back up the entire library, including hidden history folders. Browser drafts can help recover unsaved edits on the same device, profile and port. Use **More tools → Saved versions** to compare earlier gamebook manuscripts and restore one as a draft.
 
-<details>
-<summary><strong>🛠️ Tech Stack</strong></summary>
+- [Local studio, backups and distribution](docs/local-studio.md)
+- [Ghost Script engine](narrative/index.ts) and [visual editor](src/modules/narrative/Studio.tsx)
+- [Print fonts and attribution](server/fonts/README.md)
+- [Project license](LICENSE) and [vendor runtime terms](vendor/LICENSE)
 
-- **Frontend:** React 19, TypeScript, Vite 6, Tailwind CSS v4, shadcn/ui (Radix Primitives)
-- **Editorial & PDF Engine:** DOM-measured A5 pagination, native print iframe exporter, sRGB SVG `<feColorMatrix>` duotone engine
-- **Backend, Vectors & AI Bridge:** Vite middleware API, Node 20+ native micro-server exporter, `@huggingface/transformers` (`Xenova/bge-m3` 1024d local ONNX embeddings), MCP (`@modelcontextprotocol/sdk` + `zod`), isolated per-book Git history
-
-</details>
-
----
-
-<p align="center">
-  Created by <strong>Sérgio Luciano Jr.</strong> · <a href="https://sergioluciano.com">sergioluciano.com</a>
-</p>
+Created by [Sérgio Luciano Jr.](https://sergioluciano.com) · Colab Colibri

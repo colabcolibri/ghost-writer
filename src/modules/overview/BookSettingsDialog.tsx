@@ -524,9 +524,23 @@ export function BookSettingsDialog({
                 onChange={(next) =>
                   setLayoutConfig((prev) => applyDocumentLayoutToBookLayout(next, prev))
                 }
-                features={BOOK_LAYOUT_FEATURES}
+                features={meta.format === 'interactive'
+                  ? { margins:false, alignmentAndHyphenation:false, editorialRules:false, imageStyle:false, paperColor:false }
+                  : BOOK_LAYOUT_FEATURES}
                 defaultValue={DEFAULT_BOOK_DOCUMENT_LAYOUT}
               />
+              {meta.format === 'interactive' && (
+                <div className="mt-4 space-y-3 rounded-xl border p-4 text-sm">
+                  <p>{locale === 'en'
+                    ? 'Applies to the A5 edition. Set paragraph spacing to zero for continuous prose with indented paragraphs.'
+                    : 'Estes ajustes valem para o PDF A5. Para um miolo corrido, use 0 px entre parágrafos e mantenha o recuo da primeira linha.'}</p>
+                  <label className="flex items-center gap-2">
+                    <input type="checkbox" checked={layoutConfig.textAlign !== 'left'}
+                      onChange={(e) => setLayoutConfig(prev=>({...prev,textAlign:e.target.checked?'justify':'left'}))}/>
+                    {locale==='en'?'Justify paragraphs':'Justificar parágrafos'}
+                  </label>
+                </div>
+              )}
             </TabsContent>
 
             {/* TAB 3: Editorial Image Style */}

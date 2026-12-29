@@ -1,3 +1,4 @@
+import {gamebookPrompts} from '@/lib/gamebook-prompts'
 import { ChatResearch } from '../research/ChatResearch'
 import { useChatScroll } from './use-chat-scroll'
 import {CoauthorTools,type SkillChoice} from './CoauthorTools'
@@ -103,7 +104,7 @@ interface StudioAgentDrawerProps {
   focusMode: boolean
   onOpenFloating: () => void
   onClose: () => void
-  context: StudioContextPayload
+  context: StudioContextPayload & {bookFormat?:'interactive'|'linear'}
   queuedPrompt: QueuedAgentPrompt | null
   onConsumeQueuedPrompt: () => void
   onNavigateGwLink?: (href: string) => void
@@ -853,7 +854,8 @@ export function StudioAgentDrawer({
   }
 
   const nonfiction = context.bookKind === 'nonfiction'
-  const starters = [
+  const gamebook=context.bookFormat==='interactive'||context.activeView==='narrative'
+  const starters = gamebook?gamebookPrompts(isEn):[
     nonfiction
       ? [isEn?'Find examples':'Sugerir exemplos', isEn?'Which ideas need an example? Cite the passages.':'Quais ideias precisam de um exemplo? Cite os trechos.']
       : [isEn?'Check characters':'Revisar personagens',isEn?'Check characters against their profiles.':'Confira se os personagens estão fiéis às fichas.'],
@@ -951,7 +953,7 @@ export function StudioAgentDrawer({
               )}
               <ChevronDown className={modelOptionsOpen?'size-3.5 shrink-0 rotate-180':'size-3.5 shrink-0'}/>
             </Button>
-            {context.bookId && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
+            {context.bookId && !gamebook && <Proposals key={context.bookId} bookId={context.bookId} flush={beforeSend} reload={reload}/>}
           </div>
           <div id="coauthor-model-options" hidden={!modelOptionsOpen} className="shrink-0 space-y-2 border-b px-3 py-2">
               {activeProvider?.account && <div className="flex items-center gap-1 text-xs text-muted-foreground">
@@ -1389,6 +1391,7 @@ export function StudioAgentDrawer({
             </div>
           )}
 
+          {gamebook&&includeContext&&<div className="text-muted-foreground truncate text-xs">{context.activeViewLabel} · {isEn?'Saved manuscript':'Manuscrito salvo'}{!chosen&&' · /skill gamebook'}</div>}
           {chosen&&includeContext&&<Button size="sm" variant="secondary" className="max-w-full rounded-full" aria-label={t('workshop.remove',{name:chosen.name})} onClick={()=>setChosen(undefined)}><span className="truncate">{chosen.name}</span><X/></Button>}
           {!isProviderReady && !loadingProviders && (
             <div role="status" className="flex flex-wrap items-center gap-1 text-xs">

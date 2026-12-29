@@ -1,6 +1,9 @@
+import { resolveCollectionDir } from './library-location.ts'
+import { restoreStandaloneVolume } from './library-detach.ts'
+import { passageStats } from './manuscript.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { ensureBookGitRepo, recordBookSnapshot } from '@ghost/engine'
+import { ensureBookGitRepo, recordBookSnapshot, withWriteLock } from '@ghost/engine'
 import {
   countWords,
   initializeBook,
@@ -64,16 +67,6 @@ async function resolveCollectionBookKind(
     }
   }
   return 'fiction'
-}
-
-function resolveCollectionDir(booksRoot: string, collectionId: string): string {
-  const safeId = sanitizeSegment(collectionId)
-  const resolvedRoot = path.resolve(booksRoot)
-  const resolvedCol = path.resolve(resolvedRoot, safeId)
-  if (!resolvedCol.startsWith(resolvedRoot + path.sep)) {
-    throw new Error(`Access outside books root is forbidden: ${collectionId}`)
-  }
-  return resolvedCol
 }
 
 export async function listCollections(booksRoot: string): Promise<CollectionSummary[]> {
@@ -229,6 +222,7 @@ export async function addTomeToCollection(
   booksRoot: string,
   collectionId: string,
   input: {
+    format?: 'linear' | 'interactive'
     title: string
     subtitle?: string
     author?: string
@@ -291,6 +285,7 @@ export async function getCollectionOverview(booksRoot: string, collectionId: str
           title: meta?.title || tome.bookId,
           chapterCount: meta?.chapters.length || 0,
           totalWords,
+          ...(meta?.format==='interactive' ? await passageStats(tomeDir,countWords) : {}),
         }
       }),
   )
@@ -467,6 +462,11 @@ export async function detachBookFromCollection(
   bookId: string,
 ) {
   const colDir = resolveCollectionDir(booksRoot, collectionId)
+  return withLibraryCreation(booksRoot, () => withWriteLock('book:' + colDir, () =>
+    detachVolume(booksRoot, colDir, collectionId, bookId)))
+}
+
+async function detachVolume(booksRoot: string, colDir: string, collectionId: string, bookId: string) {
   const colPath = path.join(colDir, 'collection.json')
   const col = await readJson<CollectionFile | null>(colPath, null)
   if (!col) throw new Error(`Coleção "${collectionId}" não encontrada.`)
@@ -494,6 +494,12 @@ export async function detachBookFromCollection(
 
   await recordBookSnapshot(colDir, `pre-detach: snapshot before removing ${bookId}`)
 
+  if (sameSlug) {
+    await restoreStandaloneVolume(colDir, srcBookDir, bookId)
+    await recordBookSnapshot(destBookDir, `detach: return ${bookId} to standalone book`)
+    return { bookId, removedEmptyCollection: true }
+  }
+
   const stagingDir = path.join(booksRoot, `.gw-detach-${bookId}-${Date.now()}`)
   await fs.rename(srcBookDir, stagingDir)
 
@@ -501,22 +507,6 @@ export async function detachBookFromCollection(
     .filter((t) => t.bookId !== bookId)
     .sort((a, b) => a.order - b.order)
     .map((t, i) => ({ ...t, order: i + 1 }))
-
-  if (sameSlug && remaining.length === 0) {
-    // Move unified .git back to the standalone book before removing the empty collection shell
-    const colGit = path.join(colDir, '.git')
-    const hasColGit = await fs
-      .access(colGit)
-      .then(() => true)
-      .catch(() => false)
-    if (hasColGit) {
-      await fs.rename(colGit, path.join(stagingDir, '.git'))
-    }
-    await fs.rm(colDir, { recursive: true, force: true })
-    await fs.rename(stagingDir, destBookDir)
-    await recordBookSnapshot(destBookDir, `detach: return ${bookId} to standalone book`)
-    return { bookId, removedEmptyCollection: true }
-  }
 
   await fs.rename(stagingDir, destBookDir)
   col.tomes = remaining

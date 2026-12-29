@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -6,18 +7,16 @@ import type { PageTemplateSpec } from '../types'
  * Subseções com barra lateral de destaque, caixas de reflexão/exercício com borda suave e cabeçalho limpo.
  */
 export const cadernoPraticoSpec: PageTemplateSpec = {
-  id: 'caderno-pratico',
+  ...pageFrame('caderno-pratico', {
+    header: 'text-muted-foreground border-border pb-1.5 font-sans type-folio font-medium tracking-[0.1em]',
+    footer: 'text-muted-foreground border-border/80 items-center pt-1.5 font-sans type-folio',
+    number: 'rounded bg-foreground/[0.07] px-2 py-0.5 text-foreground/85 tabular-nums',
+  }, 112, 66),
   category: 'nonfiction',
   name: 'Caderno Prático · Manual',
   tagline: 'Workbooks, exercícios e guias aplicados',
   description:
     'Hierarquia didática com subtítulos em barra lateral, caixas emolduradas para reflexões/exercícios e rodapé prático.',
-  geometry: {
-    pagePaddingClass: 'px-[1.25cm] pt-[0.48cm] pb-[0.48cm]',
-    measureWidthClass: 'w-[12.3cm]',
-    tocFirstPageHeaderReservePx: 112,
-    tocNextPageHeaderReservePx: 66,
-  },
   styles: {
     h1: 'mt-1 mb-2.5 border-b border-foreground/25 pb-2 font-sans type-title-small font-bold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-left',
@@ -43,20 +42,4 @@ export const cadernoPraticoSpec: PageTemplateSpec = {
       'text-foreground/85 mb-1.5 border-l-[3px] border-foreground/50 pl-2 font-sans type-running font-bold tracking-[0.12em] uppercase',
     tocItemClass: 'type-small leading-snug',
   },
-  renderHeader: ({ chapterTitle }) => (
-    <header className="text-muted-foreground border-border mb-5 flex shrink-0 items-center justify-between border-b pb-1.5 font-sans type-folio font-medium tracking-[0.1em] uppercase">
-      <span className="truncate">{chapterTitle}</span>
-    </header>
-  ),
-  renderFooter: ({ pageNumber, isEvenPage }) => (
-    <footer
-      className={`text-muted-foreground border-border/80 mt-5 flex shrink-0 items-center border-t pt-1.5 font-sans type-folio ${
-        isEvenPage ? 'justify-start' : 'justify-end'
-      }`}
-    >
-      <span className="rounded bg-foreground/[0.07] px-2 py-0.5 font-semibold text-foreground/85 tabular-nums">
-        {pageNumber}
-      </span>
-    </footer>
-  ),
 }

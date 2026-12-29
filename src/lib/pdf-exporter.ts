@@ -1,3 +1,4 @@
+import { bookPage } from './editorial/page-model'
 import {
   bakeFilteredImageToDataUrl,
   type PdfImageQualityPreset,
@@ -28,8 +29,8 @@ export async function exportDomPagesToPdf(
   iframe.style.position = 'fixed'
   iframe.style.right = '0'
   iframe.style.bottom = '0'
-  iframe.style.width = '14.8cm'
-  iframe.style.height = '21cm'
+  iframe.style.width = bookPage.widthCm + 'cm'
+  iframe.style.height = bookPage.heightCm + 'cm'
   iframe.style.border = '0'
   iframe.style.opacity = '0'
   iframe.style.pointerEvents = 'none'
@@ -57,7 +58,7 @@ export async function exportDomPagesToPdf(
     ${headNodes}
     <style>
       @page {
-        size: 14.8cm 21cm;
+        size: ${iframe.style.width} ${iframe.style.height};
         margin: 0;
       }
       html, body {
@@ -72,8 +73,8 @@ export async function exportDomPagesToPdf(
       }
       .book-page {
         box-sizing: border-box !important;
-        width: 14.8cm !important;
-        height: 21cm !important;
+        width: ${iframe.style.width} !important;
+        height: ${iframe.style.height} !important;
         max-width: none !important;
         margin: 0 !important;
         overflow: hidden !important;

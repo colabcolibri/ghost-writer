@@ -47,6 +47,8 @@ function friendlyToolName(
 
   const isNonFiction = bookKind === 'nonfiction'
   const map: Record<string, [string, string]> = {
+    narrative: ['Consultou o livro-jogo','Read gamebook'],
+    narrative_propose:['Verificou proposta de livro-jogo','Checked gamebook proposal'],
     execute: ['Combinou leituras', 'Combined reads'],
     discover: ['Localizou ferramentas', 'Found tools'],
     describe: ['Consultou instruções', 'Checked tool details'],

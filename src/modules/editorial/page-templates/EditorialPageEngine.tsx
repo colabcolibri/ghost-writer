@@ -1,3 +1,4 @@
+import { resolveBookLayout } from '@/lib/editorial/layout'
 import { manuscriptStyle } from '@/lib/manuscript-style'
 import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui/base'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
@@ -448,7 +449,7 @@ export function EditorialPageEngine({
   chapter,
   paragraphs,
   layoutMode,
-  layoutConfig,
+  layoutConfig: config,
   coverConfig,
   catalogData,
   startPage = 1,
@@ -458,6 +459,7 @@ export function EditorialPageEngine({
   activePageIndex,
   onPageCountChange,
 }: EditorialPageEngineProps) {
+  const layoutConfig = useMemo(() => resolveBookLayout(config), [config])
   const isCover = chapter.kind === 'cover'
   const isToc = chapter.kind === 'toc'
   const isCatalog = chapter.kind === 'catalog'
@@ -487,16 +489,14 @@ export function EditorialPageEngine({
   ])
 
   const { geometry, styles } = spec
-  const editorialRules = resolveEditorialRules(layoutConfig)
+  const editorialRules = layoutConfig.editorialRules
   const dropCapIndex = openingDropCapIndex(editorialBlocks, chapter, editorialRules.dropCap)
   const tocFirstReserve = geometry.tocFirstPageHeaderReservePx ?? 108
   const tocNextReserve = geometry.tocNextPageHeaderReservePx ?? 68
 
   const renderPageHeader = (ctx: Parameters<PageTemplateSpec['renderHeader']>[0]) => {
-    const headerNode = spec.renderHeader(ctx)
-    const hidden =
-      omitChrome || (editorialRules.hideOpeningHeader && ctx.pageIndex === 0 && !ctx.isToc)
-    if (hidden) {
+    const headerNode = spec.renderHeader({ ...ctx, hideOpeningHeader: editorialRules.hideOpeningHeader })
+    if (omitChrome) {
       return (
         <div aria-hidden="true" className="invisible pointer-events-none select-none">
           {headerNode}
@@ -648,7 +648,6 @@ export function EditorialPageEngine({
       chapterTitle: tocTitle,
       pageNumber: startPage,
       pageIndex: 1,
-      isEvenPage: startPage % 2 === 0,
       isToc: true,
     }
     const tocMeasurer = (
@@ -657,16 +656,13 @@ export function EditorialPageEngine({
         className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
       >
         <article
-          className={cn(
-            'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
-            geometry.pagePaddingClass,
-          )}
+          style={geometry.sheet} className="flex flex-col justify-between border"
         >
           {renderPageHeader(measureChromeCtx)}
           <div ref={tocSlotMeasureRef} className="min-h-0 flex-1" />
             {renderPageFooter(measureChromeCtx)}
           </article>
-          <div ref={tocListMeasureRef} className={cn('font-serif', geometry.measureWidthClass)}>
+          <div ref={tocListMeasureRef} className="font-serif" style={geometry.measure}>
             {flatTocEntries.map((entry) =>
               entry.type === 'group-header' ? (
                 <div key={entry.id} className={cn('mt-4', styles.tocGroupHeaderClass)}>
@@ -698,7 +694,6 @@ export function EditorialPageEngine({
               chapterTitle: tocTitle,
               pageNumber,
               pageIndex: pageIdx,
-              isEvenPage: pageNumber % 2 === 0,
               isToc: true,
             }
             return (
@@ -706,13 +701,11 @@ export function EditorialPageEngine({
                 key={pageIdx}
                 lang={effectiveLang}
                 style={{
-                backgroundColor: pageTypography.paperColor,
-                color: 'var(--paper-foreground, #1f1c18)',
-              }}
-                className={cn(
-                  'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
-                  geometry.pagePaddingClass,
-                )}
+                  ...geometry.sheet,
+                  backgroundColor: pageTypography.paperColor,
+                  color: 'var(--paper-foreground, #1f1c18)',
+                }}
+                className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between overflow-hidden rounded-sm border"
               >
                 {renderPageHeader(chromeCtx)}
 
@@ -792,17 +785,13 @@ export function EditorialPageEngine({
       chapterTitle: chapter.title,
       pageNumber: startPage,
       pageIndex: 0,
-      isEvenPage: startPage % 2 === 0,
       isToc,
     }
     return (
       <article
         lang={effectiveLang}
-        style={{ backgroundColor: pageTypography.paperColor }}
-        className={cn(
-          'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex min-h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border',
-          geometry.pagePaddingClass,
-        )}
+        style={{ ...geometry.continuous, backgroundColor: pageTypography.paperColor }}
+        className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between rounded-sm border"
       >
         {renderPageHeader(continuousChromeCtx)}
 
@@ -890,7 +879,6 @@ export function EditorialPageEngine({
     chapterTitle: chapter.title,
     pageNumber: startPage + 1,
     pageIndex: 1,
-    isEvenPage: (startPage + 1) % 2 === 0,
   }
 
   const proseMeasurer = (
@@ -899,16 +887,13 @@ export function EditorialPageEngine({
       className="no-print pointer-events-none fixed -left-[9999px] top-0 invisible"
     >
       <article
-        className={cn(
-          'flex h-[21cm] w-[14.8cm] flex-col justify-between border',
-          geometry.pagePaddingClass,
-        )}
+        style={geometry.sheet} className="flex flex-col justify-between border"
       >
         {renderPageHeader(measureChromeCtx)}
         <div ref={slotMeasureRef} className="min-h-0 flex-1" />
         {renderPageFooter(measureChromeCtx)}
       </article>
-      <div className={geometry.measureWidthClass} lang={effectiveLang}>
+      <div style={geometry.measure} lang={effectiveLang}>
         <div
           ref={blocksMeasureRef}
           className="type-manuscript flex flex-col font-serif"
@@ -952,20 +937,17 @@ export function EditorialPageEngine({
             chapterTitle: chapter.title,
             pageNumber,
             pageIndex: pageIdx,
-            isEvenPage: pageNumber % 2 === 0,
           }
           return (
             <article
               key={pageIdx}
               lang={effectiveLang}
               style={{
+                ...geometry.sheet,
                 backgroundColor: pageTypography.paperColor,
                 color: 'var(--paper-foreground, #1f1c18)',
               }}
-              className={cn(
-                'book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border',
-                geometry.pagePaddingClass,
-              )}
+              className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between overflow-hidden rounded-sm border"
             >
               {renderPageHeader(chromeCtx)}
 

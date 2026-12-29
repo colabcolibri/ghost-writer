@@ -1,3 +1,5 @@
+import {FormatPicker,type Format} from './FormatPicker'
+import {GuidedSelect} from '../narrative/Help'
 import { RecoveryDialog } from './RecoveryDialog'
 import { ArchiveRestore } from 'lucide-react'
 import { isShowcase } from '@/lib/edition'
@@ -5,7 +7,7 @@ import { BookCard } from './BookCard'
 import { libraryModel } from './library-model'
 import { FirstBook } from './FirstBook'
 import { CommandMenu } from '@ghost/ui/base'
-import { useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import {
   ArrowLeft, ArrowDownWideNarrow, Search, PanelLeft,
   BookOpen,
@@ -68,13 +70,14 @@ function BookKindPicker({
   ]
   return (
     <div className="space-y-1.5">
-      <Label>{isEn ? 'Work type' : 'Tipo de obra'}</Label>
+      <Label>{isEn ? 'Editorial genre' : 'Gênero editorial'}</Label>
       <div className="grid grid-cols-2 gap-2">
         {options.map((opt) => {
           const active = value === opt.id
           return (
             <button
               key={opt.id}
+              aria-pressed={active}
               type="button"
               onClick={() => onChange(opt.id)}
               className={`rounded-lg border px-3 py-2 text-left transition-colors ${
@@ -108,6 +111,8 @@ interface BookLibraryViewProps {
   onRefreshBooks: () => Promise<void>
 }
 
+const CollectionKnowledgeDialog = lazy(() => import('../research/CollectionKnowledgeDialog'))
+
 export function BookLibraryView({
   books,
   error,
@@ -126,6 +131,9 @@ export function BookLibraryView({
   const [title, setTitle] = useState('')
   const [subtitle, setSubtitle] = useState('')
   const [description, setDescription] = useState('')
+  const [format,setFormat]=useState<Format>('linear')
+  const [adapt,setAdapt]=useState('-')
+  const [tomeFormat,setTomeFormat]=useState<Format>('linear')
   const [newBookKind, setNewBookKind] = useState<BookKind>('fiction')
   const [targetWords, setTargetWords] = useState('')
   const [defaults, setDefaults] = useState({ author: '', target: 40000 })
@@ -136,6 +144,7 @@ export function BookLibraryView({
   const [collections, setCollections] = useState<CollectionSummary[]>([])
 
   // New collection dialog
+  const [knowledgeCollection, setKnowledgeCollection] = useState<CollectionSummary>()
   const [collectionDialogOpen, setCollectionDialogOpen] = useState(false)
   const [colTitle, setColTitle] = useState('')
   const [colSubtitle, setColSubtitle] = useState('')
@@ -215,6 +224,8 @@ export function BookLibraryView({
         title,
         subtitle,
         description,
+        format,
+        adaptFrom:format==='interactive' && adapt!=='-' ? adapt : undefined,
         bookKind: newBookKind,
         author,
         targetWords: Number(targetWords) || defaults.target,
@@ -261,6 +272,7 @@ export function BookLibraryView({
     setCreatingTome(true)
     try {
       await collectionRepository.addTome(tomeTargetCol.id, {
+        format:tomeFormat,
         title: tomeTitle.trim(),
         subtitle: tomeSubtitle.trim(),
         label: tomeLabel.trim() || undefined,
@@ -268,6 +280,7 @@ export function BookLibraryView({
       setQuery('')
       setShelf(tomeTargetCol.id)
       setTomeTargetCol(null)
+      setTomeFormat('linear')
       setTomeTitle('')
       setTomeLabel('')
       setTomeSubtitle('')
@@ -393,6 +406,8 @@ export function BookLibraryView({
   const empty = !books.length && !collections.length
   const failed = !!error || collectionError
   const newBook = () => {
+    setFormat('linear')
+    setAdapt('-')
     setAuthor(defaults.author)
     setTargetWords(String(defaults.target))
     setFormError('')
@@ -544,6 +559,10 @@ export function BookLibraryView({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
+                      {!isShowcase && <Button size="sm" variant="outline" aria-label={t('knowledge.tabLabel') + ' · ' + col.title}
+                        onClick={() => setKnowledgeCollection(col)}>
+                        <FolderOpen />{t('knowledge.tabLabel')}
+                      </Button>}
                       {!isShowcase && col.tomes.length>0 && <Button size="sm" variant="outline" onClick={()=>onReviewCollection(col.tomes[0].bookId)}>
                         <BookOpen/>{t('desk.title')}
                       </Button>}
@@ -638,6 +657,12 @@ export function BookLibraryView({
               required
             />
           </div>
+          <FormatPicker value={format} change={setFormat}/>
+          {format==='interactive' && <>
+          <GuidedSelect ariaLabel={locale==='en'?'Starting point':'Ponto de partida'} value={adapt} onValueChange={setAdapt}
+            help={locale==='en'?'Copies saved chapter text only. Each chapter becomes a passage linked to the next.':'Copia apenas o texto salvo dos capítulos. Cada um vira uma passagem ligada à próxima. Personagens, imagens e alterações futuras ficam separados.'}
+            options={[{value:'-',label:locale==='en'?'Blank gamebook':'Livro-jogo em branco'},...books.filter(b=>b.format!=='interactive').map(b=>({value:b.id,label:(locale==='en'?'Adapt · ':'Adaptar · ')+b.title}))]}/>
+          {adapt!=='-' && <p className="text-sm">{locale==='en'?'Independent copy of saved chapter text.':'Cópia independente do texto salvo. O livro original permanece intacto.'}</p>}</>}
           <BookKindPicker
             value={newBookKind}
             onChange={setNewBookKind}
@@ -695,6 +720,10 @@ export function BookLibraryView({
           void refreshCollections()
         }}
       />
+
+      {knowledgeCollection && <Suspense fallback={null}>
+        <CollectionKnowledgeDialog collection={knowledgeCollection} onClose={() => setKnowledgeCollection(undefined)} />
+      </Suspense>}
 
       <AppDialog
         open={collectionDialogOpen}
@@ -803,6 +832,7 @@ export function BookLibraryView({
 
           <TabsContent value="new" className="mt-0">
             <form id="create-tome-form" onSubmit={handleCreateTome} className="space-y-4">
+              <FormatPicker value={tomeFormat} change={setTomeFormat}/>
               <div className="space-y-1.5">
                 <Label htmlFor="tome-title">{t('collections.tomeTitleLabel')}</Label>
                 <Input

@@ -1,3 +1,5 @@
+import type { PageChromeContext } from '@/lib/editorial/page-model'
+export type { PageChromeContext } from '@/lib/editorial/page-model'
 import type { ReactNode } from 'react'
 import type {
   BookCatalogData,
@@ -35,22 +37,10 @@ export interface PageTemplateProps {
   onPageCountChange?: (count: number) => void
 }
 
-export interface PageChromeContext {
-  bookTitle: string
-  chapterTitle: string
-  pageNumber: number
-  /** Index of the page within the current chapter (0 = opening page of chapter) */
-  pageIndex: number
-  /** True when pageNumber is even (verso / left-hand page in print) */
-  isEvenPage: boolean
-  isToc?: boolean
-}
-
 export interface PageTemplateGeometry {
-  /** Padding applied to the A5 page sheet (14.8cm x 21cm) */
-  pagePaddingClass: string
-  /** Exact inner text width matching 14.8cm minus horizontal padding, used for DOM measurement */
-  measureWidthClass: string
+  sheet: { padding: string; width: string; height: string }
+  continuous: { padding: string; width: string; minHeight: string }
+  measure: { width: string }
   /** Vertical space reserved for TOC title header on page 1 (px) */
   tocFirstPageHeaderReservePx?: number
   /** Vertical space reserved for TOC header on continuation pages (px) */
@@ -87,8 +77,9 @@ export interface PageTemplateStyles {
  *
  * To add a new editorial template:
  * 1. Add its ID to `PageTemplateId` in `src/types/book.ts`.
- * 2. Create a file in `src/modules/editorial/page-templates/templates/` exporting a `PageTemplateSpec`.
- * 3. Register it in `PAGE_TEMPLATES` in `src/modules/editorial/page-templates/index.tsx`.
+ * 2. Define its geometry and chrome in src/lib/editorial/page-model.ts.
+ * 3. Create a file in `src/modules/editorial/page-templates/templates/` exporting a `PageTemplateSpec`.
+ * 4. Register it in `PAGE_TEMPLATES` in `src/modules/editorial/page-templates/index.tsx`.
  *
  * Pagination, TOC splitting, table continuation, image filters, and print geometry
  * are all handled automatically by `EditorialPageEngine` and `useBookPagination`.

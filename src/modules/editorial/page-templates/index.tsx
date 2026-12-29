@@ -1,3 +1,4 @@
+import { DEFAULT_PAGE_TEMPLATE_ID } from '@/lib/editorial/page-model'
 import type { PageTemplateId } from '@/types/book'
 import { EditorialPageEngine } from './EditorialPageEngine'
 import { cadernoPraticoSpec } from './templates/cadernoPratico'
@@ -8,7 +9,7 @@ import { modernoNaoFiccaoSpec } from './templates/modernoNaoFiccao'
 import { pocketRomanceSpec } from './templates/pocketRomance'
 import type { PageTemplateDefinition, PageTemplateProps, PageTemplateSpec } from './types'
 
-export const DEFAULT_PAGE_TEMPLATE_ID: PageTemplateId = 'editorial-classico'
+export { DEFAULT_PAGE_TEMPLATE_ID }
 
 function createPageTemplate(spec: PageTemplateSpec): PageTemplateDefinition {
   const Component = (props: PageTemplateProps) => <EditorialPageEngine {...props} spec={spec} />

@@ -4,11 +4,16 @@
   "subtitle": "A Teia Invisível — Uma jornada através da arte esquecida da escuta",
   "description": "",
   "createdAt": "2026-12-08T22:16:43.411Z",
-  "updatedAt": "2026-12-08T22:16:43.411Z",
+  "updatedAt": "2026-12-29T21:46:10.540Z",
   "tomes": [
     {
       "bookId": "a-arte-da-escuta",
       "order": 1
+    },
+    {
+      "bookId": "a-arte-da-escuta-o-jogo",
+      "order": 2,
+      "label": "Tomo 2"
     }
   ]
 }

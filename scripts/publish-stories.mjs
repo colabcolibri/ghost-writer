@@ -86,6 +86,9 @@ async function publishAll() {
       continue
     }
 
+    // Pages renders chapter bundles. Gamebooks have their own HTML/ZIP publisher.
+    if (meta.format === 'interactive' || !meta.chapters?.length) continue
+
     const chaptersContent = {}
     let totalWords = 0
     for (const ch of meta.chapters || []) {

@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -7,18 +8,15 @@ import type { PageTemplateSpec } from '../types'
  * ornamento clássico sob o título do capítulo e fólio no canto externo (verso/reto).
  */
 export const pocketRomanceSpec: PageTemplateSpec = {
-  id: 'pocket-romance',
+  ...pageFrame('pocket-romance', {
+    header: 'text-muted-foreground/80 font-serif type-running',
+    footer: 'text-muted-foreground/85 pt-1 font-serif type-running tabular-nums',
+  }, 112, 66),
   category: 'fiction',
   name: 'Romance · Edição de Bolso',
   tagline: 'Fantasia, aventura e narrativa longa',
   description:
     'Mancha gráfica aconchegante, cabeçalho em itálico omitido na abertura, ornamento clássico sob o título e numeração externa.',
-  geometry: {
-    pagePaddingClass: 'px-[1.25cm] pt-[0.45cm] pb-[0.45cm]',
-    measureWidthClass: 'w-[12.3cm]',
-    tocFirstPageHeaderReservePx: 112,
-    tocNextPageHeaderReservePx: 66,
-  },
   styles: {
     h1: 'mt-2 mb-1.5 type-display font-semibold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-center',
@@ -50,26 +48,4 @@ export const pocketRomanceSpec: PageTemplateSpec = {
       'text-muted-foreground mb-1.5 border-b border-border/60 pb-1 text-center font-serif text-xs font-semibold italic tracking-wider',
     tocItemClass: 'type-body leading-snug',
   },
-  renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
-    const hideOnOpening = pageIndex === 0 && !isToc
-    return (
-      <header
-        className={`text-muted-foreground/80 mb-5 flex shrink-0 flex-col items-center gap-1 font-serif type-running italic ${
-          hideOnOpening ? 'invisible' : ''
-        }`}
-      >
-        <span className="max-w-full truncate">{isEvenPage ? bookTitle : chapterTitle}</span>
-        <span className="bg-border/70 h-px w-10" />
-      </header>
-    )
-  },
-  renderFooter: ({ pageNumber, isEvenPage }) => (
-    <footer
-      className={`text-muted-foreground/85 mt-5 flex shrink-0 pt-1 font-serif type-running tabular-nums ${
-        isEvenPage ? 'justify-start' : 'justify-end'
-      }`}
-    >
-      <span>{pageNumber}</span>
-    </footer>
-  ),
 }

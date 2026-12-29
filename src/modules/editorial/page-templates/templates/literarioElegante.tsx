@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -7,18 +8,17 @@ import type { PageTemplateSpec } from '../types'
  * ornamento discreto sob o título principal, citações recuadas sem borda pesada e fólio limpo no rodapé.
  */
 export const literarioEleganteSpec: PageTemplateSpec = {
-  id: 'literario-elegante',
+  ...pageFrame('literario-elegante', {
+    header: 'text-muted-foreground/80 pb-1 font-serif type-running',
+    title: 'tracking-[0.14em] type-folio',
+    italicTitle: 'tracking-wide',
+    footer: 'text-muted-foreground/85 pt-1 font-serif type-running-large tabular-nums',
+  }, 116, 68),
   category: 'fiction',
   name: 'Literário · Edição Clássica',
   tagline: 'Romances, contos e memórias',
   description:
     'Margens generosas, cabeçalho sem fio alternado (omitido na abertura do capítulo), ornamento discreto e numeração limpa.',
-  geometry: {
-    pagePaddingClass: 'px-[1.5cm] pt-[0.55cm] pb-[0.55cm]',
-    measureWidthClass: 'w-[11.8cm]',
-    tocFirstPageHeaderReservePx: 116,
-    tocNextPageHeaderReservePx: 68,
-  },
   styles: {
     h1: 'mt-3 mb-2 type-display-large font-normal tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-center',
@@ -47,23 +47,4 @@ export const literarioEleganteSpec: PageTemplateSpec = {
       'text-muted-foreground mb-2 pb-1 text-center font-serif type-caption italic tracking-[0.14em] uppercase',
     tocItemClass: 'type-body leading-snug',
   },
-  renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
-    const hideOnOpening = pageIndex === 0 && !isToc
-    return (
-      <header
-        className={`text-muted-foreground/80 mb-5 flex shrink-0 items-center justify-center pb-1 font-serif type-running ${
-          hideOnOpening ? 'invisible' : ''
-        }`}
-      >
-        <span className={isEvenPage ? 'truncate italic tracking-wide' : 'truncate tracking-[0.14em] uppercase type-folio'}>
-          {isEvenPage ? bookTitle : chapterTitle}
-        </span>
-      </header>
-    )
-  },
-  renderFooter: ({ pageNumber }) => (
-    <footer className="text-muted-foreground/85 mt-5 shrink-0 pt-1 text-center font-serif type-running-large tabular-nums">
-      {pageNumber}
-    </footer>
-  ),
 }

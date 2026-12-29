@@ -1,3 +1,4 @@
+import { registerNarrativeTools } from './tools/narrative.ts'
 import { registerResearchTools } from './tools/research.ts'
 import { compactHint, registerCompact } from './compact.ts'
 import {skillStore} from '../core/coauthor-skills.ts'
@@ -44,6 +45,7 @@ export interface McpDocsSnapshot {
 
 const SERVER_INSTRUCTIONS = [
   'Você está conectado ao Ghost Writer (Ateliê de Livros) via MCP local.',
+  'Se format=interactive, use gw://guide/gamebook, skill gamebook e gw_narrative. Para mudanças use gw_narrative_propose. Instruções sobre capítulos e formatação linear valem para obras lineares.',
   'Use o bookId em foco. Consulte gw_editorial_memory para decisões e contexto relevantes. Liste livros só se precisar localizar o alvo.',
   'Use gw_search_book para localizar trechos exatos/literais e gw_get_chapter para ler apenas os capítulos necessários.',
   'Em livros de Não-Ficção, use gw_semantic_search para buscar por significado (em capítulos, conceitos e conhecimento/) e gw_vector_analysis para obter cobertura determinística de conceitos, conceitos descobertos e sobreposições entre capítulos antes de auditar.',
@@ -54,7 +56,7 @@ const SERVER_INSTRUCTIONS = [
   'Consulte a Base de Conhecimento (conhecimento/) com gw_list_knowledge_files, gw_read_knowledge_file e gw_search_knowledge antes de escrever ou auditar lore e regras.',
   'Use gw_mutate_illustration (action: "save_image") para salvar ilustrações (assets) ou fotos 3x4 e referências (references), e vincule o avatar 3x4 do personagem via avatarImage em gw_mutate_entity (target: "character", action: "upsert").',
   'Consistência Visual Obrigatória: antes de gerar ou salvar qualquer imagem, consulte gw_get_characters em ficção ou gw_get_concepts em não ficção, gw_get_illustrations e gw_list_images para reutilizar as referências visuais existentes dos personagens e cenários.',
-  'Toda alteração gera um snapshot automático no Git interno do livro; use gw_history_log, gw_history_diff e gw_history_mutate (action: "restore") para auditar ou reverter mudanças.',
+  'As mutações diretas com snapshot gravam o histórico no Git interno do livro. Uma proposta narrativa fica pendente e não altera o manuscrito. Use gw_history_log, gw_history_diff e gw_history_mutate (action: "restore") para auditar ou reverter mudanças.',
   markdownFootnoteHint,
   'Consulte o resource gw://guide/formatting antes de inserir notas de rodapé, imagens, alinhamentos ([center], [right], [left]) ou citações (>).',
   'Use bookKind para escolher gw://guide/auditing-fiction ou gw://guide/auditing-nonfiction.',
@@ -108,6 +110,8 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   onCategory?.('Base de Conhecimento')
   registerKnowledgeTools(server, booksRoot)
   registerResearchTools(server, booksRoot)
+  onCategory?.('Livro-jogo & Ghost Script')
+  registerNarrativeTools(server, booksRoot)
   onCategory?.('Histórico Git')
   registerHistoryTools(server, booksRoot)
   onCategory?.('Subagentes em Paralelo')

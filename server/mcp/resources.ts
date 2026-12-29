@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises'
 import { getAuditPasses } from '../../src/lib/evaluation/index.ts'
 import { markdownFootnoteGuide } from '@ghost/engine'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
@@ -161,6 +162,11 @@ Com as respostas, salve \`agentContext\` via \`gw_mutate_book (target: "agent_co
 `
 
 export function registerEditorialResources(server: McpServer): void {
+  server.registerResource('gamebook-guide','gw://guide/gamebook',{
+    title:'Livro-jogo · coautoria e Ghost Script',
+    description:'Planejamento, prosa longa, conteúdo didático, rotas, edição por trechos e publicação.',
+    mimeType:'text/markdown'
+  },async uri=>({contents:[{uri:uri.href,mimeType:'text/markdown',text:await readFile(new URL('../../skills/gamebook/references/manual.md',import.meta.url),'utf8')}]}))
   server.registerResource(
     'formatting-guide',
     'gw://guide/formatting',

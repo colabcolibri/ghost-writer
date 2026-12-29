@@ -15,7 +15,7 @@ export interface Research {
   id: string
   scope: ResearchScope
   origin: 'crossref' | 'chat' | 'agent' | 'author'
-  bookId: string
+  bookId?: string
   chapterIds: string[]
   question: string
   summary: string

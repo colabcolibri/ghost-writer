@@ -1,3 +1,5 @@
+import type { LibraryTarget } from '@/lib/library-target'
+import { Destination, MoveToCollection } from '../research/CollectionControls'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
 import { ScrollArea } from '@/components'
@@ -37,7 +39,7 @@ import { formatRelativeDate } from '@/lib/text-metrics'
 import type { KnowledgeFileSummary } from '@/types/book'
 
 interface BookKnowledgeSectionProps {
-  bookId: string
+  bookId: LibraryTarget
 }
 
 function formatBytes(bytes: number): string {
@@ -91,6 +93,11 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
   const { t, locale } = useI18n()
   const [files, setFiles] = useState<KnowledgeFileSummary[]>([])
   const [hasCollection, setHasCollection] = useState(false)
+  const collectionOnly = typeof bookId !== 'string'
+  const [destination, setDestination] = useState<KnowledgeFileSummary['scope']>(
+    collectionOnly ? 'collection' : 'book',
+  )
+  const [revision, setRevision] = useState<string>()
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
@@ -114,14 +121,15 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
       try {
         const res = await knowledgeRepository.list(bookId)
         setFiles(res.files)
-        setHasCollection(res.hasCollection)
-      } catch {
-        // keep resilient
+        setHasCollection(!collectionOnly && res.hasCollection)
+        if (!collectionOnly && !res.hasCollection) setDestination('book')
+      } catch (error) {
+        setErrorMsg(String(error))
       } finally {
         if (!silent) setLoading(false)
       }
     },
-    [bookId],
+    [bookId, collectionOnly],
   )
 
   useEffect(() => {
@@ -134,13 +142,14 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
   const filteredFiles = useMemo(() => {
     const matches = catalogSearch(query)
-    return files.filter(file=>matches(file.path,file.preview))
+    return files.filter((file) => matches(file.path, file.preview))
   }, [files, query])
 
   function openNewDialog() {
     setIsNewFile(true)
     setEditingPath('notas-do-mundo.md')
-    setEditingScope('book')
+    setEditingScope(destination)
+    setRevision(undefined)
     setEditingContent('')
     setCsvPreviewMode(false)
     setErrorMsg(null)
@@ -163,6 +172,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
       setIsNewFile(false)
       setEditingPath(detail.path)
       setEditingScope(detail.scope)
+      setRevision(detail.updatedAt)
       setEditingContent(detail.content)
       setCsvPreviewMode(detail.ext === '.csv' || detail.ext === '.tsv')
       setEditorOpen(true)
@@ -178,7 +188,13 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     setErrorMsg(null)
     try {
       markLocalMutation()
-      await knowledgeRepository.save(bookId, editingPath.trim(), editingContent, editingScope)
+      await knowledgeRepository.save(
+        bookId,
+        editingPath.trim(),
+        editingContent,
+        editingScope,
+        isNewFile ? { createOnly: true } : { expectedRevision: revision },
+      )
       markLocalMutation()
       setEditorOpen(false)
       await refresh(true)
@@ -191,27 +207,45 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
   async function handleUploadFiles(event: React.ChangeEvent<HTMLInputElement>) {
     const list = event.target.files
-    if (!list || list.length === 0) return
+    if (!list || list.length === 0 || saving) return
+    setSaving(true)
     setErrorMsg(null)
     try {
       markLocalMutation()
       for (const file of Array.from(list)) {
         if (/\.(pdf|docx?)$/i.test(file.name)) {
-          if (file.size > 25 * 1024 * 1024) throw Error(locale === 'en' ? 'The file exceeds 25 MB.' : 'O arquivo excede 25 MB.')
+          if (file.size > 25 * 1024 * 1024)
+            throw Error(locale === 'en' ? 'The file exceeds 25 MB.' : 'O arquivo excede 25 MB.')
           const buf = await file.arrayBuffer()
           const base64 = arrayBufferToBase64(buf)
-          await knowledgeRepository.saveBase64(bookId, file.name, base64, 'book')
+          await knowledgeRepository.saveBase64(bookId, file.name, base64, destination, {
+            createOnly: true,
+          })
         } else {
           const text = await file.text()
-          await knowledgeRepository.save(bookId, file.name, text, 'book')
+          await knowledgeRepository.save(bookId, file.name, text, destination, { createOnly: true })
         }
       }
       markLocalMutation()
-      await refresh(true)
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : t('knowledge.saveError'))
     } finally {
+      await refresh(true)
+      setSaving(false)
       event.target.value = ''
+    }
+  }
+
+  async function moveFile(file: KnowledgeFileSummary) {
+    setSaving(true)
+    setErrorMsg(null)
+    try {
+      await knowledgeRepository.moveToCollection(bookId, file)
+    } catch (error) {
+      setErrorMsg(error instanceof Error ? error.message : t('knowledge.saveError'))
+    } finally {
+      await refresh(true)
+      setSaving(false)
     }
   }
 
@@ -219,7 +253,12 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     if (!pendingDelete) return
     try {
       markLocalMutation()
-      await knowledgeRepository.remove(bookId, pendingDelete.path, pendingDelete.scope)
+      await knowledgeRepository.remove(
+        bookId,
+        pendingDelete.path,
+        pendingDelete.scope,
+        pendingDelete.updatedAt,
+      )
       markLocalMutation()
       setPendingDelete(null)
       await refresh(true)
@@ -245,9 +284,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
             <div className="space-y-1">
               <div className="flex items-center gap-2">
                 <FolderOpen className="text-primary size-4" />
-                <h3 className="font-serif text-xl font-semibold">
-                  {t('knowledge.title')}
-                </h3>
+                <h3 className="font-serif text-xl font-semibold">{t('knowledge.title')}</h3>
               </div>
               <p className="text-muted-foreground max-w-2xl text-xs leading-relaxed">
                 {t('knowledge.subtitle')}
@@ -268,19 +305,29 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 text-xs"
+                disabled={saving || loading}
                 onClick={() => fileInputRef.current?.click()}
               >
                 <Upload className="size-3.5" />
                 {t('knowledge.upload')}
               </Button>
-              <Button type="button" size="sm" className="gap-1.5 text-xs" onClick={openNewDialog}>
+              <Button
+                type="button"
+                size="sm"
+                className="gap-1.5 text-xs"
+                disabled={saving || loading}
+                onClick={openNewDialog}
+              >
                 <Plus className="size-3.5" />
                 {t('knowledge.newFile')}
               </Button>
             </div>
           </div>
 
-          {errorMsg && (
+          {hasCollection && (
+            <Destination value={destination} change={setDestination} disabled={saving} />
+          )}
+          {errorMsg && !editorOpen && (
             <div className="rounded-lg border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs text-rose-700 dark:text-rose-300">
               {errorMsg}
             </div>
@@ -288,14 +335,18 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
           {files.length > 0 && (
             <div className="relative">
-              <CatalogSearch value={query} change={setQuery} label={t('knowledge.searchPh')} count={filteredFiles.length} total={files.length}/>
+              <CatalogSearch
+                value={query}
+                change={setQuery}
+                label={t('knowledge.searchPh')}
+                count={filteredFiles.length}
+                total={files.length}
+              />
             </div>
           )}
 
           {loading ? (
-            <p className="text-muted-foreground py-8 text-center text-xs">
-              {t('common.loading')}
-            </p>
+            <p className="text-muted-foreground py-8 text-center text-xs">{t('common.loading')}</p>
           ) : filteredFiles.length === 0 ? (
             <div className="bg-surface/40 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-10 text-center">
               <FolderOpen className="text-muted-foreground size-6" />
@@ -311,7 +362,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                 return (
                   <div
                     key={`${file.scope}:${file.path}`}
-                    className="hover:bg-accent/35 flex items-start justify-between gap-3 p-3.5 transition-colors"
+                    className="hover:bg-accent/35 flex items-start justify-between gap-2 p-3 transition-colors"
                   >
                     <button
                       type="button"
@@ -347,19 +398,26 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                             </Badge>
                           )}
                           <span className="text-muted-foreground text-xs">
-                            {formatBytes(file.sizeBytes)} · {formatRelativeDate(file.updatedAt, locale)}
+                            {formatBytes(file.sizeBytes)} ·{' '}
+                            {formatRelativeDate(file.updatedAt, locale)}
                           </span>
                         </div>
                         {file.preview && (
-                          <p className="text-muted-foreground truncate text-xs">
-                            {file.preview}
-                          </p>
+                          <p className="text-muted-foreground truncate text-xs">{file.preview}</p>
                         )}
                       </div>
                     </button>
 
+                    {hasCollection && file.scope === 'book' && (
+                      <MoveToCollection
+                        name={file.path}
+                        disabled={saving}
+                        move={() => moveFile(file)}
+                      />
+                    )}
                     <button
                       type="button"
+                      disabled={saving}
                       onClick={() => setPendingDelete(file)}
                       className="text-muted-foreground hover:text-destructive shrink-0 cursor-pointer p-1"
                       title={t('common.delete')}
@@ -394,6 +452,18 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
         }
       >
         <form id="knowledge-form" onSubmit={handleSaveFile} className="space-y-3.5">
+          {errorMsg && (
+            <p role="alert" className="text-sm text-destructive">
+              {errorMsg}
+            </p>
+          )}
+          {!isNewFile && editingScope === 'collection' && (
+            <p className="text-sm text-muted-foreground">
+              {locale === 'en'
+                ? 'Edits affect all volumes.'
+                : 'As alterações valem para todos os volumes.'}
+            </p>
+          )}
           <div className="grid gap-3 sm:grid-cols-[1fr_180px]">
             <div className="space-y-1.5">
               <Label htmlFor="knowledge-path">{t('knowledge.pathLabel')}</Label>
@@ -492,9 +562,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
         onOpenChange={(next) => !next && setPreviewFile(null)}
         title={previewFile?.name || 'PDF'}
         description={
-          previewFile
-            ? `${previewFile.path} · ${formatBytes(previewFile.sizeBytes)}`
-            : undefined
+          previewFile ? `${previewFile.path} · ${formatBytes(previewFile.sizeBytes)}` : undefined
         }
         maxWidthClass="max-w-4xl"
         scrollable={false}
@@ -502,19 +570,19 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
           <div className="flex w-full items-center justify-between gap-2">
             {previewFile && (
               <a
-                href={knowledgeRepository.getRawUrl(
-                  bookId,
-                  previewFile.path,
-                  previewFile.scope,
-                )}
+                href={knowledgeRepository.getRawUrl(bookId, previewFile.path, previewFile.scope)}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="text-primary inline-flex items-center gap-1.5 text-xs font-medium hover:underline"
               >
                 <ExternalLink className="size-3.5" />
                 {previewFile.ext === '.pdf'
-                  ? (locale === 'en' ? 'Open in new tab' : 'Abrir em nova aba')
-                  : (locale === 'en' ? 'Download original Word file' : 'Baixar Word original')}
+                  ? locale === 'en'
+                    ? 'Open in new tab'
+                    : 'Abrir em nova aba'
+                  : locale === 'en'
+                    ? 'Download original Word file'
+                    : 'Baixar Word original'}
               </a>
             )}
             <Button variant="outline" onClick={() => setPreviewFile(null)}>
@@ -529,16 +597,14 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
               {wordText}
             </article>
           </ScrollArea>
-        ) : previewFile && (
-          <iframe
-            src={knowledgeRepository.getRawUrl(
-              bookId,
-              previewFile.path,
-              previewFile.scope,
-            )}
-            title={previewFile.name}
-            className="h-[70vh] w-full rounded-lg border bg-white"
-          />
+        ) : (
+          previewFile && (
+            <iframe
+              src={knowledgeRepository.getRawUrl(bookId, previewFile.path, previewFile.scope)}
+              title={previewFile.name}
+              className="h-[70vh] w-full rounded-lg border bg-white"
+            />
+          )
         )}
       </AppDialog>
 
@@ -546,7 +612,14 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
         open={Boolean(pendingDelete)}
         onOpenChange={(next) => !next && setPendingDelete(null)}
         title={t('knowledge.deleteTitle')}
-        description={t('knowledge.deleteDesc', { path: pendingDelete?.path || '' })}
+        description={
+          t('knowledge.deleteDesc', { path: pendingDelete?.path || '' }) +
+          (pendingDelete?.scope === 'collection'
+            ? locale === 'en'
+              ? ' This removes it from all volumes.'
+              : ' Todos os volumes perderão o acesso.'
+            : '')
+        }
         confirmLabel={t('common.delete')}
         destructive
         onConfirm={() => void handleConfirmDelete()}

@@ -1,10 +1,11 @@
+import type { LibraryTarget } from '@/lib/library-target'
 import { useState } from 'react'
 import { Download } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'
 import { bibliography } from '@/lib/research'
 import { library } from './repository'
-export function BibliographyButton({ bookId }: { bookId: string }) {
+export function BibliographyButton({ bookId }: { bookId: LibraryTarget }) {
   const en = useI18n().locale === 'en'
   const [message, setMessage] = useState('')
   async function download() {
@@ -20,7 +21,8 @@ export function BibliographyButton({ bookId }: { bookId: string }) {
       }
       const link = document.createElement('a')
       link.href = URL.createObjectURL(new Blob([text + '\n'], { type: 'text/plain;charset=utf-8' }))
-      link.download = bookId + '-bibliografia.txt'
+      link.download =
+        (typeof bookId === 'string' ? bookId : bookId.collectionId) + '-bibliografia.txt'
       link.click()
       setTimeout(() => URL.revokeObjectURL(link.href), 1000)
       setMessage('')

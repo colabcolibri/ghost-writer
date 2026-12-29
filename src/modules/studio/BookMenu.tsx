@@ -5,6 +5,7 @@ import {
   Check,
   ChevronDown,
   ExternalLink,
+  FolderOpen,
   History,
   Layers,
   Settings2,
@@ -25,8 +26,9 @@ interface Props {
 }
 
 export function BookMenu({ books, bookId, title, onSwitch, onOverview, onHistory, onReader }: Props) {
-  const { t } = useI18n()
+  const { t,locale } = useI18n()
   const current = books.find((book) => book.id === bookId)
+  const game=current?.format==='interactive'
   const volumes = current?.collectionId
     ? books
         .filter((book) => book.collectionId === current.collectionId)
@@ -54,8 +56,10 @@ export function BookMenu({ books, bookId, title, onSwitch, onOverview, onHistory
       sections={[
         {
           items: [
+            ...(game?[{label:locale==='en'?'Gamebook':'Livro-jogo',icon:<BookOpen/>,run:()=>onOverview('narrative')}]:[
             { label: t('desk.organize'), icon: <Layers />, run: () => onOverview('story-map') },
-            { label: t('desk.title'), icon: <BookOpen />, run: () => onOverview('review') },
+            { label: t('desk.title'), icon: <BookOpen />, run: () => onOverview('review') }]),
+            { label: t('knowledge.tabLabel'), icon: <FolderOpen />, run: () => onOverview('knowledge') },
             {
               label: t('overview.configureBook'),
               icon: <Settings2 />,
@@ -66,7 +70,7 @@ export function BookMenu({ books, bookId, title, onSwitch, onOverview, onHistory
         },
         {
           title: t('app.readExport'),
-          items: [
+          items: game?[]:[
             { label: t('desk.publish'), icon: <BookImage />, run: () => onOverview('publish') },
             { label: t('app.openReader'), icon: <ExternalLink />, run: onReader },
           ],

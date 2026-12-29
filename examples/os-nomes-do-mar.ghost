@@ -1,0 +1,567 @@
+@plot Os nomes do mar · Obra de regressão
+@plot I. O naufrágio · II. Os nomes · III. A restituição
+@var item.corda = false
+@var item.mapa = false
+@var item.apito = false
+@var item.livro = false
+@var item.tinta = false
+@var item.sino = false
+@var item.carta = false
+@var item.lente = false
+@var item.lista = false
+@var item.manivela = false
+@var helena.vive = true
+@var helena.confianca = 0
+@var ines.vive = true
+@var ines.confianca = 0
+@var tomas.vive = true
+@var tomas.confianca = 0
+@var raul.vive = true
+@var raul.confianca = 0
+@var bento.vive = true
+@var bento.confianca = 0
+@var menina.vive = true
+@var menina.confianca = 0
+@var hora = 0
+@var mare = false
+@var verdade = false
+@var marca = 0
+@var rumo = "ilha"
+@var custo = 0
+@var tinta = 3
+@var livre = false
+@stat hora | Horas
+@stat helena.vive | Helena viva
+@stat verdade | Segredo descoberto
+@event cheia | hora >= 15 | mare = true
+@event pacto | marca == 3 && verdade | livre = true
+@goal troca | p54 | Aprender o preço da luz
+
+:: p1 | O naufrágio · 1
+@act Ato I
+O paquete parte ao meio. Helena aponta para a escada de serviço.
+@do hora += 1
++ Continuar -> p2
+
+:: p2 | O naufrágio · 2
+A água já cobre o último degrau.
+@do hora += 1
++ Continuar -> p3
+
+:: p3 | O naufrágio · 3
+Alguém acende um fósforo no salão.
+@do hora += 1
++ Continuar -> p4
+
+:: p4 | O naufrágio · 4
+O piano desliza até a parede de vidro.
+@do hora += 1
++ Continuar -> p5
+
+:: p5 | O naufrágio · 5
+Você vê uma menina agarrada a uma coluna.
+@do hora += 1
++ Guardar uma letra do nome -> p6 | | marca += 1; helena.confianca += 1
++ Continuar -> p6
+
+:: p6 | O naufrágio · 6
+Uma corda cai do convés.
+@do hora += 1
++ Continuar -> p7
+
+:: p7 | O naufrágio · 7
+Toda a tripulação grita ao mesmo tempo.
+@do hora += 1
++ Continuar -> p8
+
+:: p8 | O naufrágio · 8
+A amurada se aproxima como uma onda.
+@do hora += 1
++ Continuar -> p9
+
+:: p9 | O naufrágio · 9
+Inês estende a mão para puxar a menina.
+@do hora += 1
+@do item.corda = true
++ Continuar -> p10
+
+:: p10 | O naufrágio · 10
+Um bote bate contra o casco.
+@do hora += 1
++ Continuar -> p11
++ Seguir o som -> p12 | | hora += 1
+
+:: p11 | O naufrágio · 11
+O nome do barco foi raspado da proa.
+@do hora += 1
++ Continuar -> p12
+
+:: p12 | O naufrágio · 12
+O mar tem cheiro de óleo e laranja.
+@do hora += 1
++ Continuar -> p13
+
+:: p13 | O naufrágio · 13
+O farol pisca três vezes.
+@do hora += 1
++ Continuar -> p14
+
+:: p14 | O naufrágio · 14
+Uma resposta vem de baixo da quilha.
+@do hora += 1
++ Continuar -> p15
+
+:: p15 | O naufrágio · 15
+O bote de Tomás vira de lado.
+@do hora += 1
++ Abandonar o bote -> p16 | | tomas.vive = false
++ Continuar -> p16
+
+:: p16 | O naufrágio · 16
+Quando o sol nasce, só há seis pessoas na praia.
+@do hora += 1
++ Continuar -> p17
+
+:: p17 | O naufrágio · 17
+Raul desenha um mapa da costa na areia.
+@do hora += 1
++ Continuar -> p18
+
+:: p18 | O naufrágio · 18
+Uma pegada atravessa o mapa.
+@do hora += 1
+@do item.mapa = true
++ Continuar -> p19
+
+:: p19 | O naufrágio · 19
+Bento encontra um trilho que leva ao alto da ilha.
+@do hora += 1
++ Continuar -> p20
+
+:: p20 | O naufrágio · 20
+O trilho termina num muro de sal.
+@do hora += 1
++ Continuar -> p21
++ Seguir o som -> p22 | | hora += 1
+
+:: p21 | O naufrágio · 21
+Através do muro alguém pergunta seu nome.
+@do hora += 1
++ Continuar -> p22
+
+:: p22 | O naufrágio · 22
+Helena pede que você não responda.
+@do hora += 1
++ Continuar -> p23
+
+:: p23 | O naufrágio · 23
+O muro se desfaz em pequenos cristais.
+@do hora += 1
++ Continuar -> p24
+
+:: p24 | O naufrágio · 24
+Uma estrada de ferro aparece entre as árvores.
+@do hora += 1
++ Continuar -> p25
+
+:: p25 | O naufrágio · 25
+Na primeira curva, um vagão vazio espera.
+@do hora += 1
++ Continuar -> p26
+
+:: p26 | O naufrágio · 26
+O apito da máquina soa duas vezes.
+@do hora += 1
++ Continuar -> p27
+
+:: p27 | O naufrágio · 27
+Os trilhos começam a cantar.
+@do hora += 1
+@do item.apito = true
++ Continuar -> p28
+
+:: p28 | O naufrágio · 28
+As janelas ficam brancas.
+@do hora += 1
++ Continuar -> p29
+
+:: p29 | O naufrágio · 29
+Você avista uma cidade de telhados azuis.
+@do hora += 1
++ Continuar -> p30
+
+:: p30 | O naufrágio · 30
+O trem para diante do arquivo municipal.
+@do hora += 1
++ Continuar -> p31
++ Seguir o som -> p32 | | hora += 1
+
+:: p31 | Os nomes · 1
+@act Ato II
+Na porta do arquivo há uma lista de passageiros.
+@do hora += 1
++ Continuar -> p32
+
+:: p32 | Os nomes · 2
+Todos os nomes estão riscados, menos o seu.
+@do hora += 1
++ Continuar -> p33
+
+:: p33 | Os nomes · 3
+Raul procura a data do naufrágio.
+@do hora += 1
++ Continuar -> p34
+
+:: p34 | Os nomes · 4
+O papel ainda está morno.
+@do hora += 1
++ Continuar -> p35
+
+:: p35 | Os nomes · 5
+O calendário mostra o dia de amanhã.
+@do hora += 1
++ Continuar -> p36
+
+:: p36 | Os nomes · 6
+Uma escrivã ergue a cabeça.
+@do hora += 1
+@do item.livro = true
++ Continuar -> p37
+
+:: p37 | Os nomes · 7
+— Já vieram buscar a menina?
+@do hora += 1
++ Continuar -> p38
+
+:: p38 | Os nomes · 8
+Inês fecha o punho sobre o balcão.
+@do hora += 1
++ Continuar -> p39
+
+:: p39 | Os nomes · 9
+Um sino toca lá no alto.
+@do hora += 1
++ Continuar -> p40
+
+:: p40 | Os nomes · 10
+A escrivã entrega um livro encadernado em couro.
+@do hora += 1
++ Guardar uma letra do nome -> p41 | | marca += 1; helena.confianca += 1
++ Continuar -> p41
+
+:: p41 | Os nomes · 11
+Bento reconhece a letra do irmão.
+@do hora += 1
++ Continuar -> p42
+
+:: p42 | Os nomes · 12
+A primeira página descreve a chegada do paquete.
+@do hora += 1
++ Continuar -> p43
+
+:: p43 | Os nomes · 13
+A segunda descreve o naufrágio.
+@do hora += 1
++ Continuar -> p44
+
+:: p44 | Os nomes · 14
+Na terceira, o seu nome começa a desaparecer.
+@do hora += 1
++ Continuar -> p45
+
+:: p45 | Os nomes · 15
+A tinta corre pelos dedos de Helena.
+@do hora += 1
+@do item.tinta = true
++ Continuar -> p46
+
+:: p46 | Os nomes · 16
+Uma porta estreita se abre atrás das estantes.
+@do hora += 1
++ Continuar -> p47
+
+:: p47 | Os nomes · 17
+Uma voz chama por Tomás.
+@do hora += 1
++ Continuar -> p48
+
+:: p48 | Os nomes · 18
+A menina dá um passo em direção à voz.
+@do hora += 1
++ Continuar -> p49
+
+:: p49 | Os nomes · 19
+O corredor desemboca numa oficina.
+@do hora += 1
++ Continuar -> p50
+
+:: p50 | Os nomes · 20
+Cada relógio na parede tem um nome.
+@do hora += 1
++ Continuar -> p51
++ Seguir o som -> p52 | | hora += 1
+
+:: p51 | Os nomes · 21
+O seu está parado.
+@do hora += 1
++ Continuar -> p52
+
+:: p52 | Os nomes · 22
+O de Helena corre ao contrário.
+@do hora += 1
++ Continuar -> p53
+
+:: p53 | Os nomes · 23
+Uma carta de Raul explica a troca.
+@do hora += 1
++ Continuar -> p54
+
+:: p54 | Os nomes · 24
+O farol devolve uma vida a cada nome esquecido.
+@do hora += 1
+@do verdade = true
+@do item.sino = true
++ Continuar -> p55
+
+:: p55 | Os nomes · 25
+Uma sirene curta interrompe a leitura.
+@do hora += 1
++ Continuar -> p56
+
+:: p56 | Os nomes · 26
+O teto da oficina se abre.
+@do hora += 1
+@if !tomas.vive
+A voz se cala.
+@end
++ Continuar -> p57
+
+:: p57 | Os nomes · 27
+O facho da torre varre a sala.
+@do hora += 1
++ Continuar -> p58
+
+:: p58 | Os nomes · 28
+Por um instante você esquece o rosto da menina.
+@do hora += 1
++ Continuar -> p59
+
+:: p59 | Os nomes · 29
+O céu adquire a cor dos telhados.
+@do hora += 1
++ Continuar -> p60
+
+:: p60 | Os nomes · 30
+Uma escada desce até o cais.
+@do hora += 1
++ Continuar -> p61
++ Seguir o som -> p62 | | hora += 1
+
+:: p61 | A restituição · 1
+@act Ato III
+O paquete está inteiro de novo.
+@do hora += 1
++ Continuar -> p62
+
+:: p62 | A restituição · 2
+Na ponte de comando não há ninguém.
+@do hora += 1
++ Continuar -> p63
+
+:: p63 | A restituição · 3
+A menina corre pela prancha.
+@do hora += 1
+@do item.carta = true
++ Continuar -> p64
+
+:: p64 | A restituição · 4
+O relógio do porto bate treze horas.
+@do hora += 1
++ Continuar -> p65
+
+:: p65 | A restituição · 5
+Helena avista o faroleiro no alto da torre.
+@do hora += 1
++ Continuar -> p66
+
+:: p66 | A restituição · 6
+Ele segura uma lista de nomes.
+@do hora += 1
++ Continuar -> p67
+
+:: p67 | A restituição · 7
+Um dos passageiros se torna transparente.
+@do hora += 1
++ Continuar -> p68
+
+:: p68 | A restituição · 8
+Bento empurra o portão da torre.
+@do hora += 1
++ Continuar -> p69
+
+:: p69 | A restituição · 9
+Uma campainha anuncia a visita.
+@do hora += 1
++ Continuar -> p70
+
+:: p70 | A restituição · 10
+Você ouve uma discussão no andar de cima.
+@do hora += 1
++ Continuar -> p71
+
+:: p71 | A restituição · 11
+Raul insiste em destruir a lente.
+@do hora += 1
++ Continuar -> p72
+
+:: p72 | A restituição · 12
+Inês pede tempo para copiar os nomes.
+@do hora += 1
+@do item.lente = true
++ Guardar uma letra do nome -> p73 | | marca += 1; helena.confianca += 1
++ Continuar -> p73
+
+:: p73 | A restituição · 13
+A tinta começa a secar nos tinteiros.
+@do hora += 1
++ Continuar -> p74
+
+:: p74 | A restituição · 14
+Um estalo vem do mecanismo central.
+@do hora += 1
++ Continuar -> p75
+
+:: p75 | A restituição · 15
+O contrapeso se solta.
+@do hora += 1
++ Soltar a corda -> p76 | | helena.vive = false
++ Continuar -> p76
+
+:: p76 | A restituição · 16
+A escada treme sob seus pés.
+@do hora += 1
++ Continuar -> p77
+
+:: p77 | A restituição · 17
+A luz passa a girar cada vez mais rápido.
+@do hora += 1
++ Continuar -> p78
+
+:: p78 | A restituição · 18
+O vidro aquece.
+@do hora += 1
+@if !helena.vive
+A voz de Helena já não responde.
+@end
++ Continuar -> p79
+
+:: p79 | A restituição · 19
+O faroleiro larga a lista.
+@do hora += 1
++ Continuar -> p80
+
+:: p80 | A restituição · 20
+A folha fica presa entre duas engrenagens.
+@do hora += 1
++ Continuar -> p81
++ Seguir o som -> p82 | | hora += 1
+
+:: p81 | A restituição · 21
+As letras se espalham pela sala.
+@do hora += 1
+@do item.lista = true
++ Continuar -> p82
+
+:: p82 | A restituição · 22
+Cada letra soa como uma voz conhecida.
+@do hora += 1
++ Continuar -> p83
+
+:: p83 | A restituição · 23
+A menina recolhe um pequeno A.
+@do hora += 1
++ Continuar -> p84
+
+:: p84 | A restituição · 24
+— Era o começo do meu nome.
+@do hora += 1
++ Continuar -> p85
+
+:: p85 | A restituição · 25
+A primeira onda atravessa o cais.
+@do hora += 1
++ Continuar -> p86
+
+:: p86 | A restituição · 26
+Os passageiros voltam a aparecer nas janelas.
+@do hora += 1
++ Continuar -> p87
+
+:: p87 | A restituição · 27
+Uma fenda se abre na lente.
+@do hora += 1
++ Continuar -> p88
+
+:: p88 | A restituição · 28
+Você distingue um rosto do outro lado.
+@do hora += 1
++ Continuar -> p89
+
+:: p89 | A restituição · 29
+É o seu próprio rosto, dez anos mais velho.
+@do hora += 1
++ Continuar -> p90
+
+:: p90 | A restituição · 30
+A manivela para ao alcance de sua mão.
+@do hora += 1
+@do item.manivela = true
++ Escolher o destino -> conselho
+
+:: conselho | O conselho
+O que deve sobreviver à noite?
++ Devolver os nomes -> nomes | livre && helena.vive && tomas.vive
++ Reunir o conselho -> voto | helena.vive
++ Destruir o farol -> queda
++ Ficar -> vigilia
++ Partir -> viagem
+
+:: voto | O preço
+A água chega ao último degrau.
++ Confirmar -> fim_voto
++ Reconsiderar -> conselho
+
+:: queda | O preço
+A água chega ao último degrau.
++ Confirmar -> fim_queda
++ Reconsiderar -> conselho
+
+:: vigilia | O preço
+A água chega ao último degrau.
++ Confirmar -> fim_vigilia
++ Reconsiderar -> conselho
+
+:: viagem | O preço
+A água chega ao último degrau.
++ Confirmar -> fim_viagem
++ Reconsiderar -> conselho
+
+:: nomes | Epílogo
+A menina sorri. — Amélia.
+@finish
+
+:: fim_voto | Epílogo
+Uma voz para cada nome. O conselho escolhe esperar.
+@finish
+
+:: fim_queda | Epílogo
+A torre cai. A ilha volta a ser uma ilha.
+@finish
+
+:: fim_vigilia | Epílogo
+O próximo navio traz seu nome na proa.
+@finish
+
+:: fim_viagem | Epílogo
+Você parte sem olhar para trás.
+@finish

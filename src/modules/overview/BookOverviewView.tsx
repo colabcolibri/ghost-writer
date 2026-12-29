@@ -1,4 +1,6 @@
-import {ResearchPanel,BibliographyButton} from '../research/ResearchPanel'
+import {hasStudio} from '@/lib/manuscript'
+import {Studio} from '../narrative/Studio'
+import {BibliographyButton} from '../research/ResearchPanel'
 import { sectionFrom, visibleSection, workArea, type BookSection } from '@/lib/writer-navigation'
 import { CoauthorTools } from '@/modules/agent/CoauthorTools'
 import { ReviewDesk } from '@/modules/review/ReviewDesk'
@@ -45,7 +47,7 @@ import { parseImageBlock, resolveBookAssetUrl } from '@/lib/markdown-utils'
 import { estimateReadingMinutes, formatNumber } from '@/lib/text-metrics'
 import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
-import { BookKnowledgeSection } from './BookKnowledgeSection'
+import { KnowledgeWorkspace } from '../research/KnowledgeWorkspace'
 import { AGENT_CONTEXT_FIELDS, BookSettingsDialog, type BookSettingsTab } from './BookSettingsDialog'
 import { ExportWebReaderDialog } from './ExportWebReaderDialog'
 import { BookPacingSection } from './BookPacingSection'
@@ -72,6 +74,8 @@ interface BookOverviewViewProps {
   onArea: (view: 'characters' | 'threads' | 'illustrations') => void
   onCatalog: (id: string) => void
   onIssues: (id?: string) => void
+  agentBusy:boolean
+  gameFocus:(label:string)=>void
   ask: (prompt: string) => void
   beforeExport: () => Promise<boolean>
   target?: OverviewTarget
@@ -88,6 +92,7 @@ export function BookOverviewView({
   beforeExport,
   onIssues,
   ask,
+  gameFocus,agentBusy,
   section,
   changeSection,
   onResume,
@@ -214,8 +219,16 @@ export function BookOverviewView({
       : { value: 'vectors', label: t('desk.coverage'), icon: Cpu },
     { value: 'agents', label: t('desk.agents'), icon: Sparkles },
     { value: 'knowledge', label: t('knowledge.tabLabel'), icon: FolderOpen },
-  ].filter((item) => workArea(sectionFrom(item.value)) === area)
+  ].filter((item) => workArea(sectionFrom(item.value)) === area && (meta.format!=='interactive'||['agents','knowledge'].includes(item.value)))
 
+  const settingsDialog=<BookSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsTab}
+    meta={meta} existingEntities={characters} sampleBookImageUrl={sampleBookImageUrl} onSave={onUpdateMeta}/>
+  if (section==='narrative') return <ScrollArea className="book-space h-full">
+    <div className="mx-auto max-w-6xl min-w-0 p-4 [overflow-wrap:anywhere] sm:p-6">
+      <Studio openLayout={()=>openSettings('layout')} agentBusy={agentBusy} focus={gameFocus} key={meta.id} bundle={bundle} en={en} close={meta.format==='interactive'?undefined:()=>changeSection('story-map')} ask={ask}/>
+      {settingsDialog}
+    </div>
+  </ScrollArea>
   return (
     <ScrollArea className="book-space h-full">
       <div className="studio-page mx-auto max-w-5xl space-y-8 p-6 md:p-8">
@@ -228,6 +241,9 @@ export function BookOverviewView({
             <h1 className="font-serif text-2xl font-semibold">
               {t(('desk.' + area) as 'desk.organize' | 'desk.revise' | 'desk.publish')}
             </h1>
+            {hasStudio(meta)&&<Button size="sm" variant="outline" onClick={()=>changeSection('narrative')}>
+              <GitBranch />{en?'Interactive fiction':'Ficção interativa'}
+            </Button>}
             {onResume && (
               <Button variant="ghost" size="sm" onClick={onResume}>
                 <ArrowLeft />
@@ -534,12 +550,9 @@ export function BookOverviewView({
           )}
 
           <TabsContent value="knowledge" className="space-y-6">
-            <div className="flex flex-wrap gap-1">
-              {Object.entries({materials:en?'Materials':'Materiais',research:en?'Research':'Pesquisas',sources:en?'Sources':'Fontes'}).map(([id,label])=>
-                <Button key={id} size="sm" variant={knowledgeView===id?'secondary':'ghost'} aria-pressed={knowledgeView===id} onClick={()=>{setKnowledgeView(id);setFocusResearch(undefined)}}>{label}</Button>)}
-            </div>
-            <div hidden={knowledgeView!=='materials'}><BookKnowledgeSection bookId={meta.id}/></div>
-            {knowledgeView!=='materials'&&<ResearchPanel key={meta.id+knowledgeView} bookId={meta.id} chapters={meta.chapters} ask={ask} onChapter={onOpenChapter} focus={focusResearch} sources={knowledgeView==='sources'}/>}
+            <KnowledgeWorkspace target={meta.id} view={knowledgeView}
+              change={id => { setKnowledgeView(id); setFocusResearch(undefined) }}
+              chapters={meta.chapters} ask={ask} onChapter={onOpenChapter} focus={focusResearch} />
           </TabsContent>
         </Tabs>
       </div>
@@ -551,16 +564,7 @@ export function BookOverviewView({
         onSave={(coverConfig) => onUpdateMeta({ ...meta, coverConfig })}
       />
 
-      <BookSettingsDialog
-        open={settingsOpen}
-        onOpenChange={setSettingsOpen}
-        initialTab={settingsTab}
-        meta={meta}
-        existingEntities={characters}
-        sampleBookImageUrl={sampleBookImageUrl}
-        onSave={onUpdateMeta}
-      />
-
+      {settingsDialog}
       <ExportWebReaderDialog
         beforeExport={beforeExport}
         bundle={bundle}

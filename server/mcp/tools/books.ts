@@ -188,7 +188,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
     {
       title: 'Visão geral do livro',
       description:
-        'Retorna metadados (incluindo agentContext, layoutConfig, coverConfig e nonfictionTaxonomy), partes e índice de capítulos sem carregar o conteúdo completo.',
+        'Retorna metadados (incluindo agentContext, layoutConfig, coverConfig e nonfictionTaxonomy), formato e índice. Para format=interactive continue com gw_narrative em overview.',
       inputSchema: {
         bookId: z.string().min(1).describe('ID do livro em foco. Use o ID recebido no contexto ou consulte gw_list_books.'),
       },
@@ -247,6 +247,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         author: z.string().optional(),
         description: z.string().optional(),
         bookKind: z.enum(['fiction', 'nonfiction']).optional(),
+        format:z.enum(['linear','interactive']).optional().describe('Somente na criação da obra'),
         targetWords: z.number().int().positive().optional(),
         // meta
         meta: z.record(z.string(), z.unknown()).optional().describe('[meta] Objeto book.json atualizado'),
@@ -305,6 +306,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
             author: input.author,
             description: input.description,
             bookKind: input.bookKind,
+            format:input.format,
             targetWords: input.targetWords,
           })
           return withBookSnapshot(booksRoot, created.id, `[mcp] create_book: ${title}`, async () => created)

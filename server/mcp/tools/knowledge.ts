@@ -1,13 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
-  deleteKnowledgeFile,
+  mutateKnowledge,
   listKnowledgeFiles,
   readKnowledgeFile,
-  saveKnowledgeFile,
   searchKnowledgeFiles,
 } from '../../core/knowledge-service.ts'
-import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
+import { errorResult, jsonResult } from '../helpers.ts'
 
 export function registerKnowledgeTools(server: McpServer, booksRoot: string): void {
   server.registerTool(
@@ -81,31 +80,38 @@ export function registerKnowledgeTools(server: McpServer, booksRoot: string): vo
   server.registerTool(
     'gw_mutate_knowledge',
     {
-      title: 'Salvar ou remover arquivo de conhecimento',
+      title: 'Salvar, mover ou remover arquivo de conhecimento',
       description:
-        'Mutação de arquivos em conhecimento/: action="save" (cria/atualiza MD, TXT, CSV, JSON) ou action="delete" (remove arquivo).',
+        'Use save para criar/editar e delete para remover. Só com pedido explícito, use move com path e expectedRevision=updatedAt do livro para mover à coleção sem sobrescrever. Use o escopo retornado na próxima edição.',
       inputSchema: {
-        action: z.enum(['save', 'delete']),
+        action: z.enum(['save', 'move', 'delete']),
         bookId: z.string().min(1),
         path: z.string().min(1),
         content: z.string().optional().describe('[save] Conteúdo do arquivo'),
         scope: z.enum(['book', 'collection']).optional(),
+        expectedRevision: z.string().min(1).optional(),
+        createOnly: z.boolean().optional(),
       },
-      annotations: { readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
     },
-    async ({ action, bookId, path, content, scope }) => {
+    async ({ action, bookId, path, content, scope, expectedRevision, createOnly }) => {
       try {
-        return await withBookSnapshot(
-          booksRoot,
-          bookId,
-          `[mcp] knowledge.${action}: ${path}`,
-          async () => {
-            if (action === 'save') {
-              const file = await saveKnowledgeFile(booksRoot, bookId, path, content ?? '', scope)
-              return { ok: true, file }
-            }
-            return deleteKnowledgeFile(booksRoot, bookId, path, scope)
-          },
+        if (action === 'move') {
+          if (!expectedRevision || scope === 'collection')
+            throw Error('Informe a revisão do arquivo do livro.')
+          return jsonResult(
+            await mutateKnowledge(booksRoot, bookId, { action, path, expectedRevision }),
+          )
+        }
+        if (action === 'save' && content === undefined) throw Error('Informe o conteúdo a salvar.')
+        return jsonResult(
+          await mutateKnowledge(
+            booksRoot,
+            bookId,
+            action === 'save'
+              ? { action, path, scope, content: content!, createOnly, expectedRevision }
+              : { action, path, scope, expectedRevision },
+          ),
         )
       } catch (err) {
         return errorResult(err)

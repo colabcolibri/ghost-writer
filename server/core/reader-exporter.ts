@@ -21,6 +21,7 @@ export interface ExportReaderOptions {
 }
 
 function buildStandaloneServerJs(defaults: {
+  interactive?: boolean
   defaultAccessCode?: string
   protectCopy?: boolean
 }): string {
@@ -40,6 +41,8 @@ const DATA_DIR = path.join(__dirname, 'data')
 const PORT = Number(process.env.PORT || 3000)
 const HOST = process.env.HOST || '0.0.0.0'
 const ACCESS_CODE = (process.env.READER_ACCESS_CODE ?? ${defaultCodeLiteral}).trim()
+const INTERACTIVE = ${Boolean(defaults.interactive)}
+if (INTERACTIVE && !ACCESS_CODE) throw Error('Configure READER_ACCESS_CODE')
 const PROTECT_COPY =
   process.env.READER_PROTECT_COPY !== undefined
     ? process.env.READER_PROTECT_COPY === 'true'
@@ -165,6 +168,14 @@ const server = http.createServer(async (req, res) => {
           'Set-Cookie': \`\${COOKIE_NAME}=\${token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=2592000\`,
         },
       )
+    }
+
+    if (INTERACTIVE) {
+      if (pathname !== '/' && pathname !== '/index.html') return sendJson(res, 404, { error: 'Not found' })
+      const target = hasValidSession(req) ? path.join(DATA_DIR, 'story.html') : path.join(PUBLIC_DIR, 'index.html')
+      const data = await fs.readFile(target)
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'private, no-store', 'X-Robots-Tag': 'noindex, nofollow' })
+      return res.end(data)
     }
 
     if (pathname === '/api/book' && req.method === 'GET') {
@@ -517,4 +528,17 @@ export async function exportReaderPackageToFolder(
   }
 
   return { outputDir, fileCount: entries.length }
+}
+
+/** Same unlock and session flow as the linear Web Reader. Only the login page is public. */
+export function narrativeReaderEntries(html:string):ZipEntryInput[]{
+ return [
+ {path:'server.mjs',data:buildStandaloneServerJs({interactive:true})},
+ {path:'data/story.html',data:html},
+ {path:'public/index.html',data:`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Leitura privada</title>
+ <style>body{margin:0;display:grid;place-items:center;min-height:100svh;background:#f8f4eb;color:#172e31;font:1rem system-ui}h1{font:2.5rem Georgia}form{width:min(85vw,24rem)}input,button{box-sizing:border-box;width:100%;margin:.5rem 0;padding:1rem;font:inherit;border:1px solid #c7bfb1;border-radius:6px}button{background:#172e31;color:white;cursor:pointer}</style>
+ <form><h1>Leitura privada</h1><label>Código de acesso<input type="password" name="code" required autocomplete="current-password"></label><button>Entrar</button><p role="alert"></p></form>
+ <script>document.querySelector('form').onsubmit=async e=>{e.preventDefault();const code=new FormData(e.target).get('code');try{const res=await fetch('./api/unlock',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code})});if(res.ok)location.replace('./');else document.querySelector('p').textContent=res.status===401?'Código inválido.':'Tente novamente mais tarde.'}catch{document.querySelector('p').textContent='Servidor indisponível.'}}</script></html>`},
+ {path:'README.md',data:'Execute node server.mjs com READER_ACCESS_CODE definido no ambiente do servidor. Configure HOST e PORT se necessário. Sirva pelo processo Node, sem expor o diretório data ou o ZIP. O navegador recebe a obra completa após a entrada. Use HTTPS em produção.\n'}
+ ]
 }

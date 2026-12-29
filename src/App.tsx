@@ -1,4 +1,5 @@
-import {sectionFrom} from '@/lib/writer-navigation'
+import {hasStudio} from '@/lib/manuscript'
+import {gamebookSection,sectionFrom} from '@/lib/writer-navigation'
 import { ChapterConflictDialog } from '@/modules/editor/ChapterConflictDialog'
 import { isShowcase } from '@/lib/edition'
 import { ChapterContextPanel } from '@/modules/inspector/ChapterContextPanel'
@@ -183,18 +184,23 @@ function WriterApp() {
     }
   })
   useEffect(()=>{if(activeView!=='threads')setReviewIssues(null)},[activeView])
+  const [gameFocus,setGameFocus]=useState('')
   const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>(initialUrl.panel)
   const [assetsSection, setAssetsSection] = useState<AssetSection>(initialUrl.assetsTab)
   const [jumpTarget, setJumpTarget] = useState<JumpTarget | null>(null)
   const [sidebarOpen, setSidebarOpen] = useState(initialUrl.sidebarOpen && window.innerWidth >= 768)
-  const [inspectorOpen, setInspectorOpen] = useState(initialUrl.inspectorOpen && window.innerWidth >= 1024)
+  const [bookInspector, setBookInspector] = useState(initialUrl.inspectorOpen && window.innerWidth >= 1024)
+  const [narrativeInspector, setNarrativeInspector] = useState(false)
+  const inNarrative = activeView === 'overview' && section === 'narrative'
+  const inspectorOpen = inNarrative ? narrativeInspector : bookInspector
+  const setInspectorOpen = inNarrative ? setNarrativeInspector : setBookInspector
   useEffect(() => {
     const sidebar = window.matchMedia('(min-width: 48rem)')
     const inspector = window.matchMedia('(min-width: 64rem)')
     const collapseSidebar = () => { if (!sidebar.matches) setSidebarOpen(false) }
-    const collapseInspector = () => { if (!inspector.matches) setInspectorOpen(false) }
+    const collapseInspector = () => { if (!inspector.matches) {setBookInspector(false);setNarrativeInspector(false)} }
     sidebar.addEventListener('change', collapseSidebar)
     inspector.addEventListener('change', collapseInspector)
     return () => {
@@ -301,6 +307,12 @@ function WriterApp() {
       return
     }
     const id = bundle.meta.id
+    if(bundle.meta.format==='interactive'){
+      setOverviewTarget(undefined)
+      const linked = linkedChapter.current
+      setSection(linked?.book === id && linked.view === 'overview' ? gamebookSection(section) : 'narrative')
+      setActiveView('overview')
+    } else if(section==='narrative'&&!hasStudio(bundle.meta)) setSection('story-map')
     const chapters = bundle.meta.chapters
     let previous: string | null = null
     try { previous = localStorage.getItem('gw:position:' + id) } catch { /* optional */ }
@@ -528,25 +540,29 @@ function WriterApp() {
     const studio = isEn ? 'Studio' : 'Estúdio'
     const add = (group: string, label: string, run: () => void, keywords?: string) =>
       items.push({ group, label, run, keywords })
-    add(book,t('desk.publish'),()=>overview('publish'),'pdf exportar capa')
-    add(book,t('desk.organize'),()=>overview('story-map'))
-    add(book,t('desk.title'),()=>overview('review'),'comparar volumes coleção compare audit')
-    add(book, labels.storyMapTab, () => overview('story-map'), 'visão geral overview')
+    const game=bundle.meta.format==='interactive'
+    if(!game) add(book,t('desk.publish'),()=>overview('publish'),'pdf exportar capa')
+    if(hasStudio(bundle.meta)) add(book,isEn?'Interactive fiction':'Ficção interativa',()=>overview('narrative'),'livro jogo gamebook plot')
+    if(!game) add(book,t('desk.organize'),()=>overview('story-map'))
+    if(!game) add(book,t('desk.title'),()=>overview('review'),'comparar volumes coleção compare audit')
+    if(!game) add(book, labels.storyMapTab, () => overview('story-map'), 'visão geral overview')
     add(book, labels.castNav, () => setActiveView('characters'))
     add(book, labels.threadsNav, () => setActiveView('threads'), 'cânone coerência raio-x canon coherence')
     add(book, labels.illustrationsNav, () => setActiveView('illustrations'))
     add(book, t('knowledge.tabLabel'), () => overview('knowledge'), 'referências arquivos')
-    add(book, isEn ? 'Pacing' : 'Ritmo', () => overview('pacing'))
-    if (resolveBookKind(bundle.meta) === 'nonfiction') {
+    if(!game) add(book, isEn ? 'Pacing' : 'Ritmo', () => overview('pacing'))
+    if (!game && resolveBookKind(bundle.meta) === 'nonfiction') {
       add(book, isEn ? 'Coverage & semantics' : 'Cobertura e semântica', () => overview('vectors'), 'vetorial redundâncias')
       add(book, isEn ? 'Taxonomy' : 'Taxonomia', () => overview('taxonomy'))
-    } else add(book, labels.charactersTab, () => overview('characters'))
+    } else if(!game) add(book, labels.charactersTab, () => overview('characters'))
     add(book, t('overview.configureBook'), () => overview('general'), 'idiomas traduções meta')
+    if(!game){
     add(book, t('overview.settingsTabLayout'), () => overview('layout'))
     add(book, t('editor.configureCover'), () => overview('cover'))
     add(book, t('overview.settingsTabImages'), () => overview('images'), 'estilo')
     add(book, t('overview.exportPdf'), () => setPdfPreviewScope('book'))
     add(book, t('overview.exportWebReader'), () => overview('reader'))
+    }
     add(author, 'Chat', () => showAgent('chat'), 'provedor modelo conexão ia')
     add(author, t('workshop.jobs'), () => showAgent('tasks'))
     add(author, isEn ? 'Activity' : 'Atividade', () => showAgent('activity'), 'ferramentas tools')
@@ -574,7 +590,7 @@ function WriterApp() {
         add(editor, 'Markdown', () => { openMode('write'); setRequestedTool('markdown') })
       }
     }
-    add(studio, t('app.openReader'), () => openReaderInNewTab(bundle.meta.id))
+    if(!game) add(studio, t('app.openReader'), () => openReaderInNewTab(bundle.meta.id))
     add(studio, t('app.backLibrary'), closeBook, 'coleções tomos')
     add(studio, t('history.title'), () => setHistoryOpen(true), 'git')
     add(studio, t('library.settings'), () => setSettingsOpen(true))
@@ -745,8 +761,9 @@ function WriterApp() {
           <BookOverviewView
             onIssues={id=>{setReviewIssues(id??'');setActiveView('threads')}}
             ask={askEditor}
+            gameFocus={setGameFocus} agentBusy={agentBusy}
             beforeExport={flushSave}
-            section={section} changeSection={setSection} onRead={()=>openReaderInNewTab(bundle.meta.id)}
+            section={bundle.meta.format==='interactive'?gamebookSection(section):section==='narrative'&&!hasStudio(bundle.meta)?'story-map':section} changeSection={setSection} onRead={()=>openReaderInNewTab(bundle.meta.id)}
             onResume={activeChapter?()=>handleSelectChapter(activeChapter.id):undefined}
             onCatalog={id=>{setFocusedCharacterId(id);setActiveView('characters')}}
             onArea={setActiveView}
@@ -951,11 +968,13 @@ function WriterApp() {
         context={{
           bookId: bundle.meta.id,
           bookTitle: bundle.meta.title,
+          bookFormat:bundle.meta.format,
           bookKind: resolveBookKind(bundle.meta),
           chapterId: activeView === 'chapter' ? activeChapter?.id : undefined,
           chapterTitle: activeView === 'chapter' ? activeChapter?.title : undefined,
-          activeView,
+          activeView:inNarrative?'narrative':activeView,
           activeViewLabel: (() => {
+            if(inNarrative)return gameFocus || (isEn?'Gamebook':'Livro-jogo')
             const labels = getBookKindLabels(resolveBookKind(bundle.meta), t)
             return activeView === 'threads'
               ? labels.threadsNav

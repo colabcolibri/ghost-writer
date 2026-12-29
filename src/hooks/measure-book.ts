@@ -1,3 +1,4 @@
+import { resolveBookLayout } from '@/lib/editorial/layout'
 import { createElement, Fragment } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { FootnoteContext, Footnotes, paginateWithFootnotes } from '@ghost/ui/base'
@@ -18,7 +19,7 @@ import {
   TEXT_ALIGN_CLASS,
 } from '@/lib/markdown-utils'
 import { getPageTemplateSpec, type PageTemplateSpec } from '@/modules/editorial/page-templates'
-import { DEFAULT_BOOK_LAYOUT, type BookChapter, type BookMeta } from '@/types/book'
+import type { BookChapter, BookMeta } from '@/types/book'
 
 export interface BookPaginationSummary {
   startPages: Record<string, number>
@@ -76,9 +77,9 @@ function measureChapterPagesInDom(
   const paragraphs = splitMarkdownParagraphs(prepared.content)
   if (paragraphs.length === 0) return 1
 
-  const layout = meta.layoutConfig || DEFAULT_BOOK_LAYOUT
+  const layout = resolveBookLayout(meta.layoutConfig)
   const typography = resolveParagraphTypography(layout)
-  const rules = resolveEditorialRules(layout)
+  const rules = layout.editorialRules
   measurerEl.innerHTML = ''
   measurerEl.style.fontFamily = typography.fontFamilyCss
   measurerEl.style.fontSize = `${layout.fontSize}px`
@@ -285,16 +286,15 @@ export function measureBook(
     chapterTitle: 'T',
     pageNumber: 2,
     pageIndex: 1,
-    isEvenPage: true,
   }
   host.lang = meta.language || 'pt-BR'
   host.innerHTML = `
-      <article class="flex h-[21cm] w-[14.8cm] flex-col justify-between border ${spec.geometry.pagePaddingClass}">
+      <article class="flex flex-col justify-between border" style="width:${spec.geometry.sheet.width};height:${spec.geometry.sheet.height};padding:${spec.geometry.sheet.padding}">
         ${renderToStaticMarkup(spec.renderHeader(chrome))}
         <div id="slot-ref" class="min-h-0 flex-1"></div>
         ${renderToStaticMarkup(spec.renderFooter(chrome))}
       </article>
-      <div class="${spec.geometry.measureWidthClass}"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
+      <div style="width:${spec.geometry.measure.width}"><div id="blocks-ref" class="flex flex-col font-serif"></div></div>
     `
   document.body.appendChild(host)
 

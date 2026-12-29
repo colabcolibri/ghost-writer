@@ -33,7 +33,7 @@ export function BookCard({ book, label, onOpen, onDelete, onGroup, onMoveEarlier
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-muted-foreground flex items-center justify-between gap-1 text-xs">
-            <span className="truncate">{label || t(nonfiction ? 'library.nonfiction' : 'library.fiction')}</span>
+            <span className="truncate">{book.format==='interactive' ? (locale==='en'?'Gamebook':'Livro-jogo') + (label?' · '+label:'') : label || t(nonfiction ? 'library.nonfiction' : 'library.fiction')}</span>
             <CommandMenu title={book.title} trigger={
               <Button size="icon" variant="ghost" className="relative z-10 size-8" aria-label={t('library.actions', { title: book.title })}>
                 <Ellipsis />
@@ -63,7 +63,7 @@ export function BookCard({ book, label, onOpen, onDelete, onGroup, onMoveEarlier
         </div>
         {progress !== null && <Progress value={progress} aria-label={t('library.fieldTargetWords')} className="h-1" />}
         <div className="text-muted-foreground flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span>{pluralize(book.chapterCount, t('library.chapterSingular'), t('library.chaptersCount'), locale)}</span>
+          <span>{book.format==='interactive'?pluralize(book.passageCount??0,locale==='en'?'passage':'passagem',locale==='en'?'passages':'passagens',locale):pluralize(book.chapterCount, t('library.chapterSingular'), t('library.chaptersCount'), locale)}</span>
         </div>
         <div className="text-muted-foreground flex items-center gap-2 border-t pt-3 text-xs">
           {t('library.updatedAt', { date: formatRelativeDate(book.updatedAt, locale) })}

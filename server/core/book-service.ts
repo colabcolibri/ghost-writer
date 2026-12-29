@@ -1,3 +1,4 @@
+import { adaptChapters, passageStats } from './manuscript.ts'
 import { snapshot } from './archive-storage.ts'
 import { withWriteLock } from '@ghost/engine'
 import fs from 'node:fs/promises'
@@ -48,6 +49,9 @@ export interface BookMetaFile {
   subtitle: string
   author: string
   description: string
+  format?: 'linear' | 'interactive'
+  adaptedFrom?: string
+  hasNarrative?: boolean
   bookKind?: 'fiction' | 'nonfiction'
   agentContext?: BookAgentContextFile
   editorialProfiles?: import('../../src/lib/evaluation/index.ts').Profile[]
@@ -66,11 +70,15 @@ export interface BookSummaryItem {
   subtitle: string
   author: string
   description: string
+  format?: 'linear' | 'interactive'
+  adaptedFrom?: string
+  hasNarrative?: boolean
   bookKind?: 'fiction' | 'nonfiction'
   editorialProfiles?: import('../../src/lib/evaluation/index.ts').Profile[]
   nonfictionTaxonomy?: NonfictionTaxonomyConfig
   targetWords: number
   updatedAt: string
+  passageCount?: number
   chapterCount: number
   characterCount: number
   totalWords: number
@@ -263,6 +271,7 @@ async function readBookSummaryFromDir(
   const meta = await readJson<BookMetaFile | null>(path.join(bookDir, 'book.json'), null)
   if (!meta) return null
 
+  const narrative = meta.format === 'interactive' ? await passageStats(bookDir,countWords) : null
   const characters = await readEntitiesFromDir(bookDir, meta.bookKind)
   let totalWords = 0
   for (const ch of meta.chapters) {
@@ -282,10 +291,13 @@ async function readBookSummaryFromDir(
     description: meta.description,
     bookKind: meta.bookKind || 'fiction',
     targetWords: meta.targetWords,
-    updatedAt: meta.updatedAt,
+    updatedAt: narrative?.modified && narrative.modified > meta.updatedAt ? narrative.modified : meta.updatedAt,
+    format:meta.format,
+    adaptedFrom:meta.adaptedFrom,
+    passageCount:narrative?.passageCount,
     chapterCount: meta.chapters.length,
     characterCount: characters.length,
-    totalWords,
+    totalWords:narrative?.totalWords ?? totalWords,
     collectionId: collectionMeta?.id,
     collectionTitle: collectionMeta?.title,
     tomeNumber: collectionMeta?.tomeNumber,
@@ -351,6 +363,8 @@ export function defaultTagCategoriesForBookKind(bookKind: 'fiction' | 'nonfictio
 }
 
 type NewBook = {
+  format?: 'linear' | 'interactive'
+  adaptFrom?: string
   title: string
   subtitle?: string
   author?: string
@@ -396,12 +410,24 @@ export function createBook(booksRoot: string, input: NewBook) {
 }
 
 export async function initializeBook(booksRoot: string, parent: string, input: NewBook) {
+  const format = input.format === undefined ? 'linear' : input.format
+  if (format !== 'linear' && format !== 'interactive') throw Error('Formato inválido')
+  let source = ''
+  if (input.adaptFrom !== undefined) {
+    if (format !== 'interactive') throw Error('A adaptação exige o formato livro-jogo.')
+    const original = await loadBookBundle(booksRoot, input.adaptFrom)
+    if (!original || original.meta.format === 'interactive') throw Error('Selecione um livro linear.')
+    const chapters = normalizeBookChapterOrders(original.meta.parts, original.meta.chapters)
+    source = adaptChapters(chapters.map(c=>({title:c.title,content:original.chaptersContent[c.id]})))
+  }
   const { id, dir: bookDir } = await reserveLibraryDirectory(booksRoot, parent, input.title)
   const now = new Date().toISOString()
   const partId = 'parte-1'
   const chapterId = 'cap-01'
   const meta: BookMetaFile = {
     id,
+    format,
+    ...(input.adaptFrom ? { adaptedFrom:input.adaptFrom } : {}),
     title: input.title.trim(),
     subtitle: input.subtitle?.trim() || '',
     author: input.author?.trim() || '',
@@ -428,6 +454,11 @@ export async function initializeBook(booksRoot: string, parent: string, input: N
     ],
   }
 
+  if (format === 'interactive') {
+    meta.parts = []
+    meta.chapters = []
+    await writeFileAtomic(path.join(bookDir,'narrative.ghost'),source)
+  }
   await writeJson(path.join(bookDir, 'book.json'), meta)
   await writeJson(path.join(bookDir, entityFileNameForBookKind(meta.bookKind)), [])
   await writeJson(path.join(bookDir, 'illustrations.json'), [])
@@ -435,7 +466,7 @@ export async function initializeBook(booksRoot: string, parent: string, input: N
     categories: defaultTagCategoriesForBookKind(meta.bookKind || 'fiction'),
     marks: [],
   })
-  await writeFileAtomic(
+  if (format === 'linear') await writeFileAtomic(
     path.join(bookDir, 'chapters/cap-01.md'),
     '',
   )
@@ -532,6 +563,7 @@ export async function loadBookBundle(booksRoot: string, bookId: string) {
     }
   }
 
+  if (!meta.format) meta.hasNarrative = await fs.access(path.join(bookDir,'narrative.ghost')).then(()=>true,()=>false)
   return { meta, characters, tags, illustrations, chaptersContent }
 }
 
@@ -566,6 +598,7 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
     author: meta.author,
     description: meta.description,
     bookKind,
+    format:meta.format ?? 'linear',
     agentContext: meta.agentContext || {},
     ...(bookKind === 'nonfiction'
       ? {
@@ -582,6 +615,7 @@ export async function getBookOverview(booksRoot: string, bookId: string) {
     parts: [...meta.parts].sort((a, b) => a.order - b.order),
     chapters,
     totalWords: chapters.reduce((acc, ch) => acc + ch.wordCount, 0),
+    ...(meta.format==='interactive' ? await passageStats(bookDir,countWords) : {}),
   }
 }
 
@@ -668,6 +702,13 @@ export async function updateBookMeta(
   meta: BookMetaFile,
 ): Promise<{ updatedAt: string }> {
   const { bookDir } = await resolveBookLocation(booksRoot, bookId)
+  const stored = await readJson<BookMetaFile|null>(path.join(bookDir,'book.json'),null)
+  if (!stored || stored.id !== meta.id) throw Error('Livro inválido')
+  if (meta.format !== undefined && stored.format !== meta.format) throw Error('O formato é definido na criação.')
+  meta.format=stored.format
+  meta.adaptedFrom=stored.adaptedFrom
+  delete meta.hasNarrative
+  if(meta.format==='interactive' && (meta.chapters?.length || meta.parts?.length)) throw Error('Use passagens neste livro-jogo.')
   meta.chapters = normalizeBookChapterOrders(meta.parts || [], meta.chapters || [])
   meta.updatedAt = new Date().toISOString()
   await writeJson(path.join(bookDir, 'book.json'), meta)
@@ -725,6 +766,7 @@ export async function saveChapter(
   const metaPath = path.join(bookDir, 'book.json')
   const meta = await readJson<BookMetaFile | null>(metaPath, null)
 
+  if(meta?.format==='interactive') throw Error('Use passagens neste livro-jogo.')
   const preset = getSectionPreset(options?.presetId)
   const existing = meta?.chapters.find((c) => c.id === safeChapterId)
   const relFile = existing?.file || `chapters/${safeChapterId}.md`

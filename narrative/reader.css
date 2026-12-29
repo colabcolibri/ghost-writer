@@ -1,0 +1,360 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  --paper: #f8f4eb;
+  --ink: #172e31;
+  --accent: #a34325;
+  --muted: #69665b;
+  --line: #d6cdbd;
+  --tint: #eee7d9;
+  --size: 1.32rem;
+  --face: Georgia, 'Times New Roman', serif;
+}
+:root[data-theme='night'] {
+  --paper: #142126;
+  --ink: #eee9dc;
+  --accent: #f3a574;
+  --line: #415054;
+  --muted: #b7c1bd;
+  --tint: #213136;
+  color-scheme: dark;
+}
+:root[data-theme='snow'] {
+  --paper: #fff;
+  --ink: #122329;
+  --accent: #235f65;
+  --muted: #53676a;
+  --line: #cbd6d6;
+  --tint: #eef4f3;
+}
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+button {
+  color: inherit;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  border-radius: 0.35rem;
+  padding: 0 0.8rem;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:not(:disabled):hover,
+button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+button:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+svg {
+  width: 21px;
+  height: 21px;
+  flex-shrink: 0;
+}
+#art {
+  display: none;
+}
+body.illustrated #art {
+  display: block;
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: 43%;
+  background: var(--ink) center 48% / cover no-repeat;
+}
+body.illustrated main {
+  margin-left: 43%;
+}
+main {
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: 0 clamp(28px, 5vw, 110px);
+}
+header,
+footer,
+.row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+header,
+footer {
+  width: min(100%, 48rem);
+  margin-inline: auto;
+  min-height: 5.7rem;
+}
+header {
+  border-bottom: 1px solid var(--line);
+  justify-content: flex-end;
+}
+header button {
+  width: 42px;
+  padding: 0;
+}
+.brand {
+  font:
+    italic 1.26rem Georgia,
+    serif;
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-right: auto;
+}
+.brand svg {
+  color: var(--accent);
+  width: 26px;
+  height: 26px;
+}
+section {
+  width: min(100%, 37rem);
+  margin: auto;
+  padding: clamp(2rem, 7vh, 7rem) 0;
+}
+.kicker {
+  display: flex;
+  gap: 0.9rem;
+  align-items: center;
+  color: var(--accent);
+  font:
+    600 0.68rem/1.4 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+}
+.kicker::after {
+  content: '';
+  height: 1px;
+  width: 3.5rem;
+  background: currentColor;
+  opacity: 0.65;
+}
+h1,
+h2 {
+  font:
+    400 clamp(2.4rem, 4.2vw, 4.9rem)/1.07 Georgia,
+    serif;
+  letter-spacing: -0.043em;
+  margin: 1.15rem 0 1.7rem;
+  text-wrap: balance;
+  outline: 0;
+}
+article {
+  font: var(--size)/1.68 var(--face);
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+article p {
+  margin: 0 0 0.92em;
+}
+nav {
+  margin-top: clamp(2rem, 5vh, 5rem);
+  border-top: 1px solid var(--line);
+}
+nav button {
+  display: flex;
+  width: 100%;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  padding: 1.15rem 0.4rem;
+  gap: 1.25rem;
+  font: calc(var(--size) * 0.91)/1.4 var(--face);
+  transition:
+    padding 0.2s,
+    background 0.2s;
+}
+nav button:hover {
+  padding-left: 1rem;
+}
+nav svg {
+  margin-left: auto;
+  color: var(--accent);
+}
+.num {
+  font:
+    italic 1.05rem Georgia,
+    serif;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+footer {
+  color: var(--muted);
+  font-size: 0.84rem;
+  border-top: 1px solid var(--line);
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 0.8rem 0;
+}
+footer button {
+  padding: 0 0.25rem;
+}
+.status {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.76rem;
+}
+.status svg {
+  width: 17px;
+}
+.end {
+  margin: 2rem 0;
+  color: var(--accent);
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  font-size: 0.8rem;
+}
+dialog {
+  background: var(--paper);
+  color: var(--ink);
+  padding: clamp(18px, 4vw, 36px);
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  width: min(93vw, 29rem);
+  max-height: 88svh;
+}
+dialog::backdrop {
+  background: #07171a88;
+  backdrop-filter: blur(4px);
+}
+h2 {
+  font-size: 2rem;
+  flex: 1;
+  margin: 0.55rem 0 1rem;
+}
+dialog h3 {
+  margin: 1rem 0 0.4rem;
+  font-size: 0.78rem;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+dialog .row {
+  justify-content: space-between;
+  flex-wrap: wrap;
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+dialog .row span {
+  flex: 1;
+}
+dialog button {
+  font-size: 0.88rem;
+  color: var(--accent);
+  font-weight: 550;
+  padding: 0 0.5rem;
+}
+dialog small {
+  display: block;
+  color: var(--muted);
+}
+dialog p {
+  margin: 0.5rem 0;
+}
+dialog .log {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+@media (prefers-reduced-motion: no-preference) {
+  section {
+    animation: appear 0.32s ease-out;
+  }
+  @keyframes appear {
+    from {
+      transform: translateY(5px);
+      opacity: 0.25;
+    }
+  }
+}
+@media (max-width: 780px) {
+  body.illustrated #art {
+    position: relative;
+    width: 100%;
+    height: clamp(155px, 32svh, 310px);
+    background-position: 50% 49%;
+  }
+  body.illustrated main {
+    margin-left: 0;
+    min-height: 68svh;
+  }
+  header,
+  footer {
+    min-height: 4rem;
+  }
+  header {
+    gap: 0.15rem;
+  }
+  header button {
+    width: 36px;
+  }
+  .brand {
+    font-size: 1.06rem;
+    gap: 0.55rem;
+  }
+  .brand svg {
+    width: 21px;
+  }
+  main {
+    padding-inline: 6vw;
+  }
+  section {
+    padding: 2rem 0;
+  }
+  article {
+    font-size: calc(var(--size) * 0.93);
+  }
+  h1 {
+    margin: 0.7rem 0 1.05rem;
+  }
+  nav {
+    margin-top: 1.65rem;
+  }
+  nav button {
+    gap: 0.85rem;
+    padding: 1rem 0.15rem;
+  }
+  footer {
+    font-size: 0.8rem;
+  }
+}
+@media (max-width: 430px) {
+  header {
+    gap: 0;
+  }
+  header button {
+    flex-shrink: 0;
+    width: 34px;
+  }
+  .brand {
+    min-width: 0;
+    line-height: 1.15;
+    padding: 0.5rem 0;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --line: currentColor;
+    --muted: var(--ink);
+  }
+}

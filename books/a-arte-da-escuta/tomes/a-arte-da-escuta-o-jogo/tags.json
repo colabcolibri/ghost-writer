@@ -1,0 +1,17 @@
+{
+  "categories": [
+    {
+      "id": "arco",
+      "name": "Arco Narrativo",
+      "color": "#2563eb",
+      "description": "Momentos-chave da trama"
+    },
+    {
+      "id": "revisar",
+      "name": "Revisar Depois",
+      "color": "#d97706",
+      "description": "Trechos para lapidar"
+    }
+  ],
+  "marks": []
+}

@@ -1,3 +1,4 @@
+import { knowledgeEntries } from '../knowledge-service.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import {
@@ -27,32 +28,12 @@ import {
 } from '@ghost/engine'
 type VectorAnalysisReport = BaseReport & { redundancyTotal?: number }
 
-async function collectKnowledgeTextFiles(dir: string, rootDir: string): Promise<Array<{ relPath: string; content: string }>> {
-  const results: Array<{ relPath: string; content: string }> = []
-  let entries
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true })
-  } catch {
-    return results
+async function* knowledgeSources(bookDir:string, collectionDir?:string) {
+  for await (const file of knowledgeEntries({bookDir,collectionDir})) {
+    if (!['.md','.txt','.markdown'].includes(file.ext)) continue
+    const sourceId = file.scope === 'collection' ? 'collection:' + file.rel : file.rel
+    yield { ...file, sourceId }
   }
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) {
-      results.push(...(await collectKnowledgeTextFiles(full, rootDir)))
-      continue
-    }
-    if (!entry.isFile()) continue
-    const ext = path.extname(entry.name).toLowerCase()
-    if (!['.md', '.txt', '.markdown'].includes(ext)) continue
-    try {
-      const content = await fs.readFile(full, 'utf8')
-      const relPath = path.relative(rootDir, full).split(path.sep).join('/')
-      results.push({ relPath, content })
-    } catch {
-      // ignore unreadable file
-    }
-  }
-  return results
 }
 
 function formatConceptChunkText(c: Record<string, unknown>): string {
@@ -105,10 +86,9 @@ async function collectBookSourceChunks(
   }
 
   // 3. Knowledge files
-  const knowledgeDir = path.join(bookDir, 'conhecimento')
-  const knowledgeFiles = await collectKnowledgeTextFiles(knowledgeDir, knowledgeDir)
-  for (const kf of knowledgeFiles) {
-    chunks.push(...chunkMarkdownBySection(bookId, 'knowledge', kf.relPath, kf.content))
+  for await (const { sourceId, target } of knowledgeSources(bookDir, collectionDir)) {
+    const text = await fs.readFile(target, 'utf8').catch(() => '')
+    if (text) chunks.push(...chunkMarkdownBySection(bookId, 'knowledge', sourceId, text))
   }
 
   return chunks
@@ -137,30 +117,6 @@ async function statToken(filePath: string): Promise<string> {
   }
 }
 
-async function collectKnowledgeStatTokens(dir: string, rootDir: string): Promise<string[]> {
-  const tokens: string[] = []
-  let entries
-  try {
-    entries = await fs.readdir(dir, { withFileTypes: true })
-  } catch {
-    return tokens
-  }
-  entries.sort((a, b) => a.name.localeCompare(b.name))
-  for (const entry of entries) {
-    const full = path.join(dir, entry.name)
-    if (entry.isDirectory()) {
-      tokens.push(...(await collectKnowledgeStatTokens(full, rootDir)))
-      continue
-    }
-    if (!entry.isFile()) continue
-    const ext = path.extname(entry.name).toLowerCase()
-    if (!['.md', '.txt', '.markdown'].includes(ext)) continue
-    const rel = path.relative(rootDir, full).split(path.sep).join('/')
-    tokens.push(`k:${rel}=${await statToken(full)}`)
-  }
-  return tokens
-}
-
 async function computeBookVectorFingerprint(
   bookDir: string,
   meta: BookMetaFile | null,
@@ -182,11 +138,9 @@ async function computeBookVectorFingerprint(
       parts.push(`ch:${ch.id}=${await statToken(path.join(bookDir, ch.file))}`)
     }
   }
-  const knowledgeTokens = await collectKnowledgeStatTokens(
-    path.join(bookDir, 'conhecimento'),
-    path.join(bookDir, 'conhecimento'),
-  )
-  parts.push(...knowledgeTokens)
+  for await (const { sourceId, stat } of knowledgeSources(bookDir, collectionDir)) {
+    parts.push(`k:${sourceId}=${stat.size}:${stat.mtimeMs}`)
+  }
   return parts.join('|')
 }
 

@@ -1,5 +1,5 @@
-import {researchLibrary} from './core/research.ts'
-import {researchCommand} from './research-handler.ts'
+import { narrativeRequest } from './narrative-handler.ts'
+import { handleLibraryRequest } from './library-handler.ts'
 import {coauthorRequest} from './coauthor-handler.ts'
 import {chapterHistory} from './core/chapter-history.ts'
 import { planReview } from './core/review-planner.ts'
@@ -63,7 +63,6 @@ import {
   type ByokStructuredOutputMode,
   type StudioContextPayload,
   type VectorModelPresetId,
-  wordFormat, wordMimeTypes,
 } from '@ghost/engine'
 import { handleBookAgentChatStream as handleAgentChatStream } from './core/book-agent.ts'
 import { getMcpDocsSnapshot } from './mcp/create-server.ts'
@@ -89,14 +88,7 @@ import {
   subscribeToBookVectorSync,
   syncBookVectorIndex,
 } from './core/vectors/vector-index-service.ts'
-import {
-  deleteKnowledgeFile,
-  listKnowledgeFiles,
-  readKnowledgeBinaryFile,
-  readKnowledgeFile,
-  saveKnowledgeBinaryFile,
-  saveKnowledgeFile,
-} from './core/knowledge-service.ts'
+
 import {
   exportReaderPackageAsZip,
   exportReaderPackageToFolder,
@@ -642,6 +634,8 @@ export function createWriterApiDispatcher(options: {
           const method = req.method || 'GET'
           const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
 
+          if (parts[1] === 'knowledge' || parts[1] === 'research')
+            return handleLibraryRequest(req, res, booksRoot, {collectionId: sanitizeSegment(parts[0])}, parts, url)
           if (method === 'GET' && parts.length === 0) {
             const collections = await listCollections(booksRoot)
             return sendJson(res, 200, { collections })
@@ -694,6 +688,7 @@ export function createWriterApiDispatcher(options: {
           if (method === 'POST' && parts.length === 2 && parts[1] === 'tomes') {
             const colId = sanitizeSegment(parts[0])
             const body = await readBody<{
+              format?: 'linear' | 'interactive'
               title: string
               subtitle?: string
               author?: string
@@ -783,6 +778,8 @@ export function createWriterApiDispatcher(options: {
           // POST /api/books
           if (method === 'POST' && parts.length === 0) {
             const body = await readBody<{
+              format?: 'linear' | 'interactive'
+              adaptFrom?: string
               title: string
               subtitle?: string
               author?: string
@@ -803,18 +800,12 @@ export function createWriterApiDispatcher(options: {
           const loc = await resolveBookLocation(booksRoot, bookId)
           const { bookDir, gitRoot } = loc
 
-          if (parts[1] === 'research' && parts.length === 2) {
-            if(method==='GET')return sendJson(res,200,await researchLibrary(booksRoot,bookId))
-            if(method==='POST'){
-              try{
-                const result=await researchCommand(booksRoot,bookId,await readBody(req))
-                emitLiveTopics(['knowledge','history'])
-                return sendJson(res,200,result)
-              }catch(err){
-                return sendJson(res,400,{error:err instanceof Error?err.message:'Research unavailable'})
-              }
-            }
+          if (parts[1] === 'narrative' && parts.length === 2) {
+            await narrativeRequest(req,res,bookId,bookDir,gitRoot)
+            return
           }
+          if (parts[1] === 'knowledge' || parts[1] === 'research')
+            return handleLibraryRequest(req, res, booksRoot, bookId, parts, url)
           // DELETE /api/books/:bookId
           if (method === 'DELETE' && parts.length === 1) {
             await archiveBook(booksRoot, bookId, 'trash')
@@ -964,74 +955,6 @@ export function createWriterApiDispatcher(options: {
               if (!next) return sendJson(res,409,{error:'revision_conflict'})
               emitLiveTopics(['threads'])
               return sendJson(res, 200, { ok: true, ...next })
-            }
-          }
-
-          // GET/PUT/DELETE /api/books/:bookId/knowledge
-          if (parts[1] === 'knowledge') {
-            if (method === 'GET' && parts.length === 2) {
-              const data = await listKnowledgeFiles(booksRoot, bookId)
-              return sendJson(res, 200, data)
-            }
-            if (method === 'GET' && parts.length === 3 && parts[2] === 'file') {
-              const filePath = url.searchParams.get('path') || ''
-              const scope =
-                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
-              const file = await readKnowledgeFile(booksRoot, bookId, filePath, scope, wordFormat(filePath) ? { maxChars: 0 } : undefined)
-              return sendJson(res, 200, file)
-            }
-            if (method === 'GET' && parts.length === 3 && parts[2] === 'raw') {
-              const filePath = url.searchParams.get('path') || ''
-              const scope =
-                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
-              const { buffer, name, ext } = await readKnowledgeBinaryFile(
-                booksRoot,
-                bookId,
-                filePath,
-                scope,
-              )
-              const format = wordFormat(name)
-              const mime = format ? wordMimeTypes[format] : ext === '.pdf' ? 'application/pdf' : 'application/octet-stream'
-              res.statusCode = 200
-              res.setHeader('Content-Type', mime)
-              res.setHeader('Content-Disposition', `${format ? "attachment" : "inline"}; filename="${name}"`)
-              res.setHeader('Content-Length', String(buffer.length))
-              res.end(buffer)
-              return
-            }
-            if (method === 'PUT' && parts.length === 3 && parts[2] === 'file') {
-              const body = await readBody<{
-                path: string
-                content: string
-                encoding?: 'utf-8' | 'base64'
-                scope?: 'book' | 'collection'
-              }>(req)
-              const saved =
-                body.encoding === 'base64'
-                  ? await saveKnowledgeBinaryFile(
-                      booksRoot,
-                      bookId,
-                      body.path,
-                      Buffer.from(body.content || '', 'base64'),
-                      body.scope,
-                    )
-                  : await saveKnowledgeFile(
-                      booksRoot,
-                      bookId,
-                      body.path,
-                      body.content ?? '',
-                      body.scope,
-                    )
-              emitLiveTopics(['knowledge', 'history'])
-              return sendJson(res, 200, saved)
-            }
-            if (method === 'DELETE' && parts.length === 3 && parts[2] === 'file') {
-              const filePath = url.searchParams.get('path') || ''
-              const scope =
-                url.searchParams.get('scope') === 'collection' ? 'collection' : 'book'
-              const result = await deleteKnowledgeFile(booksRoot, bookId, filePath, scope)
-              emitLiveTopics(['knowledge', 'history'])
-              return sendJson(res, 200, result)
             }
           }
 

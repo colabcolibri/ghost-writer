@@ -1,3 +1,4 @@
+import type { LibraryTarget } from './library-location.ts'
 import { z } from 'zod'
 import { writeResearch } from './research.ts'
 
@@ -19,7 +20,13 @@ const work = z.object({
   issued: z.object({ 'date-parts': z.array(z.array(z.number().nullable())) }).optional(),
 })
 
-export async function lookupReferences(root: string, bookId: string, query: string, request = fetch) {
+export async function lookupReferences(
+  root: string,
+  bookId: LibraryTarget,
+  query: string,
+  request = fetch,
+  scope?: 'book' | 'collection',
+) {
   const question = z.string().trim().min(3).max(250).parse(query)
   const url = new URL('https://api.crossref.org/works')
   url.searchParams.set('query.bibliographic', question)
@@ -62,6 +69,6 @@ export async function lookupReferences(root: string, bookId: string, query: stri
   return writeResearch(root, bookId, {
     action: 'save',
     origin: 'crossref',
-    input: { question, sources, summary: 'Crossref · ' + sources.length + ' DOI' },
+    input: { scope, question, sources, summary: 'Crossref · ' + sources.length + ' DOI' },
   })
 }

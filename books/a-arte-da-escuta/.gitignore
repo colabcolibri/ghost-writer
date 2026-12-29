@@ -1,0 +1,7 @@
+.tmp-*
+.DS_Store
+.hydra-mcp
+.agents
+.claude
+.gemini
+.codex

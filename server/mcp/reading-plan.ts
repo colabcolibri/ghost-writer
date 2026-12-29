@@ -11,6 +11,7 @@ export const operation = z
 export type Operation = z.infer<typeof operation>
 
 const sources = new Set([
+  'gw_narrative',
   'gw_get_chapter',
   'gw_search_book',
   'gw_get_book_overview',

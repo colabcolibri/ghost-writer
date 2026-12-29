@@ -1,3 +1,7 @@
+import { researchRequest } from '@/lib/research-chat'
+import type { LibraryTarget } from '@/lib/library-target'
+import { Destination, MoveToCollection } from './CollectionControls'
+import { NewReference } from './NewReference'
 import { useEffect, useState } from 'react'
 import { BookOpen, ExternalLink, Search } from 'lucide-react'
 import { Button, Input } from '@/components'
@@ -50,15 +54,19 @@ function Citation({ source: s }: { source: ResearchSource }) {
 }
 
 type Props = {
-  bookId: string
+  bookId: LibraryTarget
   chapters: { id: string; title: string }[]
-  ask: (text: string) => void
-  onChapter: (id: string) => void
+  ask?: (text: string) => void
+  onChapter?: (id: string) => void
   focus?: string
   sources: boolean
 }
 export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources }: Props) {
   const en = useI18n().locale === 'en'
+  const collectionOnly = typeof bookId !== 'string'
+  const [destination, setDestination] = useState<Research['scope']>(
+    collectionOnly ? 'collection' : 'book',
+  )
   const [data, setData] = useState<ResearchLibrary>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -73,7 +81,10 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
     window.addEventListener('writer-research', refresh)
     void library(bookId)
       .then((next) => {
-        if (active) setData(next)
+        if (active) {
+          setData(next)
+          if (!next.hasCollection) setDestination('book')
+        }
       })
       .catch((e) => {
         if (active) setError(e.message)
@@ -122,6 +133,20 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
       expectedRevision: item.updatedAt,
     })
   }
+  function moveButton(item: Research) {
+    return (
+      data?.hasCollection &&
+      !item.archived &&
+      item.scope === 'book' && (
+        <MoveToCollection
+          research
+          name={item.question}
+          disabled={busy}
+          move={() => run({ action: 'move', id: item.id, expectedRevision: item.updatedAt })}
+        />
+      )
+    )
+  }
   const filter = (
     <Input
       type="search"
@@ -160,20 +185,42 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
         <>
           <div className="flex flex-wrap gap-2">
             {filter}
+            {data && (
+              <NewReference
+                bookId={bookId}
+                shared={data.hasCollection && !collectionOnly}
+                saved={() => {
+                  setQuery('')
+                  refresh()
+                }}
+              />
+            )}
             <BibliographyButton bookId={bookId} />
           </div>
           {!refs.length && <p>{en ? 'No matching sources.' : 'Nenhuma fonte encontrada.'}</p>}
           {refs.map((s) => (
             <article key={sourceKey(s)} className="space-y-2 rounded-xl border bg-card p-4">
               <Citation source={s} />
-              <p className="text-muted-foreground">
-                {items
-                  .filter(
-                    (i) => !i.archived && i.sources.some((other) => sourceKey(other) === sourceKey(s)),
-                  )
-                  .map((i) => i.question)
-                  .join(' · ')}
-              </p>
+              {items
+                .filter(
+                  (i) =>
+                    !i.archived && i.sources.some((other) => sourceKey(other) === sourceKey(s)),
+                )
+                .map((item) => (
+                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {item.scope === 'book'
+                        ? en
+                          ? 'This book'
+                          : 'Este livro'
+                        : en
+                          ? 'Collection'
+                          : 'Coleção'}{' '}
+                      · {item.question}
+                    </span>
+                    {moveButton(item)}
+                  </div>
+                ))}
             </article>
           ))}
         </>
@@ -196,29 +243,33 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
           </div>
           {!archive && (
             <div className="rounded-xl border bg-card p-4 space-y-2">
+              {!collectionOnly && data?.hasCollection && (
+                <Destination value={destination} change={setDestination} disabled={busy} />
+              )}
               <div className="flex flex-wrap gap-2">
-                <Button
-                  size="sm"
-                  disabled={busy || !query.trim()}
-                  onClick={() =>
-                    ask(
-                      (en
-                        ? 'Research this question. Check saved sources first. Save findings using gw_record_research. '
-                        : 'Pesquise esta questão. Confira as fontes salvas antes. Registre os achados com gw_record_research. ') +
-                        query.trim(),
-                    )
-                  }
-                >
-                  {en ? 'Ask Coauthor' : 'Pesquisar com Coautor'}
-                </Button>
+                {ask && (
+                  <Button
+                    size="sm"
+                    disabled={busy || !query.trim()}
+                    onClick={() => ask(researchRequest(en, destination, query))}
+                  >
+                    {en ? 'Ask Coauthor' : 'Pesquisar com Coautor'}
+                  </Button>
+                )}
                 <Button
                   size="sm"
                   variant="outline"
                   disabled={busy || query.trim().length < 3 || query.length > 250}
-                  onClick={() => run({ action: 'crossref', query })}
+                  onClick={() => run({ action: 'crossref', query, scope: destination })}
                 >
                   <Search />
-                  {busy ? (en ? 'Working…' : 'Aguarde…') : en ? 'Search Crossref' : 'Consultar Crossref'}
+                  {busy
+                    ? en
+                      ? 'Working…'
+                      : 'Aguarde…'
+                    : en
+                      ? 'Search Crossref'
+                      : 'Consultar Crossref'}
                 </Button>
               </div>
               <p className="text-muted-foreground text-xs">
@@ -285,7 +336,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                               key={c.id}
                               size="sm"
                               variant="outline"
-                              onClick={() => onChapter(c.id)}
+                              onClick={() => onChapter?.(c.id)}
                             >
                               {c.title}
                             </Button>
@@ -315,7 +366,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                         </div>
                       ))}
                       <div className="flex flex-wrap gap-2">
-                        {!archive && (
+                        {!archive && ask && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -332,7 +383,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                             {en ? 'Discuss with Coauthor' : 'Conferir com Coautor'}
                           </Button>
                         )}
-                        {!archive && r.bookId === bookId && (
+                        {!archive && ask && r.bookId === bookId && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -341,7 +392,9 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                                 (en
                                   ? 'Update the research using gw_research and gw_record_research. Preserve evidence and list gaps. '
                                   : 'Atualize a pesquisa usando gw_research e gw_record_research. Preserve evidências e liste lacunas. ') +
-                                  'id=' +
+                                  'scope=' +
+                                  r.scope +
+                                  ' id=' +
                                   r.id +
                                   ' expectedRevision=' +
                                   r.updatedAt,
@@ -351,6 +404,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                             {en ? 'Update research' : 'Atualizar pesquisa'}
                           </Button>
                         )}
+                        {moveButton(r)}
                         {!archive && data?.hasCollection && r.scope === 'book' && (
                           <Button
                             size="sm"
@@ -371,7 +425,9 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                               })
                             }
                           >
-                            {en ? 'Save a copy for all volumes' : 'Salvar cópia para todos os volumes'}
+                            {en
+                              ? 'Save a copy for all volumes'
+                              : 'Salvar cópia para todos os volumes'}
                           </Button>
                         )}
                         <Button

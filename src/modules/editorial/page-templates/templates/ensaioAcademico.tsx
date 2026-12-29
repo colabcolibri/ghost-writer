@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -6,18 +7,15 @@ import type { PageTemplateSpec } from '../types'
  * Tipografia integralmente serifada e sóbria, fio duplo sob h1, citações acadêmicas recuadas e símbolo §.
  */
 export const ensaioAcademicoSpec: PageTemplateSpec = {
-  id: 'ensaio-academico',
+  ...pageFrame('ensaio-academico', {
+    header: 'text-muted-foreground/80 pb-1 font-serif type-folio tracking-[0.16em]',
+    footer: 'text-muted-foreground/85 border-border/60 pt-1.5 font-serif type-running tabular-nums',
+  }, 114, 66),
   category: 'nonfiction',
   name: 'Ensaio · Referência Editorial',
   tagline: 'Ensaios, psicologia e obras de referência',
   description:
     'Sobriedade serifada de editora universitária, fio duplo sob o título, citações recuadas e cabeçalho corrente em verso/reto.',
-  geometry: {
-    pagePaddingClass: 'px-[1.4cm] pt-[0.5cm] pb-[0.5cm]',
-    measureWidthClass: 'w-[12.0cm]',
-    tocFirstPageHeaderReservePx: 114,
-    tocNextPageHeaderReservePx: 66,
-  },
   styles: {
     h1: 'mt-1 mb-3 border-b-[3px] border-double border-foreground/30 pb-2 type-title-large font-semibold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-left',
@@ -40,25 +38,4 @@ export const ensaioAcademicoSpec: PageTemplateSpec = {
       'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-serif type-caption font-semibold tracking-[0.12em] uppercase',
     tocItemClass: 'type-body leading-snug',
   },
-  renderHeader: ({ bookTitle, chapterTitle, pageIndex, isEvenPage, isToc }) => {
-    const hideOnOpening = pageIndex === 0 && !isToc
-    return (
-      <header
-        className={`text-muted-foreground/80 mb-5 flex shrink-0 items-center pb-1 font-serif type-folio tracking-[0.16em] uppercase ${
-          isEvenPage ? 'justify-start' : 'justify-end'
-        } ${hideOnOpening ? 'invisible' : ''}`}
-      >
-        <span className="max-w-full truncate">{isEvenPage ? bookTitle : chapterTitle}</span>
-      </header>
-    )
-  },
-  renderFooter: ({ pageNumber, isEvenPage }) => (
-    <footer
-      className={`text-muted-foreground/85 mt-5 flex shrink-0 border-t border-border/60 pt-1.5 font-serif type-running tabular-nums ${
-        isEvenPage ? 'justify-start' : 'justify-end'
-      }`}
-    >
-      <span>{pageNumber}</span>
-    </footer>
-  ),
 }

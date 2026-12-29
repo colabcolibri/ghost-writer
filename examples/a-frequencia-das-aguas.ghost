@@ -1,0 +1,377 @@
+@plot Lia retorna à rádio que ajudou a fechar a balsa noturna. Na última transmissão, precisa decidir que parte da própria história vai corrigir em público.
+@plot Uma pesquisa pode contar cada resposta com exatidão e ainda deixar de fora justamente as pessoas que se queria ouvir.
+@var caderno = false
+@var credito = false
+@var leitura = false
+@var grava = false
+@goal testemunho | oficina,barco | Descobrir como a consulta foi feita
+@goal confronto | cozinha | Dar a Bento a oportunidade de responder
+@expect dueto | credito && grava | Bento só aceita dividir o microfone se sua participação for reconhecida e ele autorizar a gravação
+@expect manifesto | caderno && leitura | A comparação entre horários exige ler o caderno
+@test irmaos | 1 | 0,0,0,0,0 | dueto | credito && grava
+@test boletim | 1 | 1,0,1,1 | manifesto | leitura && !grava
+@test fita | 1 | 0,1,1,2 | errata | !credito && !grava
+@test resguardo | 1 | 1,1,0,0,3 | despedida | caderno && !leitura
+
+:: estudio | A hora certa
+@act I · O que ficou gravado
+Na véspera de entregar as chaves da rádio, meu irmão me telefonou para saber se eu ainda fazia a voz da hora certa.
+
+— Mais ou menos — respondi, com a boca cheia de grampos.
+
+Eu estava tirando a bainha das calças pretas que usaria na cerimônia. Fazia nove anos que tinha saído de Santo Amaro e, nesse intervalo, ou minhas pernas tinham crescido ou minha mãe havia distribuído entre nós duas, com a imparcialidade de sempre, todas as calças de luto da família.
+
+— Faz aí pra eu ver.
+
+Tirei os grampos da boca. Endireitei as costas. Aquela voz tinha um lugar muito preciso no meu corpo, a dois dedos da covinha entre as clavículas.
+
+— Em Santo Amaro, dezenove horas e quarenta e um minutos. Uma gentileza da Ótica Avenida, onde seus olhos...
+
+— A ótica virou uma casa de ração, Lia.
+
+Ouvi meu irmão rir pela primeira vez desde o enterro. Foi por isso que aceitei.
+
+Agora, sentada na cadeira de fórmica do nosso pai, com um joelho de fora por causa da bainha que não acabara de fazer, eu tentava compreender o que Bento pretendia que eu dissesse depois da hora.
+
+Ele tinha deixado sobre a mesa um rolo de fita, uma fatia de bolo de milho e o recorte de jornal que eu guardara durante anos na carteira. Reconheci o meu exemplar pelo vinco que passava bem no meio da testa do prefeito.
+
+**OITENTA POR CENTO DA ILHA APROVAM O NOVO HORÁRIO DA BALSA**
+
+Abaixo da manchete, em corpo miúdo, vinha o meu nome.
+
+— Achei que a gente ia tocar os discos de papai.
+
+— E vai. Tem quarenta minutos até entrar no ar.
+
+Do outro lado do vidro, Dalva me deu um tchauzinho com a chave de fenda. Tinha sido ela quem me ensinara a emendar fita magnética com uma lâmina de barbear e um pedaço de azulejo. Agora trabalhava de costas para a porta, sobre o aparelho em que fizéramos aquela pesquisa.
+
+Lá embaixo, no cais, um rapaz de uniforme branco batia com um cabo de vassoura no telhado da última balsa. Espantava as garças antes de soltar as amarras.
+
+— Se quiser conversar com o Dito, é agora — disse Bento. — Depois das seis ele só leva o barco pra garagem.
+
+Olhei o relógio no alto da parede. O ponteiro dos segundos dava um pequeno salto para trás a cada volta.
+
+— E você?
+
+— Vou passar o café. Dessa vez, deixa eu terminar.
+
++ Pedir a Dalva que ponha a fita para rodar -> oficina
++ Descer ao cais antes que Dito solte as amarras -> barco | | caderno = true
+
+:: oficina | A voz que ficou de fora
+Dalva abriu espaço entre duas caixas de ferramentas e me estendeu um dos lados do fone. O outro ela apertou contra o próprio ouvido, como fazíamos quando o dinheiro da rádio só dava para comprar um par.
+
+Primeiro veio o barulho do ventilador. Depois, meu pai pigarreou.
+
+Eu tinha me preparado para ouvir a voz dele. O pigarro me pegou de surpresa. Por um instante, tive certeza de que, se me virasse depressa, conseguiria vê-lo procurando no bolso da camisa a pastilha de hortelã que sempre acabava na máquina de lavar.
+
+— Pergunta do dia — dizia ele. — Você concorda em passar a última viagem das dez da noite para as seis da tarde? Ligue até o fim do programa. Uma ligação por família.
+
+Entrou a música do patrocinador. Uma criança cantava a tabuada do sete com um erro no sete vezes oito.
+
+— Que horas acabava o programa? — perguntei.
+
+Dalva foi até a prateleira e tirou a caixa da fita. No verso estava a grade de sexta-feira. Das nove às onze da manhã, *A ilha fala*.
+
+— O pessoal da fábrica entrava às sete — eu disse.
+
+— Eu entrava às seis e meia. Lembra que só vinha pra cá depois do almoço?
+
+Lembrava. Naquela época, Dalva fazia manutenção nos teares de manhã e nos nossos transmissores à tarde. Nunca me ocorrera perguntar como ela voltava para casa quando ficava até tarde na rádio.
+
+— Cento e vinte ligações a favor, trinta contra. Eu mesma somei.
+
+— Duas vezes — disse Dalva. — O Bento também. Ele tinha doze anos e uma calculadora que tocava parabéns.
+
+Ela virou a caixa. Na face de dentro, em letra de menino, havia uma coluna de tracinhos, agrupados de cinco em cinco. Embaixo, uma assinatura meticulosa. **Bento de Sá, apuração.**
+
+— No jornal só coube meu nome — falei.
+
+Dalva me devolveu o fone.
+
+— No rádio cabe o que você quiser.
+
+No corredor, a água começou a ferver. Levei a caixa comigo até a porta da cozinha.
+
++ Mostrar a assinatura a Bento e pedir que divida a apresentação comigo -> cozinha | | credito = true
++ Guardar a caixa e perguntar por que ele escolheu justamente essa fita -> cozinha
+
+:: barco | Carga miúda
+Dito me reconheceu pelas calças.
+
+— Dona Lurdes fazia essa bainha larga pra durar dois anos. Você era do tamanho de uma sardinha.
+
+Faltavam dois minutos para as seis. O rapaz de branco puxou a prancha. Dito me ofereceu uma cadeira de praia na cabine e disse que, se eu não me importasse de atravessar o canal duas vezes, ele me deixaria de volta no mesmo lugar em vinte minutos.
+
+O banco dos passageiros estava vazio. Durante a travessia vi a ilha diminuir até caber inteira no retângulo da janela, com o campanário torto à esquerda e as duas chaminés da fábrica à direita. Era o desenho que eu fazia no canto dos cadernos quando morava longe.
+
+— É verdade que quase ninguém pegava a balsa das dez?
+
+— Depende do dia. E do que você chama de ninguém.
+
+Ele apontou com o queixo para uma pilha de livros de capa preta. Peguei o do ano da mudança. A letra de Dito era tão pequena que as duas pernas do onze pareciam um único risco de caneta.
+
+Na primeira sexta-feira de junho, a viagem das dez tinha levado vinte e quatro passageiros. Na seguinte, vinte e sete. Na terceira, vinte e dois. Entre os números, um registro me chamou a atenção.
+
+— Carga miúda, quatro dúzias. O que era?
+
+— Ovos. Atravessei muito ovo nessa vida.
+
+Eu ri. Dito não. Encostou a mão no vidro, protegendo os olhos do reflexo.
+
+— Sua mãe levava as caixas pra cantina da fábrica. Voltava com o turno da noite. Quando mudou o horário, passou a dormir na casa de uma prima do outro lado. Você já estava estudando fora.
+
+Tentei me lembrar de quantas vezes, naquele ano, meu pai atendera o telefone dizendo que ela tinha ido deitar cedo.
+
+— Posso levar o livro?
+
+— Pode. Só não leia os nomes no ar. Tem gente que até hoje deve passagem.
+
+No cais, ele esperou que eu pisasse em terra firme para me fazer uma pergunta.
+
+— Você chegou a ouvir a gente naquela votação?
+
+Eu tinha entrevistado por telefone quem ligou para o programa da manhã. Disse isso a Dito. Ele esperou mais um pouco, talvez pela resposta à pergunta que de fato fizera.
+
++ Levar o caderno aberto à cozinha e conferir as datas com Bento -> cozinha | | leitura = true
++ Guardar o livro na bolsa e perguntar a Bento sobre as noites de nossa mãe -> cozinha
+
+:: cozinha | Duas medidas
+@act II · A conta
+@if credito
+— Você ainda assina desse jeito? — perguntei.
+
+Bento virou a caixa para a luz. Passou o polegar sobre o próprio nome.
+
+— Hoje eu faço um B e um risco. O resto o banco que adivinhe.
+
+— Quero dizer no ar quem fez a apuração. Se topar, senta lá comigo.
+
+Ele tirou uma segunda caneca do armário.
+@end
+@if !caderno && !credito
+— Por que essa fita, Bento?
+
+— Porque no enterro da mãe três pessoas vieram me dizer que foi uma pena ela ter perdido a balsa uma vez. Uma vez, Lia.
+
+Serviu o café até a borda de uma caneca só e empurrou-a na minha direção.
+@end
+@if caderno && leitura
+A mesa era curta demais para o livro de Dito e o coador. Bento segurou o coador no ar enquanto eu procurava a sexta-feira da votação.
+
+— Vinte e quatro, vinte e sete, vinte e dois — li. — Setenta e três pessoas que ficaram sem poder voltar.
+
+— Ou as mesmas vinte e duas, três vezes, e mais umas poucas — disse ele.
+
+Fechei a boca. No rodapé da página estava escrito, com todas as letras, *embarques*.
+@end
+@if caderno && !leitura
+— Mamãe dormia mesmo na casa da prima Conceição?
+
+— Na segunda e na quinta. Por quê?
+
+— Papai dizia que ela já estava na cama.
+
+— E estava. A Conceição apagava a luz às nove.
+
+Ele puxou uma cadeira com o pé. Deixei a bolsa no colo. A quina do livro me apertava a barriga.
+@end
+
+Bento despejou o pó usado do café num vaso onde sobrevivia um pé de hortelã. O cheiro verde subiu com o vapor.
+
+— Você sabe o que eu queria ser quando crescesse? — perguntou.
+
+— Goleiro.
+
+— Depois disso.
+
+Eu não sabia.
+
+— Queria fazer pesquisa. Achava lindo aquele negócio de perguntar uma coisa pra um monte de gente e ver aparecer uma resposta só.
+
+Pegou o açucareiro e espalhou um punhado de grãos sobre a mesa de madeira escura. Com a ponta molhada do dedo, recolheu alguns.
+
+— Quantos vieram?
+
+— Uns quinze.
+
+— E se eu molhar a mão inteira?
+
+— Vêm mais.
+
+— E quantos vão vir do açucareiro?
+
+Ficamos olhando para a tampa de louça, no lugar de sempre, meio lascada na borda.
+
+Foi a minha vez de terminar a conta. Das cento e cinquenta ligações, cento e vinte eram favoráveis à mudança. Oitenta por cento. Eu podia ter passado a tarde inteira conferindo a divisão. Continuaria sem saber o que pensava quem estava no chão da fábrica, quem não tinha telefone ou quem ouvira a pergunta e decidira não gastar uma ligação conosco.
+
+— Fui eu que escrevi “da ilha” — disse. — Na sua folha dizia “das ligações”.
+
+Bento recolheu o açúcar com a lateral da mão.
+
+— Pois é. Eu também achei que ficava melhor.
+
+Da sala veio o primeiro acorde da música de abertura. Dalva estava testando os canais. Faltavam oito minutos.
+
+— Trouxe uma coisa — disse Bento. — Uma fita que gravei com a mãe. Se a gente escutar junto, eu decido se quero pôr no ar.
+
++ Ouvir a fita com ele, mesmo que seja preciso cortar a música de abertura -> fita
++ Deixar a fita na cozinha e levar apenas o que podemos afirmar por conta própria -> cabine
+
+:: fita | Lado B
+Para ouvir a fita tivemos de tirar do armário um gravador de pilha com um adesivo de dinossauro. Bento passou a manga da camisa sobre o alto-falante. Uma poeira fina se desprendeu e ficou flutuando entre nós.
+
+Minha mãe estava descascando alguma coisa. Ouvia-se a faca raspar, uma pausa e duas batidinhas secas contra a tábua.
+
+— E o que a senhora fez quando acabou a balsa das dez? — perguntou um Bento de voz mais aguda.
+
+— Comprei uma escova de dentes.
+
+Ele insistiu. Ela explicou que já tinha uma escova em casa, precisava de outra na casa da Conceição. Disse que tinha comprado a verde para não confundir com a da prima. Depois quis saber se aquilo ia cair na prova dele.
+
+Ri tão alto que perdemos o resto. Bento rebobinou.
+
+— ...se for passar na escola, passa tudo, viu? Até a parte da escova. Senão vão pensar que eu fiquei aqui sentada chorando por causa de barco.
+
+Acabou a pilha no meio da risada dela. Ficamos os dois com a cabeça inclinada para o mesmo lado.
+
+— Ela deixou tocar na escola — falei.
+
+— É. Na escola.
+
+Bento tirou a fita, enrolou a folga com um lápis e guardou-a no bolso da camisa.
+
+— A voz dela fica aqui. A minha você pode gravar.
+@if credito
+— E ainda vale aquele convite? — perguntou.
+
+Estendi a mão. Ele me deu o lápis. Era o mesmo gesto que fazia quando éramos pequenos e me confiava a tarefa de escrever os títulos nas etiquetas.
+@end
+@if !credito
+— Você quer entrar comigo?
+
+— Hoje eu fico na técnica. Mas se perguntarem, pode dizer que eu conferi a conta.
+
+Quase lhe disse que ninguém ia perguntar. Em vez disso, pedi um pedaço de papel e escrevi o nome dele por extenso.
+@end
+
++ Voltar juntos à cabine -> cabine | | grava = true
+
+:: cabine | A luz vermelha
+@act III · A última transmissão
+O relógio do estúdio perdeu mais um segundo. Dalva levantou a mão aberta por trás do vidro. Cinco. Quatro. Três.
+
+Na rua, o vendedor de pamonha começou a anunciar a última fornada. Por muitos anos achei que todo programa de rádio do país terminasse com aquela voz oferecendo seis por cinco. Quando fui morar fora, cheguei a escrever uma carta para casa descrevendo o silêncio escandaloso das seis e meia.
+
+— Em Santo Amaro, dezoito horas e trinta minutos.
+
+A frase seguinte veio sozinha.
+
+— Uma gentileza da Ótica Avenida, onde seus olhos encontram descanso.
+
+Dalva abaixou a cabeça sobre a mesa. Vi seus ombros sacudirem. Eu também ri, e pela primeira vez naquela tarde a voz que saiu nas caixas de retorno era a minha.
+@if credito && grava
+Bento já estava sentado diante do segundo microfone. Tinha passado água no cabelo. Na folha entre nós, escreveu bem grande “das ligações” e fez um círculo em volta.
+@end
+@if caderno && leitura
+O livro de Dito estava aberto na página certa. Cobri a coluna dos nomes com o envelope do jornal. Na margem de baixo anotei a palavra que meu irmão me ensinara a ler direito. Embarques.
+@end
+@if caderno && !leitura
+A alça da bolsa tinha deixado uma marca funda na pele do meu pulso. O caderno de Dito continuava lá dentro. Eu podia devolvê-lo pela manhã.
+@end
+@if !grava
+A porta da cozinha permaneceu fechada. Eu tinha prometido a mim mesma não preencher com suposições o que se passava do outro lado.
+@end
+
+O telefone acendeu. Uma vez, duas. Com a mão esquerda tirei o fone do gancho. Era uma mulher querendo saber se ainda dava tempo de pedir uma música.
+
+— Dá — falei. — A senhora tem um minutinho?
+
++ Dividir o microfone com Bento e refazer a pergunta -> dueto | credito && grava
++ Abrir o livro de bordo e explicar o que os dois registros permitem contar -> manifesto | caderno && leitura
++ Corrigir a manchete com meu próprio nome e atender ao pedido da ouvinte -> errata
++ Dedicar o último programa às histórias que ainda precisam ser ouvidas -> despedida
+
+:: dueto | Dois nomes na etiqueta
+Apresentei meu irmão como responsável pela apuração. Aos vinte e um anos, Bento de Sá fez sua estreia no rádio derrubando uma caneca.
+
+— Não tem problema — disse ele, enquanto o café avançava na direção da minha calça. — Essa aqui é a parte que vocês já conhecem. Agora a Lia vai contar onde a gente errou.
+
+Li a manchete. Li a pergunta. Disse quem podia telefonar numa sexta-feira de manhã e quem nós nunca tínhamos ido procurar. Quando terminei, Bento se aproximou tanto do microfone que deu para ouvir a respiração dele antes de cada palavra.
+
+— Hoje a pergunta é outra. Qual foi a primeira coisa que você precisou comprar quando mudou o horário da balsa?
+
+A mulher que esperava na linha respondeu sem hesitar.
+
+— Uma bicicleta. Mas eu liguei foi pra pedir um bolero.
+
+Tocamos o bolero inteiro. Depois dele vieram mais duas ligações, uma contando a história de um par de galochas e outra de uma cama dobrável. Na fita escrevi “Três pessoas que telefonaram esta noite”. Sobrou espaço na etiqueta.
+
+Bento levou quase um minuto para assinar, desenhando com cuidado cada letra do sobrenome.
+@finish
+
+:: manifesto | O peso de uma travessia
+Li os três números de Dito. Antes que se juntassem na cabeça de alguém como eu os juntara na cozinha, expliquei que uma pessoa podia ter feito as três viagens.
+
+— Então a senhora não sabe quantas pessoas eram? — perguntou a mulher na linha.
+
+— Não sei.
+
+Dizer aquilo ao vivo ocupou muito menos tempo do que eu tinha imaginado. Sobrou quase um programa inteiro.
+
+Ela pediu licença para falar de um caso. Vendia marmitas na saída da fábrica. Cada vez que a balsa chegava atrasada, ela deixava dois pratos cobertos com uma tampa de panela, para não secar o feijão. Nunca tinha embarcado. Queria saber em qual dos livros a gente ia encontrar o nome dela.
+
+Abri uma página limpa no fim do meu bloco.
+
+— Neste aqui, se a senhora quiser me dizer.
+
+Quando levei o livro de volta, Dito estava sentado no cais, tentando desembaraçar uma linha de pesca. Leu a anotação e me devolveu o bloco.
+
+— Conheço essa mulher — disse. — O feijão vinha com uma folha de louro do tamanho de uma orelha.
+
+Passei a manhã com ele. Na última página do bloco, só de pessoas que ficavam em terra, já havia dezessete nomes para procurar.
+@finish
+
+:: errata | A gravação por cima
+— Meu nome é Lia de Sá. Há nove anos escrevi que oitenta por cento da ilha aprovavam o novo horário. O que eu podia dizer era que cento e vinte das cento e cinquenta ligações recebidas naquela manhã eram a favor. A frase que saiu no jornal foi minha. Peço que guardem esta correção junto com ela.
+
+A mulher do telefone ficou quieta tanto tempo que pensei que tivesse desligado.
+
+— Minha filha, você ainda tem aquele disco do Altemar?
+
+Tínhamos dois. Ela escolheu o mais arranhado porque era o que levava na capa uma dedicatória do marido.
+
+Enquanto a agulha procurava o sulco, tirei do bolso o recorte de jornal e virei-o do avesso. Escrevi a correção no verso, em letra pequena para caber. Na dobra do papel, a tinta vazou e fez nascer um ponto azul na testa do prefeito.
+
+O fundo da caneca de café tinha deixado um círculo na mesa. Bento me trouxe um pano. Leu o que eu escrevera. Depois abriu a gaveta onde nosso pai guardava as contas pagas e tirou de lá um vidro de cola.
+
+— Vamos deixar os dois lados à vista — sugeriu.
+
+Pregamos o recorte no vidro que separava a cabine da técnica. A cada estrofe trocávamos de lugar.
+@finish
+
+:: despedida | O lado de cá
+Pedi à ouvinte que escolhesse uma música comprida. Enquanto ela decidia, expliquei que passaria a semana no cais, recolhendo as histórias de quem atravessava o canal e de quem tinha ficado em terra.
+
+— De manhã e de noite — acrescentei.
+
+A luz se apagou às sete. Dalva desligou o ventilador. Bento esperou que eu terminasse de enrolar os cabos para fazer a pergunta que eu vinha adiando.
+
+— E a manchete?
+
+Eu disse que queria ouvir as pessoas primeiro.
+
+— Pra saber se errou?
+
+— Pra saber de quanto.
+
+Ele guardou o recorte na minha bolsa e foi embora sem esperar por mim.
+
+Na manhã seguinte, uma moça de uniforme cinza me encontrou no cais. Trazia um saco de pão e duas canecas de plástico encaixadas uma na outra. O irmão dela ouvira o programa. Ela queria me contar uma coisa antes de entrar na fábrica.
+
+Abri o caderno. A moça segurou minha mão.
+
+— Espera. Primeiro você me conta por que veio.
+
+Deixei a caneta no banco, entre as duas canecas. Comecei pela frase que ainda devia à ilha.
+@finish

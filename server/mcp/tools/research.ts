@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
   researchInput,
+  moveResearch,
   writeResearch,
   researchLibrary,
   researchMatches,
@@ -61,6 +62,24 @@ export function registerResearchTools(server: McpServer, root: string) {
       try {
         const item = await writeResearch(root, bookId, { action: 'save', origin: 'agent', input })
         return jsonResult({ saved: true, ...brief(item) })
+      } catch (error) {
+        return errorResult(error)
+      }
+    },
+  )
+  server.registerTool(
+    'gw_move_research_to_collection',
+    {
+      title: 'Mover pesquisa para a coleção',
+      description:
+        'Only on explicit request. Move the entire book research record with its sources to the parent collection, preserving ID and author checks. Use updatedAt as expectedRevision.',
+      inputSchema: { bookId, ...moveResearch.omit({ action: true }).shape },
+      annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
+    },
+    async ({ bookId, ...input }) => {
+      try {
+        const moved = await writeResearch(root, bookId, { action: 'move', ...input })
+        return jsonResult({ moved: true, ...brief(moved) })
       } catch (error) {
         return errorResult(error)
       }

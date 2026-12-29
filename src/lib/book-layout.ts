@@ -1,5 +1,5 @@
+import { resolveBookLayout } from './editorial/layout'
 import {
-  resolveDocumentEditorialRules,
   resolveDocumentPaperColor,
   resolveDocumentParagraphTypography,
   type DocumentLayoutConfig,
@@ -7,8 +7,6 @@ import {
 } from '@ghost/ui/base'
 import {
   DEFAULT_BOOK_LAYOUT,
-  DEFAULT_EDITORIAL_RULES,
-  type BookEditorialRules,
   type BookLayoutConfig,
 } from '@/types/book'
 
@@ -25,11 +23,7 @@ export function resolveBookPaperColor(layoutConfig?: BookLayoutConfig | null): s
   return resolveDocumentPaperColor(layoutConfig, DEFAULT_BOOK_PAPER_COLOR)
 }
 
-export function resolveEditorialRules(
-  layoutConfig?: BookLayoutConfig | null,
-): Required<BookEditorialRules> {
-  return resolveDocumentEditorialRules(layoutConfig, DEFAULT_EDITORIAL_RULES)
-}
+export { resolveEditorialRules } from './editorial/layout'
 
 export function resolveParagraphTypography(layoutConfig?: BookLayoutConfig | null) {
   return resolveDocumentParagraphTypography(layoutConfig, {
@@ -39,17 +33,18 @@ export function resolveParagraphTypography(layoutConfig?: BookLayoutConfig | nul
 }
 
 export function bookLayoutToDocumentLayout(layout: BookLayoutConfig): DocumentLayoutConfig {
+  const typography = resolveBookLayout(layout)
   return {
-    fontFamily: layout.fontFamily ?? DEFAULT_BOOK_LAYOUT.fontFamily ?? 'newsreader',
-    fontSize: layout.fontSize ?? DEFAULT_BOOK_LAYOUT.fontSize,
-    lineHeight: layout.lineHeight ?? DEFAULT_BOOK_LAYOUT.lineHeight,
-    paragraphSpacing: layout.paragraphGap ?? DEFAULT_BOOK_LAYOUT.paragraphGap,
-    firstLineIndent: layout.firstLineIndent ?? DEFAULT_BOOK_LAYOUT.firstLineIndent,
-    textAlign: layout.textAlign ?? DEFAULT_BOOK_LAYOUT.textAlign ?? 'justify',
+    fontFamily: typography.fontFamily,
+    fontSize: typography.fontSize,
+    lineHeight: typography.lineHeight,
+    paragraphSpacing: typography.paragraphGap,
+    firstLineIndent: typography.firstLineIndent,
+    textAlign: typography.textAlign,
     textWrap: layout.textWrap,
     hyphenation: layout.hyphenation ?? DEFAULT_BOOK_LAYOUT.hyphenation ?? true,
     paperColor: resolveBookPaperColor(layout),
-    editorialRules: resolveEditorialRules(layout),
+    editorialRules: typography.editorialRules,
   }
 }
 

@@ -1,7 +1,16 @@
+import type { KnowledgeFileSummary } from '../../src/types/book.ts'
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { resolveBookLocation } from './book-service.ts'
+import { z } from 'zod'
 import {
+  libraryLocation,
+  withLibraryWrite,
+  type LibraryLocation,
+  type LibraryTarget,
+} from './library-location.ts'
+import {
+  recordBookSnapshot,
   extractTextFromPdf,
   extractTextFromWord,
   wordFormat,
@@ -11,9 +20,12 @@ import {
 
 export const KNOWLEDGE_DIR_NAME = 'conhecimento'
 const ALLOWED_EXTS = new Set([
-  '.doc', '.docx', '.pdf',
+  '.doc',
+  '.docx',
+  '.pdf',
   '.txt',
   '.md',
+  '.markdown',
   '.csv',
   '.tsv',
   '.json',
@@ -30,23 +42,9 @@ function maxBytesForExt(ext: string): number {
   return BINARY_EXTS.has(ext) ? MAX_BINARY_FILE_BYTES : MAX_KNOWLEDGE_FILE_BYTES
 }
 
-export interface KnowledgeFileSummary {
-  path: string
-  name: string
-  ext: string
-  scope: 'book' | 'collection'
-  sizeBytes: number
-  updatedAt: string
-  preview: string
-}
-
-export interface KnowledgeFileContent {
-  path: string
-  name: string
-  ext: string
-  scope: 'book' | 'collection'
-  sizeBytes: number
-  updatedAt: string
+export type { KnowledgeFileSummary }
+type Scope = KnowledgeFileSummary['scope']
+export interface KnowledgeFileContent extends Omit<KnowledgeFileSummary, 'preview'> {
   content: string
   totalChars?: number
   offset?: number
@@ -61,6 +59,7 @@ export interface ReadKnowledgeOptions {
 }
 
 function sanitizeRelativeKnowledgePath(rawPath: string): string {
+  if (rawPath.split(/[\\/]/).some((part) => part.trim() === '..')) throw Error('Caminho inválido.')
   const normalized = rawPath.replace(/\\/g, '/').replace(/^\/+/, '').trim()
   const segments = normalized
     .split('/')
@@ -91,122 +90,145 @@ function sanitizeRelativeKnowledgePath(rawPath: string): string {
   return segments.join('/')
 }
 
-async function resolveScopeRootDir(
-  booksRoot: string,
-  bookId: string,
-  requestedScope?: 'book' | 'collection',
-): Promise<{
-  scope: 'book' | 'collection'
-  baseDir: string
-  hasCollection: boolean
-  bookDir: string
-  collectionDir?: string
-}> {
-  const loc = await resolveBookLocation(booksRoot, bookId)
-  const hasCollection = Boolean(loc.collectionDir)
-  const scope: 'book' | 'collection' =
-    requestedScope === 'collection' && loc.collectionDir ? 'collection' : 'book'
-  const baseDir = path.join(
-    scope === 'collection' && loc.collectionDir ? loc.collectionDir : loc.bookDir,
-    KNOWLEDGE_DIR_NAME,
-  )
-  return {
-    scope,
-    baseDir,
-    hasCollection,
-    bookDir: loc.bookDir,
-    collectionDir: loc.collectionDir,
-  }
+export class KnowledgeConflict extends Error {}
+
+type KnowledgeLocation = Pick<LibraryLocation, 'bookDir' | 'collectionDir'>
+
+function scopeDir(loc: KnowledgeLocation, scope: Scope) {
+  const parent = scope === 'collection' ? loc.collectionDir : loc.bookDir
+  if (!loc.bookDir && scope === 'book') throw Error('Selecione um volume para esta operação.')
+  if (!parent) throw Error('Este livro não pertence a uma coleção.')
+  return path.join(parent, KNOWLEDGE_DIR_NAME)
 }
 
-function resolveInsideDir(baseDir: string, relPath: string): string {
-  const safeRel = sanitizeRelativeKnowledgePath(relPath)
-  const resolvedBase = path.resolve(baseDir)
-  const target = path.resolve(resolvedBase, safeRel)
-  if (!target.startsWith(`${resolvedBase}${path.sep}`)) {
-    throw new Error('Acesso fora da pasta de conhecimento não permitido.')
-  }
-  return target
-}
-
-async function collectFromDir(
-  rootDir: string,
-  currentDir: string,
-  scope: 'book' | 'collection',
-): Promise<KnowledgeFileSummary[]> {
-  let entries
+async function entry(file: string) {
   try {
-    entries = await fs.readdir(currentDir, { withFileTypes: true })
-  } catch {
-    return []
+    const stat = await fs.lstat(file)
+    if (stat.isSymbolicLink()) throw Error('Links simbólicos não são permitidos no conhecimento.')
+    return stat
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return undefined
+    throw error
   }
+}
 
-  const results: KnowledgeFileSummary[] = []
-  for (const entry of entries) {
-    if (entry.name.startsWith('.')) continue
-    const full = path.join(currentDir, entry.name)
-    if (entry.isDirectory()) {
-      results.push(...(await collectFromDir(rootDir, full, scope)))
-    } else if (entry.isFile()) {
-      const ext = path.extname(entry.name).toLowerCase()
+// A moved chapter reference keeps its relative path. Only unscoped reads inherit
+// the collection. Never redirect a write or deletion to a different scope.
+async function locate(loc: LibraryLocation, relPath: string, scope: Scope, exact = false) {
+  const base = scopeDir(loc, scope)
+  const safe = sanitizeRelativeKnowledgePath(relPath)
+  if (safe.split('/').some((part) => part.startsWith('.'))) throw Error('Caminho inválido.')
+  await entry(base)
+  async function resolve(relative: string) {
+    let target = base
+    for (const part of relative.split('/')) {
+      target = path.join(target, part)
+      await entry(target)
+    }
+    return { target, scope, path: relative }
+  }
+  // Existing files may have been placed on disk with spaces or accents.
+  if (
+    safe !== relPath &&
+    ALLOWED_EXTS.has(path.extname(relPath).toLowerCase()) &&
+    relPath
+      .split('/')
+      .every((part) => !!part && !part.startsWith('.') && !/[\\\x00-\x1f]/.test(part))
+  ) {
+    const original = await resolve(relPath)
+    if (exact || (await entry(original.target))) return original
+  }
+  return resolve(safe)
+}
+
+async function locateRead(root: string, bookId: LibraryTarget, file: string, scope?: Scope) {
+  const loc = await libraryLocation(root, bookId)
+  const selected = await locate(loc, file, scope ?? (loc.bookDir ? 'book' : 'collection'))
+  if (!scope && loc.bookDir && loc.collectionDir && !(await entry(selected.target)))
+    return locate(loc, file, 'collection')
+  return selected
+}
+
+async function describe(
+  target: string,
+  rel: string,
+  scope: Scope,
+  stat: import('node:fs').Stats,
+): Promise<KnowledgeFileSummary> {
+  const ext = path.extname(target).toLowerCase()
+  const preview = BINARY_EXTS.has(ext)
+    ? `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
+    : (await fs.readFile(target, 'utf8').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140)
+  return {
+    path: rel,
+    name: path.basename(target),
+    ext,
+    scope,
+    sizeBytes: stat.size,
+    updatedAt: stat.mtime.toISOString(),
+    preview,
+  }
+}
+
+// Listing, vector indexing and cache invalidation must see the same scope and paths.
+export async function* knowledgeEntries(loc: KnowledgeLocation) {
+  for (const scope of ['book', 'collection'] as const) {
+    if (scope === 'collection' ? !loc.collectionDir : !loc.bookDir) continue
+    const base = scopeDir(loc, scope)
+    if (!(await entry(base))) continue
+    yield* walkKnowledge(base, base, scope)
+  }
+}
+
+type KnowledgeEntry = {
+  target: string
+  rel: string
+  scope: Scope
+  ext: string
+  stat: import('node:fs').Stats
+}
+
+async function* walkKnowledge(
+  base: string,
+  dir: string,
+  scope: Scope,
+): AsyncGenerator<KnowledgeEntry> {
+  const entries = await fs.readdir(dir, { withFileTypes: true })
+  for (const item of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+    if (item.name.startsWith('.')) continue
+    const target = path.join(dir, item.name)
+    if (item.isDirectory()) yield* walkKnowledge(base, target, scope)
+    else if (item.isFile()) {
+      const ext = path.extname(item.name).toLowerCase()
       if (!ALLOWED_EXTS.has(ext)) continue
-      const stat = await fs.stat(full)
-      if (stat.size > maxBytesForExt(ext)) continue
-      const rel = path.relative(rootDir, full).replace(/\\/g, '/')
-      let preview = ''
-      if (BINARY_EXTS.has(ext)) {
-        preview = `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
-      } else {
-        const raw = await fs.readFile(full, 'utf-8').catch(() => '')
-        preview = raw.replace(/\s+/g, ' ').trim().slice(0, 140)
-      }
-      results.push({
-        path: rel,
-        name: entry.name,
-        ext,
-        scope,
-        sizeBytes: stat.size,
-        updatedAt: stat.mtime.toISOString(),
-        preview,
-      })
+      const stat = await entry(target)
+      if (!stat || stat.size > maxBytesForExt(ext)) continue
+      yield { target, rel: path.relative(base, target).split(path.sep).join('/'), scope, ext, stat }
     }
   }
-  return results
 }
 
-export async function listKnowledgeFiles(
-  booksRoot: string,
-  bookId: string,
-): Promise<{ files: KnowledgeFileSummary[]; hasCollection: boolean }> {
-  const loc = await resolveBookLocation(booksRoot, bookId)
-  const bookFiles = await collectFromDir(
-    path.join(loc.bookDir, KNOWLEDGE_DIR_NAME),
-    path.join(loc.bookDir, KNOWLEDGE_DIR_NAME),
-    'book',
-  )
-  const collectionFiles = loc.collectionDir
-    ? await collectFromDir(
-        path.join(loc.collectionDir, KNOWLEDGE_DIR_NAME),
-        path.join(loc.collectionDir, KNOWLEDGE_DIR_NAME),
-        'collection',
-      )
-    : []
-
-  const files = [...collectionFiles, ...bookFiles].sort((a, b) =>
-    a.path.localeCompare(b.path, 'pt-BR'),
-  )
+export async function listKnowledgeFiles(booksRoot: string, bookId: LibraryTarget) {
+  const loc = await libraryLocation(booksRoot, bookId)
+  const files: KnowledgeFileSummary[] = []
+  for await (const { target, rel, scope, stat } of knowledgeEntries(loc))
+    files.push(await describe(target, rel, scope, stat))
+  files.sort((a, b) => a.path.localeCompare(b.path, 'pt-BR'))
   return { files, hasCollection: Boolean(loc.collectionDir) }
 }
 
 export async function readKnowledgeFile(
   booksRoot: string,
-  bookId: string,
+  bookId: LibraryTarget,
   relPath: string,
   requestedScope?: 'book' | 'collection',
   options?: ReadKnowledgeOptions,
 ): Promise<KnowledgeFileContent> {
-  const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
-  const target = resolveInsideDir(baseDir, relPath)
+  const {
+    scope,
+    target,
+    path: safeRel,
+  } = await locateRead(booksRoot, bookId, relPath, requestedScope)
   const stat = await fs.stat(target)
   const ext = path.extname(target).toLowerCase()
   const maxBytes = maxBytesForExt(ext)
@@ -252,7 +274,6 @@ export async function readKnowledgeFile(
     content = `[PDF: ${path.basename(target)}${pages ? ` · ${pages} páginas` : ''} | ${totalChars} caracteres]\n\n${rawText}`
   }
 
-  const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
   return {
     path: safeRel,
     name: path.basename(target),
@@ -271,12 +292,11 @@ export async function readKnowledgeFile(
 
 export async function readKnowledgeBinaryFile(
   booksRoot: string,
-  bookId: string,
+  bookId: LibraryTarget,
   relPath: string,
   requestedScope?: 'book' | 'collection',
 ): Promise<{ buffer: Buffer; name: string; ext: string }> {
-  const { baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
-  const target = resolveInsideDir(baseDir, relPath)
+  const { target } = await locateRead(booksRoot, bookId, relPath, requestedScope)
   const stat = await fs.stat(target)
   const ext = path.extname(target).toLowerCase()
   const maxBytes = maxBytesForExt(ext)
@@ -288,96 +308,146 @@ export async function readKnowledgeBinaryFile(
   return { buffer, name: path.basename(target), ext }
 }
 
-export async function saveKnowledgeBinaryFile(
-  booksRoot: string,
-  bookId: string,
-  relPath: string,
-  buffer: Buffer,
-  requestedScope?: 'book' | 'collection',
-): Promise<KnowledgeFileSummary> {
-  const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
-  const target = resolveInsideDir(baseDir, relPath)
+const filePath = z.string().trim().min(1)
+const scope = z.enum(['book', 'collection'])
+const revision = z.string().min(1)
+export const knowledgeSave = z.object({
+  path: filePath,
+  content: z.string(),
+  scope: scope.optional(),
+  encoding: z.enum(['base64', 'utf-8']).optional(),
+  createOnly: z.boolean().optional(),
+  expectedRevision: revision.optional(),
+})
+export const knowledgeMove = z.object({ path: filePath, expectedRevision: revision }).strict()
+type Write = {
+  action: 'save'
+  path: string
+  scope?: Scope
+  content: string | Buffer
+  createOnly?: boolean
+  expectedRevision?: string
+}
+type Move = { action: 'move'; path: string; expectedRevision: string }
+type Delete = { action: 'delete'; path: string; scope?: Scope; expectedRevision?: string }
+
+async function transfer(loc: LibraryLocation, source: string, rel: string) {
+  const destination = await locate(loc, rel, 'collection', true)
+  await fs.mkdir(path.dirname(destination.target), { recursive: true })
+  // Both directories belong to one collection. link is exclusive and publishes
+  // the complete original bytes, including Word and PDF, before removing the old name.
+  await fs.link(source, destination.target)
+  try {
+    await fs.unlink(source)
+  } catch (error) {
+    await fs.unlink(destination.target)
+    throw error
+  }
+  return destination
+}
+
+function payload(target: string, content: string | Buffer) {
   const ext = path.extname(target).toLowerCase()
-  const finalBuffer = ext === '.pdf' ? normalizePdfBuffer(buffer) : buffer
-  const maxBytes = maxBytesForExt(ext)
-  if (finalBuffer.length > maxBytes) {
-    throw new Error(`Arquivo excede o limite de ${Math.round(maxBytes / (1024 * 1024))} MB.`)
+  if (typeof content === 'string') {
+    if (wordFormat(target)) throw Error('Use o envio de arquivo para importar um documento Word.')
+    if (ext === '.pdf' && isBase64PdfString(content))
+      content = Buffer.from(content.trim().replace(/^data:application\/pdf;base64,/i, ''), 'base64')
   }
-  await fs.mkdir(path.dirname(target), { recursive: true })
-  if (wordFormat(target)) await extractTextFromWord(target, finalBuffer)
-  await fs.writeFile(target, finalBuffer)
-  const stat = await fs.stat(target)
-  const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
-  return {
-    path: safeRel,
-    name: path.basename(target),
-    ext,
-    scope,
-    sizeBytes: stat.size,
-    updatedAt: stat.mtime.toISOString(),
-    preview:
-      BINARY_EXTS.has(ext)
-        ? `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
-        : finalBuffer.toString('utf-8').replace(/\s+/g, ' ').trim().slice(0, 140),
+  const bytes = Buffer.isBuffer(content) ? content : Buffer.from(content)
+  const result = ext === '.pdf' ? normalizePdfBuffer(bytes) : bytes
+  if (result.length > maxBytesForExt(ext)) throw Error('Arquivo excede o limite permitido.')
+  return result
+}
+
+async function writeKnowledge(loc: LibraryLocation, op: Write | Move | Delete) {
+  const file = await locate(
+    loc,
+    op.path,
+    op.action === 'move' ? 'book' : (op.scope ?? (loc.bookDir ? 'book' : 'collection')),
+  )
+  const stat = await entry(file.target)
+  if (op.expectedRevision !== undefined && stat?.mtime.toISOString() !== op.expectedRevision)
+    throw new KnowledgeConflict('O arquivo mudou ou foi movido. Atualize antes de continuar.')
+  if (op.action === 'delete') {
+    await fs.rm(file.target, { force: true })
+    return { path: file.path, scope: file.scope }
   }
+  try {
+    if (op.action === 'move') {
+      if (!stat?.isFile()) throw Error('Arquivo não encontrado neste livro.')
+      if (stat.size > maxBytesForExt(path.extname(file.path).toLowerCase()))
+        throw Error('Arquivo excede o limite permitido.')
+      const moved = await transfer(loc, file.target, file.path)
+      return { file: await describe(moved.target, moved.path, moved.scope, stat) }
+    }
+    const bytes = payload(file.target, op.content)
+    if (wordFormat(file.target)) await extractTextFromWord(file.target, bytes)
+    await fs.mkdir(path.dirname(file.target), { recursive: true })
+    if (op.createOnly) await fs.writeFile(file.target, bytes, { flag: 'wx' })
+    else {
+      const temp = path.join(path.dirname(file.target), '.tmp-' + randomUUID())
+      try {
+        await fs.writeFile(temp, bytes, { flag: 'wx' })
+        await fs.rename(temp, file.target)
+      } finally {
+        await fs.rm(temp, { force: true })
+      }
+    }
+    return { file: await describe(file.target, file.path, file.scope, await fs.stat(file.target)) }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'EEXIST')
+      throw new KnowledgeConflict(
+        'Já existe um arquivo com esse caminho no destino. Nenhum arquivo foi substituído.',
+      )
+    throw err
+  }
+}
+
+export async function mutateKnowledge(
+  root: string,
+  bookId: LibraryTarget,
+  op: Write | Move | Delete,
+) {
+  return withLibraryWrite(root, bookId, async (loc) => {
+    const result = await writeKnowledge(loc, op)
+    const snapshot = await recordBookSnapshot(
+      loc.gitRoot,
+      'Knowledge · ' + op.action + ' · ' + op.path,
+    ).catch(() => undefined)
+    return { ok: true, ...result, snapshotHash: snapshot?.hash }
+  })
 }
 
 export async function saveKnowledgeFile(
-  booksRoot: string,
-  bookId: string,
-  relPath: string,
+  root: string,
+  bookId: LibraryTarget,
+  path: string,
   content: string,
-  requestedScope?: 'book' | 'collection',
-): Promise<KnowledgeFileSummary> {
-  const ext = path.extname(relPath).toLowerCase()
-  if (wordFormat(relPath.trim())) throw Error('Use o envio de arquivo para importar um documento Word.')
-  if (ext === '.pdf' && isBase64PdfString(content)) {
-    const cleaned = content.trim().replace(/^data:application\/pdf;base64,/i, '')
-    return saveKnowledgeBinaryFile(
-      booksRoot,
-      bookId,
-      relPath,
-      Buffer.from(cleaned, 'base64'),
-      requestedScope,
-    )
-  }
-  const byteLen = Buffer.byteLength(content, 'utf-8')
-  if (byteLen > MAX_KNOWLEDGE_FILE_BYTES) {
-    throw new Error('Conteúdo excede o limite de 2 MB por arquivo.')
-  }
-  const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
-  const target = resolveInsideDir(baseDir, relPath)
-  await fs.mkdir(path.dirname(target), { recursive: true })
-  await fs.writeFile(target, content, 'utf-8')
-  const stat = await fs.stat(target)
-  const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
-  return {
-    path: safeRel,
-    name: path.basename(target),
-    ext: path.extname(target).toLowerCase(),
-    scope,
-    sizeBytes: stat.size,
-    updatedAt: stat.mtime.toISOString(),
-    preview: content.replace(/\s+/g, ' ').trim().slice(0, 140),
-  }
+  scope?: Scope,
+) {
+  return (await mutateKnowledge(root, bookId, { action: 'save', path, content, scope })).file!
 }
-
+export async function saveKnowledgeBinaryFile(
+  root: string,
+  bookId: LibraryTarget,
+  path: string,
+  content: Buffer,
+  scope?: Scope,
+) {
+  return (await mutateKnowledge(root, bookId, { action: 'save', path, content, scope })).file!
+}
 export async function deleteKnowledgeFile(
-  booksRoot: string,
-  bookId: string,
-  relPath: string,
-  requestedScope?: 'book' | 'collection',
-): Promise<{ ok: boolean; path: string; scope: 'book' | 'collection' }> {
-  const { scope, baseDir } = await resolveScopeRootDir(booksRoot, bookId, requestedScope)
-  const target = resolveInsideDir(baseDir, relPath)
-  await fs.rm(target, { force: true })
-  const safeRel = path.relative(path.resolve(baseDir), target).replace(/\\/g, '/')
-  return { ok: true, path: safeRel, scope }
+  root: string,
+  bookId: LibraryTarget,
+  path: string,
+  scope?: Scope,
+) {
+  return mutateKnowledge(root, bookId, { action: 'delete', path, scope })
 }
 
 export async function searchKnowledgeFiles(
   booksRoot: string,
-  bookId: string,
+  bookId: LibraryTarget,
   query: string,
 ): Promise<
   Array<{

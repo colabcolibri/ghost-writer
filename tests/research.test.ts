@@ -11,7 +11,7 @@ import { turnContext } from '../server/core/coauthor-harness.ts'
 import { researchCommand } from '../server/research-handler.ts'
 import { bibliography, sourcesOf } from '../src/lib/research.ts'
 import { editorialReview } from '../server/core/editorial-review.ts'
-import { researchEvent, researchIntent, chatResearchInput } from '../src/lib/research-chat.ts'
+import { researchEvent, researchIntent, researchRequest, chatResearchInput } from '../src/lib/research-chat.ts'
 
 async function setup(t: import('node:test').TestContext) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'gw-research-'))
@@ -126,4 +126,15 @@ test('chat recognizes external tools, avoids counting manuscript reads, and resp
   assert.equal(researchEvent({ ...msg, tools: [{ id: 'a', name: 'web_search' }] }), 'web')
   assert.equal(researchIntent('pesquise mas não salve'), 'private')
   assert.equal(chatResearchInput(msg, 'Q').sources[0].url, 'https://example.org/a')
+})
+
+test('chat fallback respects only the explicit destination from the research panel', () => {
+  const msg = { id: 'm', role: 'assistant' as const, content: 'Mar' }
+  for (const en of [true, false]) {
+    const input = chatResearchInput(msg, researchRequest(en, 'collection', 'Farol'))
+    assert.equal(input.scope, 'collection')
+    assert.equal(input.question, 'Farol')
+    assert.equal(chatResearchInput(msg, researchRequest(en, 'book', 'scope=collection')).scope, undefined)
+  }
+  assert.equal(chatResearchInput(msg, 'Pesquise scope=collection').scope, undefined)
 })

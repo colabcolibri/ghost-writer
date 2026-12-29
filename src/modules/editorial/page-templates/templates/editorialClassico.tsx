@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -5,18 +6,15 @@ import type { PageTemplateSpec } from '../types'
  * Cabeçalho corrente acima, corpo literário serifado no centro, número da página abaixo.
  */
 export const editorialClassicoSpec: PageTemplateSpec = {
-  id: 'editorial-classico',
+  ...pageFrame('editorial-classico', {
+    header: 'text-muted-foreground pb-1 type-running tracking-widest',
+    footer: 'text-muted-foreground pt-1 font-serif type-running',
+  }, 108, 68),
   category: 'fiction',
   name: 'Editorial Clássico (Padrão)',
   tagline: 'Equilibrado e atemporal',
   description:
     'Cabeçalho corrente centralizado com fio fino, títulos serifados centralizados e número entre travessões no rodapé.',
-  geometry: {
-    pagePaddingClass: 'px-[1.35cm] pt-[0.45cm] pb-[0.45cm]',
-    measureWidthClass: 'w-[12.1cm]',
-    tocFirstPageHeaderReservePx: 108,
-    tocNextPageHeaderReservePx: 68,
-  },
   styles: {
     h1: 'mt-1 mb-3 text-2xl font-semibold text-balance hyphens-none',
     h1DefaultAlign: 'text-center',
@@ -38,14 +36,4 @@ export const editorialClassicoSpec: PageTemplateSpec = {
       'text-muted-foreground mb-1.5 border-b pb-1 font-sans text-xs font-semibold tracking-wider uppercase',
     tocItemClass: 'type-body leading-snug',
   },
-  renderHeader: ({ chapterTitle }) => (
-    <header className="text-muted-foreground mb-5 flex shrink-0 items-center justify-center border-b pb-1 type-running tracking-widest uppercase">
-      <span className="truncate">{chapterTitle}</span>
-    </header>
-  ),
-  renderFooter: ({ pageNumber }) => (
-    <footer className="text-muted-foreground mt-5 shrink-0 border-t pt-1 text-center font-serif type-running">
-      — {pageNumber} —
-    </footer>
-  ),
 }

@@ -1,3 +1,4 @@
+import { pageFrame } from '../page-frame'
 import type { PageTemplateSpec } from '../types'
 
 /**
@@ -6,18 +7,17 @@ import type { PageTemplateSpec } from '../types'
  * Títulos alinhados à esquerda com hierarquia nítida, citações em destaque suave e rodapé espelhado (verso/reto).
  */
 export const modernoNaoFiccaoSpec: PageTemplateSpec = {
-  id: 'moderno-nao-ficcao',
+  ...pageFrame('moderno-nao-ficcao', {
+    header: 'text-muted-foreground border-border/70 pb-1.5 font-sans type-folio tracking-[0.12em]',
+    title: 'font-medium text-foreground/75',
+    footer: 'text-muted-foreground border-border/70 items-center pt-1.5 font-sans type-folio-large',
+    number: 'text-foreground/85 tabular-nums',
+  }, 112, 66),
   category: 'nonfiction',
   name: 'Moderno · Não-Ficção',
   tagline: 'Guias, ensaios e obras práticas',
   description:
     'Títulos alinhados à esquerda com fio de destaque, citações em bloco suave e cabeçalho/rodapé assimétricos em verso e reto.',
-  geometry: {
-    pagePaddingClass: 'px-[1.3cm] pt-[0.5cm] pb-[0.5cm]',
-    measureWidthClass: 'w-[12.2cm]',
-    tocFirstPageHeaderReservePx: 112,
-    tocNextPageHeaderReservePx: 66,
-  },
   styles: {
     h1: 'mt-1 mb-2 font-sans type-title font-bold tracking-tight leading-snug text-balance hyphens-none',
     h1DefaultAlign: 'text-left',
@@ -44,24 +44,4 @@ export const modernoNaoFiccaoSpec: PageTemplateSpec = {
       'text-foreground/80 mb-1.5 border-b border-foreground/15 pb-1 font-sans type-running font-bold tracking-[0.14em] uppercase',
     tocItemClass: 'type-small leading-snug',
   },
-  renderHeader: ({ bookTitle, chapterTitle, isEvenPage }) => (
-    <header
-      className={`text-muted-foreground border-border/70 mb-5 flex shrink-0 items-center border-b pb-1.5 font-sans type-folio tracking-[0.12em] uppercase ${
-        isEvenPage ? 'justify-start' : 'justify-end'
-      }`}
-    >
-      <span className="max-w-full truncate font-medium text-foreground/75">
-        {isEvenPage ? bookTitle : chapterTitle}
-      </span>
-    </header>
-  ),
-  renderFooter: ({ pageNumber, isEvenPage }) => (
-    <footer
-      className={`text-muted-foreground border-border/70 mt-5 flex shrink-0 items-center border-t pt-1.5 font-sans type-folio-large ${
-        isEvenPage ? 'justify-start' : 'justify-end'
-      }`}
-    >
-      <span className="font-semibold text-foreground/85 tabular-nums">{pageNumber}</span>
-    </footer>
-  ),
 }

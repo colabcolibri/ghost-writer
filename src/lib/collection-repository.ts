@@ -63,6 +63,7 @@ export const collectionRepository = {
   async addTome(
     collectionId: string,
     input: {
+      format?: 'linear' | 'interactive'
       title: string
       subtitle?: string
       author?: string
