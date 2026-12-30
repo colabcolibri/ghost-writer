@@ -209,7 +209,7 @@ export async function retrieve(
         status: partial || snapshot.partial() ? 'partial' : 'ready',
         terms: words,
         items,
-        model: preset,
+        ...(preset ? { model: preset } : {}),
       }
     })
   } catch {
