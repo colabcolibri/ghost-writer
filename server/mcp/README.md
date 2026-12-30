@@ -85,6 +85,14 @@ O agente trabalha pelo volume autorizado. Consulte arquivos e pesquisas com o es
 
 A coleção é determinada pelo servidor. Em caso de conflito, consulte os dados novamente antes de continuar. Veja o [guia de conhecimento da coleção](../../docs/conhecimento-da-colecao.md).
 
+### Diretrizes e fichas da coleção
+
+- Leia `gw_get_collection_overview` e `gw_get_book_overview`. Use o contexto efetivo para escrever. Para mudar diretrizes da coleção a pedido do autor, envie `gw_mutate_collection` com `action=update`, `collectionId`, `expectedRevision` igual a `updatedAt` da coleção e somente os campos desejados de `agentContext`.
+- Consulte `gw_get_characters` ou `gw_get_concepts` para ler o catálogo efetivo. Use `gw_get_collection_characters` para consultar apenas as fichas compartilhadas dos dois tipos. Preserve `scope` e releia a ficha após conflito.
+- Para mover uma ficha local, use `gw_mutate_collection` com `action=share_entity`, `bookId`, `collectionId`, `entityId` e `expectedRevision` igual a `catalogRevision`. Confira os nomes das imagens após o movimento. A cópia pode ter recebido um sufixo.
+- Use `gw_mutate_entity` para fichas locais. Para uma ficha compartilhada, use `gw_mutate_collection` com `action=upsert_character`, `collectionId`, `character` e a revisão da ficha existente. Confirme com o autor o alcance da edição. Consulte `collectionReferences` em `gw_list_images` para obter os arquivos da coleção. Nunca deduza um vínculo pelo nome.
+- A interface usa `GET` e `POST` em `/api/books/:id/catalog` e `/api/collections/:id/catalog`. Os dois caminhos usam o mesmo serviço de fichas. Para as regras de precedência e saída de um volume, consulte [configurações da coleção](../../docs/configuracoes-da-colecao.md).
+
 ## Livro-jogo e Ghost Script
 
 Leia `format` em `gw_get_book_overview`. Para `interactive`, consulte `gw://guide/gamebook` ou `gw_read_skill_reference` com `skillId=gamebook` e `fileName=manual.md`. A [skill](../../skills/gamebook/SKILL.md) e o [manual](../../skills/gamebook/references/manual.md) descrevem o fluxo editorial.
@@ -93,7 +101,7 @@ Leia `format` em `gw_get_book_overview`. Para `interactive`, consulte `gw://guid
 - `gw_narrative_propose` recebe revision, summary e edits ou source integral. Use dryRun para conferir compilação, alertas e testes. A operação normal registra uma única proposta pendente para revisão no Writer. Ela não publica nem substitui o manuscrito.
 - No catálogo compacto use `gw_discover`, `gw_describe` e `gw_action`. A conexão HTTP global serve os manuais públicos. O conteúdo da obra depende da conexão assinada no escopo do projeto.
 
-O MCP e a API interna `/api/books/:id/narrative` usam os mesmos serviços do Writer. As operações de escrita ficam fora de `gw_execute`. No modo compacto chame-as com `gw_action`. A autorização segue o escopo do livro e dos volumes associados.
+O MCP e a API interna `/api/books/:id/narrative` usam os mesmos serviços do Writer. As operações de escrita ficam fora de `gw_execute`. No modo compacto do livro-jogo as cinco ferramentas de narrativa também aceitam chamadas diretas com `bookId`. Para ferramentas ocultas use `gw_action`. A autorização segue o escopo do livro e dos volumes associados.
 
 - Em `gw_narrative`, `history` pagina versões e `proposal` mostra a proposta pendente. Use `historyRevision` ou `proposalId` para examinar uma cópia sem alterar a fonte. Em `routes`, `note` é o cartão da escolha. Confira o resultado em `play` com `view.arrival`.
 - `gw_narrative_save` é para pedidos explícitos de gravação direta. Envie os mesmos dados do ensaio e seu `candidateRevision`. O servidor confere o conteúdo, os testes, a revisão salva e a ausência de proposta pendente. A versão anterior vai para o histórico. Em conflito, releia e valide novamente.
@@ -116,3 +124,9 @@ A API administrativa local usa `/api/mcp/connections`, com `?bookId=` opcional e
 Para HTTP, o autor pode iniciar o login com POST em `/oauth/start` e remover os tokens locais com POST em `/oauth/disconnect`. Ambos exigem `id` e `version`. O início retorna `authorizationUrl` e `state`. O navegador volta por GET em `/oauth/callback` com estado descartável vinculado à biblioteca, conexão, revisão e host local. A listagem administrativa informa `oauthConnected` e omite tokens. O coautor deve orientar o autor a concluir o login e autorizar ferramentas na interface. Nunca solicite tokens no chat.
 
 A inspeção admite até mil ferramentas. O envio aceita 32 mil caracteres JSON e o resultado até 128 mil. Uma falha ou resposta excedente pode ocorrer depois de uma alteração externa. Confira o destino antes de repetir. Os [testes](../../tests/external-mcp.test.ts) cobrem os dois transportes, autorização, herança, pausa, revisão do esquema e revogação.
+
+### Conferência de alterações no livro-jogo
+
+Use overview antes de editar. O campo passages contém a contagem, scenes contém a página e nextOffset aponta para a próxima. Confira pending e proposal antes de preparar mudanças relacionadas. O índice no contexto do agente não inclui prosa. Leia passage e suas vizinhas para edições locais ou todas as páginas de source para uma revisão integral.
+
+O retorno manuscriptStatus diferencia validated, proposed e saved. Confira removedScenes e removedTests, limitados aos primeiros 40 IDs de cada tipo. Se reusable for verdadeiro, a proposta ou gravação pode receber só bookId, revision, summary e candidateRevision. O processo mantém até 24 candidatos e 8 milhões de unidades UTF-16 por até 30 minutos, separados por diretório e revisão. Em caso de expiração ou reinício repita o ensaio. A operação final valida novamente a fonte, e a gravação direta confere testes e revisão. Releia as cenas alteradas após saved=true.

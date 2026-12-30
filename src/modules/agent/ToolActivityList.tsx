@@ -181,7 +181,10 @@ export function ToolActivityList({
     <div className="bg-surface/50 divide-y rounded-xl border border-border/70">
       {tools.map((tool) => {
         const expanded = Boolean(expandedIds[tool.id])
-        const isSubagent = isSubagentToolName(tool.name)
+        const outcome = toolOutcome(tool)
+        const failed = outcome === 'error' || outcome === 'denied'
+        const unconfirmed = !failed && tool.status === 'unconfirmed'
+        const isSubagent = !unconfirmed && isSubagentToolName(tool.name)
         const isAsyncLauncher = isAsyncLaunchSubagentToolName(tool.name)
         const linkedSubtask = isSubagent ? findLinkedSubtask(tool, subtasks) : undefined
         const subagentMeta = isSubagent ? extractSubagentInputMeta(tool) : undefined
@@ -197,14 +200,13 @@ export function ToolActivityList({
 
         const hasDetails = Boolean(tool.input || tool.output || tool.name || linkedSubtask)
         const duration = formatDuration(linkedSubtask?.durationMs ?? tool.durationMs)
-        const running = linkedStatus ? linkedStatus === 'running' : tool.status === 'running'
-        const outcome = toolOutcome(tool)
+        const running = !failed && (linkedStatus ? linkedStatus === 'running' : tool.status === 'running')
         const displayDetail =
           linkedSubtask?.title ||
           subagentMeta?.title ||
           subagentMeta?.role ||
           subagentMeta?.typeName ||
-          tool.detail
+          tool.detail || (unconfirmed ? tool.name : undefined)
         const statusBadge = linkedStatus ? subtaskBadgeMeta(linkedStatus, isEn) : null
 
         return (
@@ -214,7 +216,9 @@ export function ToolActivityList({
               onClick={() => hasDetails && toggle(tool.id)}
               className="hover:bg-accent/40 flex w-full items-center gap-2 px-3 py-2 text-left transition-colors cursor-pointer"
             >
-              {running ? (
+              {unconfirmed ? (
+                <Clock className="size-3.5 shrink-0 text-amber-600" />
+              ) : running ? (
                 <Loader2 className="text-primary size-3.5 shrink-0 animate-spin" />
               ) : outcome === 'denied' || outcome === 'error' || linkedStatus === 'error' || linkedStatus === 'cancelled' ? (
                 <XCircle className="size-3.5 shrink-0 text-rose-500" />
@@ -227,7 +231,7 @@ export function ToolActivityList({
               )}
 
               <span className="font-medium shrink-0">
-                {outcome === 'denied' ? (isEn ? 'Access denied' : 'Acesso bloqueado')
+                {unconfirmed ? (isEn ? 'Unconfirmed' : 'Sem confirmação') : outcome === 'denied' ? (isEn ? 'Access denied' : 'Acesso bloqueado')
                   : outcome === 'error' ? (isEn ? 'Operation failed' : 'Operação falhou')
                   : outcome === 'unknown' && tool.name.endsWith('gw_get_book_overview')
                     ? (isEn ? 'Requested book overview' : 'Solicitou visão geral do livro')

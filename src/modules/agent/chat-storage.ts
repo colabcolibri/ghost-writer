@@ -1,7 +1,7 @@
 import type { PendingChatAttachment } from '@ghost/ui/base'
 import type { AgentChatAttachment } from '@/lib/agent-repository'
 
-interface PersistedActiveRun {
+export interface PersistedActiveRun {
   runId: string
   threadId: string
   assistantMsgId: string
@@ -133,9 +133,11 @@ export function saveActiveRun(bookKey: string, run: PersistedActiveRun): void {
   }
 }
 
-export function clearActiveRun(bookKey: string): void {
+export function clearActiveRun(bookKey: string, runId: string): void {
+  if (loadActiveRun(bookKey)?.runId !== runId) return
   try {
     window.localStorage.removeItem(activeRunStorageKey(bookKey))
+    window.localStorage.removeItem(`atelie:agent-active-run:${bookKey}`)
   } catch {
     // ignore
   }

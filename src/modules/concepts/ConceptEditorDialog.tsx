@@ -35,6 +35,7 @@ interface ConceptEditorDialogProps {
   onOpenChange: (open: boolean) => void
   concept: CharacterProfile | null
   chapters: BookChapter[]
+  bookId?:string
   taxonomy?: NonfictionTaxonomyConfig
   defaultColorIndex?: number
   onSave: (concept: CharacterProfile) => Promise<void>
@@ -45,11 +46,13 @@ export function ConceptEditorDialog({
   onOpenChange,
   concept,
   chapters,
-  taxonomy,
+  taxonomy,bookId,
   defaultColorIndex = 0,
   onSave,
 }: ConceptEditorDialogProps) {
   const { locale } = useI18n()
+  const [error,setError]=useState('')
+  useEffect(()=>{if(open)setError('')},[open])
   const isEn = locale === 'en'
   const activeTaxonomy = resolveNonfictionTaxonomy(taxonomy, concept ? [concept] : undefined)
   const defaultKind = (activeTaxonomy.entityTypes[0]?.id || 'concept') as EntityKind
@@ -141,7 +144,7 @@ export function ConceptEditorDialog({
         notes: notes.trim(),
       })
       onOpenChange(false)
-    } finally {
+    } catch(e) {setError(e instanceof Error?e.message:String(e))} finally {
       setSaving(false)
     }
   }
@@ -167,6 +170,7 @@ export function ConceptEditorDialog({
       maxWidthClass="max-w-2xl"
       footer={
         <>
+          {error && <p className="text-destructive mr-auto text-xs" role="alert">{error}</p>}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {isEn ? 'Cancel' : 'Cancelar'}
           </Button>
@@ -177,6 +181,7 @@ export function ConceptEditorDialog({
       }
     >
       <form id="concept-editor-form" onSubmit={handleSubmit} className="space-y-4">
+        {concept?.scope==='collection' && <p className="rounded-lg bg-muted p-3 text-sm">{isEn?'Shared entry. Changes apply to the entire collection.':'Ficha compartilhada. As alterações valem para toda a coleção.'}</p>}
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="concept-name">{isEn ? 'Title / Name' : 'Nome'}</Label>
@@ -218,7 +223,9 @@ export function ConceptEditorDialog({
         <div className="grid gap-3.5 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label>{isEn ? 'Introduced in chapter' : 'Capítulo introdutório'}</Label>
-            <Select value={introducedInChapterId} onValueChange={(v) => v !== null && setIntroducedInChapterId(v)}>
+            {concept?.introducedInBookId && concept.introducedInBookId!==bookId ?
+              <p className="text-sm">{isEn?'Managed in the original volume':'Gerenciado no volume de origem'} · {concept.introducedInBookId}</p> :
+              <Select value={introducedInChapterId} onValueChange={(v) => v !== null && setIntroducedInChapterId(v)}>
               <SelectTrigger className="w-full [&>span]:truncate">
                 <SelectValue />
               </SelectTrigger>
@@ -232,7 +239,7 @@ export function ConceptEditorDialog({
                   </SelectItem>
                 ))}
               </SelectContent>
-            </Select>
+            </Select>}
           </div>
 
           <div className="space-y-1.5">

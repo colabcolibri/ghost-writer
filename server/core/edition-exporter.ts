@@ -1,3 +1,4 @@
+import { withBookStructure } from '../../src/lib/book-structure.ts'
 import { buildZipBuffer, type ZipEntryInput } from '@ghost/engine'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -13,7 +14,7 @@ export async function exportEdition({ booksRoot, bookId }: ExportReaderOptions) 
     if (!real.startsWith(root + path.sep)) throw Error('invalid_path')
     return fs.readFile(real)
   }
-  const meta = JSON.parse((await read('book.json')).toString()) as BookMetaFile & {
+  const meta = withBookStructure(JSON.parse((await read('book.json')).toString())) as BookMetaFile & {
     language?: string
     coverConfig?: { imageName?: string }
     translations?: Array<{ code: string; title?: string; chapterTitles?: Record<string, string> }>

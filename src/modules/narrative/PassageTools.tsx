@@ -1,3 +1,4 @@
+import { ChoiceAvailability, type Availability } from './ChoiceAvailability'
 import { useState } from 'react'
 import { AppDialog, Button, Input, Textarea } from '@/components'
 import { Plus } from 'lucide-react'
@@ -21,6 +22,7 @@ export function AddChoice({
   disabled,
 }: Props & { disabled?: boolean }) {
   const [open, show] = useState(false)
+  const [availability, change] = useState<Availability>({ once: false })
   const [target, pick] = useState('-')
   const [error, warn] = useState('')
   const nodes = sections(source)
@@ -37,11 +39,14 @@ export function AddChoice({
         next.id,
         String(form.get('label')),
         String(form.get('note') ?? '').trim(),
+        availability,
       )
       compile(linked)
       edit(linked)
       show(false)
-      select(form.has('stay') ? id : next.id)
+      select(
+        (e.nativeEvent as SubmitEvent).submitter?.getAttribute('name') === 'stay' ? id : next.id,
+      )
     } catch (error) {
       warn(error instanceof Error ? error.message : String(error))
     }
@@ -52,6 +57,7 @@ export function AddChoice({
         size="sm"
         disabled={disabled}
         onClick={() => {
+          change({ once: false })
           pick('-')
           warn('')
           show(true)
@@ -74,15 +80,18 @@ export function AddChoice({
             <Button variant="outline" onClick={() => show(false)}>
               {en ? 'Cancel' : 'Cancelar'}
             </Button>
+            <Button variant="outline" type="submit" name="stay" form={'branch-' + id}>
+              {en ? 'Add and stay here' : 'Adicionar e ficar aqui'}
+            </Button>
             <Button type="submit" form={'branch-' + id}>
-              {en ? 'Add choice' : 'Adicionar escolha'}
+              {en ? 'Add and open scene' : 'Adicionar e abrir cena'}
             </Button>
           </>
         }
       >
         <form className="space-y-4 pb-4 text-sm" id={'branch-' + id} onSubmit={submit}>
           <label className="block space-y-1.5 font-medium">
-            <span>{en ? 'Choice shown to the reader' : 'Escolha que o leitor verá'}</span>
+            <span>{en ? '1. Action shown to readers' : '1. Ação que o leitor pode escolher'}</span>
             <Input
               name="label"
               required
@@ -91,7 +100,7 @@ export function AddChoice({
             />
           </label>
           <GuidedSelect
-            ariaLabel={en ? 'Where does it lead?' : 'Para onde essa escolha leva?'}
+            ariaLabel={en ? '2. Where does it lead?' : '2. Para onde essa escolha leva?'}
             help={
               en
                 ? 'Create a new scene or reuse one to join different paths.'
@@ -123,6 +132,7 @@ export function AddChoice({
               />
             </label>
           )}
+          <ChoiceAvailability value={availability} change={change} en={en} />
           <details>
             <summary className="cursor-pointer font-medium">
               {en ? 'Arrival note (optional)' : 'Nota de chegada (opcional)'}
@@ -138,16 +148,10 @@ export function AddChoice({
               placeholder={en ? 'What did this choice change?' : 'O que essa escolha mudou?'}
             />
           </details>
-          <label className="flex items-center gap-2">
-            <input type="checkbox" name="stay" />
+          <p className="rounded-lg bg-muted/40 p-3 text-xs leading-relaxed text-muted-foreground">
             {en
-              ? 'Stay here to add another choice'
-              : 'Ficar nesta cena para adicionar outra escolha'}
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {en
-              ? 'By default the editor opens the destination so you can keep writing.'
-              : 'O editor abre a cena de destino para você continuar escrevendo, a menos que marque a opção acima.'}
+              ? 'Stay here to offer another choice or open the destination to write what happens next.'
+              : 'Fique aqui para criar outra escolha ou abra a cena de destino para escrever a continuação.'}
           </p>
           {error && (
             <p role="alert" className="text-destructive">

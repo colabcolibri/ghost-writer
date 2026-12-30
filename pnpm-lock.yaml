@@ -358,15 +358,15 @@ packages:
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
   '@ghost/docs@file:vendor/ghost-docs.tgz':
-    resolution: {integrity: sha512-TSH3x6ykoeIRy3vo0UdoY14yEB0nlqkRwlnh5w618vq5pDo+l4/mlbGtkeLbFQPIaC/93+qQw1gPvKDGWKa/Lw==, tarball: file:vendor/ghost-docs.tgz}
+    resolution: {integrity: sha512-w5gQlWnfNbRG8zE77k0WW7I7VGCr+kPqNaY/FMi9Q0d0ai00QS+Vh5SrJynSGMCMf+4BcYp3zy86uITbAc49Fw==, tarball: file:vendor/ghost-docs.tgz}
     version: 0.1.0-writer
 
   '@ghost/engine@file:vendor/ghost-engine.tgz':
-    resolution: {integrity: sha512-uBVsj4c2yRNZwn1ljY/HSXOgUJPdEHhSutPpww/6ZAUVIm0RCoj0FWr2V08rZaW3KzhbPa7ACF2j31E6NpkBsA==, tarball: file:vendor/ghost-engine.tgz}
+    resolution: {integrity: sha512-fZZP3strQGlByZq9Vq4lb+WG315PfsuEQXhNAzqGHNRm7C14aDJNHZPhLiHPsSxGvCDb15n3mPwSaK/87P0Krw==, tarball: file:vendor/ghost-engine.tgz}
     version: 0.1.0-writer
 
   '@ghost/ui@file:vendor/ghost-ui.tgz':
-    resolution: {integrity: sha512-vfP/dr0zCte3zV6Ea6h3gyeUXY4urDOzaXxhHZOnmxAtBcN3aG7nXZXboHtWivUDsxZbmqkuAKup8BnhqrDasg==, tarball: file:vendor/ghost-ui.tgz}
+    resolution: {integrity: sha512-y+Wd/EUAmYNzHF/lXqod67ZkH0qyKa9HyjW6DZVaIs0YVrgKp8qr1WpNzXpMMLdAQVvyPmc/ekYRmUApPg89LQ==, tarball: file:vendor/ghost-ui.tgz}
     version: 0.1.0-writer
     peerDependencies:
       react: ^19.0.0

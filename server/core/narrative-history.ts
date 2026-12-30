@@ -1,3 +1,4 @@
+import { listFileHistory, readFileVersion } from '@ghost/engine'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -67,4 +68,22 @@ export async function historicalSource(dir: string, revision: string) {
   } finally {
     await file.close()
   }
+}
+
+export async function manuscriptHistory(dir: string, root: string) {
+  const [backups, commits] = await Promise.allSettled([
+    versions(dir),
+    listFileHistory(root, path.join(dir, 'narrative.ghost')),
+  ])
+  return {
+    versions: backups.status === 'fulfilled' ? backups.value : [],
+    git: commits.status === 'fulfilled' ? commits.value : [],
+    gitUnavailable: commits.status === 'rejected',
+    backupsUnavailable: backups.status === 'rejected',
+  }
+}
+
+export async function manuscriptAtCommit(dir: string, root: string, hash: string) {
+  const source = await readFileVersion(root, path.join(dir, 'narrative.ghost'), hash)
+  return { source, revision: chapterRevision(source) }
 }

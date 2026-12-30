@@ -1,11 +1,19 @@
+import { ContextSources } from './ContextSources'
+import { useConversationHistory } from './use-conversation-history'
+import { manuscriptMessage } from '@/lib/manuscript-message'
+import {ManuscriptPicker,useManuscript} from './ManuscriptContext'
+import { activityLabel, manuscriptResult } from './manuscript-result'
+import { newRunId } from '@/lib/agent-run'
+import { useAgentRun } from './use-agent-run'
+import { RunNotice } from './RunNotice'
 import {gamebookPrompts} from '@/lib/gamebook-prompts'
 import { ChatResearch } from '../research/ChatResearch'
 import { useChatScroll } from './use-chat-scroll'
 import {CoauthorTools,type SkillChoice} from './CoauthorTools'
 import { CoauthorSettings } from './CoauthorSettings'
-import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, saveActiveRun, clearActiveRun } from './chat-storage'
+import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, clearActiveRun } from './chat-storage'
 import { Proposals } from './Proposals'
-import { resumePrompt } from './conversation'
+import { resumePrompt, recoveryPrompt } from './conversation'
 import { CoauthorNavigation, type AgentView } from './CoauthorNavigation'
 import { useCoauthorWindow } from './use-coauthor-window'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -51,24 +59,19 @@ import { useI18n } from '@/i18n'
 import {
   buildMessageExcerpt,
   buildQuotedMessagesPrompt,
-  deriveThreadTitle,
   loadAgentPrefs,
-  CHAT_SCOPE_VERSION,
-  loadAgentThreads,
   loadCachedModels,
   saveAgentPrefs,
-  finalizeChatMessage,
-  saveAgentThreads,
   saveCachedModels,
   type ChatMessage,
   type QuotedChatMessage,
   type SavedAgentThread,
 } from '@/lib/agent-chat-store'
 import {
+  AgentRequestError,
   agentRepository,
   type AgentChatAttachment,
   type AgentModelOption,
-  type AgentStreamEvent,
   type AgentProviderId,
   type AgentProviderStatus,
   type AgentSubtaskRecord,
@@ -152,9 +155,9 @@ export function StudioAgentDrawer({
   )
   const historyListOpen = view === 'history'
   const subtasksPanelOpen = view === 'tasks'
+  const {selection,change,studio}=useManuscript()
   const [includeContext, setIncludeContext] = useState(true)
 
-  const [savedThreads, setSavedThreads] = useState<SavedAgentThread[]>([])
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null)
   const [chosen,setChosen]=useState<SkillChoice>()
   useEffect(()=>setChosen(undefined),[activeThreadId,bookKey,includeContext])
@@ -166,6 +169,8 @@ export function StudioAgentDrawer({
   const [draft, setDraft] = useState<string>(() => loadDraft(bookKey))
   const [dictationListening, setDictationListening] = useState(false)
   const [streaming, setStreaming] = useState(false)
+  const history=useConversationHistory(bookKey,streaming,open&&historyListOpen)
+  const receipts = useMemo(() => new Map(history.threads.find(t=>t.id===activeThreadId)?.messages.map(m=>[m.id,m.receipt])),[history.threads,activeThreadId])
   useEffect(() => {
     onStreamingChange(streaming)
     return () => onStreamingChange(false)
@@ -175,9 +180,7 @@ export function StudioAgentDrawer({
   )
   const [userName, setUserName] = useState('')
   const [userRole, setUserRole] = useState('')
-  const abortRef = useRef<AbortController | null>(null)
-  const activeRunIdRef = useRef<string | null>(null)
-  const pageUnloadingRef = useRef(false)
+  const {follow,stop:handleStop} = useAgentRun(bookKey,setMessages,setSessionId,setStreaming,reload)
   const { bottomRef, showScrollToBottom, jumpToEnd } = useChatScroll(
     open && !focusMode, !historyListOpen && view !== 'activity', activeThreadId,
   )
@@ -244,186 +247,31 @@ export function StudioAgentDrawer({
     [providerId],
   )
 
-  const applyStreamEvent = useCallback((assistantMsgId: string, event: AgentStreamEvent) => {
-    if (event.type === 'session') {
-      setSessionId(event.sessionId)
-      return
-    }
-    if (event.type === 'tool') {
-      setMessages((prev) =>
-        prev.map((m) => {
-          if (m.id !== assistantMsgId) return m
-          const existing = m.tools || []
-          if (event.stepId) {
-            const idx = existing.findIndex((tItem) => tItem.stepId === event.stepId)
-            if (idx >= 0) {
-              const nextTools = [...existing]
-              nextTools[idx] = {
-                ...nextTools[idx],
-                name: event.name || nextTools[idx].name,
-                detail: event.detail ?? nextTools[idx].detail,
-                status: event.status ?? nextTools[idx].status,
-                input: event.input ?? nextTools[idx].input,
-                output: event.output ?? nextTools[idx].output,
-                durationMs: event.durationMs ?? nextTools[idx].durationMs,
-              }
-              return { ...m, tools: nextTools }
-            }
-          }
-          return {
-            ...m,
-            tools: [
-              ...existing,
-              {
-                id: createId('tool'),
-                stepId: event.stepId,
-                name: event.name,
-                detail: event.detail,
-                status: event.status,
-                input: event.input,
-                output: event.output,
-                durationMs: event.durationMs,
-              },
-            ],
-          }
-        }),
-      )
-      return
-    }
-    if (event.type === 'text') {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantMsgId ? { ...m, content: `${m.content}${event.delta}` } : m,
-        ),
-      )
-      return
-    }
-    if (event.type === 'error') {
-      setMessages((prev) =>
-        prev.map((m) =>
-          m.id === assistantMsgId ? finalizeChatMessage(m, { error: event.message }) : m,
-        ),
-      )
-      return
-    }
-    if (event.type === 'done') {
-      if (event.sessionId) setSessionId(event.sessionId)
-      setMessages((prev) =>
-        prev.map((m) => (m.id === assistantMsgId ? finalizeChatMessage(m,{researchComplete:m.researchComplete===false&&!m.error}) : m)),
-      )
-    }
-  }, [])
-
-  // Load saved threads when book changes & re-attach to any running background agent
-  useEffect(() => {
-    setDraft(loadDraft(bookKey))
-    abortRef.current?.abort()
-    abortRef.current = null
-    activeRunIdRef.current = null
-
-    const loaded = loadAgentThreads(bookKey)
-    setSavedThreads(loaded)
-
-    const pendingRun = loadActiveRun(bookKey)
-    const savedThreadId = loadActiveThreadId(bookKey)
-    const targetThread =
-      (pendingRun && loaded.find((tr) => tr.id === pendingRun.threadId)) ||
-      (savedThreadId && loaded.find((tr) => tr.id === savedThreadId)) ||
-      loaded[0] ||
-      null
-
-    if (!targetThread) {
-      setActiveThreadId(null)
-      setSessionId(undefined)
-      setMessages([])
-      setStreaming(false)
-      if (pendingRun) clearActiveRun(bookKey)
-      return
-    }
-
-    setActiveThreadId(targetThread.id)
-    setSessionId(targetThread.sessionId)
-
-    const hasMatchingRun =
-      pendingRun &&
-      pendingRun.threadId === targetThread.id &&
-      targetThread.messages.some((m) => m.id === pendingRun.assistantMsgId)
-
-    if (!hasMatchingRun) {
-      setMessages(targetThread.messages.map((m) => (m.streaming ? { ...m, streaming: false } : m)))
-      setStreaming(false)
-      if (pendingRun) clearActiveRun(bookKey)
-      return
-    }
-
-    // Reset the target assistant message before replaying buffered SSE events
-    setMessages(
-      targetThread.messages.map((m) =>
-        m.id === pendingRun.assistantMsgId
-          ? { ...m, content: '', tools: [], error: undefined, streaming: true }
-          : m.streaming
-            ? { ...m, streaming: false }
-            : m,
-      ),
-    )
-    setStreaming(true)
-    activeRunIdRef.current = pendingRun.runId
-
-    const controller = new AbortController()
-    abortRef.current = controller
-
-    void (async () => {
-      try {
-        const result = await agentRepository.attachRunStream(
-          pendingRun.runId,
-          (event) => applyStreamEvent(pendingRun.assistantMsgId, event),
-          controller.signal,
-        )
-        if (result === 'not_found') {
-          clearActiveRun(bookKey)
-        } else {
-          clearActiveRun(bookKey)
-        }
-      } catch (err) {
-        if ((err as Error).name !== 'AbortError') {
-          clearActiveRun(bookKey)
-        }
-      } finally {
-        if (abortRef.current === controller) {
-          abortRef.current = null
-          activeRunIdRef.current = null
-          setStreaming(false)
-          setMessages((prev) =>
-            prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)),
-          )
-        }
-      }
-    })()
-
-    return () => {
-      controller.abort()
-    }
-  }, [bookKey, applyStreamEvent])
-
-  useEffect(() => {
-    const handleBeforeUnload = () => {
-      pageUnloadingRef.current = true
-      abortRef.current?.abort()
-    }
-    window.addEventListener('beforeunload', handleBeforeUnload)
-    return () => {
-      window.removeEventListener('beforeunload', handleBeforeUnload)
-      abortRef.current?.abort()
-    }
-  }, [])
+  // The server owns the transcript. A browser marker only identifies the last open view.
+  const initialized = useRef(false)
+  const [historyReady,setHistoryReady]=useState(false)
+  useEffect(()=>{
+    if(!history.ready || initialized.current)return
+    initialized.current=true
+    const pending=loadActiveRun(bookKey)
+    const preferred=pending?.threadId??loadActiveThreadId(bookKey)
+    const target=history.threads.find(t=>t.id===preferred)??history.threads[0]
+    const rows=target?.messages??[]
+    setActiveThreadId(target?.id??null)
+    setMessages(rows)
+    setHistoryReady(true)
+    const last=rows.at(-1)
+    if(target&&last?.streaming&&last.runId)void follow(target.id,last)
+    else if(pending&&!history.failed)clearActiveRun(bookKey,pending.runId)
+  },[history.ready,history.threads,history.failed,bookKey,follow])
 
   useEffect(() => {
     setPendingAttachments(loadDraftAttachments(bookKey))
   }, [bookKey])
 
   useEffect(() => {
-    saveActiveThreadId(bookKey, activeThreadId)
-  }, [bookKey, activeThreadId])
+    if(historyReady)saveActiveThreadId(bookKey, activeThreadId)
+  }, [bookKey, activeThreadId,historyReady])
 
   useEffect(() => {
     saveDraft(bookKey, draft)
@@ -433,33 +281,20 @@ export function StudioAgentDrawer({
     saveDraftAttachments(bookKey, pendingAttachments)
   }, [bookKey, pendingAttachments])
 
-  // Persist active thread whenever messages or sessionId change
-  useEffect(() => {
-    if (!activeThreadId || messages.length === 0) return
-    const firstUser = messages.find((m) => m.role === 'user')
-    const title = firstUser
-      ? deriveThreadTitle(firstUser.content, firstUser.displayLabel)
-      : t('agent.newChat')
-    const now = new Date().toISOString()
-
-    setSavedThreads((prev) => {
-      const existing = prev.find((tr) => tr.id === activeThreadId)
-      const updated: SavedAgentThread = {
-        id: activeThreadId,
-        bookId: bookKey,
-        scopeVersion: CHAT_SCOPE_VERSION,
-        title: existing?.title || title,
-        providerId,
-        model,
-        sessionId,
-        updatedAt: now,
-        messages,
-      }
-      const next = [updated, ...prev.filter((tr) => tr.id !== activeThreadId)]
-      saveAgentThreads(bookKey, next)
-      return next
-    })
-  }, [activeThreadId, messages, sessionId, providerId, model, bookKey, t])
+  useEffect(()=>{
+    if(streaming||!historyReady||history.failed||!activeThreadId)return
+    if(history.deleted.includes(activeThreadId)){
+      setActiveThreadId(null)
+      setSessionId(undefined)
+      setMessages([])
+      change([])
+      return
+    }
+    const saved=history.threads.find(t=>t.id===activeThreadId)
+    const last=saved?.messages.at(-1)
+    if(last?.runId&&!last.streaming)clearActiveRun(bookKey,last.runId)
+    if(saved&&last&&!last.streaming&&messages.at(-1)?.recovery&&last.id===messages.at(-1)?.id&&!last.recovery)setMessages(saved.messages)
+  },[history.threads,history.deleted,history.failed,historyReady,activeThreadId,streaming,bookKey,change,messages])
 
   const refreshProviders = useCallback(async () => {
     const check = ++providerCheck.current
@@ -550,18 +385,6 @@ export function StudioAgentDrawer({
 
   const isProviderReady = Boolean(activeProvider?.installed && activeProvider?.authenticated)
 
-  const handleStop = useCallback(() => {
-    if (activeRunIdRef.current) {
-      void agentRepository.stopRun(activeRunIdRef.current)
-      activeRunIdRef.current = null
-    }
-    clearActiveRun(bookKey)
-    abortRef.current?.abort()
-    abortRef.current = null
-    setStreaming(false)
-    setMessages((prev) => prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)))
-  }, [bookKey])
-
   const sendMessage = useCallback(
     async (
       promptText: string,
@@ -569,6 +392,7 @@ export function StudioAgentDrawer({
       attachments?: AgentChatAttachment[],
       quotes?: QuotedChatMessage[],
       skill?:SkillChoice,
+      sectionIds?:string[],
     ) => {
       const clean = promptText.trim()
       const validAttachments = attachments && attachments.length > 0 ? attachments : undefined
@@ -612,89 +436,36 @@ export function StudioAgentDrawer({
       const userMsgId = createId('msg')
       const assistantMsgId = createId('msg')
 
-      setMessages((prev) => [
+      const runId = newRunId()
+      const answer: ChatMessage = {
+        id: assistantMsgId, runId, received: 0,
+        role: 'assistant', contextPaused:!includeContext, content: '', tools: [], streaming: true,
+        researchBook: includeContext ? context.bookId : undefined,
+        researchChapter: includeContext ? context.chapterId : undefined,
+        researchComplete: includeContext ? false : undefined,
+      }
+      setMessages(prev => [
         ...prev,
-        {
-          id: userMsgId,
-          role: 'user',
-          content: clean,
-          displayLabel,
-          quotedMessages: validQuotes,
-          attachments: validAttachments,
-        },
-        {
-          id: assistantMsgId,
-          role: 'assistant',
-          content: '',
-          tools: [],
-          researchBook: includeContext ? context.bookId : undefined,
-          researchChapter:includeContext?context.chapterId:undefined,
-          researchComplete:includeContext?false:undefined,
-          streaming: true,
-        },
+        {id:userMsgId,role:'user',contextPaused:!includeContext,content:clean,displayLabel,quotedMessages:validQuotes,attachments:validAttachments},
+        answer,
       ])
       setDraft('')
       jumpToEnd()
-      setStreaming(true)
-
-      const runId = createId('run')
-      activeRunIdRef.current = runId
-      saveActiveRun(bookKey, { runId, threadId, assistantMsgId })
-
-      const controller = new AbortController()
-      abortRef.current = controller
-
-      try {
-        if(!await beforeSend()) throw Error(t('app.saveError'))
-        controller.signal.throwIfAborted()
-        await agentRepository.streamChat(
-          {
-            runId,
-            providerId,
-            model: model !== 'auto' ? model : undefined,
-            prompt: resumePrompt(effectivePrompt,messages,includeContext && !sessionId),
-            sessionId: includeContext ? sessionId : undefined,
-            scopeBookId: context.bookId,
-            skillId:includeContext?skill?.slug:undefined,
-            context: includeContext
-              ? { ...context, threadId, locale }
-              : { threadId, locale },
-            attachments: validAttachments,
-          },
-          (event) => applyStreamEvent(assistantMsgId, event),
-          controller.signal,
-        )
-        clearActiveRun(bookKey)
-      } catch (err) {
-        const isAbortOrUnload =
-          pageUnloadingRef.current || (err instanceof Error && err.name === 'AbortError')
-        if (!isAbortOrUnload) {
-          clearActiveRun(bookKey)
-          const rawMsg = err instanceof Error ? err.message : t('agent.streamError')
-          const isStreamDisconnect = /error in input stream|network error|failed to fetch|load failed/i.test(
-            rawMsg,
-          )
-          const message = isStreamDisconnect
-            ? isEn
-              ? 'Connection to the server was interrupted (possible GW restart). You can continue normally.'
-              : 'Conexão com o servidor interrompida (possível reinício do GW). Você pode continuar normalmente.'
-            : rawMsg
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantMsgId ? finalizeChatMessage(m, { error: message }) : m,
-            ),
-          )
-        }
-      } finally {
-        if (abortRef.current === controller) {
-          abortRef.current = null
-          activeRunIdRef.current = null
-          setStreaming(false)
-          setMessages((prev) =>
-            prev.map((m) => (m.streaming ? finalizeChatMessage(m) : m)),
-          )
-        }
-      }
+      await follow(threadId,answer,async (receive,signal) => {
+        if (!await beforeSend().catch(()=>false)) throw new AgentRequestError(t('app.saveError'),409)
+        signal.throwIfAborted()
+        await agentRepository.streamChat({
+          runId,providerId,
+          turn:{id:userMsgId,answerId:assistantMsgId,previousId:messages.at(-1)?.id??null,content:clean,displayLabel,quotedMessages:validQuotes},
+          model: model !== 'auto' ? model : undefined,
+          prompt: resumePrompt(effectivePrompt,messages,includeContext && !sessionId),
+          sessionId: includeContext ? sessionId : undefined,
+          scopeBookId: context.bookId,
+          skillId:includeContext?skill?.slug:undefined,
+          context: includeContext ? { ...context, sectionIds, threadId, locale } : { threadId, locale },
+          attachments: validAttachments,
+        },receive,signal)
+      })
     },
     [
       activeThreadId,
@@ -705,7 +476,7 @@ export function StudioAgentDrawer({
       loadingModels,
       refreshModels,
       handleSelectModel,
-      sessionId, messages, beforeSend,
+      sessionId, messages, beforeSend, follow,
       includeContext,
       context,
       locale,
@@ -737,7 +508,8 @@ export function StudioAgentDrawer({
   )
 
   function handleNewConversation() {
-    handleStop()
+    if (streaming) return
+    change([])
     setActiveThreadId(null)
     setSessionId(undefined)
     setMessages([])
@@ -745,20 +517,24 @@ export function StudioAgentDrawer({
   }
 
   function handleSelectSavedThread(thread: SavedAgentThread) {
-    handleStop()
+    if (thread.id === activeThreadId && thread.messages.at(-1)?.id===messages.at(-1)?.id && !messages.at(-1)?.recovery) return onViewChange('chat')
+    if (streaming) return
+    change([])
     setActiveThreadId(thread.id)
     setSessionId(thread.sessionId)
     setMessages(thread.messages)
+    const last=thread.messages.at(-1)
+    if(last?.streaming&&last.runId)void follow(thread.id,last)
     onViewChange('chat')
   }
 
-  function handleDeleteSavedThread(id: string) {
-    setSavedThreads((prev) => {
-      const next = prev.filter((tr) => tr.id !== id)
-      saveAgentThreads(bookKey, next)
-      return next
-    })
+  async function handleDeleteSavedThread(id: string) {
+    if (streaming && id === activeThreadId) return
+    if(bookKey!=='__global__'&&!await history.remove(id))return
+    const pending = loadActiveRun(bookKey)
+    if (pending?.threadId === id) clearActiveRun(bookKey, pending.runId)
     if (activeThreadId === id) {
+      change([])
       setActiveThreadId(null)
       setSessionId(undefined)
       setMessages([])
@@ -837,7 +613,7 @@ export function StudioAgentDrawer({
     .map((a) => a.attachment)
 
   function handleSendFromComposer(content: string): boolean {
-    if (hasUploadingAttachments) return false
+    if (!historyReady || history.failed || streaming || hasUploadingAttachments || (includeContext && studio?.waiting)) return false
     if (!content.trim() && readyAttachments.length === 0) return false
     if (!isProviderReady) return false
     const attachmentsToSend = readyAttachments.length > 0 ? [...readyAttachments] : undefined
@@ -849,7 +625,9 @@ export function StudioAgentDrawer({
     setPendingAttachments([])
     const quotesToSend = quotedMessages.length > 0 ? [...quotedMessages] : undefined
     setQuotedMessages([])
-    void sendMessage(content, undefined, attachmentsToSend, quotesToSend,chosen)
+    const {prompt,label} = manuscriptMessage(content, selection, gamebook, isEn, includeContext)
+    if (label !== undefined) change([])
+    void sendMessage(prompt, label, attachmentsToSend, quotesToSend, chosen,label?[...new Set(selection.map(s=>s.id))]:undefined)
     return true
   }
 
@@ -900,7 +678,7 @@ export function StudioAgentDrawer({
                     size="icon"
                     className="size-7"
                     title={t('agent.newChat')} aria-label={t('agent.newChat')}
-                    onClick={handleNewConversation}
+                    disabled={streaming} onClick={handleNewConversation}
                   >
                     <MessageSquarePlus className="size-3.5" />
                   </Button>
@@ -1126,27 +904,31 @@ export function StudioAgentDrawer({
             <div className="space-y-2 p-4">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground text-xs font-medium">
-                  {t('agent.savedThreads')} ({savedThreads.length})
+                  {t('agent.savedThreads')} ({history.threads.length})
                 </span>
                 <Button
                   type="button"
                   size="sm"
                   variant="outline"
                   className="h-7 gap-1 px-2 text-xs"
-                  onClick={handleNewConversation}
+                  disabled={streaming} onClick={handleNewConversation}
                 >
                   <MessageSquarePlus className="size-3.5" />
                   {t('agent.newChat')}
                 </Button>
               </div>
 
-              {savedThreads.length === 0 ? (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground" role="status">
+                <span>{history.failed?(isEn?'Sync failed. Local copies kept.':'Falha ao sincronizar. Cópias locais mantidas.'):history.conflict?(isEn?'Different versions. Local conversation preserved.':'Versões divergentes. Conversa local preservada.'):isEn?'Saved on the Writer server.':'Conversas salvas no servidor do Writer.'}</span>
+                <Button size="sm" variant="ghost" disabled={streaming} onClick={history.refresh}>{isEn?'Refresh':'Atualizar'}</Button>
+              </div>
+              {history.threads.length === 0 ? (
                 <p className="text-muted-foreground py-10 text-center text-xs">
                   {t('agent.noSavedThreads')}
                 </p>
               ) : (
                 <div className="space-y-2">
-                  {savedThreads.map((tr) => {
+                  {history.threads.map((tr) => {
                     const active = tr.id === activeThreadId
                     const trSubtasks = bookSubtasks.filter((st) => st.threadId === tr.id)
                     const trWork = computeThreadWorkStatus({
@@ -1163,6 +945,7 @@ export function StudioAgentDrawer({
                       >
                         <button
                           type="button"
+                          disabled={streaming && !active}
                           onClick={() => handleSelectSavedThread(tr)}
                           className="min-w-0 flex-1 space-y-1 text-left cursor-pointer"
                         >
@@ -1180,6 +963,7 @@ export function StudioAgentDrawer({
                         </button>
                         <button
                           type="button"
+                          disabled={streaming && active}
                           onClick={() => setPendingDeleteThread(tr)}
                           className="text-muted-foreground hover:text-destructive shrink-0 p-1 cursor-pointer"
                           title={t('common.delete')}
@@ -1212,6 +996,7 @@ export function StudioAgentDrawer({
                 </div>
               ) : (
                 messages.map((msg,index) => {
+                  const receipt = gamebook && msg.tools && manuscriptResult(msg.tools,isEn,Boolean(msg.streaming && !msg.error && !msg.recovery))
                   const isSystemNotice =
                     msg.role === 'user' && Boolean(msg.displayLabel?.startsWith('✓ '))
                   if (isSystemNotice) {
@@ -1269,6 +1054,7 @@ export function StudioAgentDrawer({
                             {msg.displayLabel || msg.content}
                           </p>
                         )}
+                        <ContextSources receipt={msg.receipt??receipts.get(msg.id)} en={isEn}/>
                       </div>
                     ) : (
                       <>
@@ -1282,15 +1068,25 @@ export function StudioAgentDrawer({
                           />
                         )}
 
-                        {msg.content ? (
+                        {receipt && <p className="my-2 rounded-md border bg-muted/50 px-3 py-2 text-xs font-medium">{receipt}</p>}
+                        {msg.content.trim() ? (
                           <ChatMarkdown content={msg.content} onNavigateGwLink={onNavigateGwLink} />
-                        ) : msg.streaming ? (
+                        ) : msg.streaming && !msg.error && !msg.recovery ? (
                           <div className="text-muted-foreground flex items-center gap-2 text-xs">
                             <Loader2 className="size-3.5 animate-spin" />
-                            {t('agent.thinking')}
+                            {activityLabel(msg.tools ?? [], isEn) ?? t('agent.thinking')}
                           </div>
                         ) : null}
 
+                        {msg.recovery && <RunNotice en={isEn} reason={msg.recovery}
+                          retry={msg.recovery==='offline' && activeThreadId && msg.runId && !streaming && index===messages.length-1
+                            ? ()=>void follow(activeThreadId,msg) : undefined}
+                          prepare={!streaming && msg.recovery!=='offline' && index===messages.length-1 && !draft.trim() && messages[index-1]?.role==='user'
+                            ? ()=>{
+                              setDraft(recoveryPrompt(messages[index-1].content, isEn))
+                              composerWrapRef.current?.querySelector('textarea')?.focus()
+                            } : undefined}
+                        />}
                         {msg.error && (
                           <div className="flex items-start gap-2 rounded-lg border border-rose-500/35 bg-rose-500/10 p-2.5 text-xs text-rose-700 dark:text-rose-300">
                             <AlertCircle className="mt-0.5 size-3.5 shrink-0" />
@@ -1301,10 +1097,13 @@ export function StudioAgentDrawer({
                     )}
                     {canQuote && (
                       <div className="mt-1.5 flex flex-wrap items-center justify-end">
-                        {msg.role==='assistant' && !msg.error && msg.content.trim() && context.bookId && (!msg.researchBook || msg.researchBook === context.bookId) &&
+                        {msg.role==='assistant' && !msg.error && !msg.recovery && msg.content.trim() && context.bookId && (!msg.researchBook || msg.researchBook === context.bookId) &&
                           <ChatResearch bookId={context.bookId} message={msg} question={messages[index-1]?.role==='user'?messages[index-1].content:''}
                             open={id=>onNavigateGwLink?.('gw://research/'+(id??''))}
-                            saved={id=>setMessages(prev=>prev.map(m=>m.id===msg.id?{...m,researchId:id}:m))}/>}
+                            saved={id=>{
+                              setMessages(prev=>prev.map(m=>m.id===msg.id?{...m,researchId:id}:m))
+                              if(activeThreadId)void history.link(activeThreadId,msg.id,id)
+                            }}/>}
                         <button
                           type="button"
                           onClick={() => {
@@ -1358,6 +1157,11 @@ export function StudioAgentDrawer({
                   {isEn ? 'Jump to bottom' : 'Ir para o final'}
                 </button>
               )}
+          {!historyReady&&<p role="status">{isEn?'Loading conversations…':'Carregando conversas…'}</p>}
+          {history.failed && <div role="alert" className="text-sm text-destructive">{isEn
+            ? 'Server history unavailable. Reconnect before sending.'
+            : 'Histórico do servidor indisponível. Reconecte antes de enviar.'}
+            <Button size="sm" variant="outline" onClick={history.refresh}>{isEn?'Retry':'Tentar de novo'}</Button></div>}
           {pendingInboxSubtasks.length > 0 && (
             <div className="flex items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs text-amber-800 dark:text-amber-200">
               <span className="truncate font-medium">
@@ -1391,7 +1195,8 @@ export function StudioAgentDrawer({
             </div>
           )}
 
-          {gamebook&&includeContext&&<div className="text-muted-foreground truncate text-xs">{context.activeViewLabel} · {isEn?'Saved manuscript':'Manuscrito salvo'}{!chosen&&' · /skill gamebook'}</div>}
+          <ManuscriptPicker interactive={gamebook} en={isEn} enabled={includeContext} resume={()=>setIncludeContext(true)}/>
+          {gamebook&&includeContext&&!studio&&<div className="text-muted-foreground truncate text-xs">{context.activeViewLabel} · {isEn?'Reads the saved book on demand':'Consulta o livro salvo por trechos'}</div>}
           {chosen&&includeContext&&<Button size="sm" variant="secondary" className="max-w-full rounded-full" aria-label={t('workshop.remove',{name:chosen.name})} onClick={()=>setChosen(undefined)}><span className="truncate">{chosen.name}</span><X/></Button>}
           {!isProviderReady && !loadingProviders && (
             <div role="status" className="flex flex-wrap items-center gap-1 text-xs">
@@ -1530,7 +1335,7 @@ export function StudioAgentDrawer({
         title={t('agent.deleteThreadTitle')}
         description={t('agent.deleteThreadDesc', {
           title: pendingDeleteThread?.title || '',
-        })}
+        })+(isEn?' This removes the shared history on this server.':' A exclusão vale para o histórico compartilhado neste servidor.')}
         confirmLabel={t('common.delete')}
         destructive
         onConfirm={() => {

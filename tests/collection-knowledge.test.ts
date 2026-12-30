@@ -13,7 +13,10 @@ import {
   promoteBookToCollection,
   detachBookFromCollection,
 } from '../server/core/collection-service.ts'
-import { analyzeBookVectors } from '../server/core/vectors/vector-index-service.ts'
+import {
+  analyzeBookVectors,
+  BookVectorReader,
+} from '../server/core/vectors/vector-index-service.ts'
 import {
   listKnowledgeFiles,
   readKnowledgeFile,
@@ -364,4 +367,357 @@ test('dissolving a same-ID collection preserves shared materials, sources and ch
   assert.deepEqual(new Set(lib.items.map((i) => i.id)), new Set([record.id, privateItem.id]))
   assert.ok(lib.items.every((item) => item.scope === 'book' && item.bookId === id))
   await assert.rejects(saveKnowledgeFile(root, owner, 'orphan.md', 'x'))
+})
+
+test('material access is enforced across HTTP, reads, writes, search and an existing vector index', async (t) => {
+  const { root, a, b, loc, other } = await setup(t)
+  const base = await libraryServer(t, root)
+  const owner = { collectionId: loc.collectionId! }
+  const file = await saveKnowledgeFile(root, owner, 'atlas/mar.md', 'segredo')
+  const bookUrl = base + libraryUrl(a) + '/knowledge'
+  const collectionUrl = base + libraryUrl(owner) + '/knowledge'
+  const post = (url: string, body: object) =>
+    fetch(url + '/access', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        path: file.path,
+        expectedRevision: file.updatedAt,
+        expectedAccess: '',
+        active: false,
+        ...body,
+      }),
+    })
+  const indexDir = path.join(loc.bookDir, '.index')
+  await mkdir(indexDir, { recursive: true })
+  const chunk = {
+    sourceType: 'knowledge',
+    sourceId: 'collection:' + file.path,
+    id: 'secret',
+    embedding: [1, 0],
+    text: 'segredo',
+  }
+  await writeFile(path.join(indexDir, 'vectors.json'), JSON.stringify({ chunks: [chunk] }))
+  const reader = new BookVectorReader(loc)
+  assert.equal((await reader.searchByVector([1, 0])).length, 1)
+  assert.equal((await analyzeBookVectors(root, a)).chunks.length, 1)
+  assert.equal((await post(bookUrl, { bookId: b })).status, 400)
+  assert.equal((await post(collectionUrl, { bookId: other })).status, 400)
+  assert.equal((await post(bookUrl, {})).status, 200)
+  assert.equal((await post(bookUrl, {})).status, 409)
+  assert.deepEqual((await (await fetch(bookUrl)).json()).files, [])
+  const [hidden] = (await (await fetch(bookUrl + '?manage=true')).json()).files
+  assert.equal(hidden.access.active, false)
+  assert.equal(hidden.preview, '')
+  assert.deepEqual(await reader.searchByVector([1, 0]), [])
+  assert.deepEqual((await analyzeBookVectors(root, a)).chunks, [])
+  assert.deepEqual(await searchKnowledgeFiles(root, a, 'segredo'), [])
+  await assert.rejects(readKnowledgeFile(root, a, file.path), /desativado/)
+  await assert.rejects(readKnowledgeBinaryFile(root, a, file.path, 'collection'), /desativado/)
+  await assert.rejects(
+    saveKnowledgeFile(root, a, file.path, 'overwrite', 'collection'),
+    /desativado/,
+  )
+  await assert.rejects(
+    mutateKnowledge(root, a, { action: 'delete', path: file.path, scope: 'collection' }),
+    /desativado/,
+  )
+  assert.equal((await readKnowledgeFile(root, b, file.path)).content, 'segredo')
+  await saveKnowledgeFile(root, a, file.path, 'local')
+  assert.equal((await readKnowledgeFile(root, a, file.path)).content, 'local')
+  const status = async (id?: string) =>
+    (await listKnowledgeFiles(root, owner, true, id)).files[0].access!
+  const set = async (body: object) =>
+    assert.equal(
+      (await post(collectionUrl, { expectedAccess: (await status()).revision, ...body })).status,
+      200,
+    )
+  await set({ future: true })
+  const { bookId: c } = await addTomeToCollection(root, owner.collectionId, { title: 'Ilha' })
+  assert.equal((await status(c)).active, false)
+  assert.equal((await status(b)).active, true)
+  await set({})
+  await assert.rejects(readKnowledgeFile(root, b, file.path), /desativado/)
+  assert.equal((await readKnowledgeFile(root, owner, file.path)).content, 'segredo')
+  await set({ active: true })
+  assert.equal((await status(b)).active, true)
+  assert.equal((await status(a)).active, false)
+  await set({ active: true, bookId: a })
+  assert.equal((await readKnowledgeFile(root, a, file.path, 'collection')).content, 'segredo')
+  await mutateKnowledge(root, owner, { action: 'delete', path: file.path })
+  await saveKnowledgeFile(root, owner, file.path, 'nova')
+  assert.equal((await readKnowledgeFile(root, c, file.path)).content, 'nova')
+})
+
+test('folder and library switches preserve individual choices and chapter paths', async (t) => {
+  const { root, a, b, other, loc } = await setup(t)
+  const base = await libraryServer(t, root)
+  const owner = { collectionId: loc.collectionId! }
+  const api = (target: string | typeof owner) => base + libraryUrl(target) + '/knowledge'
+  const post = (target: string | typeof owner, action: string, body: object) =>
+    fetch(api(target) + '/' + action, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  const manage = async (target: string | typeof owner) =>
+    await (await fetch(api(target) + '?manage=true')).json()
+  const toggle = async (target: string | typeof owner, item: any, active: boolean) => {
+    const res = await post(target, 'access', {
+      scope: item.scope,
+      path: item.path,
+      folderId: item.folderId,
+      expectedRevision: item.updatedAt,
+      expectedAccess: item.access.revision,
+      active,
+    })
+    assert.equal(res.status, 200, await res.text())
+  }
+  for (const target of [other, a, owner]) {
+    const scope = target === owner ? 'collection' : 'book'
+    const book = target === owner ? a : (target as string)
+    const layout = async (change: object, status = 200) => {
+      const res = await post(target, 'layout', { scope, change })
+      assert.equal(res.status, status, await res.text())
+    }
+    const tree = async () => (await manage(book)).trees.find((item: any) => item.scope === scope)
+    const file = async (name: string) =>
+      (await manage(book)).files.find((item: any) => item.scope === scope && item.path === name)
+    const name = scope + '-notas.md'
+    await saveKnowledgeFile(root, target, name, 'private')
+    await saveKnowledgeFile(root, target, scope + '-extra.md', 'extra')
+    await layout({ action: 'create', name: 'Fontes' })
+    const parent = (await tree()).folders[0].folderId
+    await layout({ action: 'create', name: 'Atas', parentId: parent })
+    const child = (await tree()).folders[1].folderId
+    await layout({ action: 'move', id: parent, parentId: child }, 400)
+    await layout({ action: 'move', id: name, parentId: child })
+    await toggle(book, await file(name), false)
+    await toggle(book, (await tree()).folders[0], false)
+    await layout({ action: 'move', id: scope + '-extra.md', parentId: child })
+    assert.equal((await file(scope + '-extra.md')).access.blockedBy, 'Fontes')
+    await assert.rejects(readKnowledgeFile(root, book, scope + '-extra.md', scope), /desativado/)
+    if (scope === 'collection') {
+      assert.equal((await readKnowledgeFile(root, b, name)).content, 'private')
+      assert.equal(
+        (await post(a, 'layout', { scope, change: { action: 'remove', id: parent } })).status,
+        400,
+      )
+    }
+    await layout({ action: 'rename', name: 'Documentos', id: parent })
+    assert.equal((await file(name)).access.blockedBy, 'Documentos')
+    await toggle(book, (await tree()).folders[0], true)
+    await assert.rejects(readKnowledgeFile(root, book, name, scope), /desativado/)
+    await toggle(book, await file(name), true)
+    await toggle(book, (await tree()).root, false)
+    await assert.rejects(readKnowledgeFile(root, book, name, scope), /desativado/)
+    await toggle(book, (await tree()).root, true)
+    await layout({ action: 'remove', id: parent })
+    assert.deepEqual((await tree()).children.root, [child])
+    assert.equal((await readKnowledgeFile(root, book, name, scope)).content, 'private')
+  }
+})
+
+test('research and source folders isolate volumes, protect evidence and keep review indexes stable', async (t) => {
+  const { root, a, b, other, loc } = await setup(t)
+  const owner = { collectionId: loc.collectionId! }
+  const base = await libraryServer(t, root)
+  const save = (question: string, sources: { title: string; doi?: string; evidence?: string }[]) =>
+    writeResearch(root, owner, {
+      action: 'save',
+      origin: 'author',
+      input: { question, summary: question + ' / resumo', sources },
+    })
+  const citation = { title: 'Mapas', doi: '10.1234/atlas', evidence: 'Segredo do atlas' }
+  const first = await save('Ilhas', [citation, { title: 'Marés' }])
+  const second = await save('Costa', [citation])
+  const catalog = async (section: string, target: string | typeof owner = a) => {
+    const response = await fetch(base + libraryUrl(target) + '/research?manage=' + section)
+    assert.equal(response.status, 200)
+    return (await response.json()) as import('../src/lib/research.ts').ResearchCatalog
+  }
+  const action = (target: string | typeof owner, route: string, body: object) =>
+    fetch(base + libraryUrl(target) + '/knowledge/' + route, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ scope: 'collection', ...body }),
+    })
+  const toggle = async (
+    section: string,
+    entry: import('../src/types/book.ts').MaterialItem,
+    active: boolean,
+    target: string | typeof owner = a,
+    extra: object = {},
+    status = 200,
+  ) => {
+    const res = await action(target, 'access', {
+      section,
+      scope: entry.scope,
+      path: entry.path,
+      folderId: entry.folderId,
+      expectedRevision: entry.updatedAt,
+      expectedAccess: entry.access!.revision,
+      active,
+      ...extra,
+    })
+    assert.equal(res.status, status, await res.text())
+  }
+  const folder = async (section: string, id: string) => {
+    const layout = async (change: object) => {
+      const result = await action(owner, 'layout', { section, change })
+      assert.equal(result.status, 200, await result.text())
+    }
+    await layout({ action: 'create', name: 'Reservado' })
+    const read = async () => (await catalog(section, owner)).trees[0].folders[0]
+    await layout({ action: 'move', parentId: (await read()).folderId, id })
+    return read()
+  }
+  const refs = (await catalog('sources')).references
+  assert.equal(refs.length, 2)
+  const atlas = refs.find((r) => r.label === 'Mapas')!
+  assert.equal(atlas.parents.length, 2)
+  const sourceFolder = await folder('sources', atlas.path)
+  const researchFolder = await folder('research', first.id)
+  await toggle('sources', sourceFolder, false)
+  await toggle('sources', sourceFolder, false, a, {}, 409)
+  const limited = await catalog('research')
+  const item = limited.items.find((r) => r.id === first.id)!
+  assert.deepEqual(item.sourceIndexes, [1])
+  assert.doesNotMatch(JSON.stringify(limited), /Segredo do atlas/)
+  assert.equal(
+    (await researchLibrary(root, b)).items.find((r) => r.id === first.id)!.sources.length,
+    2,
+  )
+  const reviewed = await writeResearch(root, a, {
+    action: 'check',
+    scope: 'collection',
+    id: first.id,
+    expectedRevision: first.updatedAt,
+    index: item.sourceIndexes[0],
+    value: true,
+  })
+  assert.deepEqual(
+    reviewed.sources.map((s) => s.title),
+    ['Marés'],
+  )
+  assert.match(bibliography((await researchLibrary(root, a)).items), /Marés/)
+  await assert.rejects(
+    writeResearch(root, a, {
+      action: 'check',
+      scope: 'collection',
+      id: first.id,
+      expectedRevision: reviewed.updatedAt,
+      index: 0,
+      value: true,
+    }),
+  )
+  await toggle('research', researchFolder, false, owner, { bookId: a })
+  assert.deepEqual(
+    (await researchLibrary(root, a)).items.map((r) => r.id),
+    [second.id],
+  )
+  assert.equal(bibliography((await researchLibrary(root, a)).items), '')
+  assert.match(bibliography((await researchLibrary(root, b)).items), /Marés/)
+  assert.equal(
+    (await catalog('sources')).references.find((s) => s.label === 'Marés')?.access?.active,
+    false,
+  )
+  await toggle('sources', (await catalog('sources', owner)).trees[0].folders[0], true)
+  const remaining = (await catalog('sources')).references.find((s) => s.label === 'Mapas')!
+  assert.deepEqual(remaining.parents, [second.id])
+  await toggle('sources', remaining, false, owner, { future: true })
+  const { bookId: c } = await addTomeToCollection(root, owner.collectionId, { title: 'Delta' })
+  assert.doesNotMatch(JSON.stringify(await researchLibrary(root, c)), /Segredo do atlas/)
+  assert.match(JSON.stringify(await researchLibrary(root, a)), /Segredo do atlas/)
+  await toggle(
+    'sources',
+    (await catalog('sources')).references.find((s) => s.label === 'Mapas')!,
+    false,
+    owner,
+  )
+  assert.doesNotMatch(JSON.stringify(await researchLibrary(root, b)), /Segredo do atlas/)
+  const remove = (item: typeof first) =>
+    writeResearch(root, owner, {
+      action: 'delete',
+      scope: 'collection',
+      id: item.id,
+      expectedRevision: item.updatedAt,
+    })
+  await remove(second)
+  assert.doesNotMatch(JSON.stringify(await researchLibrary(root, b)), /Segredo do atlas/)
+  await remove(reviewed)
+  await save('Reinserida', [citation])
+  assert.match(JSON.stringify(await researchLibrary(root, b)), /Segredo do atlas/)
+  assert.equal((await catalog('sources', other)).references.length, 0)
+  assert.equal((await listKnowledgeFiles(root, a, true)).trees?.[1].folders.length, 0)
+  assert.equal(
+    (
+      await action(a, 'layout', {
+        section: 'sources',
+        change: { action: 'remove', id: sourceFolder.folderId },
+      })
+    ).status,
+    400,
+  )
+})
+
+test('paused manual citations and local research stay out of MCP even by ID', async (t) => {
+  const { root, other } = await setup(t)
+  const record = await writeResearch(root, other, {
+    action: 'save',
+    origin: 'author',
+    input: {
+      question: 'Atlas',
+      summary: 'Hidden notes',
+      sources: [{ title: 'Atlas', evidence: 'Hidden notes' }],
+    },
+  })
+  const { researchCatalog } = await import('../server/core/research.ts')
+  const { changeKnowledgeAccess } = await import('../server/core/knowledge-service.ts')
+  const client = new Client({ name: 'research', version: '1' })
+  const server = createGhostWriterMcpServer(root, await resolveMcpBookScope(root, other), true)
+  const [l, r] = InMemoryTransport.createLinkedPair()
+  await Promise.all([client.connect(l), server.connect(r)])
+  t.after(async () => {
+    await client.close()
+    await server.close()
+  })
+  const read = () =>
+    client.callTool({
+      name: 'gw_action',
+      arguments: { name: 'gw_research', args: { id: record.id } },
+    })
+  assert.match(JSON.stringify(await read()), /Hidden notes/)
+  for (const section of ['sources', 'research'] as const) {
+    const toggle = async (active: boolean) => {
+      const data = await researchCatalog(root, other, section)
+      const entry = section === 'sources' ? data.references[0] : data.items[0]
+      await changeKnowledgeAccess(root, other, {
+        scope: 'book',
+        section,
+        path: entry.path,
+        expectedRevision: entry.updatedAt,
+        expectedAccess: entry.access!.revision,
+        active,
+      })
+    }
+    await toggle(false)
+    assert.deepEqual((await researchLibrary(root, other)).items, [])
+    assert.doesNotMatch(JSON.stringify(await read()), /Hidden notes/)
+    await assert.rejects(
+      writeResearch(root, other, {
+        action: 'save',
+        origin: 'agent',
+        input: {
+          id: record.id,
+          expectedRevision: record.updatedAt,
+          question: 'Atlas',
+          summary: 'edit',
+          sources: [],
+        },
+      }),
+    )
+    await toggle(true)
+    assert.match(JSON.stringify(await read()), /Hidden notes/)
+  }
 })

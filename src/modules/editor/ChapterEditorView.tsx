@@ -1,3 +1,4 @@
+import { useManuscript } from '../agent/ManuscriptContext'
 import { PreviewControls } from './PreviewControls'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -267,6 +268,7 @@ export function ChapterEditorView({
   const [selectedMention, setSelectedMention] = useState<ActiveMentionSelection | null>(null)
   const [selectedQuote, setSelectedQuote] = useState('')
   const [markDialogOpen, setMarkDialogOpen] = useState(false)
+  const { attach } = useManuscript()
   const [selectionHint, setSelectionHint] = useState(false)
   const [masterOpen, setMasterOpen] = useState(false)
   const [coverOpen, setCoverOpen] = useState(false)
@@ -467,7 +469,7 @@ export function ChapterEditorView({
       .map((c) => ({ character: c, count: counts.get(c.id) || 0 }))
   }, [draftContent, characters, chapter.id, ignoredMentions])
 
-  function handleCaptureSelection(action?: "clarify"|"compare") {
+  function handleCaptureSelection(action?: "clarify"|"compare"|"quote") {
     const slice = getSelectedEditorText(tiptapEditor)
     if (!slice) {
       setSelectionHint(true)
@@ -475,6 +477,7 @@ export function ChapterEditorView({
       return
     }
     setSelectionHint(false)
+    if (action === 'quote') return attach({ id: chapter.id, title: chapter.title, text: slice })
     if (action && onOpenInAgentChat) {
       const en=locale==='en'
       const request=action==='clarify'
@@ -651,6 +654,7 @@ export function ChapterEditorView({
                       { label: t('editor.templatesLabel'), icon: <LayoutTemplate />, run: () => setTemplatesOpen(true) },
                       onOpenImagePicker && { label: t('inspector.tabImages'), icon: <Image />, run: onOpenImagePicker },
                       !sourceMode && { label: t('editor.markPassage'), icon: <BookmarkPlus />, run: () => handleCaptureSelection() },
+                      !sourceMode && onOpenInAgentChat && {label:locale==='en'?'Quote in chat':'Citar trecho no chat', icon:<BookmarkPlus/>,run:()=>handleCaptureSelection('quote')},
                       !sourceMode && onOpenInAgentChat && {label:locale==='en'?'Clarify selection':'Clarificar seleção', icon:<PenLine/>,run:()=>handleCaptureSelection('clarify')},
                       !sourceMode && onOpenInAgentChat && {label:locale==='en'?'Compare selection':'Comparar seleção', icon:<FileDiff/>,run:()=>handleCaptureSelection('compare')},
                     ] },

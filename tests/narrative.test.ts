@@ -87,7 +87,9 @@ test('competing writes cannot overwrite another author', async (t) => {
     ['incomplete', 'different'].map((s) => saveNarrative(dir, dir, s, revision)),
   )
   assert.equal(results.filter(Boolean).length, 1)
-  assert.deepEqual(await readNarrative(dir), results.find(Boolean))
+  const saved = results.find(Boolean)
+  assert.ok(saved)
+  assert.deepEqual(await readNarrative(dir), { source: saved.source, revision: saved.revision })
 })
 test('export isolates manuscript markup and numbers destinations', async () => {
   const source = example.replace('O mar', '</script><img src=x> O mar')
@@ -408,4 +410,48 @@ test('art and audio are embedded only when requested and missing assets fail exp
   assert.match(html, /data:audio\/mpeg;base64,YXVkaW8=/)
   assert.match(html, /data:image\/webp;base64,aW1hZ2U=/)
   await assert.rejects(publish('@art missing.png\n' + example, 'Offline', false, dir))
+})
+
+test('effect lists accept mixed separators and preserve JSON strings, arrays and choice notes', () => {
+  const script = String.raw`@var ouviu_jonas = false
+@var nivel = 2
+@var depois = 0
+@var resposta = ""
+@set diario = []
+@set aliados = []
+@event escuta | ouviu_jonas | nivel += 1, depois = $nivel
+@every volta | ouviu_jonas | nivel += 2, aliados += "Jonas, Âmbar"
+:: inicio
+@do aliados = ["A", "B, C"], diario = ["x;y", "um, dois"]; nivel += 1
++ Ouvir, esperar -> patio | !ouviu_jonas || nivel > 2 | ouviu_jonas = true, diario += "escuta_sem_forcar"; resposta = "ele disse \"sim, talvez\"; a | b, nivel = 9" | "Ouça, espere; {{nivel}}"
+:: patio
+@finish`
+  const story = compile(script)
+  const game = runtime(story)
+  const state = game.replay([0])
+  assert.deepEqual(state.vars, {
+    ouviu_jonas: true,
+    nivel: 6,
+    depois: 4,
+    resposta: 'ele disse "sim, talvez"; a | b, nivel = 9',
+    diario: ['x;y', 'um, dois', 'escuta_sem_forcar'],
+    aliados: ['A', 'B, C', 'Jonas, Âmbar'],
+  })
+  assert.equal(game.view(state).arrival, 'Ouça, espere; 6')
+  const canonical = script.replace('true, diario', 'true; diario')
+  assert.deepEqual(compile(canonical), story)
+})
+
+test('malformed compound effects fail on their own line before a story can run', () => {
+  const prefix = '@var x = 0\n@set diario = []\n:: inicio\n@do '
+  for (const effects of [
+    'x = 1,',
+    ', x = 1',
+    'x = 1,, x += 2',
+    'x = 1,; x += 2',
+    'x = 1,0',
+    'x = 1, diario += false',
+    'x = 1, desconhecida = 2',
+    'diario = ["um", "dois", x += 1',
+  ]) assert.throws(() => compile(prefix + effects + '\n@finish'), /^Error: L4 · /)
 })

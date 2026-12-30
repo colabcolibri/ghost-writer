@@ -1,6 +1,10 @@
 import { Help } from './Help'
 import { Button } from '@/components'
 export const rules: Record<string, string[]> = {
+  '@lang': ['Idioma', 'Código de idioma'],
+  '@theme': ['Tema', 'Tema inicial'],
+  '@art': ['Ilustração', 'Arquivo'],
+  '@test': ['Teste', 'Nome', 'Semente', 'Escolhas', 'Destino', 'Condição'],
   '@var': ['Variável', 'nome = 0'],
   '@set': ['Coleção', 'itens = []'],
   '@local': ['Variável local', 'nome = false'],
@@ -51,7 +55,7 @@ const explanations: Record<string, [string, string]> = {
     'Audit whether a path visited any of the listed passage IDs.',
   ],
   '@expect': [
-    'Define o que deve ser verdade ao chegar a uma passagem. Também pode ser criada na aba Plot.',
+    'Define o que deve ser verdade ao chegar a uma passagem. Também pode ser criada na aba Enredo.',
     'Check a condition on arrival. Also available in Plot.',
   ],
   '@legacy': [
@@ -71,15 +75,15 @@ const explanations: Record<string, [string, string]> = {
     'Group this passage and the following ones into an act.',
   ],
   '@do': [
-    'Efeitos executados na chegada. Separe alterações com ponto e vírgula.',
-    'Apply effects on entry. Separate effects with semicolons.',
+    'Efeitos executados na chegada. Separe alterações com ponto e vírgula ou vírgula.',
+    'Apply effects on entry. Separate effects with semicolons or commas.',
   ],
 }
 export function RuleHint({ kind, en }: { kind: string; en: boolean }) {
   const hint = explanations[kind]
   return hint ? <Help label={en ? kind : rules[kind][0]} text={hint[en ? 1 : 0]} /> : null
 }
-const groups: [string, string, string[]][] = [
+export const groups: [string, string, string[]][] = [
   ['Enredo e continuidade', 'Plot and continuity', ['@plot', '@goal', '@expect']],
   ['Memória e ficha', 'Memory and stats', ['@var', '@set', '@stat', '@local']],
   ['Eventos', 'Events', ['@event', '@every']],
@@ -87,7 +91,7 @@ const groups: [string, string, string[]][] = [
 ]
 export function RuleMenu({ en, insert }: { en: boolean; insert: (kind: string) => void }) {
   return (
-    <div className="grid gap-3 xl:grid-cols-2">
+    <div className="grid gap-3 @xl:grid-cols-2">
       {groups.map(([pt, english, items]) => (
         <div key={pt} className="space-y-2 rounded-lg border p-3">
           <h3 className="text-sm font-medium">{en ? english : pt}</h3>

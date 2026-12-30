@@ -285,7 +285,7 @@ export function read(story: Story, edition: string, title: string, media: Record
     const photo = v.scene.art || story.art
     document.body.classList.toggle('illustrated', !!photo)
     art.style.backgroundImage = photo ? 'url(' + media[photo] + ')' : 'none'
-    const choices = v.choices.filter((c) => c.enabled)
+    const choices = v.choices.filter((c) => c.enabled || c.marked)
     const bar = element(main, 'header')
     const brand = element(bar, 'div', '', 'brand')
     element(brand, 'span', title)
@@ -357,9 +357,13 @@ export function read(story: Story, edition: string, title: string, media: Record
         const number = element(b, 'span', String(i + 1).padStart(2, '0'), 'num')
         number.setAttribute('aria-hidden', 'true')
         b.prepend(number)
-        b.append(icon('next'))
+        if (c.marked) {
+          b.disabled = true
+          element(b, 'small', tx('Já utilizada', 'Already used'))
+        } else b.append(icon('next'))
       })
-    } else if (v.scene.end) {
+    }
+    if (v.scene.end) {
       element(page, 'p', tx('◆ Fim', '◆ The end'), 'end')
       if (story.legacy?.length)
         action(
@@ -377,7 +381,7 @@ export function read(story: Story, edition: string, title: string, media: Record
           'next',
         )
       action(page, tx('Revisitar decisões', 'Review choices'), journal, 'list')
-    } else
+    } else if (!choices.some((c) => c.enabled))
       element(
         page,
         'p',

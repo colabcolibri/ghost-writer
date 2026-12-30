@@ -1,3 +1,4 @@
+import { commitEdit } from './editorial-git.ts'
 import path from 'node:path'
 import { withWriteLock } from '@ghost/engine'
 import { z } from 'zod'
@@ -50,12 +51,21 @@ export async function reviewBoard(dir: string, story: Story) {
   return render(await load(dir), fingerprints(story))
 }
 export async function updateReview(dir: string, root: string, body: unknown) {
-  return withWriteLock('book:' + root, () => updateReviewLocked(dir, body))
+  return withWriteLock('book:' + root, async () => {
+    const input = reviewMutation.parse(body)
+    const board = await updateReviewLocked(dir, input)
+    if (!board) return null
+    return {
+      ...board,
+      ...(await commitEdit({ bookDir: dir, gitRoot: root }, 'Revisão de cena · ' + input.id, [
+        'narrative.review.json',
+      ])),
+    }
+  })
 }
 
 // MCP snapshots and Writer API updates use the same lock and optimistic checks.
-export async function updateReviewLocked(dir: string, body: unknown) {
-  const input = reviewMutation.parse(body)
+async function updateReviewLocked(dir: string, input: z.infer<typeof reviewMutation>) {
   const file = await readNarrative(dir)
   const data = await load(dir)
   if (file.revision !== input.revision || data.version !== input.version) return null

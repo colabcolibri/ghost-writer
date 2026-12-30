@@ -1,6 +1,12 @@
+import type { KnowledgeLayoutAction } from '@ghost/engine'
 import { libraryUrl, type LibraryTarget } from './library-target'
 import { requestJson } from './book-repository'
-import type { KnowledgeFileSummary } from '@/types/book'
+import type {
+  KnowledgeFileSummary,
+  MaterialTree,
+  MaterialItem,
+  KnowledgeSection,
+} from '@/types/book'
 
 export interface KnowledgeFileDetail extends KnowledgeFileSummary {
   content: string
@@ -19,6 +25,52 @@ export const knowledgeRepository = {
     return requestJson<{ files: KnowledgeFileSummary[]; hasCollection: boolean }>(
       `${libraryUrl(target)}/knowledge`,
     )
+  },
+
+  manage(target: LibraryTarget, volume?: string) {
+    const query = new URLSearchParams({ manage: 'true' })
+    if (volume) query.set('volume', volume)
+    return requestJson<{
+      trees: MaterialTree[]
+      files: KnowledgeFileSummary[]
+      hasCollection: boolean
+    }>(`${libraryUrl(target)}/knowledge?${query}`)
+  },
+
+  layout(
+    target: LibraryTarget,
+    scope: MaterialTree['scope'],
+    change: KnowledgeLayoutAction,
+    section: KnowledgeSection = 'materials',
+  ) {
+    return requestJson<{ ok: boolean }>(`${libraryUrl(target)}/knowledge/layout`, {
+      method: 'POST',
+      body: JSON.stringify({ scope, change, section }),
+    })
+  },
+
+  setAccess(
+    target: LibraryTarget,
+    file: MaterialItem,
+    active: boolean,
+    bookId?: string,
+    future?: boolean,
+    section: KnowledgeSection = 'materials',
+  ) {
+    return requestJson<{ ok: boolean }>(`${libraryUrl(target)}/knowledge/access`, {
+      method: 'POST',
+      body: JSON.stringify({
+        section,
+        path: file.path,
+        scope: file.scope,
+        folderId: file.folderId,
+        expectedRevision: file.updatedAt,
+        expectedAccess: file.access?.revision,
+        active,
+        bookId,
+        future,
+      }),
+    })
   },
 
   async read(

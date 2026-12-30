@@ -1,43 +1,16 @@
+import { restoreMessage } from './agent-run'
 import {
   buildMessageExcerpt,
   buildQuotedMessagesPrompt,
   type QuotedChatMessage,
 } from '@ghost/ui/base'
-import type {
-  AgentChatAttachment,
-  AgentModelOption,
-  AgentProviderId,
-} from './agent-repository'
+import type { AgentModelOption, AgentProviderId } from './agent-repository'
 
 export { buildMessageExcerpt, buildQuotedMessagesPrompt, type QuotedChatMessage }
 
-export interface ChatToolActivity {
-  id: string
-  stepId?: string
-  name: string
-  detail?: string
-  status?: 'running' | 'done'
-  input?: string
-  output?: string
-  durationMs?: number
-}
-
-export interface ChatMessage {
-  id: string
-  role: 'user' | 'assistant'
-  content: string
-  displayLabel?: string
-  quotedMessages?: QuotedChatMessage[]
-  attachments?: AgentChatAttachment[]
-  tools?: ChatToolActivity[]
-  error?: string
-  legacyContext?: boolean
-  researchId?: string
-  researchBook?: string
-  researchChapter?: string
-  researchComplete?: boolean
-  streaming?: boolean
-}
+import type { ChatMessage } from './conversation-events.ts'
+export type { ChatMessage, ChatToolActivity } from './conversation-events.ts'
+export { deriveThreadTitle } from './conversation-events.ts'
 
 export interface SavedAgentThread {
   id: string
@@ -53,26 +26,12 @@ export interface SavedAgentThread {
 
 export const CHAT_SCOPE_VERSION = 1
 const STORAGE_PREFIX = 'gw:agent-threads:v1:'
-const MAX_THREADS_PER_BOOK = 30
 
 function keyForBook(bookId: string): string {
   return `${STORAGE_PREFIX}${bookId || '__global__'}`
 }
 
-export function finalizeChatMessage(
-  msg: ChatMessage,
-  extra?: Partial<ChatMessage>,
-): ChatMessage {
-  return {
-    ...msg,
-    ...extra,
-    streaming: false,
-    tools: msg.tools?.map((tool) =>
-      tool.status === 'running' ? { ...tool, status: 'done' as const } : tool,
-    ),
-  }
-}
-
+// Read-only migration source for installations predating server history.
 export function loadAgentThreads(bookId: string): SavedAgentThread[] {
   if (typeof window === 'undefined') return []
   try {
@@ -81,60 +40,23 @@ export function loadAgentThreads(bookId: string): SavedAgentThread[] {
     const parsed = JSON.parse(raw) as SavedAgentThread[]
     if (!Array.isArray(parsed)) return []
     return parsed
-      .filter(t => t.bookId === bookId)
+      .filter((t) => t.bookId === bookId)
       .map((t) => ({
         ...t,
         // Keep history visible but retire provider sessions from before MCP isolation.
         sessionId: t.scopeVersion === CHAT_SCOPE_VERSION ? t.sessionId : undefined,
-        messages: (t.messages || []).map((m) => finalizeChatMessage(m,
-          t.scopeVersion !== CHAT_SCOPE_VERSION && m.role === 'assistant' ? { legacyContext: true, researchComplete: false } : undefined,
-        )),
+        messages: (t.messages || []).map((m) =>
+          restoreMessage(
+            t.scopeVersion !== CHAT_SCOPE_VERSION && m.role === 'assistant'
+              ? { ...m, legacyContext: true, researchComplete: false }
+              : m,
+          ),
+        ),
       }))
       .sort((a, b) => new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime())
   } catch {
     return []
   }
-}
-
-const MAX_TOOL_INPUT_PERSIST_CHARS = 400
-const MAX_TOOL_OUTPUT_PERSIST_CHARS = 800
-
-function compactToolForStorage(tool: ChatToolActivity): ChatToolActivity {
-  return {
-    ...tool,
-    input:
-      tool.input && tool.input.length > MAX_TOOL_INPUT_PERSIST_CHARS
-        ? `${tool.input.slice(0, MAX_TOOL_INPUT_PERSIST_CHARS)}…`
-        : tool.input,
-    output:
-      tool.output && tool.output.length > MAX_TOOL_OUTPUT_PERSIST_CHARS
-        ? `${tool.output.slice(0, MAX_TOOL_OUTPUT_PERSIST_CHARS)}…`
-        : tool.output,
-  }
-}
-
-export function saveAgentThreads(bookId: string, threads: SavedAgentThread[]): void {
-  if (typeof window === 'undefined') return
-  try {
-    const trimmed = threads
-      .slice(0, MAX_THREADS_PER_BOOK)
-      .map((t) => ({
-        ...t,
-        messages: t.messages.slice(-80).map((m) => ({
-          ...finalizeChatMessage(m),
-          tools: m.tools ? m.tools.map((tool) => compactToolForStorage({ ...tool, status: tool.status === 'running' ? 'done' : tool.status })) : undefined,
-        })),
-      }))
-    window.localStorage.setItem(keyForBook(bookId), JSON.stringify(trimmed))
-  } catch {
-    // ignore storage quota errors
-  }
-}
-
-export function deriveThreadTitle(prompt: string, displayLabel?: string): string {
-  const source = (displayLabel || prompt).replace(/\s+/g, ' ').trim()
-  if (source.length <= 56) return source
-  return `${source.slice(0, 55)}…`
 }
 
 const MODELS_CACHE_PREFIX = 'gw:agent-models:v1:'
@@ -163,10 +85,7 @@ export function loadCachedModels(providerId: AgentProviderId): CachedModelsEntry
   }
 }
 
-export function saveCachedModels(
-  providerId: AgentProviderId,
-  models: AgentModelOption[],
-): void {
+export function saveCachedModels(providerId: AgentProviderId, models: AgentModelOption[]): void {
   if (typeof window === 'undefined') return
   try {
     window.localStorage.setItem(
@@ -231,19 +150,7 @@ export function saveAgentPrefs(patch: {
     try {
       window.localStorage.setItem(AGENT_PREFS_KEY, serialized)
     } catch {
-      // Free space from bulky thread history caches and retry once
-      try {
-        for (let i = window.localStorage.length - 1; i >= 0; i -= 1) {
-          const k = window.localStorage.key(i)
-          if (k && k.startsWith(STORAGE_PREFIX)) {
-            window.localStorage.removeItem(k)
-            break
-          }
-        }
-        window.localStorage.setItem(AGENT_PREFS_KEY, serialized)
-      } catch {
-        // ignore storage errors (server-side ~/.gw/agent-prefs.json still persists it)
-      }
+      // Never discard a conversation to make space for preferences.
     }
   }
   return next

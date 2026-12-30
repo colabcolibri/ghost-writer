@@ -126,19 +126,26 @@ export function Lab({
           : 'mx-auto max-w-[43rem]'
       }
     >
-      <div className="space-y-4">
+      <div className="space-y-4 rounded-2xl border bg-card p-4 @xl:p-7 shadow-sm min-w-0">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           {!custom && (
             <details className="min-w-0 flex-1 text-sm">
               <summary className="cursor-pointer">
-                {en ? 'Route' : 'Percurso'} · {state.path.length} {en ? 'choices' : 'escolhas'}
+                {en ? 'Reading path' : 'Percurso'} · {state.path.length}{' '}
+                {state.path.length === 1
+                  ? en
+                    ? 'choice'
+                    : 'escolha'
+                  : en
+                    ? 'choices'
+                    : 'escolhas'}
               </summary>
               <ScrollArea className="max-h-48">
                 <ol>
                   {trace.map((id, i) => (
                     <li key={i}>
                       <button
-                        className="text-left underline"
+                        className="text-left p-2 hover:underline cursor-pointer"
                         disabled={custom}
                         onClick={() => {
                           set(engine.replay(state.path.slice(0, i), seed))
@@ -147,7 +154,7 @@ export function Lab({
                           fail('')
                         }}
                       >
-                        {i + 1} · {id}{' '}
+                        {i + 1} · {story.scenes.find((s) => s.id === id)?.title ?? id}{' '}
                         {i < state.path.length &&
                           '→ ' +
                             story.scenes.find((s) => s.id === id)?.choices[state.path[i]]?.label}
@@ -167,13 +174,18 @@ export function Lab({
             {en ? 'Test tools' : 'Ferramentas de teste'}
           </Button>
           <Button size="sm" variant="outline" onClick={() => write(state.at)}>
-            {en ? 'Edit passage' : 'Editar passagem'}
+            {en ? 'Edit scene' : 'Editar cena'}
           </Button>
         </div>
+        {dirty && (
+          <p className="text-xs text-muted-foreground">
+            {en ? 'Testing the current draft.' : 'Você está testando o rascunho atual.'}
+          </p>
+        )}
         <h2
           tabIndex={-1}
           ref={heading}
-          className="scroll-mt-24 pt-3 text-balance font-serif text-4xl tracking-tight outline-none"
+          className="scroll-mt-24 pt-3 text-balance font-serif text-3xl @xl:text-4xl font-semibold tracking-tight outline-none [overflow-wrap:anywhere]"
         >
           {v.scene.title}
         </h2>
@@ -183,13 +195,13 @@ export function Lab({
           text={v.text}
           arrival={v.arrival}
         />
-        {v.choices.some((c) => testing || c.enabled) && (
+        {v.choices.some((c) => testing || c.enabled || c.marked) && (
           <h3 className="mt-6 border-t pt-5 font-serif text-2xl">
             {en ? 'Reader choices' : 'Escolhas do leitor'}
           </h3>
         )}
         {v.choices
-          .filter((c) => testing || c.enabled)
+          .filter((c) => testing || c.enabled || c.marked)
           .map((c, i) => (
             <div key={c.index}>
               <Button
@@ -202,11 +214,11 @@ export function Lab({
                   {String(i + 1).padStart(2, '0')}
                 </span>
                 <span className="min-w-0 flex-1 wrap-anywhere">{c.label}</span>
-                <ArrowRight aria-hidden />
+                {!c.marked && <ArrowRight aria-hidden />}
               </Button>
               {!c.enabled && (
                 <p className="text-muted-foreground text-sm">
-                  {state.used.includes(c.line)
+                  {c.once && state.used.includes(c.line)
                     ? en
                       ? 'Already used'
                       : 'Já utilizada'

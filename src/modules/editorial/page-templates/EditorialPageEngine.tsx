@@ -705,6 +705,8 @@ export function EditorialPageEngine({
                   backgroundColor: pageTypography.paperColor,
                   color: 'var(--paper-foreground, #1f1c18)',
                 }}
+                data-ghost-doc-sheet="true"
+                data-word-cover=""
                 className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between overflow-hidden rounded-sm border"
               >
                 {renderPageHeader(chromeCtx)}
@@ -791,6 +793,7 @@ export function EditorialPageEngine({
       <article
         lang={effectiveLang}
         style={{ ...geometry.continuous, backgroundColor: pageTypography.paperColor }}
+        data-ghost-doc-sheet="true"
         className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between rounded-sm border"
       >
         {renderPageHeader(continuousChromeCtx)}
@@ -947,11 +950,12 @@ export function EditorialPageEngine({
                 backgroundColor: pageTypography.paperColor,
                 color: 'var(--paper-foreground, #1f1c18)',
               }}
+              data-ghost-doc-sheet="true"
               className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex max-w-full flex-col justify-between overflow-hidden rounded-sm border"
             >
               {renderPageHeader(chromeCtx)}
 
-              <div className={cn('min-h-0 flex flex-1 flex-col overflow-hidden', pageAlignment.verticalClass)}>
+              <div data-word-body="" className={cn('min-h-0 flex flex-1 flex-col overflow-hidden', pageAlignment.verticalClass)}>
                 {renderProseBlocks(pageBlocks, bookId, layoutConfig, spec, effectiveLang, {
                   dropCapIndex,
                 isFirstPageOfChapter: pageIdx === 0,

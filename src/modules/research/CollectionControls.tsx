@@ -36,8 +36,8 @@ export function Destination({
       <span className="text-muted-foreground">
         {value === 'collection'
           ? en
-            ? 'All volumes will see edits to this item.'
-            : 'Todos os volumes verão as alterações deste item.'
+            ? 'Volumes with access will see edits to this item.'
+            : 'Volumes com acesso verão as alterações deste item.'
           : en
             ? 'Only this volume will see the item.'
             : 'O item ficará só neste volume.'}

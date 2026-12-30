@@ -56,7 +56,7 @@ export function ThreadInspector({
   const kindVisual = THREAD_KIND_VISUALS[thread.kind]
   const statusVisual = THREAD_STATUS_VISUALS[thread.status]
 
-  const orderedBeats = thread.beats.some(beat=>otherVolume(bookId,beat))?thread.beats:[...thread.beats].sort((a, b) => {
+  const orderedBeats = thread.beats.some(beat=>beat.causeId||otherVolume(bookId,beat))?thread.beats:[...thread.beats].sort((a, b) => {
     const orderA = chapterById.get(a.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
     const orderB = chapterById.get(b.chapterId)?.order ?? Number.MAX_SAFE_INTEGER
     return orderA - orderB
@@ -182,6 +182,7 @@ export function ThreadInspector({
                         </button>
                       </div>
                       <p className="text-foreground/90 text-sm leading-relaxed">{beat.summary}</p>
+                      {beat.causeId&&<p className="mt-1 text-xs text-muted-foreground">{locale==='en'?'Caused by':'Causa'} · {thread.beats.find(b=>b.id===beat.causeId)?.summary??beat.causeId}</p>}
                     </div>
                   </li>
                 )

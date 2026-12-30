@@ -2,6 +2,8 @@ import { inspect } from './inspection.ts'
 import { runtime, type Story, type State, type Choice } from './runtime.ts'
 
 type Traversal = {
+  choiceMemory?: (state: State) => number[]
+  maxDepth?: number
   visit: (index: number, view: ReturnType<ReturnType<typeof runtime>['view']>) => void
   connect: (
     from: number,
@@ -23,7 +25,7 @@ export function explore(book: Story, budget = 3000, seed = 1, traversal?: Traver
       s.arrival,
       s.vars,
       s.stack,
-      s.used.slice().sort(),
+      traversal?.choiceMemory?.(s) ?? s.used.slice().sort(),
       s.fired.slice().sort(),
       missing(s),
       s.seed,
@@ -38,7 +40,7 @@ export function explore(book: Story, budget = 3000, seed = 1, traversal?: Traver
     const k = key(state)
     let i = seen.get(k)
     if (i === undefined) {
-      if (queue.length >= budget) {
+      if (queue.length >= budget || state.path.length >= (traversal?.maxDepth ?? Infinity)) {
         truncated = true
         return
       }
@@ -77,7 +79,7 @@ export function explore(book: Story, budget = 3000, seed = 1, traversal?: Traver
     if (
       state.stack.length >= 64 &&
       view.scene.choices.some(
-        (c) => c.call && engine.test(state, c.when) && !state.used.includes(c.line),
+        (c) => c.call && engine.test(state, c.when) && (!c.once || !state.used.includes(c.line)),
       )
     )
       issue(state, 'Limite de 64 chamadas')

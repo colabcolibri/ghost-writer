@@ -1,3 +1,11 @@
+import { KnowledgeTrees } from './KnowledgeTrees'
+import {
+  MaterialFilters,
+  matchesAccess,
+  type AudienceProps,
+  audienceSettings,
+} from './MaterialAccess'
+import { catalogSearch } from '@/lib/catalog-search'
 import { researchRequest } from '@/lib/research-chat'
 import type { LibraryTarget } from '@/lib/library-target'
 import { Destination, MoveToCollection } from './CollectionControls'
@@ -8,13 +16,12 @@ import { AppConfirmDialog, Button, Input } from '@/components'
 import { useI18n } from '@/i18n'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import {
-  sourcesOf,
-  sourceKey,
+  type ResearchEntry,
   type Research,
-  type ResearchLibrary,
+  type ResearchCatalog,
   type ResearchSource,
 } from '@/lib/research'
-import { deleteResearch, library, researchAction } from './repository'
+import { deleteResearch, catalog, researchAction } from './repository'
 
 import { BibliographyButton } from './BibliographyButton'
 export { BibliographyButton }
@@ -53,7 +60,7 @@ function Citation({ source: s }: { source: ResearchSource }) {
   )
 }
 
-type Props = {
+type Props = AudienceProps & {
   bookId: LibraryTarget
   chapters: { id: string; title: string }[]
   ask?: (text: string) => void
@@ -61,13 +68,26 @@ type Props = {
   focus?: string
   sources: boolean
 }
-export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources }: Props) {
+export function ResearchPanel({
+  bookId,
+  tomes,
+  audience,
+  setAudience,
+  chapters,
+  ask,
+  onChapter,
+  focus,
+  sources,
+}: Props) {
   const en = useI18n().locale === 'en'
   const collectionOnly = typeof bookId !== 'string'
   const [destination, setDestination] = useState<Research['scope']>(
     collectionOnly ? 'collection' : 'book',
   )
-  const [data, setData] = useState<ResearchLibrary>()
+  const [accessFilter, setAccessFilter] = useState('all')
+  const { volume, future } = audienceSettings(audience)
+  const section = sources ? 'sources' : 'research'
+  const [data, setData] = useState<ResearchCatalog>()
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [query, setQuery] = useState('')
@@ -81,7 +101,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
   useEffect(() => {
     let active = true
     window.addEventListener('writer-research', refresh)
-    void library(bookId)
+    void catalog(bookId, section, volume)
       .then((next) => {
         if (active) {
           setData(next)
@@ -95,7 +115,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
       active = false
       window.removeEventListener('writer-research', refresh)
     }
-  }, [bookId, version, focus])
+  }, [bookId, version, focus, section, volume])
   useEffect(() => {
     select(focus)
     setArchive(false)
@@ -103,7 +123,19 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
   }, [focus])
   const items = data?.items ?? []
   const current = items.filter((r) => r.archived === archive)
-  const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase())
+  const matches = catalogSearch(query)
+  async function update(action: () => Promise<unknown>) {
+    setBusy(true)
+    setError('')
+    try {
+      await action()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      refresh()
+      setBusy(false)
+    }
+  }
   async function confirmDelete() {
     if (!pendingDelete || busy) return
     const item = pendingDelete
@@ -130,13 +162,6 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
     setError('')
     try {
       const result = await researchAction(bookId, body)
-      setData(
-        (current) =>
-          current && {
-            ...current,
-            items: [result, ...current.items.filter((item) => item.id !== result.id)],
-          },
-      )
       select(result.archived === archive ? result.id : undefined)
       setQuery('')
       refresh()
@@ -156,10 +181,12 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
       expectedRevision: item.updatedAt,
     })
   }
-  function moveButton(item: Research) {
+  function moveButton(item: ResearchEntry) {
     return (
       data?.hasCollection &&
       !item.archived &&
+      !item.partial &&
+      item.access?.active &&
       item.scope === 'book' && (
         <MoveToCollection
           research
@@ -180,12 +207,30 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
       placeholder={en ? 'Search topic or source' : 'Buscar tema ou fonte'}
     />
   )
-  const visible = current.filter((r) =>
-    matches(
-      [r.question, r.summary, ...r.sources.map((s) => s.title + ' ' + (s.author || ''))].join(' '),
-    ),
+  const visible = current.filter(
+    (r) =>
+      matchesAccess(r, accessFilter, future) &&
+      matches(
+        [r.question, r.summary, ...r.sources.map((s) => s.title + ' ' + (s.author || ''))].join(
+          ' ',
+        ),
+      ),
   )
-  const refs = sourcesOf(items).filter((s) => matches([s.title, s.author, s.doi, s.isbn].join(' ')))
+  const refs = (data?.references ?? []).filter(
+    (entry) =>
+      matchesAccess(entry, accessFilter, future) &&
+      matches(entry.label, entry.source.author, entry.source.doi, entry.source.isbn),
+  )
+  const treeProps = {
+    target: bookId,
+    section,
+    trees: data?.trees ?? [],
+    volume,
+    future,
+    busy,
+    filtering: !!query.trim() || accessFilter !== 'all' || archive,
+    update,
+  } as const
   return (
     <section className="space-y-4 pb-12 text-sm">
       {error && (
@@ -204,6 +249,23 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
         </div>
       )}
       {!data && !error && <p role="status">{en ? 'Loading…' : 'Carregando…'}</p>}
+      {data && (
+        <MaterialFilters
+          shared={data.hasCollection && !collectionOnly}
+          tomes={tomes}
+          audience={audience}
+          select={(value) => {
+            if (value !== audience) {
+              setData(undefined)
+              setAudience(value)
+              refresh()
+            }
+          }}
+          filter={accessFilter}
+          change={setAccessFilter}
+          disabled={busy}
+        />
+      )}
       {sources ? (
         <>
           <div className="flex flex-wrap gap-2">
@@ -218,34 +280,39 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                 }}
               />
             )}
-            <BibliographyButton bookId={bookId} />
+            {!future && <BibliographyButton bookId={bookId} volume={volume} />}
           </div>
-          {!refs.length && <p>{en ? 'No matching sources.' : 'Nenhuma fonte encontrada.'}</p>}
-          {refs.map((s) => (
-            <article key={sourceKey(s)} className="space-y-2 rounded-xl border bg-card p-4">
-              <Citation source={s} />
-              {items
-                .filter(
-                  (i) =>
-                    !i.archived && i.sources.some((other) => sourceKey(other) === sourceKey(s)),
-                )
-                .map((item) => (
-                  <div key={item.id} className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-xs text-muted-foreground">
-                      {item.scope === 'book'
-                        ? en
-                          ? 'This book'
-                          : 'Este livro'
-                        : en
-                          ? 'Collection'
-                          : 'Coleção'}{' '}
-                      · {item.question}
-                    </span>
-                    {moveButton(item)}
+          {data && !refs.length && (
+            <p>{en ? 'No matching sources.' : 'Nenhuma fonte encontrada.'}</p>
+          )}
+          <KnowledgeTrees {...treeProps} items={refs}>
+            {(entry, move, toggle) => (
+              <article className="space-y-2 bg-card p-4">
+                <div className="flex items-start flex-wrap gap-2">
+                  <div className="min-w-36 flex-1">
+                    {collectionOnly || entry.access?.active ? (
+                      <Citation source={entry.source} />
+                    ) : (
+                      <strong>{entry.label}</strong>
+                    )}
                   </div>
-                ))}
-            </article>
-          ))}
+                  {toggle}
+                  {move}
+                </div>
+                {items
+                  .filter((item) => item.scope === entry.scope && entry.parents.includes(item.id))
+                  .map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex flex-wrap items-center justify-between gap-2"
+                    >
+                      <span className="text-xs text-muted-foreground">{item.question}</span>
+                      {moveButton(item)}
+                    </div>
+                  ))}
+              </article>
+            )}
+          </KnowledgeTrees>
         </>
       ) : (
         <>
@@ -317,22 +384,28 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
               {en ? 'No matching research.' : 'Nenhuma pesquisa encontrada.'}
             </p>
           )}
-          {[...visible]
-            .sort((a, b) => Number(b.id === selected) - Number(a.id === selected))
-            .map((r) => {
-              const expanded = selected === r.id
+          <KnowledgeTrees
+            {...treeProps}
+            items={visible.sort((a, b) => Number(b.id === selected) - Number(a.id === selected))}
+          >
+            {(r, move, toggle) => {
+              const available = collectionOnly || !!r.access?.active
+              const expanded = available && selected === r.id
               return (
-                <article key={r.id} className="rounded-xl border bg-card p-4 space-y-3">
-                  <div className="flex items-start gap-2">
+                <article key={r.id} className="bg-card p-4 space-y-3">
+                  <div className="flex flex-wrap items-start gap-2">
                     <Button
                       className="h-auto min-w-0 flex-1 justify-start whitespace-normal break-words px-0 text-left font-serif text-base"
                       variant="ghost"
+                      disabled={!available}
                       aria-expanded={expanded}
                       onClick={() => select(expanded ? undefined : r.id)}
                     >
                       <BookOpen />
                       <span className="min-w-0">{r.question}</span>
                     </Button>
+                    {toggle}
+                    {move}
                     <Button
                       type="button"
                       size="sm"
@@ -340,7 +413,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                       className="shrink-0 text-muted-foreground hover:text-destructive"
                       title={deleteLabel}
                       aria-label={deleteLabel + ' · ' + r.question}
-                      disabled={busy}
+                      disabled={busy || !available || r.partial}
                       onClick={() => setPendingDelete(r)}
                     >
                       <Trash2 />
@@ -389,6 +462,13 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                               {c.title}
                             </Button>
                           ))}
+                      {r.partial && (
+                        <p className="text-xs text-muted-foreground">
+                          {en
+                            ? 'Some references are inactive. Manage access in Sources.'
+                            : 'Há fontes inativas. Gerencie o acesso na aba Fontes.'}
+                        </p>
+                      )}
                       {r.sources.map((s, i) => (
                         <div
                           key={i}
@@ -400,7 +480,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                               size="sm"
                               variant="outline"
                               disabled={busy}
-                              onClick={() => change(r, 'check', !s.checkedAt, i)}
+                              onClick={() => change(r, 'check', !s.checkedAt, r.sourceIndexes[i])}
                             >
                               {s.checkedAt
                                 ? en
@@ -431,7 +511,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                             {en ? 'Discuss with Coauthor' : 'Conferir com Coautor'}
                           </Button>
                         )}
-                        {!archive && ask && r.bookId === bookId && (
+                        {!archive && !r.partial && ask && r.bookId === bookId && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -453,7 +533,7 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                           </Button>
                         )}
                         {moveButton(r)}
-                        {!archive && data?.hasCollection && r.scope === 'book' && (
+                        {!archive && !r.partial && data?.hasCollection && r.scope === 'book' && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -491,7 +571,8 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
                   )}
                 </article>
               )
-            })}
+            }}
+          </KnowledgeTrees>
         </>
       )}
       {pendingDelete && (

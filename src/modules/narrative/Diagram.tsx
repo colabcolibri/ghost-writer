@@ -1,294 +1,345 @@
-import { GuidedSelect } from './Help'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button, ScrollArea } from '@/components'
-import { connections, type Edge, type Story } from '../../../narrative/index'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Crosshair, Maximize, Minus, Plus, LayoutGrid, Flag, GitFork, BookOpen } from 'lucide-react'
+import { Button } from '@/components'
+import { words, type Edge, type Story } from '../../../narrative/index'
+import {
+  arrange,
+  connector,
+  height,
+  loadLayout,
+  neighborhood,
+  width,
+  type Point,
+  type Layout,
+} from './map-layout'
+import { useStoryConfirmation } from './useStoryConfirmation'
 
-type Point = { x: number; y: number }
-type Layout = Record<string, Point>
-function arrange(story: Story, edges: Edge[]) {
-  const { outgoing } = connections(edges)
-  const nodes = new Map(story.scenes.map((s) => [s.id, s]))
-  const queue = [story.scenes[0].id]
-  const levels = new Map([[queue[0], 0]])
-  for (const key of queue) {
-    for (const c of outgoing.get(key) ?? []) {
-      if (!nodes.has(c.to) || levels.has(c.to)) continue
-      levels.set(c.to, levels.get(key)! + 1)
-      queue.push(c.to)
-    }
-  }
-  // Push converging forward edges below all callers, leaving back edges for loops.
-  const rank = new Map(queue.map((id, i) => [id, i]))
-  for (const key of queue) {
-    for (const c of outgoing.get(key) ?? []) {
-      if ((rank.get(c.to) ?? -1) > rank.get(key)!)
-        levels.set(c.to, Math.max(levels.get(c.to)!, levels.get(key)! + 1))
-    }
-  }
-  const widths = new Map<number, number>()
-  for (const s of story.scenes) {
-    const row = levels.get(s.id) ?? -1
-    widths.set(row, (widths.get(row) ?? 0) + 1)
-  }
-  const widest = Math.max(...widths.values())
-  const counts = new Map<number, number>()
-  return Object.fromEntries(
-    story.scenes.map((s) => {
-      const level = levels.get(s.id) ?? -1
-      const column = counts.get(level) ?? 0
-      counts.set(level, column + 1)
-      return [
-        s.id,
-        {
-          x: 32 + column * 222 + (widest - widths.get(level)!) * 111,
-          y: 30 + (level + (widths.has(-1) ? 1 : 0)) * 117,
-        },
-      ]
-    }),
-  )
-}
+type Camera = Point & { scale: number }
 export function Diagram({
-  edges,
   story,
+  edges,
   focus,
   center,
   routes,
   bookId,
   en,
+  local,
+  act,
+  matches,
 }: {
-  edges: Edge[]
   story: Story
+  edges: Edge[]
   focus: string
   center: (s: string) => void
   routes: Record<string, number[]>
   bookId: string
   en: boolean
+  act: string
+  local: boolean
+  matches?: Set<string>
 }) {
   const key = 'gw:layout:' + bookId
-  const initial = useMemo(() => arrange(story, edges), [story, edges])
-  const [saved, move] = useState<Layout>(() => {
-    try {
-      return JSON.parse(localStorage.getItem(key) ?? '{}') ?? {}
-    } catch {
-      return {}
-    }
-  })
-  const [zoom, scale] = useState(1)
-  const [act, group] = useState('-')
+  const [saved, move] = useState<Layout>(() => loadLayout(key))
   const [error, warn] = useState(false)
-  const container = useRef<HTMLDivElement>(null)
-  const drag = useRef<{ id: string; start: Point; left: number; top: number } | null>(null)
-  const position = (id: string) => (Object.hasOwn(saved, id) ? saved[id] : initial[id])
-  const acts = Array.from(new Set(story.scenes.flatMap((s) => (s.act ? [s.act] : []))))
-  const filtered = story.scenes.filter((s) => act === '-' || s.act === act)
-  const ids = new Set(filtered.map((s) => s.id))
-  const w = Math.max(600, ...filtered.map((s) => position(s.id).x + 256))
-  const h = Math.max(310, ...filtered.map((s) => position(s.id).y + 138))
-  function locate(id: string) {
-    const { x, y } = position(id)
-    const box = container.current
-    if (box)
-      box.scrollTo({
-        left: Math.max(0, (x + 90) * zoom - box.clientWidth / 2),
-        top: Math.max(0, (y + 32) * zoom - box.clientHeight / 2),
-      })
+  const { confirmation, requestConfirmation } = useStoryConfirmation()
+  const box = useRef<HTMLDivElement>(null)
+  const [camera, set] = useState<Camera>({ x: 0, y: 0, scale: 1 })
+  const drag = useRef<{
+    id?: string
+    start: Point
+    origin: Point
+    moved: boolean
+    layout?: Layout
+  } | null>(null)
+  const auto = useMemo(() => arrange(story, edges), [story, edges])
+  const positions = useMemo(
+    () => (local ? neighborhood(focus, edges) : { ...auto, ...saved }),
+    [local, focus, edges, auto, saved],
+  )
+  const scenes = story.scenes.filter(
+    (s) =>
+      Object.hasOwn(positions, s.id) && (local || act === '-' || s.act === act || s.id === focus),
+  )
+  const numbers = new Map(story.scenes.map((scene, i) => [scene.id, i + 1]))
+  const visible = new Set(scenes.map((s) => s.id))
+  const paths = edges.filter(
+    (e) =>
+      visible.has(e.from) && visible.has(e.to) && (!local || e.from === focus || e.to === focus),
+  )
+  const adjacent = (e: Edge) => e.from === focus || e.to === focus
+  const points = scenes.map((s) => positions[s.id])
+  function locate(fit: boolean) {
+    const el = box.current
+    if (!el || !el.clientWidth || !el.clientHeight) return
+    const p = positions[focus]
+    const left = Math.min(...points.map((p) => p.x)),
+      right = Math.max(...points.map((p) => p.x)) + width
+    const top = Math.min(...points.map((p) => p.y)),
+      bottom = Math.max(...points.map((p) => p.y)) + height
+    const scale = fit
+      ? Math.min(1.05, el.clientWidth / (right - left + 80), el.clientHeight / (bottom - top + 80))
+      : local
+        ? 0.85
+        : 0.8
+    set({
+      scale,
+      x:
+        !fit && focus === story.scenes[0].id
+          ? 42 - p.x * scale
+          : el.clientWidth / 2 - scale * (fit ? (left + right) / 2 : p.x + width / 2),
+      y: el.clientHeight / 2 - scale * (fit ? (top + bottom) / 2 : p.y + height / 2),
+    })
   }
-  useEffect(() => {
-    if (!ids.has(focus)) group('-')
-    locate(focus)
-  }, [focus, zoom, act, initial])
+  useLayoutEffect(() => {
+    const el = box.current!
+    function frame() {
+      locate(local && scenes.length <= 10)
+    }
+    frame()
+    const observer = new ResizeObserver(frame)
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [focus, local, auto, act])
+  function zoom(factor: number) {
+    const el = box.current!
+    const x = el.clientWidth / 2,
+      y = el.clientHeight / 2
+    set((c) => {
+      const scale = Math.min(2, Math.max(0.05, c.scale * factor))
+      return { scale, x: x + ((c.x - x) * scale) / c.scale, y: y + ((c.y - y) * scale) / c.scale }
+    })
+  }
   function persist(layout: Layout) {
+    move(layout)
     try {
       localStorage.setItem(key, JSON.stringify(layout))
+      warn(false)
     } catch {
       warn(true)
     }
   }
-  return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
-        {acts.length > 0 && (
-          <GuidedSelect
-            help={
-              en
-                ? 'Limit the diagram to one act.'
-                : 'Mostra apenas as passagens de um ato. Use Iniciar ato na escrita para dividir o mapa.'
-            }
-            ariaLabel={en ? 'Act' : 'Ato'}
-            options={[
-              { value: '-', label: en ? 'All acts' : 'Todos os atos' },
-              ...acts.map((value) => ({ value, label: value })),
-            ]}
-            value={act}
-            onValueChange={(value) => {
-              group(value)
-              if (value !== '-') center(story.scenes.find((n) => n.act === value)!.id)
-            }}
-          />
-        )}
-        <Button size="sm" variant="outline" onClick={() => scale(Math.max(0.35, zoom - 0.15))}>
-          −
-        </Button>
-        <span>{Math.round(zoom * 100)}%</span>
-        <Button size="sm" variant="outline" onClick={() => scale(Math.min(2, zoom + 0.15))}>
-          +
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => locate(focus)}>
-          {en ? 'Center' : 'Centralizar'}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            move({})
-            persist({})
-            requestAnimationFrame(() => {
-              const pos = initial[focus]
-              container.current?.scrollTo(pos.x * zoom, pos.y * zoom)
-            })
-          }}
-        >
-          {en ? 'Auto layout' : 'Organizar mapa'}
-        </Button>
-      </div>
-      {error && <p>{en ? 'Layout not saved' : 'Posições não salvas'}</p>}
-      <ScrollArea
-        orientation="both"
-        viewportRender={<div ref={container} />}
-        className="h-96 rounded-xl border bg-muted/30"
+  function control(label: string, Icon: typeof Plus, action: () => void) {
+    return (
+      <Button
+        size="icon"
+        className="size-8"
+        variant="ghost"
+        title={label}
+        aria-label={label}
+        onClick={action}
       >
-        <div className="relative mx-auto" style={{ width: w * zoom, height: h * zoom }}>
-          <div
-            className="absolute origin-top-left"
-            style={{ width: w, height: h, transform: 'scale(' + zoom + ')' }}
+        <Icon />
+      </Button>
+    )
+  }
+  function finish() {
+    const d = drag.current
+    if (d?.layout) persist(d.layout)
+    if (d?.id && !d.moved) center(d.id)
+    drag.current = null
+  }
+  const outgoing = new Map<string, Edge[]>()
+  for (const e of paths)
+    if (e.from === focus) outgoing.set(e.to, [...(outgoing.get(e.to) ?? []), e])
+  return (
+    <div
+      className={
+        'relative h-full min-w-0 overflow-hidden bg-muted/25 ' + (local ? 'hidden @xl:block' : '')
+      }
+    >
+      {confirmation}
+      <div
+        ref={box}
+        className="absolute inset-0 bottom-12 touch-none cursor-grab active:cursor-grabbing select-none overflow-clip"
+        style={{
+          backgroundImage:
+            'radial-gradient(circle, color-mix(in srgb,var(--foreground) 13%,transparent) 1px, transparent 1px)',
+          backgroundSize: '18px 18px',
+        }}
+        onPointerDown={(e) => {
+          if (e.button !== 0 || !e.isPrimary) return
+          const id = (e.target as HTMLElement).closest<HTMLElement>('[data-scene]')?.dataset.scene
+          drag.current = {
+            id,
+            origin: id && !local ? positions[id] : camera,
+            start: { x: e.clientX, y: e.clientY },
+            moved: false,
+          }
+          e.currentTarget.setPointerCapture(e.pointerId)
+        }}
+        onPointerMove={(e) => {
+          const d = drag.current
+          if (!d || !e.isPrimary) return
+          const dx = e.clientX - d.start.x,
+            dy = e.clientY - d.start.y
+          if (!d.moved && Math.hypot(dx, dy) < 5) return
+          d.moved = true
+          if (d.id && !local) {
+            d.layout = {
+              ...saved,
+              [d.id]: { x: d.origin.x + dx / camera.scale, y: d.origin.y + dy / camera.scale },
+            }
+            move(d.layout)
+          } else set({ ...camera, x: d.origin.x + dx, y: d.origin.y + dy })
+        }}
+        onPointerUp={(e) => {
+          if (e.isPrimary) finish()
+        }}
+        onPointerCancel={() => {
+          drag.current = null
+          move(loadLayout(key))
+        }}
+      >
+        <div
+          className="absolute origin-top-left"
+          style={{ transform: `translate(${camera.x}px,${camera.y}px) scale(${camera.scale})` }}
+        >
+          <svg
+            width="1"
+            height="1"
+            aria-hidden
+            className="pointer-events-none absolute overflow-visible"
           >
-            <svg
-              aria-hidden="true"
-              className="absolute inset-0 text-muted-foreground"
-              width={w}
-              height={h}
-            >
-              <defs>
-                <marker
-                  id="routeArrow"
-                  markerWidth="7"
-                  markerHeight="7"
-                  refX="6"
-                  refY="3"
-                  orient="auto"
-                >
-                  <path fill="currentColor" d="M0 0 L6 3 L0 6Z" />
-                </marker>
-              </defs>
-              {edges
-                .filter((c) => ids.has(c.to) && ids.has(c.from))
-                .map((c) => {
-                  const a = position(c.from),
-                    b = position(c.to)
-                  const x = a.x + 90,
-                    y = a.y + 60,
-                    tx = b.x + 90,
-                    ty = b.y
-                  const d =
-                    ty > y
-                      ? 'M' +
-                        x +
-                        ' ' +
-                        y +
-                        ' C' +
-                        x +
-                        ' ' +
-                        (y + 40) +
-                        ' ' +
-                        tx +
-                        ' ' +
-                        (ty - 40) +
-                        ' ' +
-                        tx +
-                        ' ' +
-                        ty
-                      : 'M' +
-                        (a.x + 180) +
-                        ' ' +
-                        (a.y + 30) +
-                        ' C' +
-                        (a.x + 242) +
-                        ' ' +
-                        (a.y + 86) +
-                        ' ' +
-                        (b.x + 230) +
-                        ' ' +
-                        (b.y - 14) +
-                        ' ' +
-                        (b.x + 180) +
-                        ' ' +
-                        (b.y + 21)
-                  return (
-                    <path
-                      key={c.line + ':' + c.to}
-                      d={d}
-                      fill="none"
-                      stroke="currentColor"
-                      strokeDasharray={
-                        c.kind === 'return'
-                          ? '2 4'
-                          : c.kind === 'call'
-                            ? '6 4'
-                            : !c.path
-                              ? '10 6'
-                              : undefined
-                      }
-                      strokeWidth={c.from === focus ? 2.3 : 1.35}
-                      opacity={c.from === focus || c.to === focus ? 1 : 0.5}
-                      markerEnd="url(#routeArrow)"
-                    >
-                      <title>{c.label}</title>
-                    </path>
-                  )
-                })}
-            </svg>
-            {filtered.map((s) => {
-              const pos = position(s.id)
-              return (
-                <Button
-                  key={s.id}
-                  variant={s.id === focus ? 'default' : 'outline'}
-                  className="absolute flex h-[60px] w-[180px] touch-none flex-col items-start gap-0 overflow-hidden rounded-lg px-3 shadow-sm"
-                  style={{ left: pos.x, top: pos.y }}
-                  onClick={() => center(s.id)}
-                  onPointerDown={(e) => {
-                    drag.current = { id: s.id, start: pos, left: e.clientX, top: e.clientY }
-                    e.currentTarget.setPointerCapture(e.pointerId)
-                  }}
-                  onPointerMove={(e) => {
-                    const d = drag.current
-                    if (d?.id !== s.id) return
-                    move({
-                      ...saved,
-                      [s.id]: {
-                        x: Math.max(0, d.start.x + (e.clientX - d.left) / zoom),
-                        y: Math.max(0, d.start.y + (e.clientY - d.top) / zoom),
-                      },
+            <defs>
+              <marker
+                id="routeArrow"
+                markerWidth="7"
+                markerHeight="7"
+                refX="6"
+                refY="3"
+                orient="auto"
+              >
+                <path fill="context-stroke" d="M0 0 L6 3 L0 6Z" />
+              </marker>
+            </defs>
+            {paths
+              .sort((a, b) => Number(adjacent(a)) - Number(adjacent(b)))
+              .map((e) => (
+                <path
+                  key={e.line + ':' + e.to}
+                  d={connector(positions[e.from], positions[e.to])}
+                  stroke="currentColor"
+                  fill="none"
+                  markerEnd="url(#routeArrow)"
+                  className={
+                    e.kind === 'return'
+                      ? 'text-violet-600'
+                      : e.kind === 'call'
+                        ? 'text-sky-600'
+                        : e.from === focus
+                          ? 'text-amber-700 dark:text-amber-400'
+                          : 'text-muted-foreground'
+                  }
+                  strokeDasharray={
+                    e.kind === 'return' ? '3 5' : e.kind === 'call' ? '8 4' : undefined
+                  }
+                  strokeWidth={adjacent(e) ? 2 : 1.4}
+                  opacity={adjacent(e) ? 1 : 0.4}
+                />
+              ))}
+          </svg>
+          {scenes.map((s) => {
+            const selected = s.id === focus
+            const first = s === story.scenes[0]
+            const choices = outgoing.get(s.id)
+            const count = words(s)
+            const hint =
+              local && choices
+                ? choices.length > 1
+                  ? choices.length + (en ? ' paths to this scene' : ' caminhos até aqui')
+                  : choices[0].label
+                : s.act ||
+                  (count ? count + (en ? ' words' : ' palavras') : en ? 'Needs text' : 'Sem texto')
+            const Icon = first ? BookOpen : s.end ? Flag : GitFork
+            const label = first
+              ? en
+                ? 'Start'
+                : 'Início'
+              : s.end
+                ? en
+                  ? 'Ending'
+                  : 'Final'
+                : s.choices.length === 1
+                  ? en
+                    ? '1 choice'
+                    : '1 escolha'
+                  : s.choices.length + (en ? ' choices' : ' escolhas')
+            return (
+              <button
+                type="button"
+                key={s.id}
+                data-scene={s.id}
+                aria-pressed={selected}
+                title={[s.title, s.act, s.id, ...(choices?.map((c) => c.label) ?? [])]
+                  .filter(Boolean)
+                  .join(' · ')}
+                className={`absolute flex flex-col gap-1 rounded-xl border px-3 py-2 text-left shadow-sm transition-colors cursor-pointer focus-visible:ring-2 hover:border-primary ${selected ? 'bg-primary text-primary-foreground border-primary shadow-md ring-4 ring-primary/15' : s.end ? 'bg-card text-card-foreground border-emerald-500/60' : 'bg-card text-card-foreground'} ${matches?.has(s.id) ? 'ring-4 ring-amber-500/60' : ''}`}
+                style={{ left: positions[s.id].x, top: positions[s.id].y, width, height }}
+                onClick={(e) => {
+                  if (!e.detail) center(s.id)
+                }}
+                onFocus={(e) => {
+                  if (e.currentTarget.matches(':focus-visible')) {
+                    const p = positions[s.id]
+                    set({
+                      scale: 1,
+                      x: (box.current!.clientWidth - width) / 2 - p.x,
+                      y: (box.current!.clientHeight - height) / 2 - p.y,
                     })
-                  }}
-                  onLostPointerCapture={() => {
-                    if (drag.current) {
-                      drag.current = null
-                      persist(saved)
-                    }
-                  }}
-                >
-                  <span className="w-full truncate text-left">{s.title}</span>
-                  <small className="w-full truncate text-left opacity-75">
-                    {s.end ? '◆ ' : ''}
-                    {s.act ?? s.id} {!Object.hasOwn(routes, s.id) && '?'}
-                  </small>
-                </Button>
-              )
-            })}
-          </div>
+                  }
+                }}
+              >
+                <span className="flex items-center gap-1.5 text-xs font-medium w-full whitespace-nowrap">
+                  <Icon className="size-3.5" />
+                  {label}
+                  <span className="ml-auto truncate tabular-nums opacity-75">
+                    {!Object.hasOwn(routes, s.id) && '? '}
+                    {local && choices ? (
+                      <span className="font-semibold">
+                        {choices.map((e) => '#' + (e.index + 1)).join(' · ')}
+                      </span>
+                    ) : (
+                      (en ? 'Scene ' : 'Cena ') + numbers.get(s.id)
+                    )}
+                  </span>
+                </span>
+                <span className="line-clamp-3 shrink-0 text-sm leading-[17px] font-semibold [overflow-wrap:anywhere]">
+                  {s.title || s.id}
+                </span>
+                <span className="mt-auto block w-full truncate text-xs opacity-75">{hint}</span>
+              </button>
+            )
+          })}
         </div>
-      </ScrollArea>
+      </div>
+      <div className="absolute bottom-0 inset-x-0 flex h-12 items-center justify-center gap-1 border-t bg-card px-2 text-xs">
+        {control(en ? 'Zoom out' : 'Diminuir zoom', Minus, () => zoom(1 / 1.2))}
+        <span className="w-10 text-center tabular-nums">{Math.round(camera.scale * 100)}%</span>
+        {control(en ? 'Zoom in' : 'Aumentar zoom', Plus, () => zoom(1.2))}
+        {control(en ? 'Fit map' : 'Enquadrar mapa', Maximize, () => locate(true))}
+        {control(en ? 'Center scene' : 'Centralizar cena', Crosshair, () => locate(false))}
+        {!local &&
+          control(en ? 'Auto layout' : 'Organizar mapa', LayoutGrid, () =>
+            requestConfirmation({
+              title: en ? 'Reset layout?' : 'Reorganizar o mapa?',
+              description: en
+                ? 'This replaces manually adjusted positions.'
+                : 'As posições manuais serão substituídas pelo arranjo automático.',
+              confirmLabel: en ? 'Reset' : 'Organizar',
+              destructive: false,
+              onConfirm: () => {
+                persist({})
+                const p = auto[focus]
+                set({
+                  scale: 1,
+                  x: (box.current!.clientWidth - width) / 2 - p.x,
+                  y: (box.current!.clientHeight - height) / 2 - p.y,
+                })
+              },
+            }),
+          )}
+        {error && <span role="alert">{en ? 'Layout not saved' : 'Posições não salvas'}</span>}
+      </div>
     </div>
   )
 }

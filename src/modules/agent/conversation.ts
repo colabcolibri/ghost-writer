@@ -1,12 +1,29 @@
 import { terms, relevance } from '../../lib/relevance.ts'
-type Turn = { role: string; content: string; streaming?: boolean; error?: unknown; legacyContext?: boolean }
+type Turn = {
+  role: string
+  content: string
+  streaming?: boolean
+  error?: unknown
+  recovery?: unknown
+  legacyContext?: boolean
+  contextPaused?: boolean
+}
 export function resumePrompt(prompt: string, turns: Turn[], resume: boolean) {
   if (!resume) return prompt
   const valid = turns.filter(
-    (m) => !m.legacyContext && !m.streaming && !m.error && m.content.trim() && ['user', 'assistant'].includes(m.role),
+    (m) =>
+      !m.legacyContext &&
+      !m.contextPaused &&
+      !m.streaming &&
+      !m.recovery &&
+      !m.error &&
+      m.content.trim() &&
+      ['user', 'assistant'].includes(m.role),
   )
   if (!valid.length) return prompt
-  const recent = valid.slice(-4).map(({ role, content }) => ({ role, content: content.slice(-450) }))
+  const recent = valid
+    .slice(-4)
+    .map(({ role, content }) => ({ role, content: content.slice(-450) }))
   const query = terms(prompt.slice(-1500))
   const earlier = valid
     .slice(-84, -4)
@@ -32,4 +49,11 @@ export function resumePrompt(prompt: string, turns: Turn[], resume: boolean) {
     '\nCurrent request:\n' +
     prompt
   )
+}
+
+export function recoveryPrompt(request: string, en: boolean) {
+  const instruction = en
+    ? 'Check the saved work and pending proposals. Tell me what is complete and what remains. Do not edit or repeat actions yet. The earlier request below is for context only.'
+    : 'Confira a obra salva e as propostas pendentes. Diga o que foi feito e o que falta. Ainda não altere nada nem repita operações. O pedido anterior abaixo serve apenas de contexto.'
+  return request.trim() ? instruction + '\n\n' + request : instruction
 }

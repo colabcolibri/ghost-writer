@@ -1,3 +1,5 @@
+import { CatalogActions } from '../library/CatalogActions'
+import { saveEntry,type UpdateCatalog } from '@/lib/catalog-repository'
 import { EntryReviewButton } from '../review/EntryReviewButton'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
@@ -11,11 +13,9 @@ import {
   Plus,
   Sparkles,
   Star,
-  Trash2,
   Wrench,
 } from 'lucide-react'
 import {
-  AppConfirmDialog,
   AppEmptyState,
   AppMultiSelect,
   AppSectionHeader,
@@ -47,7 +47,7 @@ interface BookConceptsViewProps {
   bundle: BookBundle
   focusedConceptId: string | null
   onFocusConcept: (conceptId: string | null) => void
-  onUpdateConcepts: (concepts: CharacterProfile[]) => Promise<void>
+  onUpdateConcepts: UpdateCatalog
   onJumpToLocation: (chapterId: string, paragraphIndex: number) => void
 }
 
@@ -90,7 +90,6 @@ export function BookConceptsView({
   const [selectedKinds, setSelectedKinds] = useState<EntityKind[]>([])
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingConcept, setEditingConcept] = useState<CharacterProfile | null>(null)
-  const [deleteTarget, setDeleteTarget] = useState<CharacterProfile | null>(null)
   const [semanticCoverage, setSemanticCoverage] = useState<VectorConceptCoverageHit[]>(
     () => vectorRepository.getCachedAnalysis(meta.id)?.conceptCoverage || [],
   )
@@ -168,22 +167,8 @@ export function BookConceptsView({
   }, [concepts])
 
   async function handleSaveConcept(next: CharacterProfile) {
-    const exists = concepts.some((c) => c.id === next.id)
-    const updated = exists
-      ? concepts.map((c) => (c.id === next.id ? next : c))
-      : [...concepts, next]
-    await onUpdateConcepts(updated)
+    await onUpdateConcepts(saveEntry(next))
     onFocusConcept(next.id)
-  }
-
-  async function handleConfirmDelete() {
-    if (!deleteTarget) return
-    const updated = concepts.filter((c) => c.id !== deleteTarget.id)
-    await onUpdateConcepts(updated)
-    if (focusedConceptId === deleteTarget.id) {
-      onFocusConcept(updated[0]?.id || null)
-    }
-    setDeleteTarget(null)
   }
 
   return (
@@ -298,6 +283,7 @@ export function BookConceptsView({
                             >
                               {typeSpec.label}
                             </Badge>
+                            {item.scope==='collection' && <Badge variant="outline">{labelText('inspector.collectionBadge')}</Badge>}
                             {row?.usedBeforeIntro && (
                               <AlertTriangle className="size-3 text-amber-500" />
                             )}
@@ -321,6 +307,7 @@ export function BookConceptsView({
                         style={{ backgroundColor: selected.color }}
                       />
                       <h2 className="font-serif text-2xl font-semibold">{selected.name}</h2>
+                      {selected.scope==='collection' && <Badge variant="outline">{labelText('inspector.collectionBadge')}</Badge>}
                       <EntryReviewButton ask={ask} bookId={bundle.meta.id} kind="nonfiction" entity={selected}/>
                       {(() => {
                         const selectedSpec = findNonfictionEntityType(activeTaxonomy, selectedKind)
@@ -356,7 +343,7 @@ export function BookConceptsView({
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <Button
                       variant="outline"
                       size="sm"
@@ -369,14 +356,7 @@ export function BookConceptsView({
                       <Pencil className="size-3.5" />
                       {isEn ? 'Edit' : 'Editar'}
                     </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      onClick={() => setDeleteTarget(selected)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
+                    <CatalogActions entry={selected} collectionId={bundle.collection?.id} update={onUpdateConcepts} removed={()=>onFocusConcept(null)} />
                   </div>
                 </CardHeader>
 
@@ -513,31 +493,11 @@ export function BookConceptsView({
           open={editorOpen}
           onOpenChange={setEditorOpen}
           concept={editingConcept}
+          bookId={meta.id}
           chapters={bodyChapters}
           taxonomy={activeTaxonomy}
           defaultColorIndex={concepts.length}
           onSave={handleSaveConcept}
-        />
-
-        <AppConfirmDialog
-          open={Boolean(deleteTarget)}
-          onOpenChange={(isOpen) => {
-            if (!isOpen) setDeleteTarget(null)
-          }}
-          title={
-            isEn
-              ? `Remove "${deleteTarget?.name ?? ''}"?`
-              : `Remover "${deleteTarget?.name ?? ''}"?`
-          }
-          description={
-            isEn
-              ? 'This entry will be removed from concepts.json.'
-              : 'Esta ficha será removida de concepts.json.'
-          }
-          confirmLabel={isEn ? 'Remove' : 'Remover'}
-          cancelLabel={isEn ? 'Cancel' : 'Cancelar'}
-          destructive
-          onConfirm={handleConfirmDelete}
         />
       </div>
     </ScrollArea>

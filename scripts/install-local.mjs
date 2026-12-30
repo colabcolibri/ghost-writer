@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises'
 import os from 'node:os'
+import { serverSources } from './server-sources.mjs'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { execFileSync } from 'node:child_process'
@@ -42,15 +43,7 @@ if (process.argv.includes('--rollback')) {
       'server',
       'narrative',
       'skills',
-      'src/types/book.ts',
-      'src/lib/agent-limits.ts',
-      'src/lib/canon-categories.ts',
-      'src/lib/research.ts',
-      'src/lib/relevance.ts',
-      'src/lib/evaluation',
-      'src/lib/editorial',
-      'src/lib/editorial-sections.ts',
-      'src/lib/nonfiction-taxonomy.ts',
+      ...(await serverSources(source)),
     ]) {
       await fs.cp(path.join(source, entry), path.join(dest, entry), { recursive: true })
     }

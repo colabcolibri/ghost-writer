@@ -1,3 +1,4 @@
+import { highlightPattern, highlightStyle } from '@ghost/docs'
 import { FootnoteReference } from '@ghost/ui/base'
 import { Fragment, type CSSProperties, type ReactNode } from 'react'
 import {
@@ -97,7 +98,7 @@ export function resolveBookAssetUrl(bookId: string, rawSrc: string): string {
 
 function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNode {
   if (depth > 4) return text
-  const tokenRe = inlinePattern()
+  const tokenRe = new RegExp(inlinePattern().source + '|' + highlightPattern.source, 'g')
   const nodes: ReactNode[] = []
   let lastIndex = 0
   let match: RegExpExecArray | null
@@ -109,7 +110,14 @@ function renderInlineTokens(text: string, keyPrefix: string, depth = 0): ReactNo
     }
 
     const key = `${keyPrefix}-${idx++}`
-    if (match[8]) {
+    if (match.groups?.highlight) {
+      const style = highlightStyle(match.groups.highlightColor)
+      nodes.push(
+        <mark key={key} style={style} data-color={style.backgroundColor}>
+          {renderInlineTokens(match.groups.highlight, `${key}-mark`, depth + 1)}
+        </mark>,
+      )
+    } else if (match[8]) {
       nodes.push(<FootnoteReference key={key} number={Number(match[8])} />)
     } else if (match[1]) {
       nodes.push(

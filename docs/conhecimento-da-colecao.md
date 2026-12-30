@@ -4,7 +4,7 @@ Use a coleção para reunir, por exemplo, a cronologia da série, mapas em PDF e
 
 ## Onde trabalhar
 
-- **Biblioteca → Conhecimento**, no cabeçalho da coleção, mostra apenas o que é compartilhado. Funciona inclusive antes de criar o primeiro volume. Tudo o que for adicionado ali fica disponível para volumes atuais e futuros.
+- **Biblioteca → Conhecimento**, no cabeçalho da coleção, mostra apenas o que é compartilhado. Funciona inclusive antes de criar o primeiro volume. Por padrão, o que for adicionado ali fica disponível para volumes atuais e futuros.
 - **Livro → Organizar → Conhecimento** reúne os itens do volume e da coleção. O menu do livro também oferece o atalho **Conhecimento**. Ao adicionar materiais ou fontes pelo livro, confira o destino. O padrão é **Este livro**. Escolha **Coleção** para compartilhar.
 - **Livros avulsos** mantêm o acervo local. Você pode reunir livros numa coleção antes de compartilhar os itens que escolher.
 
@@ -15,6 +15,38 @@ Use a coleção para reunir, por exemplo, a cronologia da série, mapas em PDF e
 | Fontes | Use **Adicionar referência** para cadastrar um título e, se disponíveis, autoria, ano, endereço, DOI, ISBN, localização e notas. A bibliografia exportada reúne fontes conferidas de pesquisas ativas, sem repetir a mesma fonte. |
 
 Arquivos, pesquisas e referências bibliográficas formam o acervo. As imagens de referência visual continuam no fluxo de ilustração.
+
+## Escolher o que cada livro pode usar
+
+Em **Conhecimento**, use **Ativo** ou **Inativo** ao lado de um item, uma pasta ou um acervo. As abas **Materiais**, **Pesquisas** e **Fontes** têm pastas e controles independentes. Ao trocar de aba, o volume selecionado permanece o mesmo.
+
+- No livro, altere o acesso desse volume. Use **Ativos da coleção** para excluir da lista os materiais locais e os compartilhados inativos. Combine os filtros com a busca. Em **Inativos**, é possível reativar um arquivo pelo nome, sem visualizar seu conteúdo.
+- Na coleção, escolha um volume no seletor para conferir ou mudar o que ele recebe. A edição e a exclusão continuam afetando o arquivo compartilhado.
+- Em **Coleção inteira**, desative para pausar em todos os livros. Reativar recupera as escolhas individuais. O filtro **Ativos** nessa visão mostra os arquivos liberados pela coleção, mesmo que um livro específico esteja sem acesso.
+- Em **Apenas volumes futuros**, defina o padrão de cada arquivo para os próximos livros, sem alterar os atuais.
+
+Por exemplo, para reservar o desfecho para o segundo livro, mantenha o arquivo ativo na coleção, desative-o no primeiro livro e desative o padrão para volumes futuros. O segundo livro continua com acesso.
+
+A lista normal do livro, a leitura, o download, a busca e o MCP respeitam o acesso vigente. Uma referência já gravada num capítulo mantém o caminho. A regra não remove trechos já copiados para manuscritos ou conversas, nem restringe o acesso direto ao disco.
+
+## Pesquisas, fontes e bibliografia
+
+- **Pausar uma pesquisa** retira o registro e suas citações do contexto daquele livro. Se a mesma fonte tiver outra pesquisa ativa no acervo, ela continua disponível por meio dessa pesquisa.
+- **Pausar uma fonte** retira a referência e suas evidências de todas as pesquisas do mesmo acervo. Os registros locais e compartilhados têm controles separados, mesmo quando citam o mesmo DOI. Referências manuais que repetem a fonte no resumo também deixam de aparecer para o Coautor.
+- **Arquivar** continua sendo uma ação sobre a pesquisa inteira. Para ocultá-la apenas em um volume, use o controle de acesso. Para recuperar uma fonte marcada como **Pesquisa pausada**, reative a pesquisa que a cita.
+- **Conferir** mantém a marca de verificação ao pausar e reativar a fonte. A bibliografia inclui apenas fontes ativas e conferidas de pesquisas ativas e não arquivadas. Na coleção, selecionar um volume limita a exportação às fontes compartilhadas disponíveis para ele. Para incluir as locais, exporte pelo livro.
+- O Coautor e o MCP recebem apenas os itens liberados. Uma pesquisa com fontes ocultas não pode ser substituída integralmente pelo livro enquanto o acesso estiver parcial. O resumo autoral de uma pesquisa continua disponível se apenas uma das fontes for pausada. Para ocultar também o resumo, pause a pesquisa.
+
+## Organizar em pastas
+
+Cada aba tem uma árvore por acervo. **Este livro** reúne os itens locais, inclusive em livros avulsos. **Coleção** reúne os compartilhados. O controle ao lado do nome do acervo pausa ou reativa todos os seus materiais de uma vez. Dentro do livro, a escolha vale só para esse livro.
+
+1. Clique em **Nova pasta** no acervo desejado. Use o ícone de pasta com sinal de mais para criar uma subpasta.
+2. Arraste um item ou uma pasta até a pasta de destino ou use **Mover para pasta**. Para voltar ao primeiro nível, escolha o nome do acervo. Para organizar a árvore compartilhada, abra o conhecimento pela biblioteca da coleção.
+3. Desative uma pasta para suspender o acesso aos itens e subpastas, inclusive aos materiais que entrarão nela depois. Reativar a pasta preserva as escolhas individuais. Um arquivo que estava inativo continua inativo.
+4. Use **Renomear pasta** ou **Remover pasta**. Remover faz o conteúdo subir um nível. Ao sair de uma pasta, o material deixa de herdar as restrições dela.
+
+As pastas são virtuais. Cada árvore usa um arquivo `.reference-layout.json` no livro ou na coleção. Pesquisas e fontes guardam suas árvores nas subpastas `.research/` e `.sources/`. Os caminhos no disco e as referências nos capítulos continuam iguais. As preferências locais ficam em `.knowledge-access.json` no livro e as compartilhadas em `collection.json`. Arquivos novos aparecem na raiz do acervo até serem organizados.
 
 ## Mover do livro para a coleção
 
@@ -30,13 +62,19 @@ Nenhum material existente é movido automaticamente ao criar ou abrir uma coleç
 
 ## Integração
 
+As rotas de pastas e acesso aceitam `section` com os valores `materials` (padrão), `research` e `sources`. Use o `path` devolvido pela listagem de gestão para identificar cada item e `sourceIndexes` para conferir a posição original de uma fonte em uma pesquisa filtrada.
+
 Cada pasta de livro ou coleção pode conter `conhecimento/` e `pesquisas.json`. A API usa `/api/books/:id` ou `/api/collections/:id` como base. A coleção acessa apenas seus próprios dados. O servidor determina a coleção de destino pelo livro de origem.
 
 | Operação | Rota relativa à base |
 | --- | --- |
 | Listar e ler arquivos | `GET /knowledge`, `GET /knowledge/file` e `GET /knowledge/raw` |
+| Gerenciar materiais | `GET /knowledge?manage=true` (na coleção, use também `&volume=<id>` para ver um livro) |
+| Organizar pastas | `POST /knowledge/layout` com `scope` e `change` (ações `create`, `rename`, `move` ou `remove`). |
+| Alterar acesso | `POST /knowledge/access` com `scope`, `path`, `folderId` para pasta ou raiz, `expectedRevision` (updatedAt), `expectedAccess` (access.revision) e `active`. Na coleção, acrescente `bookId` para um volume ou `future=true` para o padrão futuro. |
 | Criar, editar e remover | `PUT /knowledge/file` e `DELETE /knowledge/file` |
 | Mover arquivo a partir do livro | `POST /knowledge/move` com `path` e `expectedRevision` |
+| Gerenciar pesquisas e fontes | `GET /research?manage=research` ou `GET /research?manage=sources`. Na coleção, acrescente `&volume=<id>` para ver um livro. |
 | Consultar e alterar pesquisas | `GET /research` e `POST /research` |
 | Mover pesquisa a partir do livro | `POST /research` com `action=move`, `id` e `expectedRevision` |
 

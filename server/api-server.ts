@@ -1,3 +1,4 @@
+import { hasRunningAgentChats } from '@ghost/engine'
 import fs from 'node:fs/promises'
 import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import path from 'node:path'
@@ -74,7 +75,10 @@ export function startWriterApiServer(options?: {
 
   const dispatcher = createWriterApiDispatcher({ projectRoot: process.env.GW_DATA_DIR || appRootDir, apiBaseUrl })
 
+  let startingChats = 0
   const server = http.createServer(async (req, res) => {
+    const chat = req.method === 'POST' && req.url?.split('?')[0] === '/api/agent/chat'
+    if (chat) startingChats++
     try {
       const handled = await dispatcher.handleRequest(req, res)
       if (handled) return
@@ -96,6 +100,8 @@ export function startWriterApiServer(options?: {
         res.setHeader('Content-Type', 'application/json; charset=utf-8')
         res.end(JSON.stringify({ error: message }))
       }
+    } finally {
+      if (chat) startingChats--
     }
   })
 
@@ -116,6 +122,19 @@ export function startWriterApiServer(options?: {
     setTimeout(() => process.exit(0), 2000).unref()
   }
 
+  // Only watch reloads may wait. Keep MCP and SSE available while a chat drains.
+  if (process.env.GW_DEFER_WATCH_RELOAD === '1') {
+    let pending = false
+    const reloadWhenIdle = () => {
+      if (startingChats || hasRunningAgentChats()) setTimeout(reloadWhenIdle, 500).unref()
+      else shutdown()
+    }
+    process.on('SIGUSR2', () => {
+      if (pending) return
+      pending = true
+      reloadWhenIdle()
+    })
+  }
   process.on('SIGINT', shutdown)
   process.on('SIGTERM', shutdown)
   return server

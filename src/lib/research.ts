@@ -1,3 +1,4 @@
+import type { MaterialItem, MaterialTree } from '../types/book.ts'
 export type ResearchScope = 'book' | 'collection'
 export type ResearchSource = {
   title: string
@@ -49,9 +50,24 @@ export function sourcesOf(items: Research[], checkedOnly = false) {
 export function bibliography(items: Research[]) {
   return sourcesOf(items, true)
     .map((s) =>
-      [s.author, s.title, s.year, s.isbn && 'ISBN ' + s.isbn, s.doi ? 'https://doi.org/' + s.doi : s.url]
+      [
+        s.author,
+        s.title,
+        s.year,
+        s.isbn && 'ISBN ' + s.isbn,
+        s.doi ? 'https://doi.org/' + s.doi : s.url,
+      ]
         .filter(Boolean)
         .join('. '),
     )
     .join('\n\n')
+}
+
+export type ResearchEntry = Research & MaterialItem & { sourceIndexes: number[]; partial: boolean }
+export type SourceEntry = MaterialItem & { source: ResearchSource; parents: string[] }
+export type ResearchCatalog = {
+  items: ResearchEntry[]
+  references: SourceEntry[]
+  trees: MaterialTree[]
+  hasCollection: boolean
 }

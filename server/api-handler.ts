@@ -1,3 +1,7 @@
+import {studioWrite} from './core/editorial-git.ts'
+import {syncHistory} from './core/conversation-history.ts'
+import { libraryLocation, type LibraryTarget } from './core/library-location.ts'
+import { imageUrl } from '../src/lib/library-target.ts'
 import { connectionsRequest } from './connections-handler.ts'
 import { narrativeRequest } from './narrative-handler.ts'
 import { handleLibraryRequest } from './library-handler.ts'
@@ -9,7 +13,7 @@ import { recoveryHandler } from './recovery-handler.ts'
 import {readBody,sendJson} from './http.ts'
 import { decide, listProposals } from './core/proposals.ts'
 import { archiveBook } from './core/recovery.ts'
-import { writeStudioChapter, type ChapterWrite } from './core/chapter-write.ts'
+import { saveStudioChapter, versionChapter, type ChapterWrite } from './core/chapter-write.ts'
 import { withWriteLock } from '@ghost/engine'
 import {exportEdition} from './core/edition-exporter.ts'
 import { execFile } from 'node:child_process'
@@ -65,7 +69,7 @@ import {
   type StudioContextPayload,
   type VectorModelPresetId,
 } from '@ghost/engine'
-import { handleBookAgentChatStream as handleAgentChatStream } from './core/book-agent.ts'
+import { recoveryScope, handleBookAgentChatStream as handleAgentChatStream } from './core/book-agent.ts'
 import { getMcpDocsSnapshot } from './mcp/create-server.ts'
 import {
   ASSET_MIME_TYPES,
@@ -132,8 +136,10 @@ async function resolveExistingSafeImagePath(
     const candidate = resolveSafeImagePath(dir, segments)
     if (!candidate) continue
     try {
-      await fs.access(candidate)
-      return candidate
+      if (!ASSET_MIME_TYPES[path.extname(candidate).toLowerCase()]) continue
+      const root = await fs.realpath(dir)
+      if (await fs.realpath(candidate) !== path.join(root, path.relative(dir, candidate))) continue
+      if ((await fs.lstat(candidate)).isFile()) return candidate
     } catch {
       // try next fallback dir
     }
@@ -146,7 +152,7 @@ async function handleImageDirectoryRoute(
   res: ServerResponse,
   method: string,
   parts: string[],
-  bookId: string,
+  target: LibraryTarget,
   targetDir: string,
   routeKey: 'assets' | 'references',
   fallbackDirs: string[] = [],
@@ -158,11 +164,11 @@ async function handleImageDirectoryRoute(
     const seen = new Set<string>()
     const assets: Awaited<ReturnType<typeof collectImagesRecursive>> = []
     for (const dir of allDirs) {
-      const list = await collectImagesRecursive(dir, dir, bookId, routeKey)
+      const list = await collectImagesRecursive(dir, dir, target, routeKey)
       for (const item of list) {
         if (!seen.has(item.name)) {
           seen.add(item.name)
-          assets.push(item)
+          assets.push(dir === targetDir ? item : { ...item, scope: 'collection' })
         }
       }
     }
@@ -188,17 +194,16 @@ async function handleImageDirectoryRoute(
     await fs.mkdir(destDir, { recursive: true })
     await fs.writeFile(path.join(destDir, safeName), Buffer.from(base64Match[1], 'base64'))
     const relName = safeCategory ? `${safeCategory}/${safeName}` : safeName
-    const encodedPath = relName.split('/').map(encodeURIComponent).join('/')
     sendJson(res, 201, {
       name: relName,
       category: safeCategory || undefined,
-      url: `/api/books/${encodeURIComponent(bookId)}/${routeKey}/${encodedPath}`,
+      url: imageUrl(target, routeKey, relName),
     })
     return true
   }
 
   if (method === 'DELETE' && parts.length >= 3) {
-    const targetPath = await resolveExistingSafeImagePath([targetDir, ...fallbackDirs], parts.slice(2))
+    const targetPath = await resolveExistingSafeImagePath([targetDir], parts.slice(2))
     if (targetPath) {
       await fs.rm(targetPath, { force: true })
     }
@@ -521,7 +526,8 @@ export function createWriterApiDispatcher(options: {
           }
 
           if (method === 'GET' && parts.length === 3 && parts[0] === 'runs' && parts[2] === 'stream') {
-            handleAttachAgentRunStream(req, res, parts[1])
+            const root = await resolveEffectiveBooksRoot(projectRoot)
+            handleAttachAgentRunStream(req, res, parts[1], recoveryScope(root, url.searchParams.get('bookId') ?? undefined))
             return
           }
 
@@ -639,7 +645,19 @@ export function createWriterApiDispatcher(options: {
           const method = req.method || 'GET'
           const booksRoot = await resolveEffectiveBooksRoot(projectRoot)
 
-          if (parts[1] === 'knowledge' || parts[1] === 'research')
+          if (parts[1] === 'references' && method === 'GET') {
+            const target = { collectionId: sanitizeSegment(parts[0]) }
+            const { gitRoot } = await libraryLocation(booksRoot, target)
+            const images = path.join(gitRoot, 'referencias', 'imagens')
+            const actual = await fs.realpath(images).catch((err) => {
+              if (err.code !== 'ENOENT') throw err
+            })
+            if (actual && actual !== path.join(await fs.realpath(gitRoot), 'referencias', 'imagens'))
+              throw Error('Pasta de referência inválida.')
+            await handleImageDirectoryRoute(req, res, method, parts, target, images, 'references')
+            return
+          }
+          if (parts[1] === 'knowledge' || parts[1] === 'research' || parts[1] === 'catalog')
             return handleLibraryRequest(req, res, booksRoot, {collectionId: sanitizeSegment(parts[0])}, parts, url)
           if (method === 'GET' && parts.length === 0) {
             const collections = await listCollections(booksRoot)
@@ -670,6 +688,7 @@ export function createWriterApiDispatcher(options: {
             const colId = sanitizeSegment(parts[0])
             const body = await readBody<{ title?: string; subtitle?: string; description?: string }>(req)
             const updated = await updateCollectionMeta(booksRoot, colId, body)
+            emitLiveTopics(['collections','meta','history'])
             return sendJson(res, 200, updated)
           }
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'order') {
@@ -805,11 +824,15 @@ export function createWriterApiDispatcher(options: {
           const loc = await resolveBookLocation(booksRoot, bookId)
           const { bookDir, gitRoot } = loc
 
+          if (parts[1] === 'conversations' && parts.length === 2 && req.method === 'POST') {
+            res.setHeader('Cache-Control', 'no-store')
+            return sendJson(res,200,await syncHistory(booksRoot,bookId,await readBody(req)))
+          }
           if (parts[1] === 'narrative' && parts.length === 2) {
             await narrativeRequest(req,res,bookId,bookDir,gitRoot)
             return
           }
-          if (parts[1] === 'knowledge' || parts[1] === 'research')
+          if (parts[1] === 'knowledge' || parts[1] === 'research' || parts[1] === 'catalog')
             return handleLibraryRequest(req, res, booksRoot, bookId, parts, url)
           // DELETE /api/books/:bookId
           if (method === 'DELETE' && parts.length === 1) {
@@ -930,22 +953,22 @@ export function createWriterApiDispatcher(options: {
           // PUT /api/books/:bookId/meta
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'meta') {
             const meta = await readBody<BookMetaFile>(req)
-            const result = await updateBookMeta(booksRoot, bookId, meta)
-            return sendJson(res, 200, { ok: true, updatedAt: result.updatedAt })
+            const {result,receipt}=await studioWrite(loc,'[Writer] Estrutura e metadados',['book.json'],()=>updateBookMeta(booksRoot,bookId,meta))
+            return sendJson(res,200,{ok:true,...result,...receipt})
           }
 
           // PUT /api/books/:bookId/characters
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'characters') {
             const characters = await readBody<unknown[]>(req)
-            await saveCharacters(booksRoot, bookId, characters)
-            return sendJson(res, 200, { ok: true })
+            const {receipt}=await studioWrite(loc,'[Writer] Catálogo',['characters.json','concepts.json'],()=>saveCharacters(booksRoot,bookId,characters))
+            return sendJson(res,200,{ok:true,...receipt})
           }
 
           // PUT /api/books/:bookId/tags
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'tags') {
             const tags = await readBody<unknown>(req)
-            await saveTags(booksRoot, bookId, tags)
-            return sendJson(res, 200, { ok: true })
+            const {receipt}=await studioWrite(loc,'[Writer] Marcações',['tags.json'],()=>saveTags(booksRoot,bookId,tags))
+            return sendJson(res,200,{ok:true,...receipt})
           }
 
           // GET/PUT /api/books/:bookId/threads
@@ -956,10 +979,12 @@ export function createWriterApiDispatcher(options: {
             }
             if (method === 'PUT') {
               const payload = await readBody<ThreadsFile>(req)
-              const next = await withWriteLock('book:'+gitRoot,()=>saveEditorialState(booksRoot,bookId,payload))
+              const {result:next,receipt}=await studioWrite(loc,'[Writer] Fios e fatos',
+                ['threads.json',...(loc.collectionDir?[path.join(loc.collectionDir,'threads.json')]:[])],
+                ()=>saveEditorialState(booksRoot,bookId,payload))
               if (!next) return sendJson(res,409,{error:'revision_conflict'})
-              emitLiveTopics(['threads'])
-              return sendJson(res, 200, { ok: true, ...next })
+              emitLiveTopics(['threads','history'])
+              return sendJson(res, 200, { ok: true, ...next, ...receipt })
             }
           }
 
@@ -1077,24 +1102,25 @@ export function createWriterApiDispatcher(options: {
           // PUT /api/books/:bookId/illustrations
           if (method === 'PUT' && parts.length === 2 && parts[1] === 'illustrations') {
             const illustrations = await readBody<unknown[]>(req)
-            await saveIllustrations(booksRoot, bookId, illustrations)
-            return sendJson(res, 200, { ok: true })
+            const {receipt}=await studioWrite(loc,'[Writer] Ilustrações',['illustrations.json'],()=>saveIllustrations(booksRoot,bookId,illustrations))
+            return sendJson(res,200,{ok:true,...receipt})
           }
 
           // PUT /api/books/:bookId/chapters/:chapterId
           if (method === 'PUT' && parts.length === 3 && parts[1] === 'chapters') {
             const chapterId = sanitizeSegment(parts[2])
             const body = await readBody<ChapterWrite>(req)
-            const conflict = await writeStudioChapter(booksRoot, bookId, chapterId, body)
+            const {conflict,receipt} = await saveStudioChapter(booksRoot, bookId, chapterId, body)
             if (conflict) return sendJson(res, 409, conflict)
-            return sendJson(res, 200, { ok: true })
+            return sendJson(res, 200, { ok: true,...receipt })
           }
 
           // DELETE /api/books/:bookId/chapters/:chapterId
           if (method === 'DELETE' && parts.length === 3 && parts[1] === 'chapters') {
             const chapterId = sanitizeSegment(parts[2])
-            await withWriteLock(`book:${gitRoot}`, () => deleteChapter(booksRoot, bookId, chapterId, true))
-            return sendJson(res, 200, { ok: true })
+            const {receipt}=await withWriteLock('book:'+gitRoot,()=>versionChapter(loc,chapterId,
+              '[Writer] Remover capítulo · '+chapterId,()=>deleteChapter(booksRoot,bookId,chapterId,true)))
+            return sendJson(res,200,{ok:true,...receipt})
           }
 
           return sendJson(res, 404, { error: 'Rota não encontrada' })

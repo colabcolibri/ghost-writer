@@ -92,7 +92,9 @@ export function printBook(story: Story, title: string) {
                 ' e os valores locais, reinicie os locais e vá para ' +
                 numbers.get(c.to)
               : numbers.get(c.to)) +
-          (c.effects.length ? ' (' + apply(story, c.effects) + ')' : '') +
+          (c.effects.length
+            ? ' (' + (c.effectsOnce ? 'só na primeira vez, ' : '') + apply(story, c.effects) + ')'
+            : '') +
           (c.note ? ' · Ao chegar, leia antes do texto: ' + plain(c.note) : '')
         )
       })

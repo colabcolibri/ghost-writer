@@ -6,3 +6,7 @@ export function libraryUrl(target: LibraryTarget) {
     ? '/api/books/' + encodeURIComponent(target)
     : '/api/collections/' + encodeURIComponent(target.collectionId)
 }
+
+export function imageUrl(target: LibraryTarget, route: 'assets' | 'references', name: string) {
+  return libraryUrl(target) + '/' + route + '/' + name.split('/').map(encodeURIComponent).join('/')
+}

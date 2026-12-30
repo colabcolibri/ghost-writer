@@ -1,3 +1,6 @@
+import { knowledgeAccess } from './knowledge-access.ts'
+import { researchAccess, researchRevisions } from './research-access.ts'
+import type { ResearchCatalog } from '../../src/lib/research.ts'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -117,20 +120,63 @@ export async function restoreSharedResearch(
   await writeJson(libraryPath(bookDir), [...local, ...restored])
 }
 
+export async function researchInventory(
+  loc: LibraryLocation,
+  scope: ResearchScope,
+  section: 'research' | 'sources',
+) {
+  const dir = scope === 'book' ? loc.bookDir : loc.collectionDir
+  if (!dir) throw Error('Acervo indisponível.')
+  return researchRevisions(await load(dir, scope), section)
+}
+
+async function researchGroups(root: string, target: LibraryTarget, volume?: string) {
+  const loc = await libraryLocation(root, target)
+  const groups = []
+  for (const scope of ['book', 'collection'] as const) {
+    const dir = scope === 'book' ? loc.bookDir : loc.collectionDir
+    if (!dir) continue
+    const [records, access] = await Promise.all([
+      load(dir, scope),
+      researchAccess(loc, scope, volume),
+    ])
+    groups.push({ records, access })
+  }
+  return { groups, hasCollection: !!loc.collectionDir }
+}
+const newest = (a: Research, b: Research) => b.updatedAt.localeCompare(a.updatedAt)
 export async function researchLibrary(
   root: string,
   target: LibraryTarget,
+  volume?: string,
 ): Promise<ResearchLibrary> {
-  const loc = await libraryLocation(root, target)
-  const [local, shared] = await Promise.all([
-    loc.bookDir ? load(loc.bookDir, 'book') : [],
-    loc.collectionDir ? load(loc.collectionDir, 'collection') : [],
-  ])
+  const { groups, hasCollection } = await researchGroups(root, target, volume)
   return {
-    hasCollection: !!loc.collectionDir,
-    items: [...local, ...shared].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
+    hasCollection,
+    items: groups.flatMap(({ records, access }) => records.flatMap(access.project)).sort(newest),
   }
 }
+
+export async function researchCatalog(
+  root: string,
+  target: LibraryTarget,
+  section: 'research' | 'sources',
+  volume?: string,
+): Promise<ResearchCatalog> {
+  const { groups, hasCollection } = await researchGroups(root, target, volume)
+  const catalogs = groups.map(({ records, access }) => access.catalog(records))
+  return {
+    hasCollection,
+    trees: groups.map((g) => g.access[section].tree),
+    items: catalogs.flatMap((c) => c.items).sort(newest),
+    references: catalogs
+      .flatMap((c) => c.references)
+      .sort((a, b) =>
+        (a.source.author || a.source.title).localeCompare(b.source.author || b.source.title),
+      ),
+  }
+}
+
 export class ResearchConflict extends Error {
   constructor() {
     super('A pesquisa mudou ou foi excluída. Atualize antes de continuar.')
@@ -161,6 +207,19 @@ export const moveResearch = z
 
 // Preserve stable research IDs used by the chat, citations and chapter context.
 // The caller holds the same collection lock as edits and author reviews.
+async function forgetRemoved(loc: LibraryLocation, previous: Research, remaining: Research[]) {
+  const scope = previous.scope
+  // Both sections persist in the same access file. Read the second after saving the first.
+  if (!remaining.some((r) => r.id === previous.id))
+    await (await knowledgeAccess(loc, scope, undefined, 'research')).forget(previous.id)
+  const kept = researchRevisions(remaining, 'sources')
+  const removed = [...researchRevisions([previous], 'sources').keys()].filter((id) => !kept.has(id))
+  if (removed.length) {
+    const access = await knowledgeAccess(loc, scope, undefined, 'sources')
+    for (const id of removed) await access.forget(id)
+  }
+}
+
 async function promoteResearch(
   loc: LibraryLocation,
   bookId: string,
@@ -174,6 +233,10 @@ async function promoteResearch(
     throw new ResearchConflict()
   if (shared.some((item) => item.id === command.id))
     throw Error('Esta pesquisa já está na coleção.')
+  const localAccess = await researchAccess(loc, 'book')
+  localAccess.checkRecord(record)
+  const sharedAccess = await researchAccess(loc, 'collection')
+  sharedAccess.checkRecord(record)
   const moved: Research = { ...record, scope: 'collection', updatedAt: nextRevision(record) }
   await writeJson(libraryPath(loc.collectionDir), [moved, ...shared])
   try {
@@ -185,6 +248,11 @@ async function promoteResearch(
     await writeJson(libraryPath(loc.collectionDir), shared)
     throw error
   }
+  await forgetRemoved(
+    loc,
+    record,
+    local.filter((r) => r.id !== record.id),
+  )
   return moved
 }
 
@@ -217,11 +285,22 @@ export async function writeResearch(
     const prev = items.find((r) => r.id === target.id)
     if (target.id && (!prev || prev.updatedAt !== target.expectedRevision))
       throw new ResearchConflict()
+    const access = await researchAccess(loc, area)
+    if (prev) {
+      if ('action' in target && target.action === 'check') {
+        access.research.check(prev.id)
+        const source = prev.sources[target.index ?? -1]
+        if (source && loc.bookDir && !access.visible(source))
+          throw Error('Fonte desativada neste livro.')
+      } else if ('action' in target && target.action === 'archive') access.research.check(prev.id)
+      else access.checkRecord(prev)
+    }
     if ('action' in target && target.action === 'delete') {
       if (!prev || (area === 'book' && prev.bookId !== bookId)) throw new ResearchConflict()
       const remaining = items.filter((item) => item.id !== prev.id)
       if (remaining.length !== items.length - 1) throw new ResearchConflict()
       await writeJson(libraryPath(dir), remaining)
+      await forgetRemoved(loc, prev, remaining)
       await recordBookSnapshot(loc.gitRoot, 'Research · delete').catch(() => undefined)
       return prev
     }
@@ -255,7 +334,10 @@ export async function writeResearch(
             r.sources.map(({ accessedAt, checkedAt, ...s }) => s),
           ]) === JSON.stringify([chapterIds, gaps, sources]),
       )
-      if (same && !prev) return same
+      if (same && !prev) {
+        access.checkRecord(same)
+        return same
+      }
       record = {
         id: prev?.id ?? randomUUID(),
         ...(bookId ? { bookId } : {}),
@@ -269,6 +351,7 @@ export async function writeResearch(
         updatedAt: now,
         archived: false,
       }
+      access.checkRecord(record)
     } else if ('action' in target && prev) {
       record = { ...prev, updatedAt: now }
       if (target.action === 'archive') record.archived = target.value
@@ -278,8 +361,20 @@ export async function writeResearch(
         record.sources[target.index].checkedAt = target.value ? now : undefined
       }
     } else throw Error('Pesquisa inválida.')
-    await writeJson(libraryPath(dir), [record, ...items.filter((r) => r.id !== record.id)])
+    const updated = [record, ...items.filter((r) => r.id !== record.id)]
+    await writeJson(libraryPath(dir), updated)
+    if (prev && command.action === 'save') await forgetRemoved(loc, prev, updated)
     await recordBookSnapshot(loc.gitRoot, 'Research · ' + command.action).catch(() => undefined)
+    if (loc.bookDir && 'action' in target)
+      return (
+        access.project(record)[0] ?? {
+          ...record,
+          summary: '',
+          sources: [],
+          gaps: [],
+          chapterIds: [],
+        }
+      )
     return record
   })
 }

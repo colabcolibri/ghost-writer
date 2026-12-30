@@ -10,6 +10,7 @@ import { defaults, type EditionOptions, type PaperSection } from '../../../narra
 import { GuidedSelect, Help } from './Help'
 
 type Edition = {
+  variants: { id: string; title: string; count: number }[]
   pages: number
   index: (PaperSection & { page: number })[]
   unseen: string[]
@@ -209,6 +210,28 @@ export function Paper({
                 {en ? 'Download PDF · A5' : 'Baixar PDF · A5'}
               </Button>
             </div>
+            {!!edition.variants?.length && (
+              <details className="rounded-lg border p-3 text-sm">
+                <summary className="cursor-pointer font-medium">
+                  {en ? 'Why so many sections?' : 'Por que tantas seções?'}
+                </summary>
+                <p className="my-2 text-muted-foreground">
+                  {en
+                    ? 'To play without a tracking sheet, a scene needs separate numbers when earlier decisions change its text, arrival note, choices or later destinations. Identical paths share a number.'
+                    : 'Para jogar sem ficha, uma cena ganha números diferentes quando decisões anteriores mudam o texto, a nota de chegada, as escolhas ou os destinos futuros. Caminhos equivalentes compartilham um número.'}
+                </p>
+                <ol className="divide-y">
+                  {edition.variants.map(({ id, title, count }) => (
+                    <li key={id} className="flex items-baseline justify-between gap-3 py-1.5">
+                      <span className="min-w-0 break-words">{title || id}</span>
+                      <span className="shrink-0 tabular-nums text-muted-foreground">
+                        {count} {en ? 'versions' : 'versões'}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )}
             {!!edition.unseen.length && (
               <p role="alert">
                 {en ? 'Unreachable passages omitted' : 'Passagens sem acesso excluídas da edição'} ·{' '}

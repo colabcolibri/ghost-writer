@@ -405,14 +405,18 @@ export function BookAssetsTab({
                         </span>
                       )}
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => setDeleteTarget(refItem)}
-                      className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
-                      title={labelText('labels.deleteReference')}
-                    >
-                      <Trash2 className="size-3.5" />
-                    </button>
+                    {refItem.scope === 'collection' ? (
+                      <span className="text-muted-foreground text-xs">{t('inspector.collectionBadge')}</span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteTarget(refItem)}
+                        className="text-muted-foreground hover:text-destructive p-1 cursor-pointer"
+                        title={labelText('labels.deleteReference')}
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    )}
                   </div>
                 </div>
               ))}

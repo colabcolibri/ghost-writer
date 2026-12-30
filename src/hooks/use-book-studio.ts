@@ -1,3 +1,4 @@
+import {catalogRequest,type UpdateCatalog} from '@/lib/catalog-repository'
 import { journal, recover, forget, type Draft } from '@/lib/draft-journal'
 import { isShowcase } from '@/lib/edition'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -10,7 +11,6 @@ import type {
   BookMeta,
   BookSummary,
   BookTagsData,
-  CharacterProfile,
 } from '@/types/book'
 
 import { createSaveQueue, type SaveState } from '@/lib/save-queue'
@@ -177,17 +177,30 @@ export function useBookStudio() {
     [activeBookId, queue],
   )
 
-  const updateCharacters = useCallback(
-    async (characters: CharacterProfile[]) => {
+  const updateCharacters = useCallback<UpdateCatalog>(
+    async (command) => {
       if (!activeBookId) return
-      markLocalMutation()
-      setBundle((prev) => (prev ? { ...prev, characters } : prev))
+      const request = navigation.current
+      let failure: unknown
       await queue.enqueue('characters', async () => {
-        await bookRepository.saveCharacters(activeBookId, characters)
         markLocalMutation()
+        // The form retains rejected edits. Never replay a destructive command as an autosave.
+        try {
+          const characters = await catalogRequest(activeBookId, command)
+          markLocalMutation()
+          if (request === navigation.current)
+            setBundle((prev) => (prev?.meta.id === activeBookId ? { ...prev, characters } : prev))
+          void refreshBooks(true)
+        } catch (e) {
+          failure = e
+        }
       })
+      if (failure) {
+        void reloadActiveBookSilent()
+        throw failure
+      }
     },
-    [activeBookId, queue],
+    [activeBookId, queue, refreshBooks, reloadActiveBookSilent],
   )
 
   const updateTags = useCallback(

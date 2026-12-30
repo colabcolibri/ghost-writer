@@ -1,3 +1,5 @@
+import { editorialContext } from '@/lib/editorial-context'
+import {EditorialFields} from './EditorialFields'
 import { normalizeProfiles, profiles } from '@/lib/evaluation'
 import { useEffect, useState } from 'react'
 import { AlignLeft, BookOpen, Globe, Image as ImageIcon, Layers, Sparkles } from 'lucide-react'
@@ -50,63 +52,12 @@ import {
 
 export type BookSettingsTab = 'general' | 'layout' | 'images' | 'agents' | 'taxonomy'
 
-export const AGENT_CONTEXT_FIELDS: Array<{
-  key: keyof BookAgentContext
-  labelKey:
-    | 'overview.fieldImageStyle'
-    | 'overview.fieldGenre'
-    | 'overview.fieldVoice'
-    | 'overview.fieldWorld'
-    | 'overview.fieldEditorial'
-  placeholderKey:
-    | 'overview.fieldImageStylePh'
-    | 'overview.fieldGenrePh'
-    | 'overview.fieldVoicePh'
-    | 'overview.fieldWorldPh'
-    | 'overview.fieldEditorialPh'
-  rows: number
-  spanFull?: boolean
-}> = [
-  {
-    key: 'genreAndAudience',
-    labelKey: 'overview.fieldGenre',
-    placeholderKey: 'overview.fieldGenrePh',
-    rows: 2,
-  },
-  {
-    key: 'writingVoice',
-    labelKey: 'overview.fieldVoice',
-    placeholderKey: 'overview.fieldVoicePh',
-    rows: 2,
-  },
-  {
-    key: 'imageStyleGuide',
-    labelKey: 'overview.fieldImageStyle',
-    placeholderKey: 'overview.fieldImageStylePh',
-    rows: 3,
-    spanFull: true,
-  },
-  {
-    key: 'worldRules',
-    labelKey: 'overview.fieldWorld',
-    placeholderKey: 'overview.fieldWorldPh',
-    rows: 3,
-    spanFull: true,
-  },
-  {
-    key: 'editorialGuidelines',
-    labelKey: 'overview.fieldEditorial',
-    placeholderKey: 'overview.fieldEditorialPh',
-    rows: 2,
-    spanFull: true,
-  },
-]
-
 interface BookSettingsDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   initialTab: BookSettingsTab
   meta: BookMeta
+  shared?: BookAgentContext
   existingEntities?: Array<{ entityKind?: string }>
   sampleBookImageUrl?: string | null
   onSave: (nextMeta: BookMeta) => Promise<void>
@@ -116,6 +67,7 @@ export function BookSettingsDialog({
   open,
   onOpenChange,
   initialTab,
+  shared,
   meta,
   existingEntities,
   sampleBookImageUrl,
@@ -178,10 +130,6 @@ export function BookSettingsDialog({
     setVerificationCriteria(meta.nonfictionTaxonomy?.verificationCriteria || [])
   }, [open, initialTab, meta, existingEntities])
 
-  function updateAgentField(key: keyof BookAgentContext, value: string) {
-    setAgentContext((prev) => ({ ...prev, [key]: value }))
-  }
-
   const primaryLangOptions = findBookLanguageOption(language)
     ? BOOK_LANGUAGE_OPTIONS
     : [{ code: language, label: language }, ...BOOK_LANGUAGE_OPTIONS]
@@ -216,11 +164,7 @@ export function BookSettingsDialog({
   async function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     if (!title.trim()) return
-    const cleanedAgentContext: BookAgentContext = {}
-    for (const field of AGENT_CONTEXT_FIELDS) {
-      const val = agentContext[field.key]?.trim()
-      if (val) cleanedAgentContext[field.key] = val
-    }
+    const cleanedAgentContext=editorialContext(agentContext)
     await onSave({
       ...meta,
       title: title.trim(),
@@ -363,6 +307,7 @@ export function BookSettingsDialog({
                   <div className="space-y-1.5">
                     <Label className="text-xs">{t('overview.fieldBookKind')}</Label>
                     <Select
+                      disabled={!!shared}
                       value={bookKind}
                       onValueChange={(v) => {
                         const next = v as BookKind
@@ -377,6 +322,7 @@ export function BookSettingsDialog({
                         <SelectItem value="nonfiction">{t('overview.bookKindNonfiction')}</SelectItem>
                       </SelectContent>
                     </Select>
+                    {shared && <p className="text-xs text-muted-foreground">{locale==='en'?'Defined by the collection':'Definido pela coleção'}</p>}
                   </div>
 
                   <div className="space-y-1.5">
@@ -559,25 +505,7 @@ export function BookSettingsDialog({
                 <p className="text-muted-foreground text-xs leading-relaxed">
                   {t('overview.settingsAgentsIntro')}
                 </p>
-                <div className="grid gap-3.5 sm:grid-cols-2">
-                  {AGENT_CONTEXT_FIELDS.map((field) => (
-                    <div
-                      key={field.key}
-                      className={`space-y-1.5 ${field.spanFull ? 'sm:col-span-2' : ''}`}
-                    >
-                      <Label htmlFor={`agent-ctx-${field.key}`} className="text-xs">
-                        {t(field.labelKey)}
-                      </Label>
-                      <Textarea
-                        id={`agent-ctx-${field.key}`}
-                        rows={field.rows}
-                        value={agentContext[field.key] || ''}
-                        onChange={(e) => updateAgentField(field.key, e.target.value)}
-                        placeholder={t(field.placeholderKey)}
-                      />
-                    </div>
-                  ))}
-                </div>
+                <EditorialFields value={agentContext} change={setAgentContext} kind={bookKind} shared={shared}/>
               </div>
             </TabsContent>
 

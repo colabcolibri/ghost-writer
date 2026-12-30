@@ -64,6 +64,9 @@ export function CharacterEditorDialog({
   onSave,
 }: CharacterEditorDialogProps) {
   const { t, locale } = useI18n()
+  const [saving,setSaving]=useState(false)
+  const [error,setError]=useState('')
+  useEffect(()=>{if(open)setError('')},[open])
   const isEn = locale === 'en'
   const moduleSpec = getBookKindModule(bookKind)
   const isNonFiction = !moduleSpec.usesNarrativeDossier
@@ -195,8 +198,12 @@ export function CharacterEditorDialog({
       referenceImages: refImages,
     }
 
-    await onSave(payload, Boolean(character))
-    onOpenChange(false)
+    setSaving(true)
+    try{
+      await onSave(payload, Boolean(character))
+      onOpenChange(false)
+    } catch(e) {setError(e instanceof Error?e.message:String(e))}
+    finally{setSaving(false)}
   }
 
   return (
@@ -226,10 +233,11 @@ export function CharacterEditorDialog({
       maxWidthClass="sm:max-w-3xl"
       footer={
         <>
+          {error && <p className="text-destructive mr-auto text-xs" role="alert">{error}</p>}
           <Button variant="outline" onClick={() => onOpenChange(false)}>
             {t('common.cancel')}
           </Button>
-          <Button type="submit" form="char-form" disabled={!name.trim()}>
+          <Button type="submit" form="char-form" disabled={saving || !name.trim()}>
             {character
               ? t('common.saveChanges')
               : isNonFiction
@@ -242,6 +250,7 @@ export function CharacterEditorDialog({
       }
     >
       <form id="char-form" onSubmit={handleSubmit} className="space-y-4">
+        {character?.scope==='collection' && <p className="rounded-lg bg-muted p-3 text-sm">{isEn?'Shared entry. Changes apply to the entire collection.':'Ficha compartilhada. As alterações valem para toda a coleção.'}</p>}
         <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
           <TabsList className={`grid w-full ${isNonFiction ? 'grid-cols-2' : 'grid-cols-3'}`}>
             <TabsTrigger value="identity" className="text-xs">

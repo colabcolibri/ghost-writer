@@ -6,6 +6,7 @@ import { resolveBookLocation } from '../core/book-service.ts'
 
 export interface McpBookScope {
   scopeBookId: string
+  interactive?: boolean
   collectionId?: string
   scopeDir: string
   allowedBookIds: Set<string>
@@ -17,7 +18,7 @@ export async function resolveMcpBookScope(
   scopeBookId: string,
 ): Promise<McpBookScope> {
   const loc = await resolveBookLocation(booksRoot, scopeBookId)
-  await fs.access(path.join(loc.bookDir, 'book.json'))
+  const meta = JSON.parse(await fs.readFile(path.join(loc.bookDir, 'book.json'), 'utf8'))
   const allowedBookIds = new Set<string>([scopeBookId])
   const allowedCollectionIds = new Set<string>()
 
@@ -38,6 +39,7 @@ export async function resolveMcpBookScope(
 
   return {
     scopeBookId,
+    interactive: meta.format === 'interactive',
     collectionId: loc.collectionId || undefined,
     scopeDir: loc.bookDir,
     allowedBookIds,

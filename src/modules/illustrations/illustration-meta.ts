@@ -1,3 +1,4 @@
+import { editorialContext } from '../../lib/editorial-context'
 import type { TranslationKey } from '@/i18n'
 import type {
   BookBundle,
@@ -94,11 +95,12 @@ export function buildIllustrationBriefing(item: BookIllustration, bundle: BookBu
     `- Status atual: ${item.status || 'planejada'}`,
   ]
 
-  if (bundle.meta.agentContext?.imageStyleGuide) {
-    lines.push('', '## Estilo Visual do Livro', bundle.meta.agentContext.imageStyleGuide)
+  const context = editorialContext(bundle.meta.agentContext, bundle.collection?.agentContext)
+  if (context.imageStyleGuide) {
+    lines.push('', '## Estilo Visual do Livro', context.imageStyleGuide)
   }
-  if (bundle.meta.agentContext?.worldRules) {
-    lines.push('', '## Regras do Mundo', bundle.meta.agentContext.worldRules)
+  if (context.worldRules) {
+    lines.push('', '## Regras do Mundo', context.worldRules)
   }
 
   lines.push('', '## Descrição da Cena', item.description || '(Sem descrição)')

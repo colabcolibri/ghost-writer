@@ -1,3 +1,5 @@
+import { libraryUrl, imageUrl, type LibraryTarget } from './library-target'
+import {withBookStructure} from './book-structure'
 import { isShowcase } from '@/lib/edition'
 import { markStaticPublishedBook } from '@/lib/markdown-utils'
 import type {
@@ -73,7 +75,7 @@ export interface BookRepository {
   listAssets(bookId: string): Promise<BookAsset[]>
   uploadAsset(bookId: string, fileName: string, dataUrl: string): Promise<BookAsset>
   deleteAsset(bookId: string, fileName: string): Promise<void>
-  listReferences(bookId: string): Promise<BookAsset[]>
+  listReferences(bookId: LibraryTarget): Promise<BookAsset[]>
   uploadReference(bookId: string, fileName: string, dataUrl: string): Promise<BookAsset>
   deleteReference(bookId: string, fileName: string): Promise<void>
 }
@@ -102,7 +104,10 @@ export async function requestJson<T>(url: string, init?: RequestInit): Promise<T
     if (response.status === 409 && typeof err.current === 'string') throw new ChapterConflict(err.current)
     throw new Error(err.error || 'Falha na requisição')
   }
-  return response.json() as Promise<T>
+  const data = await response.json()
+  if (typeof data?.gitWarning === 'string' && typeof window !== 'undefined')
+    window.dispatchEvent(new CustomEvent('writer:git-warning', {detail:data.gitWarning}))
+  return data as T
 }
 
 async function fetchStaticCatalogFallback(): Promise<BookSummary[]> {
@@ -140,7 +145,7 @@ async function fetchStaticBundleFallback(bookId: string): Promise<
   markStaticPublishedBook(bookId)
   const data = (await res.json()) as BookBundle & { assets?: BookAsset[] }
   return {
-    meta: data.meta,
+    meta: withBookStructure(data.meta),
     characters: data.characters || [],
     tags: data.tags || { categories: [], marks: [] },
     illustrations: data.illustrations || [],
@@ -216,7 +221,8 @@ export const bookRepository: BookRepository = {
   },
   async getBook(bookId) {
     if (isShowcase) return fetchStaticBundleFallback(bookId)
-    return requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
+    const data=await requestJson<BookBundle>(`/api/books/${encodeURIComponent(bookId)}`)
+    return {...data,meta:withBookStructure(data.meta)}
   },
   async saveMeta(bookId, meta) {
     await requestJson(`/api/books/${encodeURIComponent(bookId)}/meta`, {
@@ -272,14 +278,14 @@ export const bookRepository: BookRepository = {
   },
   async deleteAsset(bookId, fileName) {
     await requestJson(
-      `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(fileName)}`,
+      imageUrl(bookId, 'assets', fileName),
       { method: 'DELETE' },
     )
   },
   async listReferences(bookId) {
     try {
       const data = await requestJson<{ assets: BookAsset[] }>(
-        `/api/books/${encodeURIComponent(bookId)}/references`,
+        libraryUrl(bookId) + '/references',
       )
       return data.assets
     } catch {
@@ -287,14 +293,14 @@ export const bookRepository: BookRepository = {
     }
   },
   async uploadReference(bookId, fileName, dataUrl) {
-    return requestJson<BookAsset>(`/api/books/${encodeURIComponent(bookId)}/references`, {
+    return requestJson<BookAsset>(libraryUrl(bookId) + '/references', {
       method: 'POST',
       body: JSON.stringify({ fileName, dataUrl }),
     })
   },
   async deleteReference(bookId, fileName) {
     await requestJson(
-      `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`,
+      imageUrl(bookId, 'references', fileName),
       { method: 'DELETE' },
     )
   },

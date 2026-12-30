@@ -266,7 +266,7 @@ export function CoverPageRenderer({
       slots.footer.visible
 
     return (
-      <article className="book-page editorial-sheet relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border">
+      <article data-ghost-doc-sheet="true" data-word-cover="" className="book-page editorial-sheet relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border">
         {effectiveCoverStyle ? (
           <EditorialImage
             src={imageSrc}
@@ -303,6 +303,8 @@ export function CoverPageRenderer({
     return (
       <article
         style={surfaceStyle}
+        data-ghost-doc-sheet="true"
+        data-word-cover=""
         className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col overflow-hidden rounded-sm border"
       >
         <CoverFrameOverlay frameStyle={theme.frameStyle} />
@@ -333,6 +335,8 @@ export function CoverPageRenderer({
     return (
       <article
         style={surfaceStyle}
+        data-ghost-doc-sheet="true"
+        data-word-cover=""
         className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.6cm] py-[1.4cm] font-serif"
       >
         <CoverFrameOverlay frameStyle={theme.frameStyle} />
@@ -347,6 +351,8 @@ export function CoverPageRenderer({
   return (
     <article
       style={surfaceStyle}
+      data-ghost-doc-sheet="true"
+      data-word-cover=""
       className="book-page editorial-sheet bg-paper text-paper-foreground relative mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between rounded-sm border px-[1.3cm] py-[1.05cm] font-serif"
     >
       <CoverFrameOverlay frameStyle={theme.frameStyle} />

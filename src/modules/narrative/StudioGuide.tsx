@@ -1,14 +1,5 @@
 import { AppDialog, Button } from '@/components'
-import {
-  BookOpen,
-  ClipboardCheck,
-  GitFork,
-  ListChecks,
-  Map,
-  PenLine,
-  Play,
-  BookUp,
-} from 'lucide-react'
+import { BookOpen, ClipboardCheck, ListChecks, Map, PenLine, Play, BookUp } from 'lucide-react'
 import learningExample from '../../../examples/o-banco-azul.ghost?raw'
 import longExample from '../../../examples/a-frequencia-das-aguas.ghost?raw'
 import { templates } from '../../../narrative/presets'
@@ -68,56 +59,128 @@ export function studioSections(en: boolean) {
   }
 }
 export type Panel = keyof ReturnType<typeof studioSections>
-export function StudioGuide({ en, close }: { en: boolean; close: () => void }) {
+type GuideProps = {
+  en: boolean
+  tab: Panel
+  go: (panel: Panel) => void
+  disabled: (panel: Panel) => boolean
+  close: () => void
+  history: () => void
+  coauthor: () => void
+}
+export function StudioGuide({ en, tab, go, disabled, close, history, coauthor }: GuideProps) {
+  const tabs = studioSections(en)
+  const steps: Record<Panel, string> = en
+    ? {
+        writing:
+          'Write the opening, then select Add choice below the text. Give the reader an action, choose a destination and write the next scene. Use Add and stay here to add a second path.',
+        plot: 'Write the central question. Link a milestone to the scenes where it can be reached.',
+        map: 'Select a scene and follow the incoming and outgoing choices. Open a destination to change it.',
+        play: 'Follow one choice, go back and try the other. Check the text and what the reader learns on each route.',
+        audit:
+          'Open a scene without text or inspect an untested choice. Partial coverage means some paths still need manual checking.',
+        management:
+          'Select a scene, add an editorial note and save the review. Approve only after testing the paths.',
+        publish:
+          'Check the digital preview. For a numbered book, check print compatibility before exporting.',
+      }
+    : {
+        writing:
+          'Escreva a abertura e clique em “Adicionar escolha” abaixo do texto. Dê uma ação ao leitor, escolha o destino e escreva a próxima cena. Para criar dois caminhos, use “Adicionar e ficar aqui” no primeiro.',
+        plot: 'Escreva a pergunta central da história. Vincule cada marco às cenas em que ele pode acontecer.',
+        map: 'Selecione uma cena e confira de onde o leitor veio e para onde pode ir. Abra o destino para editar o texto.',
+        play: 'Siga uma escolha, volte e teste a outra. Confira o que o leitor descobre em cada caminho.',
+        audit:
+          'Confira cenas vazias e escolhas sem teste. Em “Teste os finais”, jogue as rotas encontradas. Uma busca parcial deixa caminhos para você verificar manualmente.',
+        management:
+          'Selecione uma cena, escreva uma nota e salve a revisão. Aprove a cena depois de testar os caminhos.',
+        publish:
+          'Confira a prévia digital. Para um livro com seções numeradas, verifique a compatibilidade com papel antes de exportar.',
+      }
   return (
     <AppDialog
       open
       onOpenChange={(v) => {
         if (!v) close()
       }}
-      title={en ? 'How to create a gamebook' : 'Como criar um livro-jogo'}
+      title={en ? 'Gamebook guide' : 'Guia do livro-jogo'}
       maxWidthClass="max-w-2xl"
     >
-      <div className="space-y-4 pb-4 text-sm">
-        <p>
-          {en
-            ? 'A passage is one scene. Give it a title and write as many paragraphs as you like. Readers start at the first scene.'
-            : 'Uma passagem é uma cena. Dê um título a ela e escreva quantos parágrafos quiser. A leitura começa pela primeira cena.'}
-        </p>
-        <div className="rounded-xl border bg-muted/40 p-4 space-y-2">
-          <p className="font-serif text-lg">
+      <div className="space-y-5 text-sm pb-3">
+        <section className="rounded-xl bg-muted/60 p-4 space-y-2">
+          <h3 className="font-semibold">
+            {en ? 'You are here · ' : 'Você está em '}
+            {tabs[tab].label}
+          </h3>
+          <p>{steps[tab]}</p>
+          {tab === 'writing' && (
+            <div className="border-l-2 border-primary/30 pl-3 space-y-1">
+              <p className="font-serif text-lg">
+                {en
+                  ? 'A letter arrives without a return address.'
+                  : 'Uma carta sem remetente chega à sua porta.'}
+              </p>
+              <p>{en ? 'Open the letter → The secret' : 'Abrir a carta → O segredo'}</p>
+              <p>{en ? 'Take it to the police → The witness' : 'Levar à polícia → A testemunha'}</p>
+            </div>
+          )}
+        </section>
+        <section>
+          <h3 className="font-semibold mb-2">{en ? 'Explore the studio' : 'Explore o estúdio'}</h3>
+          {disabled('map') && (
+            <p className="text-xs mb-3">
+              {en
+                ? 'Write a valid opening to enable all tools.'
+                : 'Escreva a abertura e corrija os erros indicados para liberar as outras etapas.'}
+            </p>
+          )}
+          {(Object.keys(tabs) as Panel[]).map((key) => {
+            const { icon: Icon, label } = tabs[key]
+            return (
+              <div key={key} className="flex flex-wrap items-start gap-2 border-t py-2">
+                <Button
+                  className="justify-start w-32"
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled(key)}
+                  onClick={() => go(key)}
+                >
+                  <Icon />
+                  {label}
+                </Button>
+                <p className="flex-1 basis-52 text-muted-foreground">{tabs[key].tip}</p>
+              </div>
+            )
+          })}
+        </section>
+        <section className="border-t pt-4 space-y-2">
+          <h3 className="font-semibold">
+            {en ? 'Saving and working with AI' : 'Salvamento e coautoria'}
+          </h3>
+          <p>
             {en
-              ? 'A letter arrives with no return address.'
-              : 'Uma carta sem remetente chega à sua porta.'}
-          </p>
-          <p className="flex items-center gap-2">
-            <GitFork className="size-4 shrink-0" />
-            {en ? 'Open the letter → The secret' : 'Abrir a carta → O segredo'}
-          </p>
-          <p className="flex items-center gap-2">
-            <GitFork className="size-4 shrink-0" />
-            {en ? 'Take it to the police → The witness' : 'Levar à polícia → A testemunha'}
+              ? 'Visual edits save automatically when the story is valid. Check for Saved. Imports and restored copies require Save. Compare previous texts in Versions.'
+              : 'Na edição visual, a história válida é salva automaticamente. Aguarde “Salvo”. Importações e cópias recuperadas exigem Salvar. Compare textos anteriores em Versões.'}
           </p>
           <p>
             {en
-              ? 'Use Add choice twice in the opening scene. Each choice can create its own scene or lead to an existing one.'
-              : 'Use “Adicionar escolha” duas vezes na cena inicial. Cada escolha pode criar uma cena ou levar a uma que já existe.'}
+              ? 'Select text and click Quote selection, or choose scenes in chat. Ask for feedback, a proposal to review or a direct edit. Only a proposal needs your acceptance.'
+              : 'Selecione o texto e clique em Citar trecho ou use Escolher cenas no chat. Peça uma opinião, uma proposta para revisar ou uma edição direta. Só a proposta exige aceite.'}
           </p>
-        </div>
-        {Object.values(studioSections(en)).map(({ label, tip, icon: Icon }) => (
-          <div key={label} className="flex gap-3">
-            <Icon className="mt-1 size-4 shrink-0" />
-            <div>
-              <strong>{label}</strong>
-              <p className="text-muted-foreground">{tip}</p>
-            </div>
+          <p>
+            {en
+              ? 'Characters, threads and research are in the book sidebar. Use World and rules to track points and decisions.'
+              : 'Elenco, fios e pesquisas ficam na barra lateral do livro. Abra Universo e regras na lista de cenas para guardar pontos e decisões.'}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button size="sm" variant="outline" onClick={history}>
+              {en ? 'View versions' : 'Ver versões'}
+            </Button>
+            <Button size="sm" variant="outline" onClick={coauthor}>
+              {en ? 'Ask AI' : 'Pedir à IA'}
+            </Button>
           </div>
-        ))}
-        <p>
-          {en
-            ? 'World and rules is optional. Use it when the story needs to remember choices, objects or points.'
-            : 'Universo e regras é opcional. Use essa área se a história precisar lembrar decisões, objetos ou pontos.'}
-        </p>
+        </section>
       </div>
     </AppDialog>
   )

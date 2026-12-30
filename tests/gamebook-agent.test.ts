@@ -144,7 +144,9 @@ test('compact mode discovers, composes, replays, and stages only within the sele
   assert.equal(a.view.choices[0].enabled, true)
   assert.equal(b.view.choices[0].enabled, false)
   assert.equal((await read({ mode: 'search', query: 'dinossauro' })).items[0].passageId, 'fita')
-  assert.equal((await read({ mode: 'paper' })).sections, 38)
+  const print = await read({ mode: 'paper' })
+  assert.equal(print.sections, 22)
+  assert.ok(print.variants.some((v) => v.id === a.state.at && v.count > 1))
   const input = {
     summary: 'Ajustar abertura',
     revision,
@@ -308,6 +310,11 @@ test('compact edits a single arrival, checks the exact candidate and preserves t
     /Escute/,
   )
   assert.equal((await read('history')).items[0].revision, revision)
+  const timeline = (await read('history')).git.items
+  const previous = await read('source', {historyCommit:timeline[1].hash})
+  assert.equal(previous.source,blue)
+  assert.equal(previous.revision,revision)
+  assert.equal(previous.savedRevision,candidateRevision)
   const old = await read('source', { historyRevision: revision })
   assert.equal(old.source, blue)
   assert.equal(old.savedRevision, candidateRevision)
@@ -476,4 +483,142 @@ test('two agents cannot both replace an empty gamebook based on the same revisio
     (await readNarrative(dir)).revision,
     inputs[results.findIndex((r) => !r.isError)].candidateRevision,
   )
+})
+
+test('compact dry-run accepts a boolean and a journal update on line 87 without writing', async (t) => {
+  const { dir, connect } = await fixture(t)
+  const { load } = await connect(true)
+  const before = await readNarrative(dir)
+  const source = [
+    '@lang pt-BR',
+    '@theme paper',
+    '@var ouviu_jonas = false',
+    '@set diario = []',
+    '@test escutar | 1 | 0 | patio | ouviu_jonas && diario has "escuta_sem_forcar"',
+    ':: inicio',
+    ...Array(80).fill(''),
+    '+ Escutar -> patio | | ouviu_jonas = true, diario += "escuta_sem_forcar"',
+    ':: patio',
+    '@finish',
+  ].join('\n')
+  const result = await load('gw_action', {
+    name: 'gw_narrative_propose',
+    args: { revision: before.revision, source, summary: 'Testar a escuta', dryRun: true },
+  })
+  assert.equal(result.staged, false)
+  assert.deepEqual(result.failed, [])
+  assert.equal(result.tests.length, 1)
+  assert.ok(result.tests[0].ok)
+  assert.match(result.candidateRevision, /^[a-f0-9]{64}$/)
+  assert.equal(await proposalFor(dir), null)
+  assert.deepEqual(await readNarrative(dir), before)
+})
+
+test('interactive focus indexes neighbouring scenes without injecting the manuscript', async (t) => {
+  const { root, id, save } = await fixture(t)
+  await save(story)
+  const { gamebook } = await turnContext(root, 'revise', {
+    bookId: id,
+    activeViewLabel: 'Livro-jogo · Escrita · cozinha',
+  })
+  assert.equal(gamebook.index.active, 'cozinha')
+  assert.deepEqual(gamebook.index.incoming, ['oficina', 'barco'])
+  assert.deepEqual(gamebook.index.scenes[0].to, ['fita', 'cabine'])
+  assert.equal(gamebook.index.includesProse, false)
+  assert.equal(gamebook.index.partial, false)
+})
+
+test('reuse the exact validated candidate across compact calls, scoped to book and base', async (t) => {
+  const { dir, save, connect } = await fixture(t)
+  const { revision } = (await save(blue))!
+  const { load, call } = await connect(true)
+  const run = (name: string, args: object) => load('gw_action', { name, args })
+  const summary = 'Ajuste'
+  const check = await run('gw_narrative_propose', {
+    revision,
+    summary,
+    source: story,
+    dryRun: true,
+  })
+  assert.equal(check.reusable, true)
+  assert.equal(check.saved, false)
+  assert.equal(check.manuscriptStatus, 'validated')
+  assert.ok(check.removedTests.includes('pergunta'))
+  assert.ok(check.removedScenes.includes('porta'))
+  const args = { revision, summary, candidateRevision: check.candidateRevision }
+  const other = await fixture(t)
+  await other.save(blue)
+  assert.ok(
+    (await (await other.connect(true)).call('gw_action', { name: 'gw_narrative_save', args }))
+      .isError,
+  )
+  const saved = await run('gw_narrative_save', args)
+  assert.equal(saved.manuscriptStatus, 'saved')
+  assert.equal((await readNarrative(dir)).source, story)
+  assert.ok((await call('gw_action', { name: 'gw_narrative_save', args })).isError)
+  const base = { revision: saved.revision, summary }
+  const retry = await run('gw_narrative_propose', { ...base, source: blue, dryRun: true })
+  const staged = await run('gw_narrative_propose', {
+    ...base,
+    candidateRevision: retry.candidateRevision,
+  })
+  assert.equal(staged.manuscriptStatus, 'proposed')
+  const overview = await run('gw_narrative', { mode: 'overview' })
+  assert.equal(overview.pending, true)
+  assert.equal(overview.proposal.id, staged.id)
+  assert.equal(overview.proposal.alreadySaved, false)
+  assert.equal(overview.passages, overview.scenes.length)
+})
+
+test('chat receipts distinguish simulation, submission and save from tool completion', async () => {
+  const { manuscriptResult } = await import('../src/modules/agent/manuscript-result.ts')
+  const tool = {
+    id: 'a',
+    name: 'gw_action',
+    detail: 'gw_narrative_propose',
+    status: 'done' as const,
+  }
+  assert.equal(manuscriptResult([{ ...tool, detail: 'gw_narrative_review' }], false), '')
+  assert.match(manuscriptResult([tool], false), /sem confirmação/)
+  const receipt = (status: string) => ({
+    ...tool,
+    output: '{ "manuscriptStatus": "' + status + '", "summary": "…',
+  })
+  assert.match(manuscriptResult([receipt('validated')], false), /Simulação/)
+  assert.match(manuscriptResult([receipt('proposed')], false), /Proposta/)
+  assert.equal(
+    manuscriptResult(
+      [receipt('validated'), { ...receipt('saved'), detail: 'gw_narrative_save' }],
+      false,
+    ),
+    'Manuscrito salvo',
+  )
+})
+
+test('interactive compact exposes guarded direct edits and accepts the same candidate via gw_action', async (t) => {
+  const { id, dir, save, connect } = await fixture(t)
+  const { revision } = (await save(blue))!
+  const { client, load, call } = await connect(true)
+  const names = (await client.listTools()).tools.map((tool) => tool.name)
+  assert.ok(names.length <= 12)
+  for (const shared of ['gw_read_skill', 'gw_search_knowledge', 'gw_get_book_overview'])
+    assert.ok(names.includes(shared))
+  assert.ok(names.includes('gw_narrative_save'))
+  assert.ok(!names.includes('gw_mutate_chapter'))
+  const name = 'gw_narrative_propose'
+  assert.equal((await load('gw_describe', { name })).invoke, name)
+  assert.equal((await load('gw_describe', { name: 'gw_read_skill_reference' })).invoke, 'gw_action')
+  const base = { bookId: id, revision, summary: 'Reescrever' }
+  const args = { ...base, source: story, dryRun: true }
+  assert.ok((await call(name, { ...args, bookId: 'outra-obra' })).isError)
+  const check = await load(name, args)
+  assert.equal(check.saved, false)
+  assert.equal(check.candidateRevision, (await load('gw_action', { name, args })).candidateRevision)
+  assert.equal((await readNarrative(dir)).source, blue)
+  const saved = await load('gw_narrative_save', {
+    ...base,
+    candidateRevision: check.candidateRevision,
+  })
+  assert.equal(saved.saved, true)
+  assert.equal((await readNarrative(dir)).revision, saved.revision)
 })

@@ -1,3 +1,4 @@
+import {materializeCatalog} from './detach-catalog.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { KNOWLEDGE_DIR_NAME } from './knowledge-service.ts'
@@ -45,6 +46,7 @@ export async function restoreStandaloneVolume(collection: string, book: string, 
   let stagedOriginal = false
   try {
     await fs.cp(book, next, { recursive: true, verbatimSymlinks: true, preserveTimestamps: true })
+    await materializeCatalog(collection,next,id,true)
     await mergeMaterials(collection, next)
     await restoreSharedResearch(collection, next, id)
     await fs.rename(collection, previous)

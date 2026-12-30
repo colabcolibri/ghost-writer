@@ -1,3 +1,5 @@
+import { useDomPdfExport } from '@ghost/ui'
+import { bookPage } from '@/lib/editorial/page-model'
 import { PublicationCheck } from './PublicationCheck'
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { LockOpen, Printer } from 'lucide-react'
@@ -34,7 +36,8 @@ export function PdfPreviewDialog({
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const pagesContainerRef = useRef<HTMLDivElement>(null)
-  const [failed,setFailed]=useState(false)
+  const [failed, setFailed] = useState(false)
+  const { exportDocument, exportState } = useDomPdfExport()
   const [exporting, setExporting] = useState(false)
   const [quality, setQuality] = useState<PdfImageQualityPreset>('digital')
   const promoChapters = chaptersToRender.filter((c) => c.kind === 'promo')
@@ -55,6 +58,19 @@ export function PdfPreviewDialog({
     if (!includePromo) return false
     return c.promoEnabled !== false || chaptersToRender.length === 1
   })
+
+  async function handleWord() {
+    setFailed(false)
+    const saved = await exportDocument({
+      word: true,
+      container: pagesContainerRef.current,
+      title,
+      metadata: { author: bookMeta.author },
+      defaultWidthMm: bookPage.widthCm * 10,
+      defaultHeightMm: bookPage.heightCm * 10,
+    })
+    setFailed(!saved)
+  }
 
   async function handleExport() {
     if (!pagesContainerRef.current) return
@@ -129,7 +145,10 @@ export function PdfPreviewDialog({
             <Button variant="outline" onClick={() => onOpenChange(false)}>
               {t('common.close')}
             </Button>
-            <Button onClick={() => void handleExport()} disabled={exporting}>
+            <Button variant="outline" onClick={() => void handleWord()} disabled={exporting || exportState.running || !visibleChapters.length}>
+              {exportState.running ? (isEn ? 'Generating…' : 'Gerando…') : t('editor.downloadWord')}
+            </Button>
+            <Button onClick={() => void handleExport()} disabled={exporting || exportState.running}>
               <Printer className="size-4" />
               {exporting ? t('editor.pdfGenerating') : t('editor.pdfGenerateButton')}
             </Button>

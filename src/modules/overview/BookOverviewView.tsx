@@ -48,7 +48,9 @@ import { estimateReadingMinutes, formatNumber } from '@/lib/text-metrics'
 import { CoverConfigDialog } from '@/modules/editor/CoverConfigDialog'
 import { CharacterDossierDialog } from '@/modules/inspector/CharacterDossierDialog'
 import { KnowledgeWorkspace } from '../research/KnowledgeWorkspace'
-import { AGENT_CONTEXT_FIELDS, BookSettingsDialog, type BookSettingsTab } from './BookSettingsDialog'
+import { editorialContext } from '@/lib/editorial-context'
+import { AGENT_CONTEXT_FIELDS } from './EditorialFields'
+import { BookSettingsDialog, type BookSettingsTab } from './BookSettingsDialog'
 import { ExportWebReaderDialog } from './ExportWebReaderDialog'
 import { BookPacingSection } from './BookPacingSection'
 import { StoryMapSection } from './StoryMapSection'
@@ -75,6 +77,8 @@ interface BookOverviewViewProps {
   onCatalog: (id: string) => void
   onIssues: (id?: string) => void
   agentBusy:boolean
+  rememberScene?:(target:{book:string;id:string})=>void
+  sceneTarget?:string
   gameFocus:(label:string)=>void
   ask: (prompt: string) => void
   beforeExport: () => Promise<boolean>
@@ -92,7 +96,7 @@ export function BookOverviewView({
   beforeExport,
   onIssues,
   ask,
-  gameFocus,agentBusy,
+  rememberScene,sceneTarget,gameFocus,agentBusy,
   section,
   changeSection,
   onResume,
@@ -106,6 +110,7 @@ export function BookOverviewView({
 }: BookOverviewViewProps) {
   const { t, locale } = useI18n()
   const { meta, characters, tags, chaptersContent } = bundle
+  const context=editorialContext(meta.agentContext,bundle.collection?.agentContext)
   const bookKind = resolveBookKind(meta)
   const kindLabels = getBookKindLabels(bookKind, t)
   const en = locale === 'en'
@@ -222,10 +227,10 @@ export function BookOverviewView({
   ].filter((item) => workArea(sectionFrom(item.value)) === area && (meta.format!=='interactive'||['agents','knowledge'].includes(item.value)))
 
   const settingsDialog=<BookSettingsDialog open={settingsOpen} onOpenChange={setSettingsOpen} initialTab={settingsTab}
-    meta={meta} existingEntities={characters} sampleBookImageUrl={sampleBookImageUrl} onSave={onUpdateMeta}/>
+    meta={meta} shared={bundle.collection?.agentContext} existingEntities={characters} sampleBookImageUrl={sampleBookImageUrl} onSave={onUpdateMeta}/>
   if (section==='narrative') return <ScrollArea className="book-space h-full">
-    <div className="mx-auto max-w-6xl min-w-0 p-4 [overflow-wrap:anywhere] sm:p-6">
-      <Studio openLayout={()=>openSettings('layout')} agentBusy={agentBusy} focus={gameFocus} key={meta.id} bundle={bundle} en={en} close={meta.format==='interactive'?undefined:()=>changeSection('story-map')} ask={ask}/>
+    <div className="mx-auto max-w-6xl min-w-0 px-3 pb-6 [overflow-wrap:anywhere] sm:px-6">
+      <Studio rememberScene={rememberScene} sceneTarget={sceneTarget} openThreads={()=>onArea("threads")} openLayout={()=>openSettings('layout')} agentBusy={agentBusy} focus={gameFocus} key={meta.id} bundle={bundle} en={en} close={meta.format==='interactive'?undefined:()=>changeSection('story-map')} ask={ask}/>
       {settingsDialog}
     </div>
   </ScrollArea>
@@ -424,7 +429,7 @@ export function BookOverviewView({
                   </Button>
                   <BibliographyButton bookId={meta.id}/>
                   <Button size="sm" onClick={onOpenPdfPreview}>
-                    {en ? 'Preview PDF' : 'Conferir PDF'}
+                    {en ? 'Preview PDF / Word' : 'Conferir PDF / Word'}
                   </Button>
                 </div>
               </Card>
@@ -500,16 +505,17 @@ export function BookOverviewView({
                 <div className="mb-4">
                   <CoauthorTools bookId={meta.id} />
                 </div>
-                {AGENT_CONTEXT_FIELDS.every((f) => !meta.agentContext?.[f.key]?.trim()) ? (
+                {AGENT_CONTEXT_FIELDS.every((f) => !context[f.key]) ? (
                   <p className="text-muted-foreground text-sm">{t('overview.agentsEmpty')}</p>
                 ) : (
                   <div className="space-y-4">
                     {AGENT_CONTEXT_FIELDS.map((field) => {
-                      const value = meta.agentContext?.[field.key]?.trim()
+                      const value = context[field.key]
                       if (!value) return null
                       return (
                         <div key={field.key} className="space-y-1.5 rounded-lg border bg-muted/15 p-4">
-                          <p className="font-serif text-sm font-semibold">{t(field.labelKey)}</p>
+                          <p className="font-serif text-sm font-semibold">{bookKind==='nonfiction' && field.key==='worldRules'?(en?'Terms and methodology':'Terminologia e método'):t(field.labelKey)}
+                            {!meta.agentContext?.[field.key]?.trim() && <span className="ml-2 text-xs font-normal text-muted-foreground">{en?'Collection':'Coleção'}</span>}</p>
                           <p className="text-muted-foreground text-sm leading-relaxed whitespace-pre-line">
                             {value}
                           </p>
@@ -533,6 +539,7 @@ export function BookOverviewView({
                 </CardHeader>
                 <CardContent>
                   <AppPresenceMatrix
+                    collectionId={bundle.collection?.id}
                     bookId={meta.id}
                     bookKind={bookKind}
                     chapters={orderedChapters}
@@ -573,6 +580,7 @@ export function BookOverviewView({
       />
 
       <CharacterDossierDialog
+        collectionId={bundle.collection?.id}
         open={Boolean(dossierCharacter)}
         onOpenChange={(next) => !next && setDossierCharacter(null)}
         bookId={meta.id}

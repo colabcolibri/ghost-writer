@@ -1,3 +1,5 @@
+import { STREAM_LIMIT_MS } from './agent-limits.ts'
+import type { AgentStreamEvent } from '@ghost/engine'
 import type {
   UiByokModelProfile,
   UiByokProtocol,
@@ -54,6 +56,7 @@ export interface StudioContextPayload {
   chapterTitle?: string
   activeView?: string
   activeViewLabel?: string
+  sectionIds?:string[]
   selectedText?: string
   locale?: 'pt-BR' | 'en'
 }
@@ -93,21 +96,7 @@ export interface AgentSubtaskRecord {
   deliveredToParent?: boolean
 }
 
-export type AgentStreamEvent =
-  | { type: 'session'; sessionId: string }
-  | {
-      type: 'tool'
-      stepId?: string
-      name: string
-      detail?: string
-      status?: 'running' | 'done'
-      input?: string
-      output?: string
-      durationMs?: number
-    }
-  | { type: 'text'; delta: string }
-  | { type: 'done'; sessionId?: string }
-  | { type: 'error'; message: string }
+export type { AgentStreamEvent }
 
 export interface AgentLoginResult {
   ok: boolean
@@ -130,34 +119,34 @@ async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
     ...init,
   })
   const text = await res.text()
-  if (!res.ok) {
-    let message = text || `HTTP ${res.status}`
-    try {
-      const parsed = JSON.parse(text) as { error?: string }
-      if (parsed.error) message = parsed.error
-    } catch {
-      // keep raw message
-    }
-    throw new Error(message)
-  }
+  if (!res.ok) throw responseError(res.status, text)
   return JSON.parse(text) as T
 }
 
-async function consumeAgentSseResponse(
+export class AgentRequestError extends Error {
+  readonly status: number
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
+function responseError(status: number, text: string) {
+  let message = text || `HTTP ${status}`
+  try {
+    const parsed = JSON.parse(text) as { error?: string }
+    if (typeof parsed.error === 'string' && parsed.error) message = parsed.error
+  } catch {
+    // Keep a plain text server error.
+  }
+  return new AgentRequestError(message, status)
+}
+
+export async function consumeAgentSseResponse(
   res: Response,
   onEvent: (event: AgentStreamEvent) => void,
 ): Promise<void> {
-  if (!res.ok) {
-    const text = await res.text().catch(() => '')
-    let message = text || `HTTP ${res.status}`
-    try {
-      const parsed = JSON.parse(text) as { error?: string }
-      if (parsed.error) message = parsed.error
-    } catch {
-      // ignore
-    }
-    throw new Error(message)
-  }
+  if (!res.ok) throw responseError(res.status, await res.text().catch(() => ''))
 
   if (!res.body) {
     throw new Error('Stream indisponível.')
@@ -167,25 +156,40 @@ async function consumeAgentSseResponse(
   const decoder = new TextDecoder()
   let buffer = ''
 
-  while (true) {
-    const { value, done } = await reader.read()
-    if (done) break
-    buffer += decoder.decode(value, { stream: true })
-    const frames = buffer.split('\n\n')
-    buffer = frames.pop() ?? ''
-
-    for (const frame of frames) {
-      const dataLine = frame.split('\n').find((l) => l.startsWith('data:'))
-      if (!dataLine) continue
-      const jsonStr = dataLine.slice('data:'.length).trim()
-      if (!jsonStr) continue
-      try {
-        const event = JSON.parse(jsonStr) as AgentStreamEvent
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      buffer += decoder.decode(value, { stream: !done })
+      const frames = buffer.split(/\r?\n\r?\n/)
+      buffer = frames.pop() ?? ''
+      for (const frame of frames) {
+        const data = frame.split(/\r?\n/).filter(line => line.startsWith('data:'))
+          .map(line => line.slice(5).trimStart()).join('\n')
+        if (!data) continue
+        // Stop at a corrupt frame. Skipping it would invalidate the replay cursor.
+        const event: AgentStreamEvent = JSON.parse(data)
+        if (!event || !['tool','text','session','error','done'].includes(event.type)) throw Error('Evento inválido')
         onEvent(event)
-      } catch {
-        // ignore malformed frames
+        if (event.type === 'error' || event.type === 'done') return
       }
+      if (done) break
     }
+  } finally {
+    void reader.cancel().catch(() => {})
+    reader.releaseLock()
+  }
+}
+
+async function openAgentStream(url: string, init: RequestInit, signal?: AbortSignal) {
+  const opening = new AbortController()
+  const timer = setTimeout(() => opening.abort(), 60_000)
+  const deadline = AbortSignal.timeout(STREAM_LIMIT_MS)
+  try {
+    const signals = [opening.signal, deadline]
+    if (signal) signals.push(signal)
+    return await fetch(url, { ...init, signal: AbortSignal.any(signals) })
+  } finally {
+    clearTimeout(timer)
   }
 }
 
@@ -274,6 +278,7 @@ export const agentRepository = {
 
   async streamChat(
     payload: {
+      turn?: {id:string;answerId:string;content:string;displayLabel?:string;previousId:string|null;quotedMessages?:{id:string;role:string;excerpt:string}[]}
       runId?: string
       providerId: AgentProviderId
       model?: string
@@ -287,29 +292,30 @@ export const agentRepository = {
     onEvent: (event: AgentStreamEvent) => void,
     signal?: AbortSignal,
   ): Promise<void> {
-    const res = await fetch('/api/agent/chat', {
+    const res = await openAgentStream('/api/agent/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(payload),
-      signal,
-    })
+    }, signal)
     await consumeAgentSseResponse(res, onEvent)
   },
 
   async attachRunStream(
     runId: string,
     onEvent: (event: AgentStreamEvent) => void,
-    signal?: AbortSignal,
-  ): Promise<'attached' | 'not_found'> {
-    const res = await fetch(`/api/agent/runs/${encodeURIComponent(runId)}/stream`, {
+    signal: AbortSignal,
+    bookId: string,
+  ): Promise<'attached' | 'interrupted' | 'not_found'> {
+    const query = new URLSearchParams({ bookId })
+    const res = await openAgentStream(`/api/agent/runs/${encodeURIComponent(runId)}/stream?${query}`, {
       method: 'GET',
-      signal,
-    })
+      cache: 'no-store',
+    }, signal)
     if (res.status === 404) {
       return 'not_found'
     }
     await consumeAgentSseResponse(res, onEvent)
-    return 'attached'
+    return res.headers.get('X-Ghost-Run') === 'interrupted' ? 'interrupted' : 'attached'
   },
 
   async stopRun(runId: string): Promise<void> {

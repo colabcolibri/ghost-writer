@@ -1,3 +1,4 @@
+import { characterImages, characterTarget, referenceAsset } from '@/lib/character-images'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -394,7 +395,9 @@ export function BookIllustrationsView({
 
             {(refsDialogItem.characterIds ?? []).map((charId) => {
               const ch = charById.get(charId)
-              if (!ch?.referenceImages?.length) return null
+              if (!ch) return null
+              const images = characterImages(ch)
+              if (!images.length) return null
               return (
                 <div key={charId} className="space-y-2.5 border-t pt-4">
                   <div className="flex items-center gap-2">
@@ -407,8 +410,10 @@ export function BookIllustrationsView({
                     </p>
                   </div>
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-                    {ch.referenceImages.map((imgName) => {
-                      const refAsset = refByName.get(imgName)
+                    {images.map((imgName) => {
+                      const refAsset = ch.scope === 'collection'
+                        ? referenceAsset(characterTarget(ch, meta.id, bundle.collection?.id), imgName)
+                        : refByName.get(imgName)
                       return (
                         <div
                           key={imgName}

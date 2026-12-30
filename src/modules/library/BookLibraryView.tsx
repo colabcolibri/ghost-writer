@@ -17,7 +17,6 @@ import {
   FolderOpen,
   Layers,
   Palette,
-  Pencil,
   Plus,
   Plug,
   Server,
@@ -114,6 +113,7 @@ interface BookLibraryViewProps {
   onRefreshBooks: () => Promise<void>
 }
 
+const CollectionSettingsDialog = lazy(()=>import('./CollectionSettingsDialog'))
 const CollectionKnowledgeDialog = lazy(() => import('../research/CollectionKnowledgeDialog'))
 
 export function BookLibraryView({
@@ -167,10 +167,7 @@ export function BookLibraryView({
 
   // Edit collection dialog
   const [editCol, setEditCol] = useState<CollectionSummary | null>(null)
-  const [editColTitle, setEditColTitle] = useState('')
-  const [editColSubtitle, setEditColSubtitle] = useState('')
-  const [editColDesc, setEditColDesc] = useState('')
-  const [savingCol, setSavingCol] = useState(false)
+
 
   // Detach book confirmation
   const [detachTarget, setDetachTarget] = useState<{
@@ -310,23 +307,6 @@ export function BookLibraryView({
       await Promise.all([onRefreshBooks(), refreshCollections()])
     } finally {
       setCreatingTome(false)
-    }
-  }
-
-  async function handleSaveCollectionMeta(event: React.FormEvent) {
-    event.preventDefault()
-    if (!editCol || !editColTitle.trim()) return
-    setSavingCol(true)
-    try {
-      await collectionRepository.updateCollection(editCol.id, {
-        title: editColTitle.trim(),
-        subtitle: editColSubtitle.trim(),
-        description: editColDesc.trim(),
-      })
-      setEditCol(null)
-      await Promise.all([onRefreshBooks(), refreshCollections()])
-    } finally {
-      setSavingCol(false)
     }
   }
 
@@ -575,16 +555,12 @@ export function BookLibraryView({
                       <Button
                         size="sm"
                         variant="ghost"
-                        aria-label={t('collections.editCollection')}
+                        aria-label={(locale==='en'?'Collection settings':'Configurar coleção')+' · '+col.title}
                         title={t('collections.editCollection')}
-                        onClick={() => {
-                          setEditCol(col)
-                          setEditColTitle(col.title)
-                          setEditColSubtitle(col.subtitle || '')
-                          setEditColDesc(col.description || '')
-                        }}
+                        onClick={() => setEditCol(col)}
                       >
-                        <Pencil className="size-3.5" />
+                        <Settings className="size-3.5" />
+                        {locale==='en'?'Collection settings':'Configurar coleção'}
                       </Button>
                       <Button
                         size="sm"
@@ -928,56 +904,10 @@ export function BookLibraryView({
         </Tabs>
       </AppDialog>
 
-      <AppDialog
-        open={Boolean(editCol)}
-        onOpenChange={(open) => {
-          if (!open) setEditCol(null)
-        }}
-        title={t('collections.editCollectionTitle')}
-        description={t('collections.editCollectionDesc')}
-        footer={
-          <>
-            <Button variant="outline" onClick={() => setEditCol(null)}>
-              {t('common.cancel')}
-            </Button>
-            <Button
-              type="submit"
-              form="edit-collection-form"
-              disabled={savingCol || !editColTitle.trim()}
-            >
-              {savingCol ? t('collections.savingCollection') : t('common.saveChanges')}
-            </Button>
-          </>
-        }
-      >
-        <form id="edit-collection-form" onSubmit={handleSaveCollectionMeta} className="space-y-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-col-title">{t('collections.collectionTitleLabel')}</Label>
-            <Input
-              id="edit-col-title"
-              value={editColTitle}
-              onChange={(e) => setEditColTitle(e.target.value)}
-              required
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-col-subtitle">{t('collections.collectionSubtitleLabel')}</Label>
-            <Input
-              id="edit-col-subtitle"
-              value={editColSubtitle}
-              onChange={(e) => setEditColSubtitle(e.target.value)}
-            />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="edit-col-desc">{t('collections.collectionDescLabel')}</Label>
-            <Textarea
-              id="edit-col-desc"
-              value={editColDesc}
-              onChange={(e) => setEditColDesc(e.target.value)}
-            />
-          </div>
-        </form>
-      </AppDialog>
+      {editCol && <Suspense fallback={null}>
+        <CollectionSettingsDialog collection={editCol} close={()=>setEditCol(null)}
+          refresh={()=>{void onRefreshBooks();void refreshCollections()}} />
+      </Suspense>}
 
       <AppConfirmDialog
         open={Boolean(detachTarget)}

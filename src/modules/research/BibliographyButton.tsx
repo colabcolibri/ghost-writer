@@ -5,12 +5,12 @@ import { Button } from '@/components'
 import { useI18n } from '@/i18n'
 import { bibliography } from '@/lib/research'
 import { library } from './repository'
-export function BibliographyButton({ bookId }: { bookId: LibraryTarget }) {
+export function BibliographyButton({ bookId, volume }: { bookId: LibraryTarget; volume?: string }) {
   const en = useI18n().locale === 'en'
   const [message, setMessage] = useState('')
   async function download() {
     try {
-      const text = bibliography((await library(bookId)).items)
+      const text = bibliography((await library(bookId, volume)).items)
       if (!text) {
         setMessage(
           en

@@ -67,6 +67,10 @@ node ~/.ghost-writer/writer.mjs
 
 The installer prints the launcher path. By default, releases live in `~/.ghost-writer/releases/` and the installed library starts in `~/.ghost-writer/data/books/`. To update, pull the latest code, install the locked dependencies again, rerun `pnpm install:local` and restart the launcher. To switch back to the previous release, run `pnpm rollback:local` and restart. This changes the application version and leaves library data in place.
 
+Open **Sources** on a new coauthor request to check which passages, chapters, character or concept cards, research, enabled materials and earlier requests the Writer selected. Automatic semantic fallback uses cached local models only.
+
+Chat history uses Node’s built-in SQLite under `~/.gw/writer-conversations/`. To see the same books and chats in development and in the installed app, use the same library directory (`GW_BOOKS_DIR`) and profile (`GW_HOME_DIR`). See [local storage, backups and coauthor context](docs/recuperacao-coautor.md).
+
 ### Run with Barão Launcher
 
 In [Barão Launcher](https://github.com/colabcolibri/barao-launcher), select **Add App**, choose the checkout as the working directory and use `pnpm dev`, port `6010` and URL `http://127.0.0.1:6010/`. For a separate local installation, use the launcher command printed by the installer instead.
@@ -98,6 +102,8 @@ Write a full scene, add a choice and create its destination or link to an existi
 
 ## Research and collections
 
+Open **Collection settings** in the library to set voice, audience, world rules or methodology, illustration style and editorial guidance. Each volume can override individual fields. Use **Cast** for recurring characters and visual references or **Concepts** for nonfiction. Choose **Move to collection** on an existing entry to share it across linear books and gamebooks. See the [collection settings guide in Portuguese](docs/configuracoes-da-colecao.md).
+
 Open **Knowledge** on a collection to add material before creating its first volume. From a book, open **Organize → Knowledge** or use the book menu. Choose **This book** or **Collection** when adding a file or a reference.
 
 - **Materials** holds notes, Word documents, PDFs and text or data files. Moving a file to a collection preserves its relative path. A name conflict stops the move.
@@ -113,9 +119,19 @@ Shared edits affect every volume. See [collection knowledge](docs/conhecimento-d
 - **Local semantic search.** Configure an embedding model in Settings and index the book. Look for related passages, overlapping chapters or gaps in concept coverage. The initial model download requires a connection.
 - **Translations.** Maintain language editions alongside the original. Check translated titles, chapter text and reading order in the reader before publication.
 
+### Local version history
+
+The Writer uses Ghost Core's Git storage. A standalone book has its own repository. Volumes share their collection's repository. Saving changed gamebook text, accepting a proposal or saving a chapter records the edit locally. The editor also reports when the file was saved but Git failed. A local commit does not push your work to a remote.
+
+- In a gamebook, open **Versions** to compare a commit with the saved manuscript. Open it as a draft and save to record a new version of that manuscript alone. Earlier safety copies remain available separately.
+- For a linear book, open chapter history to compare a saved chapter with an earlier revision.
+- These file views cover up to 100 recent commits for the current file path. The book menu opens the broader repository history. Restoring a whole collection there can affect other volumes.
+
 ## Coauthor and MCP
 
 Use **Coauthor** to connect a configured Claude, Codex, Gemini or Antigravity CLI. Review which book context and attachments you are sending to the provider. You can set editorial preferences, choose skills, request a review or inspect proposed edits.
+
+If a connection drops, reopen the same book to reconnect. After a server restart, review the recovered answer and any unconfirmed actions before continuing. See [Coauthor recovery and local retention](docs/recuperacao-coautor.md).
 
 Use the [built-in skills](skills) for author voice, pacing, nonfiction structure, continuity, source checks, formatting and editorial review. The chat accepts images and voice dictation where supported. Background tasks let you keep working during longer reviews.
 

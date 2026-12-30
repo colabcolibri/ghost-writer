@@ -74,7 +74,7 @@ function Viewer({ bookId, chapter, ask, flush }: Props) {
         const { entries } = await requestJson<{ entries: Entry[] }>(url, { signal })
         if (!signal.aborted) {
           setEntries(entries)
-          setFrom(entries[0]?.hash ?? '')
+          setFrom((entries[1]??entries[0])?.hash ?? '')
         }
       } else {
         const result = await requestJson<Page>(
@@ -106,7 +106,7 @@ function Viewer({ bookId, chapter, ask, flush }: Props) {
           }}
           options={entries.map((e) => ({
             value: e.hash,
-            label: new Date(e.date).toLocaleString(locale) + ' · ' + e.message,
+            label: e.hash.slice(0,7)+' · '+new Date(e.date).toLocaleString(locale) + ' · ' + e.message,
           }))}
         />
       ) : null}

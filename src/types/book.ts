@@ -314,6 +314,8 @@ export type EntityKind =
   | (string & {})
 
 export interface CharacterProfile {
+  catalogRevision?: string
+  introducedInBookId?: string
   id: string
   name: string
   /** Sub-type for modular Fiction/Non-Fiction support */
@@ -344,7 +346,18 @@ export interface CharacterProfile {
   scope?: 'book' | 'collection'
 }
 
+export type KnowledgeSection = 'materials' | 'research' | 'sources'
+export type MaterialItem = Pick<KnowledgeFileSummary,'scope'|'path'|'updatedAt'|'access'> & {folderId?:string;label?:string}
+export type MaterialFolder = MaterialItem & {folderId:string}
+export interface MaterialTree {
+  scope: KnowledgeFileSummary['scope']
+  children: Record<string,string[]>
+  root: MaterialFolder
+  folders: MaterialFolder[]
+}
+
 export interface KnowledgeFileSummary {
+  access?: { active: boolean; enabled: boolean; defaultActive: boolean; revision: string; blockedBy?:string; researchPaused?:boolean }
   path: string
   name: string
   ext: string
@@ -387,6 +400,7 @@ export interface BookTagsData {
 }
 
 export interface BookAsset {
+  scope?: 'book' | 'collection'
   name: string
   url: string
   size?: number
@@ -412,6 +426,7 @@ export interface BookIllustration {
 }
 
 export interface BookBundle {
+  collection?: { id: string; agentContext: BookAgentContext }
   meta: BookMeta
   characters: CharacterProfile[]
   tags: BookTagsData
@@ -455,6 +470,7 @@ export type NarrativeThreadStatus = 'open' | 'developing' | 'ongoing' | 'resolve
 export type ThreadBeatKind = 'planted' | 'developed' | 'twist' | 'resolved'
 
 export interface ThreadBeat {
+  causeId?: string
   id: string
   bookId?: string
   chapterId: string
@@ -543,6 +559,7 @@ export interface CoherenceIssue {
 }
 
 export interface BookThreadsData {
+  scenes?: {id:string;title:string}[]
   revision?: string
   threads: NarrativeThread[]
   canon: CanonFact[]

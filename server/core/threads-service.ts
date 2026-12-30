@@ -4,9 +4,13 @@ import {engineVersion,type categories} from '../../src/lib/evaluation/index.ts'
 import {chapterRevision} from './chapter-revision.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
-import { resolveBookLocation } from './book-service.ts'
+import { validateLinks } from '../../src/lib/event-links.ts'
+import { sections } from '../../narrative/authoring.ts'
+import { readNarrative } from './narrative.ts'
+import { resolveBookLocation, readJson, type BookMetaFile } from './book-service.ts'
 
 export interface ThreadBeatRecord {
+  causeId?: string
   id: string
   bookId?: string
   chapterId: string
@@ -178,6 +182,7 @@ export async function saveBookThreads(
   data: ThreadsFile,
 ): Promise<void> {
   const loc = await resolveBookLocation(booksRoot, bookId)
+  for(const thread of data.threads) validateLinks(thread.beats)
   // The form edits threads, facts and alerts. Audit history belongs to recordAuditRun.
   const local = await readThreadsFile(loc.bookDir)
   if (!loc.collectionDir) {
@@ -244,7 +249,7 @@ function resolveAuditMetadata(
 export async function upsertThread(
   booksRoot: string,
   bookId: string,
-  input: Omit<NarrativeThreadRecord, 'id' | 'updatedAt'> & { id?: string },
+  input: Pick<NarrativeThreadRecord,'title'> & Partial<NarrativeThreadRecord>,
 ) {
   const { targetDir, resolvedScope } = await resolveTargetDir(booksRoot, bookId, input.scope)
   const data = await readThreadsFile(targetDir)
@@ -255,17 +260,18 @@ export async function upsertThread(
   const record: NarrativeThreadRecord = {
     id,
     title: input.title.trim(),
-    kind: input.kind || 'plot',
-    status: input.status || 'open',
-    description: input.description?.trim() || '',
+    kind: input.kind || existing?.kind || 'plot',
+    status: input.status || existing?.status || 'open',
+    description: input.description?.trim() ?? existing?.description ?? '',
     ...resolveAuditMetadata(input, existing, now),
-    beats: (input.beats || []).map((b, idx) => ({
+    beats: input.beats===undefined ? existing?.beats??[] : input.beats.map((b, idx) => ({
       ...b,
       id: b.id || `beat-${Date.now()}-${idx}`,
       bookId: b.bookId || bookId,
     })),
     updatedAt: now,
   }
+  validateLinks(record.beats)
   const action = idx === -1 ? 'inserted' : 'updated'
   if (idx === -1) data.threads.push(record)
   else data.threads[idx] = record
@@ -456,7 +462,10 @@ export { EMPTY_THREADS }
 
 export async function editorialState(root:string,bookId:string){
   const data = await readBookThreads(root,bookId)
-  return {...data,revision:chapterRevision(JSON.stringify(data))}
+  const {bookDir}=await resolveBookLocation(root,bookId)
+  const meta=await readJson<BookMetaFile|null>(path.join(bookDir,'book.json'),null)
+  const scenes=meta?.format==='interactive'?sections((await readNarrative(bookDir)).source).map(({id,title})=>({id,title})):undefined
+  return {...data,scenes,revision:chapterRevision(JSON.stringify([data,scenes]))}
 }
 
 export async function saveEditorialState(root:string,bookId:string,data:ThreadsFile & {revision?:string}){

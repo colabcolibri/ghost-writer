@@ -2,6 +2,12 @@
 
 O Writer lê a obra salva. Salve a escrita antes de pedir uma proposta. O painel do coautor prepara pedidos que você pode editar antes de enviar. Para experimentar sem iniciar uma obra do zero, abra o modelo **A frequência das águas**.
 
+## Consultar versões
+
+Em **Versões**, compare o texto salvo com um dos últimos 100 commits do arquivo atual. Para recuperar apenas o manuscrito, abra a versão como rascunho, confira e salve. Isso cria uma nova versão se o texto mudou. As cópias de segurança anteriores ficam em uma lista separada. O histórico geral da coleção inclui outros volumes.
+
+No coautor, consulte `gw_narrative` com `mode=history`. Use o hash completo de `git.items` em `historyCommit` para ler uma versão com `mode=source` ou testar com `mode=play`. Antes de editar, releia a revisão atual. Se houver `gitWarning`, informe que a gravação no disco ocorreu e confira o histórico antes de repetir qualquer operação.
+
 ## Do enredo à passagem
 
 1. Defina de quem é a história e qual pergunta o final vai responder. Identifique a voz, o leitor e o que precisa ser compreendido, sentido ou decidido.
@@ -23,9 +29,10 @@ Teste os dois caminhos em **O banco azul**. No MCP, compare `view.arrival` e `vi
 ```text
 @plot Quem pode contar a história de alguém que ainda está vivo?
 @var consentiu = false
+@set diario = []
 @goal conversa | cozinha,carta | Ouvir a posição de Rosa
 @expect radio | consentiu | O nome só pode ir ao ar com autorização
-@test aberta | 1 | 0,0 | radio | consentiu
+@test aberta | 1 | 0,0 | radio | consentiu && diario has "autorização de Rosa"
 @test privada | 1 | 1,0 | arquivo | !consentiu
 
 :: sala | O gravador
@@ -36,7 +43,7 @@ Rosa virou o gravador de costas para a parede. Disse que assim era mais fácil.
 
 :: cozinha | Duas xícaras
 — Pode dizer meu nome. O dele, não.
-+ Respeitar o acordo -> radio | | consentiu = true
++ Respeitar o acordo -> radio | | consentiu = true; diario += "autorização de Rosa"
 
 :: carta | O envelope
 “Guarde até eu voltar.” A tinta atravessara o papel.
@@ -57,14 +64,16 @@ O fragmento demonstra a gramática. O tamanho das cenas depende do projeto. Ante
 
 - No início da obra use @lang pt-BR ou @lang en e @theme paper, night ou snow. Use @art mapa.png na obra ou na passagem para uma imagem do acervo. Consulte gw_list_images antes de citar arquivos. @audio mar.mp3 no início exige áudio local disponível. Para configurações de página e tipografia consulte gw_get_book_overview e altere layout via gw_mutate_book quando solicitado.
 - @var nome = false, @var moedas = 2 ou @var cor = "azul". @set bolsa = [] cria inventário. Use bolsa has "mapa" e bolsa += "mapa".
+- Em escolhas, @do, @event e @every, separe os efeitos com ponto e vírgula. A vírgula também funciona. A execução segue a ordem escrita. Em `diario = ["sim", "talvez, amanhã"]`, as vírgulas pertencem à lista e ao texto. Para combinar condições, use `&&` ou `||`.
 - Use !, &&, || e parênteses nas condições. Escreva {{moedas}} para mostrar um valor. @do aplica efeitos ao entrar. @event dispara uma vez e @every até uma vez por chegada.
+- No editor de escolhas, use **Quando o leitor voltar**. Com `+` a escolha continua disponível se a condição permitir. Com `*` ela desaparece depois do primeiro uso na partida. Para deixá-la visível e desativada, use `* Examinar -> @call pista | | | | mark-used`. Para reler sem duplicar pontos, use `+ Reler -> @call aula | | pontos += 1 | | effects-once`. O quinto campo é opcional. A restrição de efeitos vale para a escolha, não para eventos ou efeitos de entrada da cena. Teste o retorno e garanta outra saída.
 - Uma escolha para @call loja guarda a origem. @return volta sem repetir os efeitos de entrada. @local inicia um valor próprio a cada chamada.
 - @goal aceita IDs alternativos separados por vírgula e uma condição final opcional. @expect verifica uma condição ao chegar e aceita um último campo opcional como character:rosa, thread:segredo ou canon:acordo. Confira previamente o ID no Writer. Uma expectativa editorial sinaliza problemas. Para impedir a escolha use uma condição nela.
 - @test contém ID, semente, caminho, destino e condição final opcional. O primeiro índice é 0. Conte também opções ocultas. Adicione uma rota por consequência importante e um contraexemplo.
 
 ## Ferramentas MCP
 
-O Coautor usa o livro em foco. Em modo clássico chame as ferramentas diretamente com bookId. Em modo compacto localize com gw_discover, consulte gw_describe e chame gw_action com name e args. Para cruzar leituras curtas, use gw_execute com até seis reads. Nele, listas de personagens e conceitos ficam em items. Em chamadas diretas, o resultado é a própria lista. Use gw_action para propostas, gravação, revisão e exportação. O catálogo compacto pode preencher bookId com a obra atual.
+O Coautor usa o livro em foco. Em modo clássico chame as ferramentas diretamente com bookId. No catálogo compacto do livro-jogo, chame as ferramentas gw_narrative disponíveis diretamente com bookId. Para outras ferramentas ou se receber Tool disabled, consulte gw_describe e chame gw_action com name e args. Para cruzar leituras curtas, use gw_execute com até seis reads. Nele, listas de personagens e conceitos ficam em items. Em chamadas diretas, o resultado é a própria lista. Use gw_action para propostas, gravação, revisão e exportação. O catálogo compacto pode preencher bookId com a obra atual.
 
 ```json
 {"reads":[{"name":"gw_narrative","args":{"mode":"overview","limit":5}},{"name":"gw_get_threads","args":{"section":"canon"}}]}
@@ -91,7 +100,7 @@ Para ajustar uma passagem já salva, chame gw_narrative_propose. O exemplo abaix
 {"name":"gw_narrative_propose","args":{"revision":"REVISÃO_SALVA","summary":"Preservar a voz de Rosa na despedida","edits":[{"find":"Ela me corrigiu da cozinha.","replace":"Da cozinha, Rosa fez questão de soletrar o sobrenome."}],"dryRun":true}}
 ```
 
-O ensaio compila e audita sem gravar. Revise avisos e testes. Para criar a proposta, repita com dryRun false. Há uma vaga por livro. Em **Escrita → Ver propostas**, compare as mudanças, teste no rascunho e salve se aprovar. Depois descarte a proposta pendente. Um conflito exige leitura da revisão atual. Uma busca parcial nunca comprova que todas as rotas funcionam.
+O ensaio compila e audita sem gravar. Se reusable for verdadeiro, use apenas bookId, summary, revision e candidateRevision para aproveitar o mesmo texto. O ensaio fica na memória do processo por até 30 minutos, sujeito a descarte por capacidade ou reinício. Confira removedScenes e removedTests antes de continuar. Revise avisos e testes. Para criar a proposta, repita com dryRun false. Há uma vaga por livro. Em **Revisar proposta**, compare as cenas e escolha **Aceitar e salvar**, **Editar antes de aceitar** ou **Recusar proposta**. Aceitar grava o texto e encerra a proposta, inclusive com ajustes do autor. Um conflito exige leitura da revisão atual. Uma busca parcial nunca comprova que todas as rotas funcionam.
 
 Se o autor pedir “aplique e salve direto”, repita a entrada validada em **gw_narrative_save** com candidateRevision recebido no ensaio. Retire dryRun. Essa operação arquiva o texto anterior. Verifique saved e a nova revision, depois reproduza as rotas alteradas. Com uma proposta pendente, peça ao autor que a revise. Nunca descarte trabalho local ou envie um fragmento como source integral.
 

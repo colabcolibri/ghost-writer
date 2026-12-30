@@ -6,6 +6,8 @@ export type Choice = {
   note?: string
   call?: boolean
   once: boolean
+  markUsed?: boolean
+  effectsOnce?: boolean
   label: string
   to: string
   when: Guard
@@ -175,6 +177,7 @@ export function runtime(story: Story) {
         label: format(c.label),
         index,
         enabled: enabled(s, c),
+        marked: !!c.markUsed && s.used.includes(c.line),
       })),
     }
   }
@@ -182,10 +185,11 @@ export function runtime(story: Story) {
     const c = scenes.get(s.at)!.choices[index]
     if (!Number.isInteger(index) || !c || !enabled(s, c))
       throw Error('Invalid choice ' + s.at + ' #' + index)
-    if (c.once) s.used.push(c.line)
+    const applyEffects = !c.effectsOnce || !s.used.includes(c.line)
+    if (c.once || (c.effectsOnce && applyEffects)) s.used.push(c.line)
     s.arrival = c.note
     s.path.push(index)
-    apply(s, c.effects)
+    if (applyEffects) apply(s, c.effects)
     if (c.to === '@return') {
       const frame = s.stack.pop()!
       s.at = frame.at

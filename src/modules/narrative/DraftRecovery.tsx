@@ -1,109 +1,118 @@
-import { useStoryConfirmation } from './useStoryConfirmation'
 import { useState } from 'react'
-import { Button } from '@/components'
+import { Button, AppSelect } from '@/components'
+import { useStoryConfirmation } from './useStoryConfirmation'
 import type { LocalDraft } from './drafts'
-import { Diff } from './Proposal'
+import { SceneChanges } from './SceneChanges'
 import { download } from './useNarrative'
-export function DraftRecovery({
-  en,
-  id,
-  drafts,
-  base,
-  discard,
-  resume,
-  skip,
-}: {
+
+type Props = {
   en: boolean
   id: string
   drafts: LocalDraft[]
   base: { source: string; revision: string }
+  blocked: boolean
   discard: (d: LocalDraft) => void
   resume: (d: LocalDraft) => void
-  skip: () => void
-}) {
+  close: () => void
+}
+
+export function DraftRecovery({ en, id, drafts, base, blocked, discard, resume, close }: Props) {
   const { requestConfirmation, confirmation } = useStoryConfirmation()
-  const [index, show] = useState(0)
-  const draft = drafts[index] ?? drafts[0]
+  const [selected, select] = useState('')
+  const draft = drafts.find((d) => d.key === selected) ?? drafts[0]
+  const when = (d: LocalDraft) =>
+    d.time ? new Date(d.time).toLocaleString(en ? 'en' : 'pt-BR') : en ? 'Unknown date' : 'Sem data'
   const conflict = draft.revision !== base.revision
   return (
-    <section className="space-y-3 rounded-xl border p-4">
+    <>
       {confirmation}
-      <h2 className="font-serif text-xl">
-        {en ? 'Local drafts' : 'Rascunhos locais'} · {drafts.length}
-      </h2>
-      <p className="text-sm text-muted-foreground">
-        {en
-          ? 'This browser has unsaved changes. Restore to keep writing, or open the saved version and keep the draft for later.'
-          : 'Este navegador guardou alterações locais. Recupere o rascunho para continuar escrevendo ou abra a versão salva e mantenha o rascunho para depois.'}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        {drafts.map((d, i) => (
-          <Button
-            size="sm"
-            key={d.key}
-            variant={d === draft ? 'default' : 'outline'}
-            onClick={() => show(i)}
-          >
-            #{i + 1} {d.time ? new Date(d.time).toLocaleString(en ? 'en' : 'pt-BR') : ''}
-          </Button>
-        ))}
-      </div>
-      {conflict && (
-        <p role="alert">
+      <div className="space-y-4 text-sm">
+        {drafts.length > 1 ? (
+          <AppSelect
+            ariaLabel={en ? 'Choose copy' : 'Escolher cópia'}
+            value={draft.key}
+            onValueChange={select}
+            options={drafts.map((d, i) => ({
+              value: d.key,
+              label: when(d) + ' · ' + (i + 1) + '/' + drafts.length,
+            }))}
+          />
+        ) : (
+          <p className="text-muted-foreground">{when(draft)}</p>
+        )}
+        <p>
           {en
-            ? 'Different revision. Compare before saving.'
-            : 'Revisão diferente. Compare com a versão salva antes de substituir o texto.'}
+            ? 'This browser kept a copy while you wrote. You can open it in the editor. Your book changes only when you save.'
+            : 'Enquanto você escrevia, o navegador guardou esta cópia. Você pode abri-la no editor. O livro só muda quando você salva.'}
         </p>
-      )}
-      <Diff base={base.source} next={draft.source} en={en} />
-      <div className="flex flex-wrap gap-2">
-        <Button
-          onClick={() => {
-            if (!conflict) return resume(draft)
-            requestConfirmation({
-              title: en
-                ? 'Restore a draft from another version?'
-                : 'Recuperar rascunho de outra versão?',
-              description: en
-                ? 'This opens the draft for editing. Saving it later will replace the current manuscript.'
-                : 'O rascunho será aberto para edição. A versão salva só será substituída se você salvar o texto depois.',
-              confirmLabel: en ? 'Restore draft' : 'Recuperar rascunho',
-              destructive: false,
-              onConfirm: () => resume(draft),
-            })
-          }}
-        >
-          {en ? 'Restore' : 'Recuperar'}
-        </Button>
-        <Button variant="outline" onClick={() => download(id + '.ghost', draft.source)}>
-          {en ? 'Download' : 'Baixar'}
-        </Button>
-        <Button variant="outline" onClick={skip}>
-          {en ? 'Open saved manuscript' : 'Abrir versão salva'}
-        </Button>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            requestConfirmation({
-              title: en ? 'Discard this draft?' : 'Descartar este rascunho?',
-              description:
-                (draft.time
-                  ? new Date(draft.time).toLocaleString(en ? 'en' : 'pt-BR') + ' · '
-                  : '') +
-                (en
-                  ? 'Only this local draft will be removed. Your saved manuscript and other drafts will be kept.'
-                  : 'Apenas este rascunho local será excluído. A versão salva e os outros rascunhos serão mantidos.'),
-              confirmLabel: en ? 'Discard draft' : 'Descartar rascunho',
-              onConfirm: () => {
-                discard(draft)
-                show(0)
-              },
-            })
-          }}
-        >
-          {en ? 'Discard draft' : 'Descartar rascunho'}
-        </Button>
+        {conflict && (
+          <p className="rounded-lg p-3 bg-muted">
+            {en
+              ? 'This copy started from a different version. Check for newer writing in the saved book.'
+              : 'Esta cópia partiu de outra versão. Confira se o livro salvo tem trechos mais recentes.'}
+          </p>
+        )}
+        {blocked && (
+          <p role="status">
+            {en
+              ? 'Finish your current edits before opening a copy.'
+              : 'Conclua a edição atual antes de abrir outra cópia.'}
+          </p>
+        )}
+        <SceneChanges
+          key={draft.key}
+          base={base.source}
+          next={draft.source}
+          en={en}
+          label={en ? 'Browser copy' : 'Cópia deste navegador'}
+        />
+        <div className="flex flex-wrap gap-2">
+          <Button
+            disabled={blocked}
+            onClick={() => {
+              if (!conflict) return resume(draft)
+              requestConfirmation({
+                title: en ? 'Open a different version?' : 'Abrir outra versão?',
+                description: en
+                  ? 'Saving later will replace the entire book, including scenes you have not changed.'
+                  : 'Se você salvar depois, o texto desta cópia substituirá o livro inteiro, inclusive as cenas que você não editou.',
+                confirmLabel: en ? 'Open copy' : 'Abrir cópia',
+                destructive: false,
+                onConfirm: () => resume(draft),
+              })
+            }}
+          >
+            {en ? 'Continue editing' : 'Continuar escrevendo'}
+          </Button>
+          <Button variant="outline" onClick={close}>
+            {en ? 'Close' : 'Fechar'}
+          </Button>
+          <Button variant="ghost" onClick={() => download(id + '.ghost', draft.source)}>
+            {en ? 'Download copy' : 'Baixar cópia'}
+          </Button>
+          <Button
+            variant="ghost"
+            onClick={() =>
+              requestConfirmation({
+                title: en ? 'Delete this copy?' : 'Excluir esta cópia?',
+                description:
+                  when(draft) +
+                  (en
+                    ? ' · The saved book and other copies will stay intact.'
+                    : ' · O livro salvo e as outras cópias serão mantidos.'),
+                confirmLabel: en ? 'Delete copy' : 'Excluir cópia',
+                destructive: true,
+                onConfirm: () => {
+                  discard(draft)
+                  if (drafts.length === 1) close()
+                },
+              })
+            }
+          >
+            {en ? 'Delete copy' : 'Excluir cópia'}
+          </Button>
+        </div>
       </div>
-    </section>
+    </>
   )
 }

@@ -1,15 +1,27 @@
+import {
+  GitFork,
+  Network,
+  ListTree,
+  Maximize2,
+  Minimize2,
+  ArrowLeft,
+  Search,
+  X,
+  SlidersHorizontal,
+} from 'lucide-react'
 import { StoryTree } from './StoryTree'
-import { PassageTools } from './PassageTools'
-import { connections, type Report, type Edge } from '../../../narrative/index'
-import { GuidedSelect } from './Help'
+import { MapInspector } from './MapInspector'
+import { connections, type Report } from '../../../narrative/index'
+import { Help } from './Help'
 import { Diagram } from './Diagram'
-import { useState, useMemo } from 'react'
-import { Button, Input } from '@/components'
+import { useState, useMemo, useEffect } from 'react'
+import { Button, Input, ScrollArea, AppSelect } from '@/components'
 import type { Story } from '../../../narrative/index'
 
+export type MapMode = 'local' | 'diagram' | 'tree'
 export function MapView({
-  tree,
-  setTree,
+  mode,
+  setMode,
   report,
   bookId,
   story,
@@ -23,8 +35,8 @@ export function MapView({
   edit,
   manage,
 }: {
-  tree: boolean
-  setTree: (v: boolean) => void
+  mode: MapMode
+  setMode: (v: MapMode) => void
   report: Report
   bookId: string
   story: Story
@@ -42,193 +54,259 @@ export function MapView({
 
   const { incoming, outgoing } = useMemo(() => connections(edges), [edges])
   const [query, filter] = useState('')
-  const [page, show] = useState(0)
+  const [act, group] = useState('-')
+  const [variable, depend] = useState('-')
+  const [filters, toggle] = useState(false)
+  const [expanded, expand] = useState(false)
+  const [history, remember] = useState<string[]>([])
   const index = useMemo(() => new Map(story.scenes.map((s) => [s.id, s])), [story])
   const node = index.get(active) ?? story.scenes[0]
   const focus = node.id
-  const links = Object.hasOwn(dependencies, query) ? dependencies[query] : undefined
-  const hits = new Set([...(links?.read ?? []), ...(links?.write ?? [])])
-  const matches = story.scenes.filter((s) =>
-    links
-      ? hits.has(s.id)
-      : !query || JSON.stringify(s).toLowerCase().includes(query.toLowerCase()),
-  )
-  const size = 20
-  function branch(edge: Edge, back = false) {
-    const id = back ? edge.from : edge.to
-    return (
-      <div key={edge.line + ':' + edge.to} className="space-y-1 break-words border-t py-2 text-sm">
-        <span>{edge.label}</span>
-        <div className="flex flex-wrap gap-1">
-          <Button
-            className="h-auto max-w-full whitespace-normal text-left"
-            variant="outline"
-            size="sm"
-            disabled={!index.has(id)}
-            onClick={() => center(id)}
-          >
-            {back ? '← ' : edge.kind === 'return' ? '↩ ' : edge.kind === 'call' ? '↪ ' : '→ '}
-            {index.get(id)?.title ?? id} · {id}
-          </Button>
-          {edge.path ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              aria-label={
-                (en ? 'Play route ' : 'Jogar rota ') +
-                edge.from +
-                ' → ' +
-                edge.to +
-                ' · ' +
-                edge.label
-              }
-              onClick={() => play(edge.path!)}
-            >
-              ▶ {en ? 'Play route' : 'Jogar rota'}
-            </Button>
-          ) : (
-            <small>{en ? 'No replay found' : 'Sem rota reproduzida'}</small>
-          )}
-        </div>
-      </div>
+  const endings = story.scenes.filter((s) => s.end).length
+  const acts = Array.from(new Set(story.scenes.flatMap((s) => (s.act ? [s.act] : []))))
+  const links = Object.hasOwn(dependencies, variable) ? dependencies[variable] : undefined
+  const searching = !!query.trim() || variable !== '-' || act !== '-'
+  const matches = useMemo(() => {
+    if (!searching) return undefined
+    const norm = (value: string) => value.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+    const q = norm(query.trim())
+    const hits = new Set([...(links?.read ?? []), ...(links?.write ?? [])])
+    return new Set(
+      story.scenes
+        .filter(
+          (s) =>
+            (act === '-' || s.act === act) &&
+            (variable === '-' || hits.has(s.id)) &&
+            (!q ||
+              norm(
+                [
+                  s.id,
+                  s.act,
+                  s.title,
+                  ...s.blocks.map((b) => b.text),
+                  ...s.choices.map((c) => c.label),
+                  JSON.stringify(s.effects),
+                  JSON.stringify(s.choices),
+                  ...s.blocks.map((b) => JSON.stringify(b.guards)),
+                ].join(' '),
+              ).includes(q)),
+        )
+        .map((s) => s.id),
     )
+  }, [query, act, variable, links, story, searching])
+  function reset() {
+    group('-')
+    depend('-')
+    filter('')
   }
+  function visit(id: string) {
+    if (act !== '-' && index.get(id)?.act !== act) group('-')
+    if (focus !== id) remember((h) => [...h.slice(-49), focus])
+    center(id)
+  }
+  let previous = history.length - 1
+  while (previous >= 0 && (!index.has(history[previous]) || history[previous] === focus)) previous--
+  useEffect(() => {
+    if (!expanded) return
+    const exit = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !e.defaultPrevented) expand(false)
+    }
+    window.addEventListener('keydown', exit)
+    return () => window.removeEventListener('keydown', exit)
+  }, [expanded])
   return (
-    <div className="min-w-0 space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <Button
-          size="sm"
-          aria-pressed={!tree}
-          variant={!tree ? 'default' : 'outline'}
-          onClick={() => setTree(false)}
-        >
-          {en ? 'Diagram' : 'Diagrama'}
-        </Button>
-        <Button
-          size="sm"
-          aria-pressed={tree}
-          variant={tree ? 'default' : 'outline'}
-          onClick={() => setTree(true)}
-        >
-          {en ? 'Story tree' : 'Árvore da história'}
-        </Button>
-        <span className="text-sm text-muted-foreground">
-          {story.scenes.length} {en ? 'passages' : 'passagens'} · {edges.length}{' '}
-          {en ? 'links' : 'ligações'} · {en ? 'Seed' : 'Semente'} {report.seed}{' '}
-          {report.truncated && (en ? '· Partial search' : '· Busca parcial')}
-        </span>
-      </div>
-      <div className="grid items-end gap-2 md:grid-cols-2">
-        <Input
-          aria-label={en ? 'Search the map' : 'Buscar no mapa'}
-          value={query}
-          onChange={(e) => {
-            filter(e.target.value)
-            show(0)
-          }}
-          placeholder={en ? 'Find scene, variable or text' : 'Buscar cena, variável ou texto'}
-        />
-        <GuidedSelect
-          help={
-            en
-              ? 'Find passages that use or change a value.'
-              : 'Localize passagens que consultam ou alteram a variável selecionada.'
+    <div className={expanded ? 'fixed inset-0 z-40 bg-background p-3 flex flex-col' : 'min-w-0'}>
+      <div
+        className={
+          '@container flex flex-col min-h-0 overflow-hidden rounded-xl border bg-card ' +
+          (expanded ? 'flex-1' : '')
+        }
+      >
+        <div className="flex flex-wrap gap-2 items-center border-b p-2">
+          <div className="flex items-center rounded-lg bg-muted p-1">
+            {(
+              [
+                ['local', GitFork, en ? 'Paths' : 'Caminhos'],
+                ['diagram', Network, en ? 'Diagram' : 'Diagrama'],
+                ['tree', ListTree, en ? 'Story tree' : 'Árvore'],
+              ] as const
+            ).map(([id, Icon, label]) => (
+              <Button
+                key={id}
+                size="sm"
+                variant={mode === id ? 'default' : 'ghost'}
+                className="gap-1 px-2 text-xs"
+                aria-pressed={mode === id}
+                onClick={() => setMode(id)}
+              >
+                <Icon />
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="relative min-w-36 flex-1">
+            <Search className="absolute left-2 top-2.5 size-4 text-muted-foreground" />
+            <Input
+              className="pl-8 pr-8"
+              aria-label={en ? 'Search the map' : 'Buscar no mapa'}
+              value={query}
+              onChange={(e) => filter(e.target.value)}
+              placeholder={en ? 'Scene or text' : 'Cena ou texto'}
+            />
+            {searching && (
+              <Button
+                className="absolute right-0 top-0"
+                variant="ghost"
+                size="icon"
+                aria-label={en ? 'Reset' : 'Limpar busca e filtros'}
+                onClick={reset}
+              >
+                <X />
+              </Button>
+            )}
+          </div>
+          <Button
+            variant={filters ? 'secondary' : 'outline'}
+            size="sm"
+            aria-expanded={filters}
+            onClick={() => toggle(!filters)}
+          >
+            <SlidersHorizontal />
+            {en ? 'Filters' : 'Filtros'}
+            {act !== '-' || variable !== '-' ? ' •' : ''}
+          </Button>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-pressed={expanded}
+            aria-label={en ? 'Expand map' : 'Ampliar mapa'}
+            onClick={() => expand(!expanded)}
+          >
+            {expanded ? <Minimize2 /> : <Maximize2 />}
+          </Button>
+        </div>
+        {filters && (
+          <div className="grid gap-2 p-2 border-b @md:grid-cols-2">
+            <AppSelect
+              ariaLabel={en ? 'Act' : 'Ato'}
+              value={act}
+              options={[
+                { value: '-', label: en ? 'All acts' : 'Todos os atos' },
+                ...acts.map((value) => ({ value, label: value })),
+              ]}
+              onValueChange={(value) => {
+                group(value)
+                const first = story.scenes.find((s) => s.act === value)
+                if (first && node.act !== value) {
+                  remember((h) => [...h.slice(-49), focus])
+                  center(first.id)
+                }
+              }}
+            />
+            <AppSelect
+              ariaLabel={en ? 'Dependencies' : 'Dependências'}
+              value={variable}
+              options={[
+                { value: '-', label: en ? 'All variables' : 'Todas as variáveis' },
+                ...Object.keys(story.initial).map((value) => ({ value, label: value })),
+              ]}
+              onValueChange={depend}
+            />
+          </div>
+        )}
+        {matches && mode !== 'tree' && (
+          <ScrollArea className="max-h-32 border-b">
+            <div className="p-2 text-sm">
+              <strong>
+                {matches.size} {en ? 'results' : 'resultados'}
+              </strong>
+              {[...matches].map((id) => (
+                <Button
+                  key={id}
+                  variant={id === focus ? 'secondary' : 'ghost'}
+                  className="flex w-full justify-start text-left whitespace-normal h-auto"
+                  size="sm"
+                  onClick={() => visit(id)}
+                >
+                  {index.get(id)?.title}{' '}
+                  {links?.read.includes(id) && (en ? '· reads' : '· consulta')}{' '}
+                  {links?.write.includes(id) && (en ? '· writes' : '· altera')}
+                </Button>
+              ))}
+            </div>
+          </ScrollArea>
+        )}
+        <div className="flex flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs text-muted-foreground">
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={previous < 0}
+            onClick={() => {
+              const id = history[previous]
+              if (act !== '-' && index.get(id)?.act !== act) group('-')
+              center(id)
+              remember(history.slice(0, previous))
+            }}
+          >
+            <ArrowLeft />
+            {en ? 'Back' : 'Voltar'}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => visit(story.scenes[0].id)}>
+            {en ? 'Start' : 'Início'}
+          </Button>
+          <span className="ml-auto">
+            {story.scenes.length} {en ? 'scenes' : 'cenas'} · {edges.length}{' '}
+            {en ? 'links' : 'ligações'} · {endings}{' '}
+            {endings === 1 ? (en ? 'ending' : 'final') : en ? 'endings' : 'finais'}
+          </span>
+          <Help
+            label={en ? 'Map' : 'Mapa'}
+            text={
+              (en
+                ? 'Read left to right. Drag the background to pan. In Diagram, drag scenes to rearrange. Dashes indicate calls, dots indicate returns. ? means no replay was found. Seed '
+                : 'Leia da esquerda para a direita. Arraste o fundo para navegar. Em Diagrama, arraste as cenas para organizar. Traços indicam chamadas, pontos indicam retornos. ? indica cena sem rota reproduzida. Semente ') +
+              report.seed +
+              (report.truncated ? (en ? ' · Partial search' : ' · Busca parcial') : '')
+            }
+          />
+        </div>
+        <div
+          className={
+            'grid min-h-0 @3xl:grid-cols-[minmax(0,1fr)_18rem] ' +
+            (mode === 'local' ? '@max-xl:grid-rows-1 @max-xl:h-[65dvh] ' : '') +
+            (expanded
+              ? 'flex-1 grid-rows-[minmax(0,1fr)_minmax(0,1fr)] @3xl:grid-rows-1'
+              : 'grid-rows-[clamp(25rem,63dvh,48rem)_24rem] @3xl:grid-rows-[clamp(30rem,66dvh,55rem)]')
           }
-          ariaLabel={en ? 'Dependencies' : 'Dependências'}
-          value={Object.hasOwn(story.initial, query) ? query : '-'}
-          options={[
-            { value: '-', label: en ? 'Variable dependencies' : 'Dependências de variável' },
-            ...Object.keys(story.initial).map((value) => ({ value, label: value })),
-          ]}
-          onValueChange={(v) => {
-            filter(v === '-' ? '' : v)
-            show(0)
-          }}
-        />
-      </div>
-      <div className="flex flex-wrap gap-2">
-        {links && (
-          <div className="w-full break-words text-sm">
-            <p>
-              {en ? 'Read by' : 'Consultada em'} · {links.read.join(', ') || '—'}
-            </p>
-            <p>
-              {en ? 'Changed by' : 'Alterada em'} · {links.write.join(', ') || '—'}
-            </p>
-          </div>
-        )}
-        {!tree &&
-          query &&
-          matches.slice(page * size, (page + 1) * size).map((s) => (
-            <Button
-              className="h-auto max-w-full whitespace-normal"
-              size="sm"
-              key={s.id}
-              variant={s.id === focus ? 'default' : 'outline'}
-              onClick={() => center(s.id)}
-            >
-              {s.title} · {s.id}
-            </Button>
-          ))}
-        {!tree && !matches.length && (en ? 'No results' : 'Nenhum resultado')}
-        {!tree && query && matches.length > size && (
-          <>
-            <Button disabled={!page} onClick={() => show(page - 1)}>
-              ←
-            </Button>
-            {page + 1}/{Math.ceil(matches.length / size)}
-            <Button disabled={(page + 1) * size >= matches.length} onClick={() => show(page + 1)}>
-              →
-            </Button>
-          </>
-        )}
-      </div>
-      {tree ? (
-        <StoryTree
-          play={play}
-          reset={() => filter('')}
-          {...{ story, edges, focus, select: center, en }}
-          matches={query ? new Set(matches.map((s) => s.id)) : undefined}
-        />
-      ) : (
-        <Diagram {...{ story, focus, center, routes, bookId, en, edges }} />
-      )}
-      <section className="space-y-3 rounded-xl border p-4">
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="mr-auto break-words font-serif text-xl">
-            {node.title} {node.end && '◆'}
-          </h2>
-          <Button variant="link" onClick={() => jump(node.line)}>
-            {node.id} · L{node.line}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => write(focus)}>
-            {en ? 'Edit passage' : 'Editar passagem'}
-          </Button>
-          <Button size="sm" variant="outline" onClick={() => manage(focus)}>
-            {en ? 'Review passage' : 'Revisar passagem'}
-          </Button>
-          {Object.hasOwn(routes, focus) && (
-            <Button size="sm" onClick={() => play(routes[focus])}>
-              {en ? 'Play to here' : 'Jogar até aqui'}
-            </Button>
+        >
+          {mode === 'tree' ? (
+            <StoryTree {...{ play, reset, story, edges, focus, select: visit, en, matches }} />
+          ) : (
+            <Diagram
+              {...{ story, focus, center: visit, routes, bookId, en, edges, matches }}
+              act={act}
+              local={mode === 'local'}
+            />
           )}
+          <MapInspector
+            {...{
+              node,
+              index,
+              routes,
+              source,
+              en,
+              visit,
+              write,
+              manage,
+              play,
+              jump,
+              edit,
+              incoming,
+              outgoing,
+            }}
+          />
         </div>
-        <PassageTools map key={focus} {...{ source, edit, id: focus, select: center, en }} />
-        <div className="grid gap-4 md:grid-cols-2">
-          <div className="min-w-0">
-            <h3 className="mb-1 font-medium">
-              {en ? 'Incoming' : 'Entradas'} · {incoming.get(focus)?.length ?? 0}
-            </h3>
-            {incoming.get(focus)?.map((e) => branch(e, true))}
-          </div>
-          <div className="min-w-0">
-            <h3 className="mb-1 font-medium">
-              {en ? 'Outgoing' : 'Saídas'} · {outgoing.get(focus)?.length ?? 0}
-            </h3>
-            {outgoing.get(focus)?.map((e) => branch(e))}
-          </div>
-        </div>
-      </section>
+      </div>
     </div>
   )
 }

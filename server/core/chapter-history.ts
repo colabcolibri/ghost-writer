@@ -1,5 +1,5 @@
 import path from 'node:path'
-import { diffBookHistory, listBookHistory, withWriteLock } from '@ghost/engine'
+import { diffBookHistory, listFileHistory, withWriteLock } from '@ghost/engine'
 import { z } from 'zod'
 import { readChapter, resolveBookLocation } from './book-service.ts'
 import { chapterExcerpt, chapterRevision } from './chapter-revision.ts'
@@ -21,9 +21,10 @@ export async function chapterHistory(root: string, input: z.input<typeof version
   return withWriteLock('book:' + gitRoot, async () => {
     const { chapter, content } = await readChapter(root, bookId, chapterId)
     const file = path.resolve(bookDir, chapter.file)
-    if (!file.startsWith(path.resolve(bookDir, 'chapters') + path.sep)) throw Error('Invalid chapter')
+    if (!file.startsWith(path.resolve(bookDir, 'chapters') + path.sep))
+      throw Error('Invalid chapter')
     if (!from) {
-      const entries = await listBookHistory(gitRoot, 30)
+      const entries = await listFileHistory(gitRoot, file, 100)
       return {
         entries: entries.map(({ hash, date, message }) => ({
           hash,

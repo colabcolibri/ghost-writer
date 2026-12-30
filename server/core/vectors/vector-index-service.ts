@@ -36,6 +36,25 @@ async function* knowledgeSources(bookDir:string, collectionDir?:string) {
   }
 }
 
+// Filter before ranking, including when an older index is still on disk.
+export class BookVectorReader extends LocalVectorStore {
+  private location: { bookDir: string; collectionDir?: string }
+
+  constructor(location: { bookDir: string; collectionDir?: string }) {
+    super(location.bookDir)
+    this.location = location
+  }
+
+  override async load() {
+    const index = await super.load()
+    const { bookDir, collectionDir } = this.location
+    const visible = new Set<string>()
+    for await (const source of knowledgeSources(bookDir, collectionDir)) visible.add(source.sourceId)
+    index.chunks = index.chunks.filter(c => c.sourceType !== 'knowledge' || visible.has(c.sourceId))
+    return index
+  }
+}
+
 function formatConceptChunkText(c: Record<string, unknown>): string {
   const parts = [
     String(c.name || ''),
@@ -123,6 +142,7 @@ async function computeBookVectorFingerprint(
   collectionDir?:string,
 ): Promise<string> {
   const parts: string[] = [
+    bookDir,
     `idx=${await statToken(path.join(bookDir, '.index', 'vectors.json'))}`,
     `meta=${await statToken(path.join(bookDir, 'book.json'))}`,
     `concepts=${await statToken(path.join(bookDir, 'concepts.json'))}`,
@@ -244,7 +264,7 @@ export async function analyzeBookVectors(
       : cached.report
   }
 
-  const store = new LocalVectorStore(loc.bookDir)
+  const store = new BookVectorReader(loc)
   const index = await store.load()
 
   const liveChunks = meta ? await collectBookSourceChunks(loc.bookDir, bookId, meta, loc.collectionDir) : []
@@ -385,7 +405,7 @@ export async function searchBookVectors(
   options: VectorSearchOptions & { presetId?: VectorModelPresetId } = {},
 ): Promise<VectorSearchHit[]> {
   const loc = await resolveBookLocation(booksRoot, bookId)
-  const store = new LocalVectorStore(loc.bookDir)
+  const store = new BookVectorReader(loc)
   const index = await store.load()
   if (index.chunks.length === 0) {
     await syncBookVectorIndex(booksRoot, bookId, options.presetId || DEFAULT_VECTOR_MODEL_PRESET)

@@ -1,3 +1,11 @@
+import { researchInventory } from './research.ts'
+import {
+  KnowledgeConflict,
+  knowledgeAccess,
+  accessCommand,
+  folderKey,
+  layoutCommand,
+} from './knowledge-access.ts'
 import type { KnowledgeFileSummary } from '../../src/types/book.ts'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
@@ -90,7 +98,7 @@ function sanitizeRelativeKnowledgePath(rawPath: string): string {
   return segments.join('/')
 }
 
-export class KnowledgeConflict extends Error {}
+export { KnowledgeConflict } from './knowledge-access.ts'
 
 type KnowledgeLocation = Pick<LibraryLocation, 'bookDir' | 'collectionDir'>
 
@@ -143,9 +151,11 @@ async function locate(loc: LibraryLocation, relPath: string, scope: Scope, exact
 
 async function locateRead(root: string, bookId: LibraryTarget, file: string, scope?: Scope) {
   const loc = await libraryLocation(root, bookId)
-  const selected = await locate(loc, file, scope ?? (loc.bookDir ? 'book' : 'collection'))
+  let selected = await locate(loc, file, scope ?? (loc.bookDir ? 'book' : 'collection'))
   if (!scope && loc.bookDir && loc.collectionDir && !(await entry(selected.target)))
-    return locate(loc, file, 'collection')
+    selected = await locate(loc, file, 'collection')
+  const access = await knowledgeAccess(loc, selected.scope)
+  access.check(selected.path)
   return selected
 }
 
@@ -154,11 +164,17 @@ async function describe(
   rel: string,
   scope: Scope,
   stat: import('node:fs').Stats,
+  hidePreview = false,
 ): Promise<KnowledgeFileSummary> {
   const ext = path.extname(target).toLowerCase()
-  const preview = BINARY_EXTS.has(ext)
-    ? `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
-    : (await fs.readFile(target, 'utf8').catch(() => '')).replace(/\s+/g, ' ').trim().slice(0, 140)
+  const preview = hidePreview
+    ? ''
+    : BINARY_EXTS.has(ext)
+      ? `Documento ${ext.slice(1).toUpperCase()} · ${(stat.size / 1024).toFixed(0)} KB`
+      : (await fs.readFile(target, 'utf8').catch(() => ''))
+          .replace(/\s+/g, ' ')
+          .trim()
+          .slice(0, 140)
   return {
     path: rel,
     name: path.basename(target),
@@ -171,12 +187,24 @@ async function describe(
 }
 
 // Listing, vector indexing and cache invalidation must see the same scope and paths.
-export async function* knowledgeEntries(loc: KnowledgeLocation) {
+type Tree = Awaited<ReturnType<typeof knowledgeAccess>>['tree']
+export async function* knowledgeEntries(
+  loc: KnowledgeLocation,
+  manage = false,
+  volume?: string,
+  trees?: Tree[],
+) {
   for (const scope of ['book', 'collection'] as const) {
     if (scope === 'collection' ? !loc.collectionDir : !loc.bookDir) continue
+    const access = await knowledgeAccess(loc, scope, volume)
+    trees?.push(access.tree)
     const base = scopeDir(loc, scope)
     if (!(await entry(base))) continue
-    yield* walkKnowledge(base, base, scope)
+    for await (const item of walkKnowledge(base, base, scope)) {
+      const state = access.status(item.rel)
+      if (loc.bookDir && !manage && state && !state.active) continue
+      yield { ...item, access: manage ? state : undefined }
+    }
   }
 }
 
@@ -208,13 +236,27 @@ async function* walkKnowledge(
   }
 }
 
-export async function listKnowledgeFiles(booksRoot: string, bookId: LibraryTarget) {
+export async function listKnowledgeFiles(
+  booksRoot: string,
+  bookId: LibraryTarget,
+  manage = false,
+  volume?: string,
+) {
   const loc = await libraryLocation(booksRoot, bookId)
+  const trees: Tree[] = []
   const files: KnowledgeFileSummary[] = []
-  for await (const { target, rel, scope, stat } of knowledgeEntries(loc))
-    files.push(await describe(target, rel, scope, stat))
+  for await (const { target, rel, scope, stat, access } of knowledgeEntries(
+    loc,
+    manage,
+    volume,
+    trees,
+  )) {
+    const file = await describe(target, rel, scope, stat, !!loc.bookDir && access?.active === false)
+    if (access) file.access = access
+    files.push(file)
+  }
   files.sort((a, b) => a.path.localeCompare(b.path, 'pt-BR'))
-  return { files, hasCollection: Boolean(loc.collectionDir) }
+  return { files, ...(manage ? { trees } : {}), hasCollection: Boolean(loc.collectionDir) }
 }
 
 export async function readKnowledgeFile(
@@ -365,11 +407,15 @@ async function writeKnowledge(loc: LibraryLocation, op: Write | Move | Delete) {
     op.path,
     op.action === 'move' ? 'book' : (op.scope ?? (loc.bookDir ? 'book' : 'collection')),
   )
+  const access = await knowledgeAccess(loc, file.scope)
+  access.check(file.path)
+  if (op.action === 'move') (await knowledgeAccess(loc, 'collection')).check(file.path)
   const stat = await entry(file.target)
   if (op.expectedRevision !== undefined && stat?.mtime.toISOString() !== op.expectedRevision)
     throw new KnowledgeConflict('O arquivo mudou ou foi movido. Atualize antes de continuar.')
   if (op.action === 'delete') {
     await fs.rm(file.target, { force: true })
+    await access.forget(file.path)
     return { path: file.path, scope: file.scope }
   }
   try {
@@ -378,6 +424,7 @@ async function writeKnowledge(loc: LibraryLocation, op: Write | Move | Delete) {
       if (stat.size > maxBytesForExt(path.extname(file.path).toLowerCase()))
         throw Error('Arquivo excede o limite permitido.')
       const moved = await transfer(loc, file.target, file.path)
+      await access.forget(file.path)
       return { file: await describe(moved.target, moved.path, moved.scope, stat) }
     }
     const bytes = payload(file.target, op.content)
@@ -487,4 +534,63 @@ export async function searchKnowledgeFiles(
     }
   }
   return hits
+}
+
+export async function changeKnowledgeAccess(
+  root: string,
+  target: LibraryTarget,
+  input: z.infer<typeof accessCommand>,
+) {
+  return withLibraryWrite(root, target, async (loc) => {
+    const access = await knowledgeAccess(loc, input.scope, input.bookId, input.section)
+    let name: string
+    if (input.folderId) {
+      if (
+        input.expectedRevision !== access.revision ||
+        (input.folderId !== 'root' &&
+          !access.tree.folders.some((f) => f.folderId === input.folderId))
+      )
+        throw new KnowledgeConflict('A pasta mudou. Atualize antes de continuar.')
+      name = folderKey(input.folderId)
+    } else if (input.section !== 'materials') {
+      const inventory = await researchInventory(loc, input.scope, input.section)
+      if (inventory.get(input.path) !== input.expectedRevision)
+        throw new KnowledgeConflict('O item mudou. Atualize antes de continuar.')
+      name = input.path
+    } else {
+      const file = await locate(loc, input.path, input.scope)
+      const stat = await entry(file.target)
+      if (!stat?.isFile() || stat.mtime.toISOString() !== input.expectedRevision)
+        throw new KnowledgeConflict('O material mudou. Atualize antes de continuar.')
+      name = file.path
+    }
+    await access.change(name, input)
+    await recordBookSnapshot(loc.gitRoot, 'Knowledge · access · ' + name).catch(() => undefined)
+  })
+}
+
+export async function changeKnowledgeLayout(
+  root: string,
+  target: LibraryTarget,
+  input: z.infer<typeof layoutCommand>,
+) {
+  return withLibraryWrite(root, target, async (loc) => {
+    const { scope, change } = input
+    if (scope === 'collection' && loc.bookDir)
+      throw Error('Organize as pastas compartilhadas na coleção.')
+    const access = await knowledgeAccess(loc, scope, undefined, input.section)
+    await access.store.change(change, async () => {
+      if (input.section !== 'materials')
+        return [...(await researchInventory(loc, scope, input.section)).keys()]
+      const base = scopeDir(loc, scope)
+      const ids: string[] = []
+      if (await entry(base))
+        for await (const file of walkKnowledge(base, base, scope)) ids.push(file.rel)
+      return ids
+    })
+    if (change.action === 'remove') await access.forget(folderKey(change.id))
+    await recordBookSnapshot(loc.gitRoot, 'Knowledge · folders · ' + change.action).catch(
+      () => undefined,
+    )
+  })
 }

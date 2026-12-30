@@ -62,9 +62,12 @@ if (alreadyUp) {
   console.log(`[dev] reusing running ghost-writer-api at http://${apiHost}:${apiPort}`)
 } else {
   // Vite ignores server/. Reload the API's imported modules independently of the editor.
-  const apiProc = spawn(process.execPath, ['--watch', path.join(appRoot, 'server/api-server.ts')], {
+  const watch = ['--watch']
+  const canDefer = process.platform !== 'win32' && process.allowedNodeEnvironmentFlags.has('--watch-kill-signal')
+  if (canDefer) watch.push('--watch-kill-signal=SIGUSR2')
+  const apiProc = spawn(process.execPath, [...watch, path.join(appRoot, 'server/api-server.ts')], {
+    env: canDefer ? { ...process.env, GW_DEFER_WATCH_RELOAD: '1' } : process.env,
     cwd: appRoot,
-    env: process.env,
     stdio: 'inherit',
   })
   children.push(apiProc)

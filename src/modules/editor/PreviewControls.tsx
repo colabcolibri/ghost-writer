@@ -60,7 +60,7 @@ export function PreviewControls({ scope, layout, onScope, onLayout, onMaster, on
         trigger={
           <Button variant="outline" size="sm" className="h-8 gap-1 px-2 text-xs">
             <Printer />
-            PDF
+            {t('editor.exportFormats')}
             <ChevronDown className="size-3" />
           </Button>
         }

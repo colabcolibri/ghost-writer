@@ -67,7 +67,7 @@ export function computeThreadWorkStatus(params: {
     }
   }
 
-  if (last.error) {
+  if (last.error || (last.recovery && last.recovery !== 'reconnecting')) {
     return {
       status: 'error',
       runningSubtasks: 0,

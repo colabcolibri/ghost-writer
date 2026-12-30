@@ -65,7 +65,7 @@ export function BookMenu({ books, bookId, title, onSwitch, onOverview, onHistory
               icon: <Settings2 />,
               run: () => onOverview('general'),
             },
-            { label: t('history.title'), icon: <History />, run: onHistory },
+            { label: game ? (locale==='en'?'Project history':'Histórico do projeto') : t('history.title'), icon: <History />, run: onHistory },
           ],
         },
         {

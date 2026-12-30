@@ -1,11 +1,21 @@
 import { renderNarrativeEdition } from './core/narrative-edition.ts'
-import { versions, historicalSource } from './core/narrative-history.ts'
+import {
+  manuscriptHistory,
+  manuscriptAtCommit,
+  historicalSource,
+} from './core/narrative-history.ts'
 import { reviewBoard, updateReview } from './core/narrative-board.ts'
 import { compile, type EditionOptions } from '../narrative/index.ts'
 import { assertNarrative } from './core/manuscript.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readBody, sendJson } from './http.ts'
-import { readNarrative, saveNarrative, proposalFor, dismissProposal } from './core/narrative.ts'
+import {
+  acceptProposal,
+  readNarrative,
+  saveNarrative,
+  proposalFor,
+  dismissProposal,
+} from './core/narrative.ts'
 
 export async function narrativeRequest(
   req: IncomingMessage,
@@ -23,6 +33,9 @@ export async function narrativeRequest(
   const method = req.method
   const params = new URL(req.url ?? '/', 'http://localhost').searchParams
   try {
+    if (method === 'GET' && params.has('commit')) {
+      return sendJson(res, 200, await manuscriptAtCommit(bookDir, gitRoot, params.get('commit')!))
+    }
     if (method === 'GET' && params.has('history')) {
       const rev = params.get('history')
       return sendJson(
@@ -30,7 +43,7 @@ export async function narrativeRequest(
         200,
         rev
           ? { source: await historicalSource(bookDir, rev) }
-          : { versions: await versions(bookDir) },
+          : await manuscriptHistory(bookDir, gitRoot),
       )
     }
     if (method === 'GET' && params.has('board')) {
@@ -56,6 +69,19 @@ export async function narrativeRequest(
     const { id } = await readBody<{ id: string }>(req)
     const ok = await dismissProposal(bookDir, gitRoot, id)
     return sendJson(res, ok ? 200 : 409, { ok })
+  }
+  if (method === 'PUT' && (params.has('accept') || params.has('acceptEdited'))) {
+    const { revision, edited } = await readBody<{ revision: string; edited?: string }>(req)
+    if (params.has('acceptEdited') ? typeof edited !== 'string' : edited !== undefined)
+      return sendJson(res, 400, { error: 'invalid_source' })
+    const saved = await acceptProposal(
+      bookDir,
+      gitRoot,
+      (params.get('acceptEdited') ?? params.get('accept'))!,
+      revision,
+      edited,
+    )
+    return saved ? sendJson(res, 200, saved) : sendJson(res, 409, { error: 'proposal_conflict' })
   }
   if (method === 'PUT' || method === 'POST') {
     const { source, revision, title, print, zip, hosted, paper, author } = await readBody<{

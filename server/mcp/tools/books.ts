@@ -250,7 +250,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         format:z.enum(['linear','interactive']).optional().describe('Somente na criação da obra'),
         targetWords: z.number().int().positive().optional(),
         // meta
-        meta: z.record(z.string(), z.unknown()).optional().describe('[meta] Objeto book.json atualizado'),
+        meta: z.record(z.string(), z.unknown()).optional().describe('[meta] Somente campos locais a alterar. Preserve capítulos e partes omitindo essas chaves. Não envie a resposta completa de gw_get_book_overview.'),
         // taxonomy
         entityTypes: z
           .array(
@@ -317,7 +317,7 @@ export function registerBookTools(server: McpServer, booksRoot: string): void {
         if (target === 'meta') {
           const meta = requireField(input.meta, 'meta', 'target="meta"')
           return await withBookSnapshot(booksRoot, bookId, '[mcp] update_book_meta', async () => {
-            const result = await updateBookMeta(booksRoot, bookId, meta as BookMetaFile)
+            const result = await updateBookMeta(booksRoot, bookId, meta as Partial<BookMetaFile>, 'patch')
             return { ok: true, updatedAt: result.updatedAt }
           })
         }

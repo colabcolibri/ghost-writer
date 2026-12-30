@@ -31,7 +31,7 @@ export function StoryTree({
       box = viewport.current
     if (row && box) box.scrollTop = row.offsetTop - (box.clientHeight - row.offsetHeight) / 2
   }
-  useEffect(scroll, [])
+  useEffect(scroll, [focus, matches])
   function locate(id: string) {
     reset()
     select(id)
@@ -57,7 +57,7 @@ export function StoryTree({
     }
   }
   return (
-    <div className="space-y-2">
+    <div className="flex flex-col min-h-0 min-w-0 gap-2 p-2">
       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
         <Button
           variant="outline"
@@ -81,7 +81,7 @@ export function StoryTree({
       </div>
       <ScrollArea
         viewportRender={<div ref={viewport} />}
-        className="max-h-[55vh] rounded-xl border text-sm"
+        className="min-h-0 flex-1 rounded-xl border text-sm"
       >
         <div className="relative p-2">
           {!rows.length && (en ? 'No results' : 'Nenhum resultado')}

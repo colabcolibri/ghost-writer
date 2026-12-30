@@ -23,12 +23,12 @@ export default function CollectionKnowledgeDialog({
       title={t('knowledge.tabLabel') + ' · ' + collection.title}
       description={
         locale === 'en'
-          ? 'Shared with all current and future volumes.'
-          : 'Compartilhado com todos os volumes atuais e futuros desta coleção.'
+          ? 'Choose which materials are available to each volume.'
+          : 'Escolha quais materiais ficam disponíveis para cada volume.'
       }
       maxWidthClass="sm:max-w-4xl"
     >
-      <KnowledgeWorkspace target={target} view={view} change={setView} />
+      <KnowledgeWorkspace tomes={collection.tomes} target={target} view={view} change={setView} />
     </AppDialog>
   )
 }

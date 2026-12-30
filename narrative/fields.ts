@@ -1,8 +1,10 @@
-// Delimiters in JSON string literals belong to the value.
-export function splitFields(raw: string, delimiter: string) {
+// Separators inside JSON strings belong to the value. Only effects accept
+// multiple separators and array literals. Brackets in choice labels are prose.
+export function splitFields(raw: string, delimiter: '|' | ';' | 'effects') {
   const parts: string[] = []
   let start = 0,
-    quoted = false
+    quoted = false,
+    arrayDepth = 0
   for (let i = 0; i < raw.length; i++) {
     if (quoted && raw[i] === '\\') {
       i++
@@ -17,11 +19,13 @@ export function splitFields(raw: string, delimiter: string) {
       i++
       continue
     }
-    if (raw.startsWith(delimiter, i)) {
-      parts.push(raw.slice(start, i).trim())
-      i += delimiter.length - 1
-      start = i + 1
-    }
+    if (delimiter === 'effects') {
+      if (raw[i] === '[') arrayDepth++
+      if (raw[i] === ']' && arrayDepth) arrayDepth--
+      if (arrayDepth || (raw[i] !== ';' && raw[i] !== ',')) continue
+    } else if (raw[i] !== delimiter) continue
+    parts.push(raw.slice(start, i).trim())
+    start = i + 1
   }
   parts.push(raw.slice(start).trim())
   return parts

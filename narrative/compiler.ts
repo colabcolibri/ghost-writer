@@ -76,9 +76,13 @@ export function compile(source: string): Story {
   }
   function effects(raw = ''): Effect[] {
     if (!raw) return []
-    return splitFields(raw, ';').map((part) => {
+    return splitFields(raw, 'effects').map((part) => {
+      if (!part) return fail('Efeito vazio. Confira os separadores entre as atribuições.')
       const m = part.trim().match(/^([\w.-]+?)\s*(=|\+=|-=)\s*(.+)$/)
-      if (!m) return fail('Efeito inválido: ' + part)
+      if (!m)
+        return fail(
+          'Efeito inválido: ' + part + '. Use nome = valor, nome += valor ou nome -= valor.',
+        )
       const [, key, op, val] = m
       const die = val.match(/^d([1-9]\d{0,7})$/)
       return {
@@ -219,7 +223,9 @@ export function compile(source: string): Story {
       if (s.startsWith('@do ')) scene.effects.push(...effects(s.slice(4)))
       else if (s === '@finish' && !scene.end) scene.end = true
       else if (s.startsWith('+ ') || s.startsWith('* ')) {
-        const [link, when, action, rawNote] = fields(s.slice(2), 4)
+        const [link, when, action, rawNote, repeat] = fields(s.slice(2), 5)
+        if (repeat && repeat !== (s.startsWith('*') ? 'mark-used' : 'effects-once'))
+          fail('Use mark-used com * ou effects-once com +')
         const note = rawNote ? literal(rawNote) : ''
         if (typeof note !== 'string') fail('Use um texto entre aspas para a nota de chegada')
         const m = link.match(/^(.+?)\s*->\s*(@call\s+)?([\w.-]+|@return)$/)
@@ -229,6 +235,8 @@ export function compile(source: string): Story {
         scene.choices.push({
           note: note ? checkText(note) : undefined,
           once: s.startsWith('*'),
+          ...(repeat === 'mark-used' ? { markUsed: true } : {}),
+          ...(repeat === 'effects-once' ? { effectsOnce: true } : {}),
           label: checkText(m[1].trim()),
           to: m[3],
           call: !!m[2],

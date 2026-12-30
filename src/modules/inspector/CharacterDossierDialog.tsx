@@ -1,3 +1,4 @@
+import { characterImages, characterTarget, referenceAsset } from '@/lib/character-images'
 import { useState } from 'react'
 import { Layers, Pencil } from 'lucide-react'
 import {
@@ -14,6 +15,7 @@ interface CharacterDossierDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   bookId: string
+  collectionId?: string
   character: CharacterProfile | null
   onEdit?: (character: CharacterProfile) => void
 }
@@ -37,6 +39,7 @@ export function CharacterDossierDialog({
   open,
   onOpenChange,
   bookId,
+  collectionId,
   character,
   onEdit,
 }: CharacterDossierDialogProps) {
@@ -45,6 +48,8 @@ export function CharacterDossierDialog({
 
   if (!character) return null
 
+  const images = characterImages(character)
+  const target = characterTarget(character, bookId, collectionId)
   const hasStory = Boolean(
     formatProfileTextField(character.backstory) ||
       formatProfileTextField(character.motivations) ||
@@ -58,7 +63,7 @@ export function CharacterDossierDialog({
       formatProfileTextField(character.voiceNotes) ||
       formatProfileTextField(character.visualStyle) ||
       formatProfileTextField(character.notes) ||
-      (character.referenceImages && character.referenceImages.length > 0),
+      (images.length > 0),
   )
 
   return (
@@ -193,14 +198,14 @@ export function CharacterDossierDialog({
                 />
               </div>
 
-              {character.referenceImages && character.referenceImages.length > 0 && (
+              {images.length > 0 && (
                 <div className="space-y-2 pt-1">
                   <p className="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
                     {t('inspector.charRefsLabel')}
                   </p>
                   <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-                    {character.referenceImages.map((fileName) => {
-                      const url = `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`
+                    {images.map((fileName) => {
+                      const url = referenceAsset(target, fileName).url
                       return (
                         <button
                           key={fileName}

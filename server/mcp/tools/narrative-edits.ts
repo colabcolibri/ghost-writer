@@ -1,14 +1,16 @@
+import { candidateInput, rememberCandidate } from '../../core/narrative-candidates.ts'
+import { proposalStatus } from '../../core/narrative-context.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
-import { reviewMutation, updateReviewLocked } from '../../core/narrative-board.ts'
+import { reviewMutation, updateReview } from '../../core/narrative-board.ts'
 import { validateNarrativeEdit } from '../../core/narrative-editorial.ts'
 import {
   proposeNarrative,
   proposalFor,
   readNarrative,
-  saveNarrativeLocked,
+  saveNarrative,
 } from '../../core/narrative.ts'
-import { errorResult, jsonResult, withBookSnapshot } from '../helpers.ts'
+import { errorResult, jsonResult } from '../helpers.ts'
 import { type NarrativeLocation, revisionSchema } from './narrative-contract.ts'
 
 const editFields = {
@@ -19,7 +21,9 @@ const editFields = {
     .string()
     .min(1)
     .optional()
-    .describe('Fonte integral, nunca uma página ou cena isolada.'),
+    .describe(
+      'Fonte integral, nunca uma página ou cena isolada. Separe efeitos com ponto e vírgula, como em + Ouvir -> sala | | ouviu = true; diario += "escuta". Combine condições com && ou ||.',
+    ),
   edits: z
     .array(z.object({ find: z.string().min(1), replace: z.string() }).strict())
     .min(1)
@@ -30,7 +34,6 @@ const write = { readOnlyHint: false, destructiveHint: true, openWorldHint: false
 
 export function registerNarrativeEdits(
   server: McpServer,
-  root: string,
   location: NarrativeLocation,
 ) {
   server.registerTool(
@@ -38,21 +41,48 @@ export function registerNarrativeEdits(
     {
       title: 'Propor edição de livro-jogo',
       description:
-        'Ghost Script, Markdown e notas de chegada. Envie source integral ou edits de trechos literais únicos. dryRun valida e devolve candidateRevision sem gravar. Uma proposta pendente por obra, sujeita à revisão humana.',
+        'Ghost Script, Markdown e notas de chegada. Envie source integral ou edits de trechos literais únicos. dryRun valida sem gravar. Se reusable=true, para propor repita apenas bookId, revision, summary e candidateRevision sem source nem edits. Uma proposta pendente por obra, sujeita à revisão humana.',
       annotations: { ...write, destructiveHint: false },
-      inputSchema: { ...editFields, dryRun: z.boolean().optional() },
+      inputSchema: {
+        ...editFields,
+        candidateRevision: revisionSchema.optional(),
+        dryRun: z.boolean().optional(),
+      },
     },
     async (input) => {
       try {
         const { bookDir, gitRoot } = await location(input.bookId)
         const file = await readNarrative(bookDir)
-        const { source, result } = validateNarrativeEdit(file, input)
-        if (input.dryRun) return jsonResult({ ...result, staged: false })
+        const { source, result } = validateNarrativeEdit(file, candidateInput(bookDir, input))
+        if (input.candidateRevision && input.candidateRevision !== result.candidateRevision)
+          throw Error('O conteúdo difere do ensaio. Repita dryRun.')
+        const pending = proposalStatus(file, await proposalFor(bookDir))
+        if (input.dryRun)
+          return jsonResult({
+            manuscriptStatus: 'validated',
+            saved: false,
+            staged: false,
+            reusable: rememberCandidate(bookDir, file.revision, result.candidateRevision, source),
+            pending: !!pending,
+            next: pending
+              ? 'Revise a proposta pendente no Writer antes de continuar.'
+              : result.failed.length
+                ? 'Corrija os testes falhos antes de salvar.'
+                : 'Confira remoções. Para editar, prossiga com gw_narrative_propose sem dryRun ou, se autorizado expressamente, gw_narrative_save. Com reusable use bookId, revision, summary e candidateRevision.',
+            proposal: pending,
+            ...result,
+          })
         if (file.source === source) throw Error('Proposta sem alterações.')
-        if (await proposalFor(bookDir))
+        if (pending)
           throw Error('Já existe uma proposta. Revise-a no Writer antes de enviar outra.')
         const id = await proposeNarrative(bookDir, gitRoot, source, input.revision, input.summary)
-        return jsonResult({ ...result, id, staged: true })
+        return jsonResult({
+          manuscriptStatus: 'proposed',
+          saved: false,
+          staged: true,
+          id,
+          ...result,
+        })
       } catch (error) {
         return errorResult(String(error))
       }
@@ -64,7 +94,7 @@ export function registerNarrativeEdits(
     {
       title: 'Salvar edição solicitada de livro-jogo',
       description:
-        'Somente a pedido expresso para salvar diretamente. Repita os dados validados por gw_narrative_propose com dryRun e envie candidateRevision. Arquiva a versão anterior. Conflitos, propostas pendentes e testes falhos impedem a gravação.',
+        'Somente a pedido expresso para salvar diretamente. Se reusable=true no dryRun, envie apenas bookId, revision, summary e candidateRevision. Se expirou, repita o ensaio. Arquiva a versão anterior. Conflitos, propostas pendentes e testes falhos impedem a gravação.',
       annotations: write,
       inputSchema: {
         ...editFields,
@@ -74,21 +104,22 @@ export function registerNarrativeEdits(
     },
     async (input) => {
       try {
-        const { bookDir } = await location(input.bookId)
+        const { bookDir, gitRoot } = await location(input.bookId)
         const file = await readNarrative(bookDir)
-        const { source, result } = validateNarrativeEdit(file, input)
+        const { source, result } = validateNarrativeEdit(file, candidateInput(bookDir, input))
         if (source === file.source || input.candidateRevision !== result.candidateRevision)
           throw Error('Valide a alteração exata com dryRun em gw_narrative_propose.')
         if (result.failed.length) throw Error('Testes falharam: ' + result.failed.join(', '))
-        return await withBookSnapshot(root, input.bookId, input.summary, async () => {
-          const saved = await saveNarrativeLocked(bookDir, source, input.revision, 'agent')
-          if (!saved) throw Error('revision_conflict')
-          return {
-            ...result,
-            previousRevision: file.revision,
-            revision: saved.revision,
-            saved: true,
-          }
+        const saved = await saveNarrative(bookDir, gitRoot, source, input.revision, input.summary)
+        if (!saved) throw Error('revision_conflict')
+        return jsonResult({
+          manuscriptStatus: 'saved',
+          saved: true,
+          snapshotHash: saved.snapshotHash,
+          gitWarning: saved.gitWarning,
+          ...result,
+          previousRevision: file.revision,
+          revision: saved.revision,
         })
       } catch (error) {
         return errorResult(String(error))
@@ -111,22 +142,17 @@ export function registerNarrativeEdits(
     },
     async ({ bookId, ...input }) => {
       try {
-        const { bookDir } = await location(bookId)
-        return await withBookSnapshot(
-          root,
-          bookId,
-          'Revisão de passagem · ' + input.id,
-          async () => {
-            const board = await updateReviewLocked(bookDir, input)
-            if (!board) throw Error('revision_conflict')
-            return {
-              revision: input.revision,
-              version: board.version,
-              id: input.id,
-              ...board.items[input.id],
-            }
-          },
-        )
+        const { bookDir, gitRoot } = await location(bookId)
+        const board = await updateReview(bookDir, gitRoot, input)
+        if (!board) throw Error('revision_conflict')
+        return jsonResult({
+          revision: input.revision,
+          version: board.version,
+          id: input.id,
+          snapshotHash: board.snapshotHash,
+          gitWarning: board.gitWarning,
+          ...board.items[input.id],
+        })
       } catch (error) {
         return errorResult(String(error))
       }

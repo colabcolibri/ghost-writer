@@ -1,8 +1,9 @@
+import { versionChapter } from './chapter-write.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
-import { recordBookSnapshot, withWriteLock } from '@ghost/engine'
+import { withWriteLock } from '@ghost/engine'
 import {
   readChapter,
   replaceInChapter,
@@ -32,7 +33,7 @@ async function store(root: string, bookId: string) {
   const dir = path.join(base, chapterRevision(JSON.stringify([bookId, meta.createdAt])))
   await fs.mkdir(dir, { recursive: true, mode: 0o700 })
   if (!(await fs.lstat(dir)).isDirectory()) throw Error('Invalid proposal path')
-  return { dir, gitRoot }
+  return { dir, gitRoot, bookDir }
 }
 async function check(root: string, item: Proposal) {
   const { content, chapter } = await readChapter(root, item.bookId, item.chapterId)
@@ -89,17 +90,24 @@ export async function decide(root: string, bookId: string, input: unknown) {
   const { id, action, version } = z
     .object({ id: z.uuid(), action: z.enum(['accept', 'reject']), version: z.string() })
     .parse(input)
-  const { dir, gitRoot } = await store(root, bookId)
+  const { dir, gitRoot, bookDir } = await store(root, bookId)
   return withWriteLock('book:' + gitRoot, async () => {
     const { item, file } = await load(dir, bookId, id)
     if (chapterRevision(JSON.stringify(item)) !== version) throw Error('A sugestão mudou.')
+    let receipt = {}
     if (action === 'accept') {
       await check(root, item)
-      await replaceInChapter(root, bookId, item.chapterId, item.search, item.replace)
-      await recordBookSnapshot(gitRoot, '[review] ' + item.chapterId).catch(() => undefined)
+      receipt = (
+        await versionChapter(
+          { gitRoot, bookDir },
+          item.chapterId,
+          '[Revisão] ' + item.chapterId,
+          () => replaceInChapter(root, bookId, item.chapterId, item.search, item.replace),
+        )
+      ).receipt
     }
     await fs.rename(file, file + '.' + action)
-    return { action }
+    return { action, ...receipt }
   })
 }
 export async function listProposals(root: string, bookId: string) {

@@ -1,3 +1,4 @@
+import { portrait, characterTarget, referenceAsset } from '@/lib/character-images'
 import { useMemo, useState } from 'react'
 import { AlertTriangle, Eye, Search, Star } from 'lucide-react'
 import { Badge, Button, Input } from '@ghost/ui/base'
@@ -7,6 +8,7 @@ import type { BookChapter, BookKind, CharacterProfile, EntityKind } from '@/type
 
 export interface AppPresenceMatrixProps {
   bookId: string
+  collectionId?: string
   bookKind: BookKind
   chapters: BookChapter[]
   totalBodyChapters: number
@@ -20,6 +22,7 @@ export interface AppPresenceMatrixProps {
 
 export function AppPresenceMatrix({
   bookId,
+  collectionId,
   bookKind,
   chapters,
   totalBodyChapters,
@@ -172,7 +175,7 @@ export function AppPresenceMatrix({
           {filteredRows.map((row) => {
             const { character } = row.entry
             const avatarFile = !isNonFiction
-              ? character.avatarImage || character.referenceImages?.[0]
+              ? portrait(character)
               : undefined
             const kindMeta = ENTITY_KIND_OPTIONS[row.entityKind]
 
@@ -190,7 +193,7 @@ export function AppPresenceMatrix({
                     />
                   ) : avatarFile ? (
                     <img
-                      src={`/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(avatarFile)}`}
+                      src={referenceAsset(characterTarget(character, bookId, collectionId), avatarFile).url}
                       alt={character.name}
                       className="size-10 shrink-0 rounded-full border object-cover"
                       style={{ borderColor: `${character.color}66` }}

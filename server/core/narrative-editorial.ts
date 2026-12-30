@@ -1,3 +1,4 @@
+import { storyIndex, proposalStatus } from './narrative-context.ts'
 import { chapterExcerpt, chapterRevision } from './chapter-revision.ts'
 import { compile, explore, sections, type Story } from '../../narrative/index.ts'
 import { readNarrative, proposalFor } from './narrative.ts'
@@ -15,12 +16,18 @@ export function describeStory(story: Story) {
   }
 }
 
-export async function narrativeBrief(dir: string) {
+export async function narrativeBrief(dir: string, focus?: string) {
   const [file, pending] = await Promise.all([readNarrative(dir), proposalFor(dir)])
-  const base = { revision: file.revision, pending: !!pending }
+  const base = {
+    revision: file.revision,
+    pending: !!pending,
+    proposal: proposalStatus(file, pending),
+    sourceChars: file.source.length,
+  }
   if (!file.source.trim()) return { ...base, empty: true }
   try {
-    return { ...base, ...describeStory(compile(file.source)) }
+    const story = compile(file.source)
+    return { ...base, ...describeStory(story), index: storyIndex(story, focus) }
   } catch (error) {
     return { ...base, compileError: String(error).slice(0, 300) }
   }
@@ -83,11 +90,23 @@ export function validateNarrativeEdit(file: Manuscript, input: Parameters<typeof
   const source = candidate(file, input)
   const story = compile(source)
   const report = explore(story, 3000)
+  const tests = new Set(story.scenarios.map((s) => s.id))
+  const removedTests = Array.from(
+    file.source.matchAll(/^\s*@test\s+([^|\s]+)/gm),
+    (m) => m[1],
+  ).filter((id) => !tests.has(id))
+  const retained = new Set(story.scenes.map((s) => s.id))
+  const removedScenes = sections(file.source)
+    .filter((s) => !retained.has(s.id))
+    .map((s) => s.id)
   return {
     source,
     result: {
       revision: file.revision,
       candidateRevision: chapterRevision(source),
+      removedTests: removedTests.slice(0, 40),
+      removedScenes: removedScenes.slice(0, 40),
+      removedSceneCount: removedScenes.length,
       story: describeStory(story),
       issues: report.issues.slice(0, 10),
       issueCount: report.issues.length,

@@ -1,3 +1,5 @@
+import {SceneDock} from './modules/narrative/SceneDock'
+import { ManuscriptProvider } from '@/modules/agent/ManuscriptContext'
 import {ConnectionsDialog} from '@/modules/mcp/Connections'
 import {hasStudio} from '@/lib/manuscript'
 import {gamebookSection,sectionFrom} from '@/lib/writer-navigation'
@@ -77,6 +79,7 @@ function readInitialUrlState() {
       ? rawView
       : 'chapter'
   const chapter = params.get('chapter')
+  const scene = params.get('scene')
   const rawMode = params.get('mode')
   const mode: EditorMode =
     rawMode === 'mapped' || rawMode === 'editorial' ? rawMode : 'write'
@@ -95,7 +98,7 @@ function readInitialUrlState() {
     studio,
     book,
     view,
-    chapter,
+    chapter,scene,
     mode,
     layoutMode,
     panel,
@@ -125,6 +128,7 @@ function WriterApp() {
   const [route, setRoute] = useState<string>(() => window.location.pathname)
   const [initialUrl] = useState(readInitialUrlState)
   const [section,setSection]=useState(()=>sectionFrom(new URLSearchParams(location.search).get('section')))
+  const initializedBook = useRef<string | null>(null)
   const linkedChapter = useRef<typeof initialUrl | null>(initialUrl)
   const [openingLink, setOpeningLink] = useState(Boolean(initialUrl.book))
 
@@ -162,6 +166,12 @@ function WriterApp() {
   const [connectOpen,setConnectOpen]=useState(false)
   const [mcpOpen, setMcpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [gitWarning,setGitWarning]=useState('')
+  useEffect(()=>{
+    const notify=(event:Event)=>setGitWarning((event as CustomEvent<string>).detail)
+    window.addEventListener('writer:git-warning',notify)
+    return ()=>window.removeEventListener('writer:git-warning',notify)
+  },[])
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0)
 
@@ -186,6 +196,7 @@ function WriterApp() {
     }
   })
   useEffect(()=>{if(activeView!=='threads')setReviewIssues(null)},[activeView])
+  const [sceneTarget,setSceneTarget]=useState<{book:string;id:string}>()
   const [gameFocus,setGameFocus]=useState('')
   const [queuedAgentPrompt, setQueuedAgentPrompt] = useState<QueuedAgentPrompt | null>(null)
   const [imagePickerOpen, setImagePickerOpen] = useState(false)
@@ -232,7 +243,11 @@ function WriterApp() {
 
   useEffect(() => {
     if (!initialUrl.book) return
-    void openBook(initialUrl.book).finally(() => setOpeningLink(false))
+    let live = true
+    void openBook(initialUrl.book).finally(() => {
+      if (live) setOpeningLink(false)
+    })
+    return () => { live = false }
   }, [initialUrl.book, openBook])
 
   useEffect(() => {
@@ -242,7 +257,8 @@ function WriterApp() {
       params.set('book', bundle.meta.id)
       params.set('view', activeView)
       if(activeView==='overview')params.set('section',section)
-      if (activeChapterId) params.set('chapter', activeChapterId)
+      if (bundle.meta.format==='interactive'&&sceneTarget?.book===bundle.meta.id) params.set('scene',sceneTarget.id)
+      else if (activeChapterId) params.set('chapter', activeChapterId)
       params.set('mode', editorMode)
       if (editorMode === 'editorial') params.set('layout', layoutMode)
       params.set('panel', inspectorTab)
@@ -267,7 +283,7 @@ function WriterApp() {
     bundle?.meta.id,
     publicStoryId,
     studioMode,
-    activeView,section,
+    activeView,section,sceneTarget,bundle?.meta.format,
     activeChapterId,
     editorMode,
     layoutMode,
@@ -306,14 +322,20 @@ function WriterApp() {
 
   useEffect(() => {
     if (!bundle) {
+      initializedBook.current = null
       return
     }
     const id = bundle.meta.id
-    if(bundle.meta.format==='interactive'){
+    // React can replay effects as a lazy view resolves. Consume the link only once per opening.
+    if (initializedBook.current === id) return
+    initializedBook.current = id
+    if (bundle.meta.format === 'interactive') {
       setOverviewTarget(undefined)
       const linked = linkedChapter.current
+      const targetScene=linked?.book===id?(linked.scene||linked.chapter):undefined
+      setSceneTarget(targetScene?{book:id,id:targetScene}:undefined)
       setSection(linked?.book === id && linked.view === 'overview' ? gamebookSection(section) : 'narrative')
-      setActiveView('overview')
+      setActiveView(linked?.book === id && linked.view !== 'chapter' ? linked.view : 'overview')
     } else if(section==='narrative'&&!hasStudio(bundle.meta)) setSection('story-map')
     const chapters = bundle.meta.chapters
     let previous: string | null = null
@@ -610,6 +632,7 @@ function WriterApp() {
 
   return (
     <TooltipProvider>
+    <SceneDock><ManuscriptProvider key={bundle.meta.id} chapters={bundle.meta.chapters} open={()=>showAgent('chat')}>
       <AppShell
         focusMode={focusMode}
         className={dockedOpen && !focusMode ? 'ghost-desk writer-desk writer-docked' : 'ghost-desk writer-desk'}
@@ -667,8 +690,9 @@ function WriterApp() {
             </div>
 
             <div className="flex shrink-0 items-center gap-1.5">
+              {gitWarning && <Button variant="outline" size="sm" className="text-destructive" title={gitWarning} onClick={()=>{setGitWarning('');setHistoryOpen(true)}}>{t('history.gitWarning')}</Button>}
               {error && <Badge variant="destructive">{error}</Badge>}
-              <span
+              {(!inNarrative || saveState==='error') && <span
                 className="text-muted-foreground mr-1 inline-flex items-center gap-1.5 text-xs"
                 title={
                   saveState === 'saving'
@@ -686,7 +710,7 @@ function WriterApp() {
                 ) : (
                   <CheckCircle2 className="size-3.5 text-emerald-600" />
                 )}
-              </span>
+              </span>}
               <StudioTools commands={commands} focus={focusMode} onFocus={setFocusMode} />
               {(docked || focusMode) && <Button size="sm" className="h-8 gap-1 px-2 text-xs" variant={agentChatOpen && !focusMode ? 'secondary' : 'outline'}
                 title={t('agent.drawerTitle') + ' (⌘. / Ctrl+.)'} aria-pressed={agentChatOpen && !focusMode}
@@ -767,7 +791,8 @@ function WriterApp() {
           <BookOverviewView
             onIssues={id=>{setReviewIssues(id??'');setActiveView('threads')}}
             ask={askEditor}
-            gameFocus={setGameFocus} agentBusy={agentBusy}
+            rememberScene={bundle.meta.format==='interactive'?setSceneTarget:undefined}
+            sceneTarget={sceneTarget?.book===bundle.meta.id?sceneTarget.id:undefined} gameFocus={setGameFocus} agentBusy={agentBusy}
             beforeExport={flushSave}
             section={bundle.meta.format==='interactive'?gamebookSection(section):section==='narrative'&&!hasStudio(bundle.meta)?'story-map':section} changeSection={setSection} onRead={()=>openReaderInNewTab(bundle.meta.id)}
             onResume={activeChapter?()=>handleSelectChapter(activeChapter.id):undefined}
@@ -811,7 +836,11 @@ function WriterApp() {
           <BookThreadsView
             initialIssues={reviewIssues!==null} initialIssueId={reviewIssues||null}
             bundle={bundle}
-            onOpenChapter={handleSelectChapter}
+            onOpenChapter={bundle.meta.format==='interactive'?id=>{
+              setSceneTarget({book:bundle.meta.id,id})
+              setSection('narrative')
+              setActiveView('overview')
+            }:handleSelectChapter}
             onOpenInAgentChat={askEditor}
           />
         ) : activeChapter && (
@@ -1060,6 +1089,7 @@ function WriterApp() {
           />
         </div>
       </AppDialog>
+    </ManuscriptProvider></SceneDock>
     </TooltipProvider>
   )
 }

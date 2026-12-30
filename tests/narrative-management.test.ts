@@ -228,3 +228,56 @@ test('visual plot edits preserve scene text, other rules and the paths used to c
   assert.throws(() => addMilestone(planned, 'Title', []))
   assert.throws(() => removeMilestone(planned, 'missing'))
 })
+
+test('accepting a proposal archives the original and never consumes a different proposal', async (t) => {
+  const { proposeNarrative, proposalFor, acceptProposal } =
+    await import('../server/core/narrative.ts')
+  const { dir, save } = await fixture(t)
+  const base = await save('original')
+  const id = await proposeNarrative(dir, dir, 'next', base.revision, 'edit')
+  assert.equal(await acceptProposal(dir, dir, 'wrong', base.revision), null)
+  assert.equal((await readNarrative(dir)).source, 'original')
+  assert.equal((await acceptProposal(dir, dir, id, base.revision))?.source, 'next')
+  assert.equal(await proposalFor(dir), null)
+  assert.equal(await historicalSource(dir, base.revision), 'original')
+  const next = await readNarrative(dir)
+  const other = await proposeNarrative(dir, dir, 'later', next.revision, 'edit')
+  const changed = await save('local')
+  for (const rev of [next.revision, changed.revision])
+    assert.equal(await acceptProposal(dir, dir, other, rev), null)
+  assert.equal((await proposalFor(dir)).id, other)
+  assert.equal((await readNarrative(dir)).source, 'local')
+  const applied = await save('later')
+  assert.ok(await acceptProposal(dir, dir, other, applied.revision))
+  assert.equal(await proposalFor(dir), null)
+})
+
+test('recovery resumes only this tab and the current base, keeping proposals separate', async () => {
+  const { resumableDraft } = await import('../src/modules/narrative/drafts.ts')
+  const copy = { key: 'tab', revision: 'r', time: 1, source: 'text' }
+  const copies = [{ ...copy, key: 'other' }, copy]
+  assert.equal(resumableDraft(copies, 'tab', 'r'), copy)
+  assert.equal(resumableDraft(copies, null, 'r'), undefined)
+  assert.equal(resumableDraft(copies, 'tab', 'new'), undefined)
+  assert.equal(resumableDraft(copies, 'tab', 'r', 'text'), undefined)
+  assert.equal(
+    resumableDraft([{ ...copy, proposalId: 'id' }], 'tab', 'r', 'text')?.proposalId,
+    'id',
+  )
+})
+
+test('accepting author edits archives the base and resolves only the matching proposal', async (t) => {
+  const { proposeNarrative, proposalFor, acceptProposal } =
+    await import('../server/core/narrative.ts')
+  const { dir, save } = await fixture(t)
+  const base = await save('original')
+  const id = await proposeNarrative(dir, dir, 'suggestion', base.revision, 'edit')
+  assert.equal(await acceptProposal(dir, dir, id, 'stale', 'author edit'), null)
+  assert.equal((await proposalFor(dir)).id, id)
+  assert.equal(
+    (await acceptProposal(dir, dir, id, base.revision, 'author edit'))?.source,
+    'author edit',
+  )
+  assert.equal(await historicalSource(dir, base.revision), 'original')
+  assert.equal(await proposalFor(dir), null)
+})

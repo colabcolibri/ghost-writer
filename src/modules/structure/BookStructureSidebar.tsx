@@ -1,3 +1,5 @@
+import { GamebookSidebar } from '../narrative/GamebookSidebar'
+import { withBookStructure } from '@/lib/book-structure'
 import {hasStudio} from '@/lib/manuscript'
 import { resolveEditorialRules } from '@/lib/book-layout'
 import {workArea,type BookSection} from '@/lib/writer-navigation'
@@ -252,7 +254,7 @@ function PageAlignmentControls({
 }
 
 export function BookStructureSidebar({
-  meta,
+  meta: rawMeta,
   chaptersContent,
   charactersCount,
   illustrationsCount,
@@ -267,6 +269,7 @@ export function BookStructureSidebar({
   onCreateChapterContent,
   onDeleteChapter,
 }: BookStructureSidebarProps) {
+  const meta = withBookStructure(rawMeta)
   const { t, locale } = useI18n()
   const isEn = locale === 'en'
   const { totalWords, hasTarget, progress } = useBookProgress(meta, chaptersContent)
@@ -711,17 +714,13 @@ export function BookStructureSidebar({
     )
   }
 
-  if(meta.format==='interactive') return <div className="desk-library flex h-full flex-col gap-1 overflow-y-auto p-3">
-    <button className="library-heading" onClick={()=>onSection('narrative')}><span className="book-spine"><GitBranch className="size-5"/></span><span className="min-w-0"><strong className="block truncate font-serif">{meta.title}</strong><span className="text-xs text-muted-foreground">{isEn?'Gamebook':'Livro-jogo'}</span></span></button>
-    <Button className="justify-start" variant={activeView==='overview'&&section==='narrative'?'secondary':'ghost'} onClick={()=>onSection('narrative')}><Feather/>{isEn?'Writing studio':'Estúdio de escrita'}</Button>
-    <p className="mt-5 px-3 text-xs font-medium uppercase tracking-wide text-muted-foreground">{isEn?'Story world':'Universo da obra'}</p>
-    <Button className="justify-start" variant="ghost" onClick={onSelectCharacters}><Users/>{kindLabels.castNav}</Button>
-    <Button className="justify-start" variant="ghost" onClick={onSelectThreads}><GitBranch/>{kindLabels.threadsNav}</Button>
-    <Button className="justify-start" variant="ghost" onClick={onSelectIllustrations}><ImageIcon/>{kindLabels.illustrationsNav}</Button>
-    <Button className="justify-start" variant="ghost" onClick={()=>onSection('knowledge')}>{t('knowledge.tabLabel')}</Button>
-    <Button className="justify-start" variant="ghost" onClick={()=>onSection('agents')}>{t('overview.agentsTitle')}</Button>
-    {meta.adaptedFrom && <p className="mt-auto break-all px-3 text-xs text-muted-foreground">{isEn?'Adapted from · ':'Adaptado de · '}{meta.adaptedFrom}</p>}
-  </div>
+  if(meta.format==='interactive') return <GamebookSidebar
+    title={meta.title} adaptedFrom={meta.adaptedFrom}
+    cast={kindLabels.castNav} threads={kindLabels.threadsNav} artwork={kindLabels.illustrationsNav}
+    active={activeView==='overview'?section:activeView}
+    studio={()=>onSection('narrative')} characters={onSelectCharacters}
+    coherence={onSelectThreads} illustrations={onSelectIllustrations}
+    knowledge={()=>onSection('knowledge')} agents={()=>onSection('agents')}/>
   return (
     <div className="desk-library flex h-full flex-col">
       <div className="border-border/50 flex shrink-0 flex-col gap-0.5 border-b px-3 py-3">

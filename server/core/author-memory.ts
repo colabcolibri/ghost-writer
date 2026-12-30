@@ -1,3 +1,4 @@
+import { withBookStructure } from '../../src/lib/book-structure.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
@@ -20,7 +21,7 @@ export async function locateMemory(root: string, input: Address) {
     root,
     sanitizeSegment(input.bookId),
   )
-  const meta: BookMetaFile = JSON.parse(await fs.readFile(path.join(bookDir, 'book.json'), 'utf8'))
+  const meta: BookMetaFile = withBookStructure(JSON.parse(await fs.readFile(path.join(bookDir, 'book.json'), 'utf8')))
   if (meta.id !== input.bookId) throw Error('Invalid volume')
   const chapter = meta.chapters.find((c) => c.id === input.chapterId)
   if (input.chapterId && !chapter) throw Error('Unknown chapter')

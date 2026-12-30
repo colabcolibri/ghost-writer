@@ -1,4 +1,5 @@
-import type { BookKind } from '@/types/book'
+import {requestJson} from './book-repository'
+import type { BookKind, BookAgentContext } from '@/types/book'
 
 export interface CollectionTomeSummary {
   bookId: string
@@ -14,19 +15,8 @@ export interface CollectionSummary {
   bookKind?: BookKind
   updatedAt: string
   sharedCharacterCount: number
+  agentContext?: BookAgentContext
   tomes: CollectionTomeSummary[]
-}
-
-async function requestJson<T>(url: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(url, {
-    headers: { 'Content-Type': 'application/json' },
-    ...init,
-  })
-  if (!response.ok) {
-    const body = await response.text().catch(() => '')
-    throw new Error(body || `HTTP ${response.status} em ${url}`)
-  }
-  return response.json() as Promise<T>
 }
 
 export const collectionRepository = {
@@ -83,7 +73,7 @@ export const collectionRepository = {
 
   async updateCollection(
     collectionId: string,
-    input: { title?: string; subtitle?: string; description?: string },
+    input: { title?: string; subtitle?: string; description?: string; agentContext?:BookAgentContext; expectedRevision?:string },
   ): Promise<CollectionSummary> {
     return requestJson<CollectionSummary>(`/api/collections/${encodeURIComponent(collectionId)}`, {
       method: 'PUT',

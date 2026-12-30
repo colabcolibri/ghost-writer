@@ -23,7 +23,7 @@ import {auditPolicy} from '../../core/audit-policy.ts'
 export function registerThreadTools(server: McpServer, booksRoot: string): void {
   server.registerTool('gw_editorial_memory', {
     title: 'Memória editorial',
-    description: 'Consulte por chapterId e query para recuperar voz do autor, referências, escolhas intencionais, fatos e fios do livro e da coleção. Leia os registros completos em gw_get_threads pelos IDs.',
+    description: 'Consulte por chapterId (capítulo) ou passageId (cena) e query para recuperar voz do autor, referências, escolhas intencionais, fatos e fios do livro e da coleção. Leia os registros completos em gw_get_threads pelos IDs.',
     inputSchema: memoryQuery.shape,
     annotations: {readOnlyHint:true,openWorldHint:false},
   }, async input => {
@@ -77,6 +77,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             160,
           ),
           status: 'status' in row ? row.status : undefined,
+          eventCount:'beats' in row?row.beats.length:undefined,
           ranAt: 'ranAt' in row ? row.ranAt : undefined,
           locations:
             'locations' in row
@@ -144,7 +145,8 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             z.object({
               id: z.string().optional(),
               bookId: z.string().optional(),
-              chapterId: z.string().min(1),
+              causeId:z.string().min(1).optional().describe('ID de um acontecimento anterior deste fio que causa este evento. Preserve IDs e vínculos ao substituir beats.'),
+              chapterId: z.string().min(1).describe('ID do capítulo ou da cena no volume indicado por bookId'),
               kind: z.enum(['planted', 'developed', 'twist', 'resolved']),
               summary: z.string().min(1),
               quote: z.string().optional(),
@@ -153,6 +155,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
           .optional(),
         // canon
         fact: z.string().optional().describe('[canon] Afirmação objetiva'),
+        sourceBookId:z.string().optional().describe('Volume de origem do fato compartilhado'),
         sourceChapterId: z.string().optional(),
         sourceQuote: z.string().optional(),
         sourceRef: z.string().optional(),
@@ -194,7 +197,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
       description,
       beats,
       fact,
-      sourceChapterId,
+      sourceBookId,sourceChapterId,
       sourceQuote,
       sourceRef,
       relatedCharacterIds,
@@ -233,13 +236,13 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
             return upsertThread(booksRoot, bookId, {
               id,
               title,
-              kind: (kind as 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object') || 'plot',
-              status: (status as 'open' | 'developing' | 'ongoing' | 'resolved' | 'abandoned') || 'open',
+              kind: (kind as 'plot' | 'character_arc' | 'mystery' | 'theme' | 'object'),
+              status: (status as 'open' | 'developing' | 'ongoing' | 'resolved' | 'abandoned'),
               description,
               auditPassId,
               auditRunAt,
               scope,
-              beats: (beats || []).map((b, i) => ({
+              beats: beats?.map((b, i) => ({
                 ...b,
                 id: b.id || `beat-${Date.now()}-${i}`,
               })),
@@ -258,7 +261,7 @@ export function registerThreadTools(server: McpServer, booksRoot: string): void 
               category: category || kind || 'fact',
               status: status as 'established' | 'draft' | 'superseded' | undefined,
               notes: sourceQuote,
-              sourceChapterId,
+              sourceBookId,sourceChapterId,
               sourceRef,
               relatedCharacterIds,
               relatedThreadIds,

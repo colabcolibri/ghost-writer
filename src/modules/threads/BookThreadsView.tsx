@@ -2,6 +2,7 @@ import { canonCategoryId, canonCategoryKeys } from '@/lib/canon-categories'
 import {AuditHistory} from './AuditHistory'
 import {AuditContext} from './useAuditLabels'
 import {engineVersion} from '@/lib/evaluation'
+import {confirmed,eventText} from '@/lib/event-links'
 import {locationLabel,otherVolume} from '@/lib/chapter-location'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
@@ -87,6 +88,7 @@ import {
 import { threadsRepository } from '@/lib/threads-repository'
 import { createId } from '@ghost/ui/base'
 import type {
+  BookChapter,
   BookBundle,
   BookThreadsData,
   CanonFact,
@@ -150,6 +152,7 @@ export function BookThreadsView({
   const [newCanonText, setNewCanonText] = useState('')
   const [newCanonCategory, setNewCanonCategory] = useState('')
   const [newCanonStatus, setNewCanonStatus] = useState<CanonFactStatus>('established')
+  const [originBook,setOriginBook]=useState<string>()
   const [newCanonSourceChapterId, setNewCanonSourceChapterId] = useState('')
   const [newCanonSourceRef, setNewCanonSourceRef] = useState('')
   const [newCanonRelatedChars, setNewCanonRelatedChars] = useState<string[]>([])
@@ -198,9 +201,9 @@ export function BookThreadsView({
     }
   }
 
-  const orderedChapters = useMemo(
-    () => [...meta.chapters].sort((a, b) => a.order - b.order),
-    [meta.chapters],
+  const orderedChapters = useMemo<BookChapter[]>(
+    () => data.scenes?.map((scene,order)=>({...scene,order,status:'rascunho' as const,file:'narrative.ghost',partId:''}))??[...meta.chapters].sort((a, b) => a.order - b.order),
+    [meta.chapters,data.scenes],
   )
   const chapterById = useMemo(
     () => new Map(orderedChapters.map((c) => [c.id, c])),
@@ -208,6 +211,7 @@ export function BookThreadsView({
   )
   const chapterOrderById = useMemo(() => {
     const map = new Map<string, number>()
+    if(data.scenes)return map
     let seq = 0
     for (const ch of orderedChapters) {
       if (!ch.kind || ch.kind === 'chapter') {
@@ -216,7 +220,7 @@ export function BookThreadsView({
       }
     }
     return map
-  }, [orderedChapters])
+  }, [orderedChapters,data.scenes])
   const characterById = useMemo(
     () => new Map(characters.map((c) => [c.id, c])),
     [characters],
@@ -234,9 +238,7 @@ export function BookThreadsView({
     (tr) => tr.status === 'open' || tr.status === 'developing' || tr.status === 'ongoing',
   ).length
   const resolvedThreadsCount = data.threads.filter((tr) => tr.status === 'resolved').length
-  const establishedCanonCount = data.canon.filter(
-    (c) => !c.status || c.status === 'established',
-  ).length
+  const establishedCanonCount = data.canon.filter(confirmed).length
 
   function openNewThreadDialog() {
     setEditingThreadId(null)
@@ -291,6 +293,7 @@ export function BookThreadsView({
     setNewCanonText('')
     setNewCanonCategory('')
     setNewCanonStatus('established')
+    setOriginBook(undefined)
     setNewCanonSourceChapterId('')
     setNewCanonSourceRef('')
     setNewCanonRelatedChars([])
@@ -306,6 +309,7 @@ export function BookThreadsView({
     setNewCanonText(fact.statement)
     setNewCanonCategory(canonCategoryId(fact.category || ''))
     setNewCanonStatus(fact.status || 'established')
+    setOriginBook(fact.sourceBookId)
     setNewCanonSourceChapterId(fact.sourceChapterId || '')
     setNewCanonSourceRef(fact.sourceRef || '')
     setNewCanonRelatedChars(fact.relatedCharacterIds || [])
@@ -327,8 +331,8 @@ export function BookThreadsView({
       id: editingCanon?.id || createId('canon'),
       statement: newCanonText.trim(),
       category: newCanonCategory || undefined,
-      status: newCanonStatus !== 'established' ? newCanonStatus : undefined,
-      sourceBookId:newCanonSourceChapterId?(editingCanon?.sourceChapterId===newCanonSourceChapterId?editingCanon.sourceBookId||meta.id:meta.id):undefined,
+      status: newCanonStatus,
+      sourceBookId:newCanonSourceChapterId?originBook||meta.id:undefined,
       sourceChapterId: newCanonSourceChapterId || undefined,
       sourceRef: newCanonSourceRef.trim() || undefined,
       relatedCharacterIds: newCanonRelatedChars.length ? newCanonRelatedChars : undefined,
@@ -628,7 +632,7 @@ export function BookThreadsView({
                           : filteredThreads[0]?.id === thread.id
                         const statusVisual = THREAD_STATUS_VISUALS[thread.status]
                         const kindVisual = THREAD_KIND_VISUALS[thread.kind]
-                        const spanLabel = formatChapterRangeLabel(
+                        const spanLabel = data.scenes ? thread.beats.filter(b=>!otherVolume(meta.id,b)).map(b=>chapterById.get(b.chapterId)?.title??b.chapterId).join(' · ') : formatChapterRangeLabel(
                           thread.beats.filter(beat=>!otherVolume(meta.id,beat)),
                           chapterById,
                           chapterOrderById,
@@ -1234,12 +1238,12 @@ export function BookThreadsView({
 
           <div className="space-y-2 border-t pt-3">
             <div className="flex items-center justify-between">
-              <Label>{t('threads.beatsLabel')}</Label>
+              <Label>{isEn?'Events and causes':'Acontecimentos e causas'}</Label>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                className="h-7 text-xs"
+                className="h-7 text-xs" disabled={!orderedChapters.length}
                 onClick={() =>
                   setThreadBeats((prev) => [
                     ...prev,
@@ -1257,9 +1261,11 @@ export function BookThreadsView({
               </Button>
             </div>
 
+            <p className="text-sm text-muted-foreground">{!orderedChapters.length?(isEn?'Save a scene or chapter first.':'Salve primeiro uma cena ou um capítulo.'):threadScope==='collection'?(isEn?'Add an event here. In another volume, edit this same thread and select the earlier event as its cause.':'Adicione um evento aqui. No outro volume, edite este mesmo fio e escolha o evento anterior como causa.'):(isEn?'Describe what changes. Link a cause only if the connection is established.':'Descreva o que mudou. Só vincule uma causa quando houver uma relação confirmada.')}</p>
             {threadBeats.map((beat, idx) => (
               <div key={beat.id} className="bg-surface/60 space-y-2 rounded-lg border p-3">
-                <div className="grid gap-2 sm:grid-cols-[1fr_140px_32px]">
+                <p className="text-xs font-medium">{idx+1} · {otherVolume(meta.id,beat)?(isEn?'Other volume':'Outro volume'):data.scenes?(isEn?'Scene':'Cena'):(isEn?'Chapter':'Capítulo')}</p>
+                <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_140px_32px]">
                   <Select
                     value={otherVolume(meta.id,beat)?locationLabel(meta.id,beat):beat.chapterId}
                     onValueChange={(v) => {
@@ -1304,12 +1310,15 @@ export function BookThreadsView({
                     variant="ghost"
                     size="icon"
                     className="text-destructive size-8"
+                    aria-label={isEn?'Remove event':'Remover acontecimento'}
+                    disabled={threadBeats.some(b=>b.causeId===beat.id)}
                     onClick={() => setThreadBeats((prev) => prev.filter((_, i) => i !== idx))}
                   >
                     <Trash2 className="size-3.5" />
                   </Button>
                 </div>
                 <Input
+                  required pattern=".*\S.*"
                   value={beat.summary}
                   onChange={(e) =>
                     setThreadBeats((prev) =>
@@ -1319,6 +1328,16 @@ export function BookThreadsView({
                   placeholder={t('threads.beatSummaryPh')}
                   className="h-8 text-xs"
                 />
+                {idx>0&&<div className="space-y-1">
+                <Label>{isEn?'Caused by (optional)':'Causado por (opcional)'}</Label>
+                <Select value={beat.causeId||'__none__'} onValueChange={v=>setThreadBeats(prev=>prev.map((b,i)=>idx===i?{...b,causeId:!v||v==='__none__'?undefined:v}:b))}>
+                  <SelectTrigger className="w-full text-xs"><SelectValue/></SelectTrigger>
+                  <SelectContent>
+                  <SelectItem value="__none__">{isEn?'No declared cause':'Sem causa definida'}</SelectItem>
+                  {threadBeats.slice(0,idx).map((prior,i)=><SelectItem key={prior.id} value={prior.id}>{i+1} · {eventText(prior,meta.id)}</SelectItem>)}
+                  </SelectContent>
+                </Select></div>}
+                {threadBeats.some(b=>b.causeId===beat.id)&&<p className="text-xs text-muted-foreground">{isEn?'Unlink dependent events before removing this one.':'Para remover, desvincule os eventos que usam esta causa.'}</p>}
               </div>
             ))}
           </div>
@@ -1396,17 +1415,18 @@ export function BookThreadsView({
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>{t('threads.canonSourceChapterLabel')}</Label>
+              <Label>{data.scenes?(isEn?'Source scene':'Cena de origem'):t('threads.canonSourceChapterLabel')}</Label>
               <Select
-                value={newCanonSourceChapterId || '__none__'}
-                onValueChange={(v) => setNewCanonSourceChapterId(!v || v === '__none__' ? '' : v)}
+                value={originBook&&originBook!==meta.id&&newCanonSourceChapterId?'__external__':newCanonSourceChapterId || '__none__'}
+                onValueChange={(v) => {if(v==='__external__')return;setOriginBook(meta.id);setNewCanonSourceChapterId(!v || v === '__none__' ? '' : v)}}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="__none__">{t('threads.canonSourceChapterNone')}</SelectItem>
-                  {meta.chapters.map((ch) => (
+                  {originBook&&originBook!==meta.id&&<SelectItem disabled value="__external__">{originBook} · {newCanonSourceChapterId}</SelectItem>}
+                  {orderedChapters.map((ch) => (
                     <SelectItem key={ch.id} value={ch.id}>
                       {ch.title}
                     </SelectItem>

@@ -1,3 +1,5 @@
+import { changeCatalog } from '../../core/entity-catalog.ts'
+import { contextSchema } from '../../core/collection-context.ts'
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { z } from 'zod'
 import {
@@ -78,8 +80,8 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
   server.registerTool(
     'gw_get_collection_characters',
     {
-      title: 'Ler elenco compartilhado da Coleção',
-      description: 'Lista personagens compartilhados entre todos os livros da coleção.',
+      title: 'Ler fichas compartilhadas da coleção',
+      description: 'Lista personagens ou conceitos compartilhados, com catalogRevision para edições.',
       inputSchema: { collectionId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -97,7 +99,7 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
     {
       title: 'Gerenciar coleções, tomos e elenco compartilhado',
       description:
-        'Mutação unificada de coleções: action="create" | "update" | "promote" (promove livro avulso para coleção) | "add_tome" | "attach" | "detach" | "reorder" | "upsert_character".',
+        'Mutação unificada de coleções: action="create" | "update" | "promote" (promove livro avulso para coleção) | "add_tome" | "attach" | "detach" | "reorder" | "upsert_character" (ficha compartilhada de ficção ou não ficção) | "share_entity" (move uma ficha local com bookId, collectionId, entityId, expectedRevision=catalogRevision). Somente a pedido do autor. Para update de agentContext envie expectedRevision=updatedAt da coleção e apenas os campos desejados.',
       inputSchema: {
         action: z.enum([
           'create',
@@ -108,6 +110,7 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
           'detach',
           'reorder',
           'upsert_character',
+          'share_entity',
         ]),
         collectionId: z.string().optional(),
         bookId: z.string().optional(),
@@ -119,6 +122,9 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
         label: z.string().optional(),
         targetWords: z.number().int().min(0).optional(),
         bookIds: z.array(z.string().min(1)).optional().describe('[reorder] Ordem dos bookIds'),
+        entityId: z.string().min(1).optional(),
+        expectedRevision: z.string().min(1).optional(),
+        agentContext: contextSchema.optional(),
         character: z.record(z.string(), z.unknown()).optional().describe('[upsert_character]'),
       },
       annotations: { readOnlyHint: false, idempotentHint: false, openWorldHint: false },
@@ -135,7 +141,7 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
       label,
       targetWords,
       bookIds,
-      character,
+      character, entityId, expectedRevision, agentContext,
     }) => {
       try {
         if (action === 'create') {
@@ -154,10 +160,17 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
           })
         }
         if (!collectionId) throw new Error('collectionId é obrigatório.')
+        if(action==='share_entity'){
+          if(!bookId || !entityId || !expectedRevision)throw Error('Informe bookId, entityId e a revisão da ficha.')
+          await changeCatalog(booksRoot,bookId,{action:'share',id:entityId,collectionId,expectedRevision})
+          return jsonResult({ok:true,id:entityId,scope:'collection'})
+        }
         if (action === 'update') {
+          if(agentContext && !expectedRevision)throw Error('Consulte gw_get_collection_overview e informe expectedRevision.')
+
           return jsonResult({
             ok: true,
-            collection: await updateCollectionMeta(booksRoot, collectionId, { title, subtitle, description }),
+            collection: await updateCollectionMeta(booksRoot, collectionId, { title, subtitle, description, agentContext, expectedRevision }),
           })
         }
         if (action === 'add_tome') {
@@ -188,7 +201,7 @@ export function registerCollectionTools(server: McpServer, booksRoot: string): v
           return jsonResult({ ok: true, tomes: updated.tomes })
         }
         if (!character) throw new Error('character é obrigatório para upsert_character.')
-        return jsonResult({ ok: true, ...(await upsertCollectionCharacter(booksRoot, collectionId, character)) })
+        return jsonResult({ ok: true, ...(await upsertCollectionCharacter(booksRoot, collectionId, character,expectedRevision)) })
       } catch (err) {
         return errorResult(err)
       }

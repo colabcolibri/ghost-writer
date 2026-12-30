@@ -1,3 +1,10 @@
+import { KnowledgeTrees } from '../research/KnowledgeTrees'
+import {
+  MaterialFilters,
+  matchesAccess,
+  audienceSettings,
+  type AudienceProps,
+} from '../research/MaterialAccess'
 import type { LibraryTarget } from '@/lib/library-target'
 import { Destination, MoveToCollection } from '../research/CollectionControls'
 import { CatalogSearch } from '@/components/CatalogSearch'
@@ -36,9 +43,9 @@ import { useI18n } from '@/i18n'
 import { knowledgeRepository } from '@/lib/knowledge-repository'
 import { markLocalMutation } from '@/lib/live-sync'
 import { formatRelativeDate } from '@/lib/text-metrics'
-import type { KnowledgeFileSummary } from '@/types/book'
+import type { KnowledgeFileSummary, MaterialTree } from '@/types/book'
 
-interface BookKnowledgeSectionProps {
+interface BookKnowledgeSectionProps extends AudienceProps {
   bookId: LibraryTarget
 }
 
@@ -89,14 +96,23 @@ function arrayBufferToBase64(buffer: ArrayBuffer): string {
   return btoa(binary)
 }
 
-export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
+export function BookKnowledgeSection({
+  bookId,
+  tomes,
+  audience,
+  setAudience,
+}: BookKnowledgeSectionProps) {
   const { t, locale } = useI18n()
+  const [trees, setTrees] = useState<MaterialTree[]>([])
   const [files, setFiles] = useState<KnowledgeFileSummary[]>([])
   const [hasCollection, setHasCollection] = useState(false)
   const collectionOnly = typeof bookId !== 'string'
   const [destination, setDestination] = useState<KnowledgeFileSummary['scope']>(
     collectionOnly ? 'collection' : 'book',
   )
+  const [filter, setFilter] = useState('all')
+  const { volume, future } = audienceSettings(audience)
+  const request = useRef(0)
   const [revision, setRevision] = useState<string>()
   const [loading, setLoading] = useState(true)
   const [query, setQuery] = useState('')
@@ -117,19 +133,22 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
   const refresh = useCallback(
     async (silent = false) => {
+      const sequence = ++request.current
       if (!silent) setLoading(true)
       try {
-        const res = await knowledgeRepository.list(bookId)
+        const res = await knowledgeRepository.manage(bookId, volume)
+        if (sequence !== request.current) return
+        setTrees(res.trees)
         setFiles(res.files)
         setHasCollection(!collectionOnly && res.hasCollection)
         if (!collectionOnly && !res.hasCollection) setDestination('book')
       } catch (error) {
         setErrorMsg(String(error))
       } finally {
-        if (!silent) setLoading(false)
+        if (sequence === request.current) setLoading(false)
       }
     },
-    [bookId, collectionOnly],
+    [bookId, collectionOnly, volume],
   )
 
   useEffect(() => {
@@ -142,8 +161,11 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
   const filteredFiles = useMemo(() => {
     const matches = catalogSearch(query)
-    return files.filter((file) => matches(file.path, file.preview))
-  }, [files, query])
+    return files.filter((file) => {
+      if (!matches(file.path, file.preview)) return false
+      return matchesAccess(file, filter, future)
+    })
+  }, [files, query, filter, future])
 
   function openNewDialog() {
     setIsNewFile(true)
@@ -236,11 +258,11 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     }
   }
 
-  async function moveFile(file: KnowledgeFileSummary) {
+  async function updateMaterial(action: () => Promise<unknown>) {
     setSaving(true)
     setErrorMsg(null)
     try {
-      await knowledgeRepository.moveToCollection(bookId, file)
+      await action()
     } catch (error) {
       setErrorMsg(error instanceof Error ? error.message : t('knowledge.saveError'))
     } finally {
@@ -276,6 +298,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
     [isDelimited, csvPreviewMode, editingContent, editingPath],
   )
 
+  const filtering = !!query.trim() || filter !== 'all'
   return (
     <div className="space-y-4">
       <Card className="editorial-sheet">
@@ -333,6 +356,17 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
             </div>
           )}
 
+          {trees.length > 0 && (
+            <MaterialFilters
+              shared={hasCollection}
+              tomes={tomes}
+              audience={audience}
+              select={setAudience}
+              filter={filter}
+              change={setFilter}
+              disabled={saving || loading}
+            />
+          )}
           {files.length > 0 && (
             <div className="relative">
               <CatalogSearch
@@ -347,7 +381,7 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
 
           {loading ? (
             <p className="text-muted-foreground py-8 text-center text-xs">{t('common.loading')}</p>
-          ) : filteredFiles.length === 0 ? (
+          ) : filtering && filteredFiles.length === 0 ? (
             <div className="bg-surface/40 flex flex-col items-center justify-center gap-2 rounded-xl border border-dashed py-10 text-center">
               <FolderOpen className="text-muted-foreground size-6" />
               <p className="text-muted-foreground max-w-md text-xs leading-relaxed">
@@ -355,19 +389,30 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
               </p>
             </div>
           ) : (
-            <div className="divide-y rounded-xl border">
-              {filteredFiles.map((file) => {
+            <KnowledgeTrees
+              target={bookId}
+              section="materials"
+              trees={trees}
+              items={filteredFiles}
+              volume={volume}
+              future={future}
+              busy={saving}
+              filtering={filtering}
+              update={updateMaterial}
+            >
+              {(file, move, toggle) => {
                 const isTable = file.ext === '.csv' || file.ext === '.tsv'
                 const isPdf = file.ext === '.pdf'
                 return (
                   <div
                     key={`${file.scope}:${file.path}`}
-                    className="hover:bg-accent/35 flex items-start justify-between gap-2 p-3 transition-colors"
+                    className="hover:bg-accent/35 flex flex-wrap items-start justify-between gap-2 p-3 transition-colors"
                   >
                     <button
                       type="button"
+                      disabled={!collectionOnly && file.access?.active === false}
                       onClick={() => void openExistingFile(file)}
-                      className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 text-left"
+                      className="flex min-w-36 flex-1 cursor-pointer items-start gap-3 text-left"
                     >
                       {isTable ? (
                         <FileSpreadsheet className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
@@ -408,16 +453,20 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                       </div>
                     </button>
 
+                    {toggle}
+                    {move}
                     {hasCollection && file.scope === 'book' && (
                       <MoveToCollection
                         name={file.path}
-                        disabled={saving}
-                        move={() => moveFile(file)}
+                        disabled={saving || !file.access?.active}
+                        move={() =>
+                          updateMaterial(() => knowledgeRepository.moveToCollection(bookId, file))
+                        }
                       />
                     )}
                     <button
                       type="button"
-                      disabled={saving}
+                      disabled={saving || (!collectionOnly && file.access?.active === false)}
                       onClick={() => setPendingDelete(file)}
                       className="text-muted-foreground hover:text-destructive shrink-0 cursor-pointer p-1"
                       title={t('common.delete')}
@@ -427,8 +476,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
                     </button>
                   </div>
                 )
-              })}
-            </div>
+              }}
+            </KnowledgeTrees>
           )}
         </CardContent>
       </Card>
@@ -460,8 +509,8 @@ export function BookKnowledgeSection({ bookId }: BookKnowledgeSectionProps) {
           {!isNewFile && editingScope === 'collection' && (
             <p className="text-sm text-muted-foreground">
               {locale === 'en'
-                ? 'Edits affect all volumes.'
-                : 'As alterações valem para todos os volumes.'}
+                ? 'Edits affect all volumes with access.'
+                : 'As alterações valem para todos os volumes com acesso.'}
             </p>
           )}
           <div className="grid gap-3 sm:grid-cols-[1fr_180px]">

@@ -1,12 +1,15 @@
+import { useManuscript } from '../agent/ManuscriptContext'
 import { bookImages } from './book-images'
-import { DraftRecovery } from './DraftRecovery'
+import { Versions, type VersionPage } from './Versions'
 import { Management } from './Management'
-import { History } from './History'
 import { StoryExamples, StudioGuide, studioSections, type Panel } from './StudioGuide'
 import { useStoryConfirmation } from './useStoryConfirmation'
 import { CommandMenu } from '@ghost/ui/base'
 import {
+  MapPin,
+  ClipboardCheck,
   CircleHelp,
+  CheckCircle2,
   CodeXml,
   Download,
   Ellipsis,
@@ -17,16 +20,15 @@ import {
   Undo2,
 } from 'lucide-react'
 import { CoauthorGuide } from './CoauthorGuide'
-import { Proposal } from './Proposal'
-import { Regression } from './Regression'
+import { RouteAudit } from './RouteAudit'
 import { PassageEditor } from './PassageEditor'
 import { Publication } from './Publication'
 import { Plot } from './Plot'
 import { useAudit } from './useAudit'
-import { MapView } from './MapView'
+import { MapView, type MapMode } from './MapView'
 import { templates } from '../../../narrative/presets'
-import { useEffect, useMemo, useState, useRef } from 'react'
-import { AppDialog, Button, Textarea, Input } from '@/components'
+import { useLayoutEffect, useEffect, useMemo, useState, useRef } from 'react'
+import { AppDialog, Button, Textarea, AppSelect } from '@/components'
 import type { BookBundle } from '@/types/book'
 import { compile, insertTest, newPassage } from '../../../narrative/index'
 import { example } from '../../../narrative/example'
@@ -35,6 +37,9 @@ import { Assistant } from './Assistant'
 import { Lab } from './Lab'
 
 export function Studio({
+  rememberScene,
+  sceneTarget,
+  openThreads,
   openLayout,
   focus,
   agentBusy,
@@ -43,6 +48,9 @@ export function Studio({
   close,
   ask,
 }: {
+  rememberScene?: (target: { book: string; id: string }) => void
+  sceneTarget?: string
+  openThreads: () => void
   openLayout: () => void
   agentBusy: boolean
   focus: (label: string) => void
@@ -53,31 +61,47 @@ export function Studio({
 }) {
   const { id, title } = bundle.meta
   const [pendingReview, markReview] = useState(false)
+  const session = useNarrative(id, title, agentBusy, pendingReview, en)
   const {
     file,
+    retry,
     url,
     proposal,
+    accept,
     syncVersion,
-    review,
     undo,
     redo,
     drafts,
-    skip,
-    resume,
-    discard,
+    restored,
+    editingProposal,
     source,
     edit,
     request,
     error,
     busy,
-  } = useNarrative(id, title, agentBusy, pendingReview, en)
+  } = session
   const [artScope, chooseScope] = useState('-')
   const [visual, toggle] = useState(true)
-  const [active, select] = useState('')
+  const [active, select] = useState(sceneTarget ?? '')
   const [tab, open] = useState<Panel>('writing')
-  const [tree, setTree] = useState(false)
+  const [plotView, setPlotView] = useState<'plan' | 'memory' | 'rules'>('plan')
+  const [mapMode, setMapMode] = useState<MapMode>('local')
   const { requestConfirmation, confirmation } = useStoryConfirmation()
-  const [dialog, show] = useState<'guide' | 'examples' | 'history' | 'coauthor'>()
+  const [versionPage, versions] = useState<VersionPage>()
+  const [dialog, show] = useState<'guide' | 'examples' | 'coauthor'>()
+  const toolbar = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const header = toolbar.current
+    if (!header) return
+    const resize = new ResizeObserver(() => {
+      header.parentElement?.style.setProperty('--studio-header', header.offsetHeight + 'px')
+    })
+    resize.observe(header)
+    return () => resize.disconnect()
+  }, [])
+  useLayoutEffect(() => {
+    toolbar.current?.parentElement?.scrollIntoView({ block: 'start' })
+  }, [tab])
   const upload = useRef<HTMLInputElement>(null)
   const [importError, warnImport] = useState('')
   function leaveReview(proceed: () => void) {
@@ -94,9 +118,9 @@ export function Studio({
       },
     })
   }
-  function loadDraft(text: string) {
+  function loadDraft(text: string, proposalId?: string) {
     select('')
-    edit(text)
+    session.preview(text, proposalId)
     open('writing')
     try {
       compile(text)
@@ -162,19 +186,135 @@ export function Studio({
     open('play')
   }
   const tabs = studioSections(en)
-  const dirty = source !== file?.source || drafts.length > 0
+  function disabled(i: Panel) {
+    return i !== 'writing' && (!story || (!source && i !== 'plot'))
+  }
+  function navigate(i: Panel) {
+    if (i !== tab)
+      leaveReview(() => {
+        setRoute([])
+        open(i)
+      })
+  }
+  const dirty = source !== file?.source
   const passage =
     (tab === 'writing' && !!source && visual && active !== '-') ||
     tab === 'map' ||
     tab === 'management'
       ? (story?.scenes.find((s) => s.id === active) ?? story?.scenes[0])?.id
       : undefined
+  useEffect(() => {
+    if (source && passage && passage !== sceneTarget && !dirty)
+      rememberScene?.({ book: id, id: passage })
+  }, [rememberScene, source, passage, sceneTarget, dirty, id])
+  const { register } = useManuscript()
+  const automatic =
+    !!file &&
+    dirty &&
+    !!source.trim() &&
+    !!story &&
+    visual &&
+    !editingProposal &&
+    !restored &&
+    !pendingReview &&
+    !proposal &&
+    !error &&
+    !agentBusy
+  const saveRef = useRef(request)
+  useLayoutEffect(() => {
+    saveRef.current = request
+  })
+  useEffect(() => {
+    if (!automatic || busy) return
+    const timer = setTimeout(() => void saveRef.current('save'), 1500)
+    return () => clearTimeout(timer)
+  }, [automatic, busy, source, file])
+  const waiting = dirty
+    ? automatic || busy
+      ? en
+        ? 'Saving the story before sending…'
+        : 'Aguardando salvar a história para enviar…'
+      : en
+        ? 'The coauthor reads the saved book. Save or revert your changes before sending.'
+        : 'O coautor lê o livro salvo. Salve ou desfaça as alterações antes de enviar.'
+    : undefined
+  useLayoutEffect(() => {
+    register({
+      sections: source
+        ? (story?.scenes.map(({ id, title }) => ({ id, title: title || id })) ?? [])
+        : [],
+      current: passage,
+      review: proposal ? () => versions('proposal') : undefined,
+      waiting,
+    })
+    return () => register(undefined)
+  }, [register, story, source, passage, proposal, waiting])
+  const tools = (
+    <div className="scene-shortcuts flex flex-wrap items-center gap-1">
+      {passage && story && story.scenes.length > 1 && (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            title={en ? 'View on map' : 'Ver no mapa'}
+            onClick={() => map(passage)}
+          >
+            <MapPin />
+            <span className="sr-only">{en ? 'View on map' : 'Ver no mapa'}</span>
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            title={en ? 'Review scene' : 'Revisar cena'}
+            onClick={() => manage(passage)}
+          >
+            <ClipboardCheck />
+            <span className="sr-only">{en ? 'Review scene' : 'Revisar cena'}</span>
+          </Button>
+        </>
+      )}
+      {!!(source || undo || redo) && (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!undo}
+            aria-label={en ? 'Undo' : 'Desfazer'}
+            title={en ? 'Undo' : 'Desfazer'}
+            onClick={undo}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!redo}
+            aria-label={en ? 'Redo' : 'Refazer'}
+            title={en ? 'Redo' : 'Refazer'}
+            onClick={redo}
+          >
+            <Redo2 />
+          </Button>
+        </>
+      )}
+    </div>
+  )
+  useEffect(() => {
+    function shortcut(e: KeyboardEvent) {
+      if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 's' || e.altKey || e.shiftKey) return
+      if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+      e.preventDefault()
+      if (file && dirty && !busy && !editingProposal && !pendingReview) void request('save')
+    }
+    window.addEventListener('keydown', shortcut)
+    return () => window.removeEventListener('keydown', shortcut)
+  }, [file, dirty, busy, editingProposal, pendingReview, request])
   const label = [
     en ? 'Gamebook' : 'Livro-jogo',
     tabs[tab].label,
     passage,
     pendingReview ? (en ? 'Unsaved review' : 'Revisão não salva') : null,
-    dirty ? (en ? 'Unsaved draft' : 'Rascunho não salvo') : null,
+    dirty ? (en ? 'Unsaved changes' : 'Alterações não salvas') : null,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -183,29 +323,85 @@ export function Studio({
     return () => focus('')
   }, [label, focus])
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="@container min-w-0 space-y-4">
       {confirmation}
-      <header className="flex flex-wrap items-center justify-between gap-3">
+      <header
+        ref={toolbar}
+        className="game-toolbar flex flex-wrap items-center justify-between gap-2 bg-card sticky top-0 z-10 border-b py-1"
+      >
         {close && (
           <Button variant="ghost" onClick={() => leaveReview(close)}>
             {en ? '← Overview' : '← Visão geral'}
           </Button>
         )}
-        <div className="min-w-0 flex-1 basis-48">
-          <p className="text-xs uppercase tracking-widest text-muted-foreground">
-            {en ? 'Gamebook' : 'Livro-jogo'}
-          </p>
-          <h1 className="font-serif text-2xl font-semibold leading-tight">{title}</h1>
-        </div>
-        {file && !drafts.length && (
-          <div className="flex flex-wrap items-center gap-1">
-            <Button size="sm" variant="ghost" onClick={() => show('guide')}>
+        <h1 className="sr-only">{title}</h1>
+        {file && (
+          <nav aria-label={en ? 'Gamebook tools' : 'Etapas do livro-jogo'}>
+            <div className="hidden @min-[42rem]:flex gap-1">
+              {(Object.keys(tabs) as Panel[]).map((i) => {
+                const { label, tip, icon: Icon } = tabs[i]
+                return (
+                  <Button
+                    key={i}
+                    size="sm"
+                    variant="ghost"
+                    title={tip}
+                    aria-current={tab === i ? 'page' : undefined}
+                    disabled={disabled(i)}
+                    onClick={() => navigate(i)}
+                    className={
+                      'rounded-none border-x-0 border-t-0 border-b-2 h-10 px-2 ' +
+                      (tab === i
+                        ? 'border-primary font-semibold text-foreground bg-muted/50'
+                        : 'border-transparent text-muted-foreground')
+                    }
+                  >
+                    <Icon className="@max-[50rem]:hidden" />
+                    {label}
+                  </Button>
+                )
+              })}
+            </div>
+            <div className="@min-[42rem]:hidden">
+              <AppSelect
+                ariaLabel={en ? 'Gamebook tools' : 'Etapas do livro-jogo'}
+                value={tab}
+                onValueChange={(v) => navigate(v as Panel)}
+                options={(Object.keys(tabs) as Panel[])
+                  .filter((i) => !disabled(i))
+                  .map((i) => ({ value: i, label: tabs[i].label }))}
+              />
+            </div>
+          </nav>
+        )}
+        {file && (
+          <div className="studio-actions flex flex-wrap items-center gap-1">
+            <Button
+              title={en ? 'Guide' : 'Guia'}
+              size="sm"
+              variant="ghost"
+              onClick={() => show('guide')}
+            >
               <CircleHelp />
-              {en ? 'How to use' : 'Como usar'}
+              <span className="@max-[67rem]:sr-only">{en ? 'Guide' : 'Guia'}</span>
             </Button>
-            <Button size="sm" variant="ghost" onClick={() => show('coauthor')}>
+            <Button
+              title={en ? 'Ask AI' : 'Pedir à IA'}
+              size="sm"
+              variant="ghost"
+              onClick={() => show('coauthor')}
+            >
               <Sparkles />
-              {en ? 'Coauthor' : 'Coautor'}
+              <span className="@max-[67rem]:sr-only">{en ? 'Ask AI' : 'Pedir à IA'}</span>
+            </Button>
+            <Button
+              title={en ? 'Versions' : 'Versões'}
+              size="sm"
+              variant="ghost"
+              onClick={() => versions('history')}
+            >
+              <HistoryIcon />
+              <span className="@max-[67rem]:sr-only">{en ? 'Versions' : 'Versões'}</span>
             </Button>
             <CommandMenu
               title={en ? 'Manuscript' : 'Manuscrito'}
@@ -219,16 +415,6 @@ export function Studio({
                 </Button>
               }
               sections={[
-                {
-                  items: [
-                    {
-                      label: en ? 'Saved versions' : 'Versões salvas',
-                      icon: <HistoryIcon />,
-                      run: () => show('history'),
-                    },
-                    { label: en ? 'Check proposals' : 'Ver propostas', run: () => review() },
-                  ],
-                },
                 {
                   title: 'Ghost Script',
                   items: [
@@ -295,432 +481,383 @@ export function Studio({
                 }
               }}
             />
+            {dirty && !busy && !restored && !editingProposal && (
+              <span
+                className="text-xs text-muted-foreground px-2 @max-[65rem]:sr-only"
+                role="status"
+              >
+                {automatic
+                  ? en
+                    ? 'Auto-save pending'
+                    : 'Salvando em breve'
+                  : en
+                    ? 'Unsaved changes'
+                    : 'Alterações não salvas'}
+              </span>
+            )}
             {dirty || busy ? (
-              <Button size="sm" disabled={busy} onClick={() => request('save')}>
-                {busy ? (en ? 'Please wait…' : 'Aguarde…') : en ? 'Save' : 'Salvar'}
+              <Button
+                size="sm"
+                disabled={busy || (editingProposal && pendingReview)}
+                onClick={() => (editingProposal ? accept(true) : request('save'))}
+              >
+                {busy
+                  ? en
+                    ? 'Please wait…'
+                    : 'Aguarde…'
+                  : editingProposal
+                    ? en
+                      ? 'Accept and save'
+                      : 'Aceitar e salvar'
+                    : en
+                      ? 'Save'
+                      : 'Salvar'}
               </Button>
             ) : source ? (
-              <span className="px-2 text-sm text-muted-foreground" role="status">
-                {en ? 'Saved' : 'Salvo'}
+              <span
+                className="inline-flex items-center gap-1.5 border-l pl-3 ml-1 text-xs text-muted-foreground"
+                role="status"
+              >
+                <CheckCircle2 className="size-4 text-emerald-700 dark:text-emerald-400" />
+                {en ? 'Saved' : 'Salvo'}{file?.snapshotHash&&' · Git '+file.snapshotHash}
               </span>
             ) : null}
           </div>
         )}
       </header>
+      {file?.gitWarning && <p role="alert" className="text-sm text-destructive">{file.gitWarning}</p>}
+      {file && (drafts.length > 0 || (proposal && !editingProposal)) && (
+        <div className="flex items-center flex-wrap gap-3 text-sm rounded-xl border bg-muted/30 px-4 py-2">
+          {proposal && !editingProposal && (
+            <>
+              <span className="mr-auto">
+                {proposal.source === file.source
+                  ? en
+                    ? 'The proposal is already in your book.'
+                    : 'O texto da proposta já está no livro.'
+                  : proposal.revision !== file.revision
+                    ? en
+                      ? 'The book changed since this proposal.'
+                      : 'O livro mudou desde a proposta do coautor.'
+                    : en
+                      ? 'The coauthor suggested a change.'
+                      : 'O coautor sugeriu uma alteração.'}
+              </span>
+              <Button size="sm" variant="outline" onClick={() => versions('proposal')}>
+                {en ? 'Review proposal' : 'Revisar proposta'}
+              </Button>
+            </>
+          )}
+          {drafts.length > 0 && (
+            <Button size="sm" variant="ghost" onClick={() => versions('recovery')}>
+              <HistoryIcon />
+              {en ? 'Compare unsaved copies' : 'Comparar cópias locais'} · {drafts.length}
+            </Button>
+          )}
+        </div>
+      )}
+      {(restored || editingProposal) && dirty && file && (
+        <div
+          role="status"
+          className="flex flex-wrap items-center gap-2 rounded-lg bg-muted px-4 py-2 text-sm"
+        >
+          <span className="mr-auto">
+            {editingProposal
+              ? en
+                ? 'Editing the suggestion. Accept to save your changes and close it.'
+                : 'Você está editando a sugestão do coautor. Ao aceitar, sua versão será salva e a proposta será encerrada.'
+              : en
+                ? 'You are viewing a copy. Save to update the book.'
+                : 'Você está vendo uma cópia. Salve para substituir a versão atual do livro.'}
+          </span>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={busy || pendingReview}
+            onClick={() =>
+              requestConfirmation({
+                title: en ? 'Return to the saved book?' : 'Voltar ao livro salvo?',
+                description: en
+                  ? 'This discards the changes now in the editor.'
+                  : 'Você vai descartar as alterações abertas no editor. O livro salvo será mantido.',
+                confirmLabel: en ? 'Discard changes' : 'Descartar alterações',
+                destructive: true,
+                onConfirm: () => loadDraft(file.source),
+              })
+            }
+          >
+            {en ? 'Return to saved book' : 'Voltar ao livro salvo'}
+          </Button>
+        </div>
+      )}
       {(error || importError) && (
         <p role="alert" className="text-sm">
-          {error || importError}
+          {file
+            ? error || importError
+            : en
+              ? 'Unable to open the book. Check the connection.'
+              : 'Não foi possível abrir o livro. Confira a conexão com o servidor.'}
+          {!file && (
+            <Button variant="outline" size="sm" onClick={retry}>
+              {en ? 'Try again' : 'Tentar novamente'}
+            </Button>
+          )}
         </p>
       )}
-      {drafts.length && file ? (
-        <DraftRecovery {...{ en, id, drafts, base: file, discard, resume, skip }} />
-      ) : (
-        file && (
-          <>
-            {dialog === 'guide' && <StudioGuide en={en} close={() => show(undefined)} />}
-            {dialog === 'examples' && (
-              <StoryExamples en={en} close={() => show(undefined)} choose={loadDraft} />
-            )}
-            {dialog === 'coauthor' && (
-              <AppDialog
-                open
-                onOpenChange={(v) => {
-                  if (!v) show(undefined)
-                }}
-                title={en ? 'Work with the coauthor' : 'Criar com o coautor'}
-                maxWidthClass="max-w-2xl"
-              >
-                <CoauthorGuide
-                  {...{ en, dirty, passage }}
-                  ask={(text) => {
-                    show(undefined)
-                    ask(text)
-                  }}
-                />
-              </AppDialog>
-            )}
-            {dialog === 'history' && (
-              <AppDialog
-                open
-                onOpenChange={(v) => {
-                  if (!v) show(undefined)
-                }}
-                title={en ? 'Saved versions' : 'Versões salvas'}
-                maxWidthClass="max-w-3xl"
-              >
-                <History
-                  {...{ url, source, en }}
-                  restore={(text) => {
-                    show(undefined)
-                    leaveReview(() => loadDraft(text))
-                  }}
-                />
-              </AppDialog>
-            )}
-            {proposal && (
-              <Proposal
-                proposal={proposal}
-                en={en}
-                base={file.source}
-                stale={dirty || proposal.revision !== file.revision}
-                apply={() =>
-                  leaveReview(() => {
-                    edit(proposal.source)
-                    open('audit')
-                  })
-                }
-                dismiss={() =>
-                  requestConfirmation({
-                    title: en ? 'Discard this proposal?' : 'Descartar esta proposta?',
-                    description: en
-                      ? 'The coauthor proposal will be deleted. Your manuscript stays unchanged.'
-                      : 'A proposta do coautor será excluída. O manuscrito será mantido.',
-                    confirmLabel: en ? 'Discard proposal' : 'Descartar proposta',
-                    onConfirm: () => review(true),
-                  })
-                }
-              />
-            )}
-            <nav
-              aria-label={en ? 'Gamebook tools' : 'Etapas do livro-jogo'}
-              className="flex flex-wrap items-center gap-1 border-b pb-3"
+      {!file && !error && <p role="status">{en ? 'Loading manuscript…' : 'Abrindo manuscrito…'}</p>}
+      {file && (
+        <>
+          {dialog === 'guide' && (
+            <StudioGuide
+              en={en}
+              close={() => show(undefined)}
+              tab={tab}
+              disabled={disabled}
+              go={(i) => {
+                show(undefined)
+                navigate(i)
+              }}
+              history={() => {
+                show(undefined)
+                versions('history')
+              }}
+              coauthor={() => show('coauthor')}
+            />
+          )}
+          {dialog === 'examples' && (
+            <StoryExamples en={en} close={() => show(undefined)} choose={loadDraft} />
+          )}
+          {dialog === 'coauthor' && (
+            <AppDialog
+              open
+              onOpenChange={(v) => {
+                if (!v) show(undefined)
+              }}
+              title={en ? 'Ask the coauthor' : 'Pedir ajuda ao coautor'}
+              maxWidthClass="max-w-2xl"
             >
-              {(Object.keys(tabs) as Panel[]).map((i) => {
-                const { label, tip, icon: Icon } = tabs[i]
-                return (
+              <CoauthorGuide
+                {...{ en, dirty, passage }}
+                ask={(text) => {
+                  show(undefined)
+                  ask(text)
+                }}
+              />
+            </AppDialog>
+          )}
+          {versionPage && (
+            <Versions
+              {...{ id, en, session, pendingReview, loadDraft, requestConfirmation }}
+              page={versionPage}
+              navigate={versions}
+              close={() => versions(undefined)}
+              writing={() => {
+                select('')
+                toggle(true)
+                open('writing')
+              }}
+            />
+          )}
+          {tab !== 'writing' && tab !== 'map' && tab !== 'play' && tab !== 'plot' && (
+            <div className="space-y-1">
+              <h2 className="font-serif font-semibold text-2xl">
+                {
+                  {
+                    audit: en ? 'Check the paths' : 'Verificar os caminhos',
+                    management: en ? 'Review scenes' : 'Revisar as cenas',
+                    publish: en ? 'Prepare an edition' : 'Preparar uma edição',
+                  }[tab]
+                }
+              </h2>
+              <p className="text-sm text-muted-foreground">{tabs[tab].tip}</p>
+            </div>
+          )}
+          {tab !== 'writing' && !report && !failure && (
+            <p role="status">{en ? 'Exploring routes…' : 'Explorando rotas…'}</p>
+          )}
+          {failure && <p role="alert">{failure}</p>}
+          {tab === 'writing' && (
+            <>
+              {!visual && (
+                <div className="flex items-center gap-2">
+                  <h2 className="mr-auto font-serif text-xl">
+                    {en ? 'Script editor' : 'Editor de código'}
+                  </h2>
+                  <Button variant="outline" size="sm" onClick={() => toggle(true)}>
+                    {en ? 'Visual editor' : 'Editor visual'}
+                  </Button>
+                  {tools}
+                </div>
+              )}
+
+              {message && source && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm text-destructive"
+                >
+                  {message}
                   <Button
                     size="sm"
-                    key={i}
-                    variant={i === tab ? 'default' : 'ghost'}
-                    aria-current={i === tab ? 'page' : undefined}
-                    title={tip}
-                    disabled={i !== 'writing' && (!story || (!source && i !== 'plot'))}
-                    onClick={() => {
-                      if (i !== tab)
-                        leaveReview(() => {
-                          setRoute([])
-                          open(i)
-                        })
-                    }}
+                    variant="outline"
+                    onClick={() => jump(Number(message.match(/\d+/)?.[0] ?? 1))}
                   >
-                    <Icon />
-                    {label}
+                    {en ? 'Show line in script' : 'Ver linha no código'}
                   </Button>
-                )
-              })}
-            </nav>
-            {tab !== 'writing' && <p className="text-sm text-muted-foreground">{tabs[tab].tip}</p>}
-            {tab !== 'writing' && !report && !failure && (
-              <p role="status">{en ? 'Exploring routes…' : 'Explorando rotas…'}</p>
-            )}
-            {failure && <p role="alert">{failure}</p>}
-            {tab === 'writing' && (
-              <>
-                <div className="flex flex-wrap items-center gap-1 text-sm">
-                  <h2 className="mr-auto font-serif text-xl font-semibold">
-                    {!visual
-                      ? 'Ghost Script'
-                      : !source || (story?.scenes.length === 1 && active !== '-')
-                        ? en
-                          ? 'Write your first scene'
-                          : 'Escreva a primeira cena'
-                        : active === '-'
-                          ? en
-                            ? 'World and rules'
-                            : 'Universo e regras'
-                          : en
-                            ? 'Edit scene'
-                            : 'Editar cena'}
-                  </h2>
-                  {!visual && (
-                    <Button variant="outline" size="sm" onClick={() => toggle(true)}>
-                      {en ? 'Visual editor' : 'Editor visual'}
-                    </Button>
-                  )}
-                  {passage && story && story.scenes.length > 1 && (
-                    <>
-                      <Button size="sm" variant="ghost" onClick={() => map(passage)}>
-                        {en ? 'View on map' : 'Ver no mapa'}
-                      </Button>
-                      <Button size="sm" variant="ghost" onClick={() => manage(passage)}>
-                        {en ? 'Review scene' : 'Revisar cena'}
-                      </Button>
-                    </>
-                  )}
-                  {!!(source || undo || redo) && (
-                    <>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!undo}
-                        aria-label={en ? 'Undo' : 'Desfazer'}
-                        title={en ? 'Undo' : 'Desfazer'}
-                        onClick={undo}
-                      >
-                        <Undo2 />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        disabled={!redo}
-                        aria-label={en ? 'Redo' : 'Refazer'}
-                        title={en ? 'Redo' : 'Refazer'}
-                        onClick={redo}
-                      >
-                        <Redo2 />
-                      </Button>
-                    </>
-                  )}
                 </div>
-                {message && source && (
-                  <div
-                    role="alert"
-                    className="flex flex-wrap items-center gap-2 rounded-lg border p-3 text-sm text-destructive"
-                  >
-                    {message}
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      onClick={() => jump(Number(message.match(/\d+/)?.[0] ?? 1))}
-                    >
-                      {en ? 'Show line in script' : 'Ver linha no código'}
+              )}
+              {visual ? (
+                <PassageEditor
+                  tools={tools}
+                  bookId={id}
+                  images={bookImages(bundle)}
+                  {...{ story, source: workingSource, empty: !source, edit, en, active, select }}
+                  examples={() => show('examples')}
+                  play={play}
+                  seed={seed}
+                />
+              ) : (
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
+                  <Textarea
+                    ref={editor}
+                    spellCheck={false}
+                    aria-label={en ? 'Ghost Script source' : 'Fonte Ghost Script'}
+                    className="min-h-[52vh] field-sizing-fixed font-mono text-sm leading-6"
+                    placeholder={
+                      en
+                        ? 'Start with a passage or load the example.'
+                        : 'Crie uma passagem ou abra o exemplo.'
+                    }
+                    value={source}
+                    onChange={(e) => edit(e.target.value)}
+                  />
+                  <Assistant {...{ source, story: source ? story : undefined, edit, bundle, en }} />
+                </div>
+              )}
+              {!visual && (
+                <details>
+                  <summary className="cursor-pointer">
+                    {en ? 'Language guide' : 'Guia da linguagem'}
+                  </summary>
+                  <div className="my-3 space-y-2 text-sm">
+                    <p>
+                      {en
+                        ? 'Each passage starts with :: followed by its unique ID and title.'
+                        : 'Cada passagem começa com :: seguido do ID e do título. A primeira é o início.'}
+                    </p>
+                    <p>
+                      {en
+                        ? 'Use + for a repeatable choice, * for a single use, and @finish for an ending. A fourth field, in double quotes, adds Markdown before the next scene. The fifth field accepts mark-used with * or effects-once with +.'
+                        : 'Use + para uma escolha repetível, * para uso único e @finish para encerrar. A seta aponta para o ID do destino. Após a primeira barra vem a condição e após a segunda vêm os efeitos. Depois da terceira, use aspas duplas para a nota de chegada em Markdown. O quinto campo aceita mark-used com * para manter a opção desativada ou effects-once com + para repetir a escolha sem repetir seus efeitos.'}
+                    </p>
+                    <p>{en ? 'Minimal example' : 'Exemplo sem variáveis'}</p>
+                    <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3">
+                      {templates.classic}
+                    </pre>
+                    <p>{en ? 'With conditions and effects' : 'Com condições e efeitos'}</p>
+                    <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3">{example}</pre>
+                  </div>
+                </details>
+              )}
+            </>
+          )}
+          {story && report && (
+            <>
+              {tab === 'plot' && (
+                <Plot
+                  view={plotView}
+                  change={setPlotView}
+                  openThreads={openThreads}
+                  {...{
+                    dirty,
+                    story,
+                    source: workingSource,
+                    bundle,
+                    report,
+                    edit,
+                    en,
+                    ask,
+                    play,
+                    jump,
+                    write,
+                  }}
+                />
+              )}
+              {tab === 'map' && (
+                <MapView
+                  mode={mapMode}
+                  setMode={setMapMode}
+                  bookId={id}
+                  {...{
+                    active,
+                    select,
+                    source,
+                    edit,
+                    report,
+                    story,
+                    write,
+                    manage,
+                    en,
+                    jump,
+                    play,
+                  }}
+                />
+              )}
+              {tab === 'management' && (
+                <Management
+                  bookId={id}
+                  syncVersion={syncVersion}
+                  editing={pendingReview}
+                  mark={markReview}
+                  leave={leaveReview}
+                  revision={file.revision}
+                  {...{ url, story, report, en, active, select, play, write, map, dirty }}
+                />
+              )}
+              {tab === 'play' && (
+                <Lab
+                  bookId={id}
+                  {...{ story, route, en, dirty, ask, write }}
+                  initialSeed={seed}
+                  record={(line) => {
+                    edit(insertTest(source, line))
+                    open('audit')
+                  }}
+                />
+              )}
+              {tab === 'audit' && (
+                <RouteAudit
+                  base={file.source}
+                  {...{ source, story, report, en, seed, setSeed, play, write, map, jump }}
+                />
+              )}
+              {tab === 'publish' &&
+                (report.truncated ||
+                  report.issues.length > 0 ||
+                  report.contradictions.length > 0 ||
+                  story.scenes.some((s) => !s.blocks.some((b) => b.text.trim())) ||
+                  report.unseen.length > 0 ||
+                  report.untested.length > 0 ||
+                  report.scenarios.some((test) => !test.ok)) && (
+                  <div className="rounded-xl border p-3 text-sm" role="status">
+                    {en
+                      ? 'Check coverage and test results before publishing.'
+                      : 'Confira a cobertura e os testes antes de publicar.'}
+                    <Button variant="link" onClick={() => open('audit')}>
+                      {en ? 'See audit' : 'Ver auditoria'}
                     </Button>
                   </div>
                 )}
-                {visual ? (
-                  <PassageEditor
-                    bookId={id}
-                    images={bookImages(bundle)}
-                    {...{ story, source: workingSource, empty: !source, edit, en, active, select }}
-                    examples={() => show('examples')}
-                    play={() => play([])}
-                  />
-                ) : (
-                  <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_16rem]">
-                    <Textarea
-                      ref={editor}
-                      spellCheck={false}
-                      aria-label={en ? 'Ghost Script source' : 'Fonte Ghost Script'}
-                      className="min-h-[52vh] field-sizing-fixed font-mono text-sm leading-6"
-                      placeholder={
-                        en
-                          ? 'Start with a passage or load the example.'
-                          : 'Crie uma passagem ou abra o exemplo.'
-                      }
-                      value={source}
-                      onChange={(e) => edit(e.target.value)}
-                    />
-                    <Assistant
-                      {...{ source, story: source ? story : undefined, edit, bundle, en }}
-                    />
-                  </div>
-                )}
-                {!visual && (
-                  <details>
-                    <summary className="cursor-pointer">
-                      {en ? 'Language guide' : 'Guia da linguagem'}
-                    </summary>
-                    <div className="my-3 space-y-2 text-sm">
-                      <p>
-                        {en
-                          ? 'Each passage starts with :: followed by its unique ID and title.'
-                          : 'Cada passagem começa com :: seguido do ID e do título. A primeira é o início.'}
-                      </p>
-                      <p>
-                        {en
-                          ? 'Use + for a repeatable choice, * for a single use, and @finish for an ending. A fourth field, in double quotes, adds Markdown before the next scene.'
-                          : 'Use + para uma escolha repetível, * para uso único e @finish para encerrar. A seta aponta para o ID do destino. Após a primeira barra vem a condição e após a segunda vêm os efeitos. Depois da terceira, use aspas duplas para a nota de chegada em Markdown.'}
-                      </p>
-                      <p>{en ? 'Minimal example' : 'Exemplo sem variáveis'}</p>
-                      <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3">
-                        {templates.classic}
-                      </pre>
-                      <p>{en ? 'With conditions and effects' : 'Com condições e efeitos'}</p>
-                      <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3">{example}</pre>
-                    </div>
-                  </details>
-                )}
-              </>
-            )}
-            {story && report && (
-              <>
-                {tab === 'plot' && (
-                  <Plot
-                    {...{
-                      dirty,
-                      story,
-                      source: workingSource,
-                      bundle,
-                      report,
-                      edit,
-                      en,
-                      ask,
-                      play,
-                      jump,
-                      write,
-                    }}
-                  />
-                )}
-                {tab === 'map' && (
-                  <MapView
-                    tree={tree}
-                    setTree={setTree}
-                    bookId={id}
-                    {...{
-                      active,
-                      select,
-                      source,
-                      edit,
-                      report,
-                      story,
-                      write,
-                      manage,
-                      en,
-                      jump,
-                      play,
-                    }}
-                  />
-                )}
-                {tab === 'management' && (
-                  <Management
-                    bookId={id}
-                    syncVersion={syncVersion}
-                    editing={pendingReview}
-                    mark={markReview}
-                    leave={leaveReview}
-                    revision={file.revision}
-                    {...{ url, story, report, en, active, select, play, write, map, dirty }}
-                  />
-                )}
-                {tab === 'play' && (
-                  <Lab
-                    bookId={id}
-                    {...{ story, route, en, dirty, ask, write }}
-                    initialSeed={seed}
-                    record={(line) => {
-                      edit(insertTest(source, line))
-                      open('audit')
-                    }}
-                  />
-                )}
-                {tab === 'audit' && (
-                  <div className="space-y-4">
-                    <p>
-                      {en
-                        ? 'States · passages · choices · endings'
-                        : 'Estados · passagens · escolhas · finais'}
-                    </p>
-                    <p className="font-serif text-2xl">
-                      {report.states} · {Object.keys(report.routes).length}/{story.scenes.length} ·{' '}
-                      {report.choices}/{report.choices + report.untested.length} ·{' '}
-                      {report.endings.length}/{story.scenes.filter((s) => s.end).length}
-                    </p>
-                    <p>
-                      {en ? 'Seed' : 'Semente'} {seed} ·{' '}
-                      {report.truncated
-                        ? en
-                          ? 'Partial search'
-                          : 'Busca parcial'
-                        : en
-                          ? 'Search completed'
-                          : 'Busca concluída'}
-                    </p>
-                    <form
-                      className="flex items-center gap-2"
-                      onSubmit={(e) => {
-                        e.preventDefault()
-                        setSeed(Number(new FormData(e.currentTarget).get('seed')))
-                        setRoute([])
-                      }}
-                    >
-                      <Input
-                        name="seed"
-                        aria-label={en ? 'Seed' : 'Semente'}
-                        type="number"
-                        min={0}
-                        max={4294967295}
-                        defaultValue={seed}
-                        required
-                      />
-                      <Button type="submit">{en ? 'Run with seed' : 'Testar com semente'}</Button>
-                    </form>
-                    <Regression
-                      base={file.source}
-                      {...{ source, en, seed }}
-                      run={(path, n) => {
-                        setSeed(n)
-                        play(path)
-                      }}
-                    />
-                    {report.contradictions.map((c) => (
-                      <p key={c} className="text-destructive">
-                        {en ? 'Contradictory condition' : 'Condição contraditória'} · {c}
-                      </p>
-                    ))}
-                    {report.scenarios.map((s) => (
-                      <p key={s.id}>
-                        {s.ok ? '✓' : '×'} {s.id} · {s.actual} → {s.to}
-                      </p>
-                    ))}
-                    {report.issues.map((i) => (
-                      <div key={i.at + i.reason}>
-                        <Button variant="outline" onClick={() => play(i.path)}>
-                          {i.at} · {i.reason} ▶
-                        </Button>
-                        <Button variant="link" onClick={() => write(i.at)}>
-                          {en ? 'Edit passage' : 'Editar passagem'}
-                        </Button>
-                      </div>
-                    ))}
-                    <p>
-                      {en ? 'Unseen' : 'Não visitadas'} ·{' '}
-                      {report.unseen.length
-                        ? report.unseen.map((id) => (
-                            <Button variant="link" key={id} onClick={() => map(id)}>
-                              {id}
-                            </Button>
-                          ))
-                        : '—'}
-                    </p>
-                    <p>
-                      {en ? 'Untested choices, lines' : 'Escolhas sem teste, linhas'} ·{' '}
-                      {report.untested.length
-                        ? report.untested.map((line) => (
-                            <Button variant="link" key={line} onClick={() => jump(line)}>
-                              {line}
-                            </Button>
-                          ))
-                        : '—'}
-                    </p>
-                  </div>
-                )}
-                {tab === 'publish' &&
-                  (report.truncated ||
-                    report.issues.length > 0 ||
-                    report.unseen.length > 0 ||
-                    report.untested.length > 0 ||
-                    report.scenarios.some((test) => !test.ok)) && (
-                    <div className="rounded-xl border p-3 text-sm" role="status">
-                      {en
-                        ? 'Check coverage and test results before publishing.'
-                        : 'Confira a cobertura e os testes antes de publicar.'}
-                      <Button variant="link" onClick={() => open('audit')}>
-                        {en ? 'See audit' : 'Ver auditoria'}
-                      </Button>
-                    </div>
-                  )}
-                {tab === 'publish' && (
-                  <Publication
-                    openLayout={openLayout}
-                    artScope={artScope}
-                    select={chooseScope}
-                    {...{ bundle, source, story, edit, en, report, busy, request }}
-                  />
-                )}
-              </>
-            )}
-          </>
-        )
+              {tab === 'publish' && (
+                <Publication
+                  openLayout={openLayout}
+                  artScope={artScope}
+                  select={chooseScope}
+                  {...{ bundle, source, story, edit, en, busy, request }}
+                />
+              )}
+            </>
+          )}
+        </>
       )}
     </div>
   )

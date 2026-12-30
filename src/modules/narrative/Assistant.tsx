@@ -1,3 +1,5 @@
+import { ChoiceAvailability, type Availability } from './ChoiceAvailability'
+import { formatExit } from '../../../narrative/authoring'
 import { GuidedSelect } from './Help'
 import { useState } from 'react'
 import { Button, Input, Textarea } from '@/components'
@@ -21,7 +23,7 @@ export function Assistant({
   const [transition, transitionTo] = useState('jump')
   const [local, setLocal] = useState(false)
   const [repeat, setRepeat] = useState(false)
-  const [once, setOnce] = useState(false)
+  const [availability, setAvailability] = useState<Availability>({ once: false })
   const [from, select] = useState('')
   const [to, target] = useState('')
   const [manualId, name] = useState('')
@@ -69,12 +71,14 @@ export function Assistant({
         origin.line,
         end - 1 - origin.line,
         ...part,
-        (once ? '* ' : '+ ') +
-          label +
-          ' -> ' +
-          (transition === 'return' ? '@return' : (transition === 'call' ? '@call ' : '') + dest) +
-          (condition || effects ? ' | ' + condition : '') +
-          (effects ? ' | ' + effects : ''),
+        formatExit({
+          ...availability,
+          label,
+          to: transition === 'return' ? '@return' : dest,
+          call: transition === 'call',
+          when: condition,
+          effects,
+        }),
       )
       next = lines.join('\n')
     } else if (isScene)
@@ -141,10 +145,12 @@ export function Assistant({
         />
       )}
       {isChoice && (
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={once} onChange={(e) => setOnce(e.target.checked)} />
-          {en ? 'Use once' : 'Uma única vez'}
-        </label>
+        <ChoiceAvailability
+          value={availability}
+          change={setAvailability}
+          effects={effects}
+          en={en}
+        />
       )}
       {isChoice && origin && (
         <GuidedSelect

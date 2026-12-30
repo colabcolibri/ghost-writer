@@ -1,4 +1,4 @@
-import { draftsFor, removeIfUnchanged, type LocalDraft } from './drafts'
+import { resumableDraft, draftsFor, removeIfUnchanged, type LocalDraft } from './drafts'
 import type { Suggestion } from './Proposal'
 import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 
@@ -13,7 +13,8 @@ export function download(name: string, text: string | Blob) {
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
-type FileState = { source: string; revision: string }
+type EditState = { source: string; proposalId?: string; restored: boolean }
+type FileState = { source: string; revision: string; snapshotHash?:string; gitWarning?:string }
 export function useNarrative(
   id: string,
   title: string,
@@ -25,27 +26,65 @@ export function useNarrative(
   const prefix = 'gw:draft:' + url
   const [session] = useState(() => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'))
   const key = prefix + ':' + session
+  const [editingId, setEditingId] = useState<string>()
+  const [restored, setRestored] = useState(false)
   const [proposal, suggest] = useState<Suggestion>()
-  const undo = useRef<string[]>([]),
-    redo = useRef<string[]>([])
+  const undo = useRef<EditState[]>([]),
+    redo = useRef<EditState[]>([])
+  const [attempt, retry] = useState(0)
   const [file, setFile] = useState<FileState>()
   const [source, setSource] = useState('')
   const [drafts, setDrafts] = useState<LocalDraft[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const editingProposal =
+    !!proposal && proposal.id === editingId && file?.revision === proposal.revision
+  function storeCopy(text: string, revision: string, proposalId?: string) {
+    localStorage.setItem(
+      key,
+      JSON.stringify({ revision, proposalId, source: text, time: Date.now() }),
+    )
+    try {
+      sessionStorage.setItem(prefix, key)
+    } catch {
+      /* still accessible in recovery */
+    }
+  }
   useEffect(() => {
     const abort = new AbortController()
     fetch(url, { signal: abort.signal })
       .then(async (res) => {
         if (!res.ok) throw Error(res.statusText)
         const data: FileState & { proposal?: Suggestion } = await res.json()
+        if (abort.signal.aborted) return
         suggest(data.proposal)
         setFile(data)
         setSource(data.source)
         try {
           const found = draftsFor(localStorage, prefix, data.source)
           setDrafts(found.drafts)
-          if (found.damaged) setError('Há um rascunho local ilegível.')
+          let previous: string | null = null
+          try {
+            previous = sessionStorage.getItem(prefix)
+          } catch {
+            /* manual recovery only */
+          }
+          const draft = resumableDraft(found.drafts, previous, data.revision, data.proposal?.source)
+          if (draft && !found.damaged) {
+            storeCopy(draft.source, data.revision, draft.proposalId)
+            setEditingId(draft.proposalId)
+            if (draft.key !== key) removeIfUnchanged(localStorage, draft)
+            undo.current = [{ source: data.source, restored: false }]
+            setSource(draft.source)
+            setRestored(true)
+            setDrafts(found.drafts.filter((d) => d !== draft))
+          }
+          if (found.damaged)
+            setError(
+              en
+                ? 'One browser copy is unreadable.'
+                : 'Não foi possível ler uma das cópias deste navegador.',
+            )
         } catch {
           setError('Não foi possível ler o rascunho local.')
         }
@@ -54,15 +93,15 @@ export function useNarrative(
         if (!abort.signal.aborted) setError(String(e))
       })
     return () => abort.abort()
-  }, [url, prefix])
+  }, [url, prefix, attempt])
   const [syncVersion, synced] = useState(0)
   const current = useRef({ file, protected: false })
   useLayoutEffect(() => {
     current.current = {
       file,
-      protected: busy || pendingReview || drafts.length > 0 || source !== file?.source,
+      protected: busy || pendingReview || source !== file?.source,
     }
-  }, [file, source, busy, pendingReview, drafts])
+  }, [file, source, busy, pendingReview])
   const wasBusy = useRef(agentBusy)
   useEffect(() => {
     const finished = wasBusy.current && !agentBusy
@@ -106,6 +145,56 @@ export function useNarrative(
       window.removeEventListener('focus', refresh)
     }
   }, [agentBusy, url, en])
+  async function accept(withEdits = false) {
+    if (
+      !proposal ||
+      !file ||
+      busy ||
+      pendingReview ||
+      (withEdits ? !editingProposal : source !== file.source && source !== proposal.source)
+    )
+      return false
+    setBusy(true)
+    setError('')
+    try {
+      const response = await fetch(
+        url + (withEdits ? '?acceptEdited=' : '?accept=') + encodeURIComponent(proposal.id),
+        {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ revision: file.revision, edited: withEdits ? source : undefined }),
+        },
+      )
+      if (response.status === 409)
+        throw Error(
+          en
+            ? 'The proposal or book changed. Reload to compare.'
+            : 'A proposta ou a obra mudou. Reabra para comparar as versões.',
+        )
+      if (!response.ok)
+        throw Error(
+          en
+            ? 'Could not save. Reload to verify.'
+            : 'Falha ao salvar. Reabra para conferir a versão salva.',
+        )
+      const saved: FileState = await response.json()
+      setFile(saved)
+      if (!withEdits) setSource(saved.source)
+      setEditingId(undefined)
+      setRestored(false)
+      suggest(undefined)
+      synced((v) => v + 1)
+      undo.current = []
+      redo.current = []
+      afterSave(saved)
+      return true
+    } catch (e) {
+      setError(String(e))
+      return false
+    } finally {
+      setBusy(false)
+    }
+  }
   async function review(remove = false) {
     try {
       const response = await fetch(
@@ -121,29 +210,50 @@ export function useNarrative(
       if (!response.ok) throw Error('Não foi possível consultar a proposta.')
       const data = await response.json()
       suggest(data.proposal)
-      setError(!remove && !data.proposal ? 'Nenhuma proposta pendente.' : '')
+      setError(
+        !remove && !data.proposal
+          ? en
+            ? 'No pending proposal.'
+            : 'Nenhuma proposta pendente.'
+          : '',
+      )
+      return data.proposal?.id as string | undefined
     } catch (e) {
       setError(String(e))
     }
   }
-  function edit(text: string) {
+  const snapshot = { source, proposalId: editingId, restored }
+  function edit(text: string, fromProposal?: string) {
     if (source === text) return
-    undo.current = [...undo.current.slice(-49), source]
+    undo.current = [...undo.current.slice(-49), snapshot]
     redo.current = []
-    return change(text)
+    return change(text, fromProposal ?? editingId)
   }
-  function change(text: string) {
+  function change(text: string, fromProposal?: string) {
+    setEditingId(text === file?.source ? undefined : fromProposal)
     setSource(text)
     try {
-      if (text === file?.source && !busy) localStorage.removeItem(key)
-      else
-        localStorage.setItem(
-          key,
-          JSON.stringify({ revision: file?.revision, source: text, time: Date.now() }),
-        )
+      if (text === file?.source && !busy) {
+        setRestored(false)
+        localStorage.removeItem(key)
+      } else if (file) storeCopy(text, file.revision, fromProposal)
       return true
     } catch {
       setError('Rascunho local indisponível. Salve a obra.')
+    }
+  }
+  function afterSave(saved: FileState) {
+    try {
+      const latest = JSON.parse(localStorage.getItem(key) ?? 'null')
+      if (!latest) return
+      if (latest.source === saved.source) localStorage.removeItem(key)
+      else storeCopy(latest.source, saved.revision)
+    } catch {
+      setError(
+        en
+          ? 'Saved. Browser copy could not be updated.'
+          : 'Livro salvo. Não foi possível atualizar a cópia local.',
+      )
     }
   }
   async function request(mode: 'save' | 'print' | 'html' | 'hosted' | 'zip') {
@@ -172,16 +282,9 @@ export function useNarrative(
       if (!res.ok) throw Error(body.error)
       if (mode === 'save') {
         setFile(body)
-        try {
-          const raw = localStorage.getItem(key)
-          if (raw) {
-            const latest = JSON.parse(raw)
-            if (latest.source === source) localStorage.removeItem(key)
-            else localStorage.setItem(key, JSON.stringify({ ...latest, revision: body.revision }))
-          }
-        } catch {
-          setError('Obra salva. Não foi possível limpar o rascunho local.')
-        }
+        setRestored(false)
+        setEditingId(undefined)
+        afterSave(body)
       } else download(id + (mode === 'print' ? '-A5' : '') + '.html', body.html)
     } catch (e) {
       setError(String(e))
@@ -191,38 +294,55 @@ export function useNarrative(
   }
   return {
     url,
+    retry: () => {
+      setError('')
+      retry((n) => n + 1)
+    },
     source,
     proposal,
+    accept,
     syncVersion,
     review,
     undo: undo.current.length
       ? () => {
-          redo.current.push(source)
-          change(undo.current.pop()!)
+          redo.current.push(snapshot)
+          const state = undo.current.pop()!
+          setRestored(state.restored)
+          change(state.source, state.proposalId)
         }
       : undefined,
     redo: redo.current.length
       ? () => {
-          undo.current.push(source)
-          change(redo.current.pop()!)
+          undo.current.push(snapshot)
+          const state = redo.current.pop()!
+          setRestored(state.restored)
+          change(state.source, state.proposalId)
         }
       : undefined,
     edit,
+    preview(text: string, proposalId?: string) {
+      if (text === source) return
+      edit(text, proposalId)
+      setRestored(text !== file?.source)
+    },
     request,
     error,
     busy,
     file,
-    drafts,
-    skip: () => setDrafts([]),
+    drafts: drafts.filter((d) => d.source !== file?.source),
+    restored,
+    editingProposal,
     resume: (draft: LocalDraft) => {
-      if (edit(draft.source)) {
+      if (!file || busy || pendingReview || source !== file.source) return
+      if (edit(draft.source, draft.proposalId)) {
+        setRestored(true)
         try {
           removeIfUnchanged(localStorage, draft)
+          setDrafts((found) => found.filter((d) => d !== draft))
         } catch {
-          setError('A cópia anterior foi mantida.')
+          setError(en ? 'Previous copy retained.' : 'A cópia anterior foi mantida.')
         }
       }
-      setDrafts([])
     },
     discard: (draft: LocalDraft) => {
       try {

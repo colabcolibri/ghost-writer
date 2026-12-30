@@ -1,3 +1,5 @@
+import { useManuscript } from '../agent/ManuscriptContext'
+import { TextQuote } from 'lucide-react'
 import { CommandMenu } from '@ghost/ui/base'
 import {
   Bold,
@@ -26,6 +28,7 @@ export function MarkdownField({
   en,
   field,
   id,
+  scene,
   arrival = false,
   small = false,
   placeholder,
@@ -34,6 +37,7 @@ export function MarkdownField({
   onChange: (text: string) => void
   label: string
   bookId: string
+  scene?: { id: string; title: string }
   arrival?: boolean
   images: string[]
   en: boolean
@@ -42,6 +46,8 @@ export function MarkdownField({
   small?: boolean
   placeholder?: string
 }) {
+  const { attach } = useManuscript()
+  const [excerpt, select] = useState('')
   const local = useRef<HTMLTextAreaElement>(null)
   const ref = field ?? local
   const hint = useId()
@@ -152,6 +158,28 @@ export function MarkdownField({
               </Button>
             ),
           )}
+        {scene && !preview && (
+          <Button
+            size="sm"
+            variant="ghost"
+            type="button"
+            onMouseDown={(e) => e.preventDefault()}
+            onClick={() => {
+              const el = ref.current
+              const text = el?.value.slice(el.selectionStart, el.selectionEnd)
+              attach({ id: scene.id, title: scene.title, text: text?.trim() ? text : undefined })
+            }}
+          >
+            <TextQuote />
+            {excerpt.trim()
+              ? en
+                ? 'Quote selection'
+                : 'Citar trecho'
+              : en
+                ? 'Ask about scene'
+                : 'Citar cena'}
+          </Button>
+        )}
         <Button
           type="button"
           variant="ghost"
@@ -181,6 +209,10 @@ export function MarkdownField({
             (small ? 'min-h-24 md:text-base' : 'min-h-56 md:text-lg')
           }
           {...{ value, placeholder }}
+          onSelect={(e) => {
+            const el = e.currentTarget
+            select(el.value.slice(el.selectionStart, el.selectionEnd))
+          }}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
             if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey) return

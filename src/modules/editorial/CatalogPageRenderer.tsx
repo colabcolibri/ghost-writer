@@ -155,6 +155,7 @@ export function CatalogPageRenderer({
   return (
     <article
       style={{ backgroundColor: paperColor }}
+      data-ghost-doc-sheet="true"
       className="book-page editorial-sheet bg-paper dark:!bg-paper text-paper-foreground mx-auto flex h-[21cm] w-[14.8cm] max-w-full flex-col justify-between overflow-hidden rounded-sm border px-[1.8cm] py-[1.7cm]"
     >
       {/* Top: Copyright & Editorial Credits */}

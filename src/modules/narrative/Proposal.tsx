@@ -1,76 +1,84 @@
+import { SceneChanges } from './SceneChanges'
 import { Button } from '@/components'
 import { download } from './useNarrative'
 export type Suggestion = { source: string; summary: string; revision: string; id: string }
 export function Proposal({
+  editing,
   proposal,
   base,
   en,
-  stale,
+  blocked,
+  busy,
+  error,
   apply,
+  tryDraft,
   dismiss,
 }: {
+  editing: boolean
   proposal: Suggestion
   base: string
   en: boolean
-  stale: boolean
+  blocked: string
+  busy: boolean
+  error: string
   apply: () => void
+  tryDraft?: () => void
   dismiss: () => void
 }) {
-  return (
-    <details className="space-y-3 rounded-xl border p-4">
-      <summary>
-        {en ? 'Coauthor proposal' : 'Proposta do coautor'} · {proposal.summary}
-      </summary>
-      <Diff base={base} next={proposal.source} en={en} />
-      {stale && (
-        <p>
-          {en ? 'Source differs from the original revision.' : 'A fonte mudou desde a proposta.'}
-        </p>
-      )}
-      <div className="flex flex-wrap gap-2">
-        <Button disabled={stale} onClick={apply}>
-          {en ? 'Try as draft' : 'Testar no rascunho'}
-        </Button>
-        <Button variant="outline" onClick={() => download('proposta.ghost', proposal.source)}>
-          {en ? 'Download' : 'Baixar'}
-        </Button>
-        <Button variant="ghost" onClick={dismiss}>
-          {en ? 'Dismiss' : 'Descartar proposta'}
-        </Button>
-      </div>
-    </details>
-  )
-}
-
-export function Diff({ base, next, en }: { base: string; next: string; en: boolean }) {
-  const a = base.split('\n'),
-    b = next.split('\n')
-  let start = 0,
-    end = 0
-  while (start < a.length && a[start] === b[start]) start++
-  while (
-    end < Math.min(a.length, b.length) - start &&
-    a[a.length - 1 - end] === b[b.length - 1 - end]
-  )
-    end++
+  const same = base === proposal.source
   return (
     <>
-      <p>
-        {en ? 'Changes from line' : 'Alterações a partir da linha'} {start + 1}
-      </p>
-      <div className="wrap-anywhere font-mono text-sm">
-        <pre className="whitespace-pre-wrap bg-red-500/10">
-          {a
-            .slice(start, a.length - end)
-            .map((l) => '- ' + l)
-            .join('\n')}
-        </pre>
-        <pre className="whitespace-pre-wrap bg-green-500/10">
-          {b
-            .slice(start, b.length - end)
-            .map((l) => '+ ' + l)
-            .join('\n')}
-        </pre>
+      <div className="space-y-4 text-sm">
+        <div className="flex flex-wrap gap-2 sticky top-0 z-10 py-2 bg-card">
+          <Button disabled={busy || !!blocked} onClick={apply}>
+            {same
+              ? en
+                ? 'Mark as applied'
+                : 'Marcar como aplicada'
+              : en
+                ? 'Accept and save'
+                : 'Aceitar e salvar'}
+          </Button>
+          {!same && tryDraft && !blocked && (
+            <Button variant="outline" disabled={busy} onClick={tryDraft}>
+              {en ? 'Edit before accepting' : 'Editar antes de aceitar'}
+            </Button>
+          )}
+          <Button
+            disabled={busy}
+            variant="outline"
+            onClick={() => download('proposta.ghost', proposal.source)}
+          >
+            {en ? 'Download' : 'Baixar proposta'}
+          </Button>
+          <Button disabled={busy || editing} variant="ghost" onClick={dismiss}>
+            {en ? 'Decline' : 'Recusar proposta'}
+          </Button>
+        </div>
+        <p className="rounded-lg bg-muted p-3">
+          {blocked ||
+            (same
+              ? en
+                ? 'Already saved. This clears the pending proposal.'
+                : 'O texto já está salvo. Confirme para encerrar a proposta.'
+              : en
+                ? 'Accepting saves the entire proposal. Find your previous manuscript in Saved versions.'
+                : 'Ao aceitar, você salva a proposta inteira. O texto anterior fica em Versões salvas.')}
+        </p>
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
+        <p className="whitespace-pre-wrap wrap-anywhere">{proposal.summary}</p>
+        {!same && (
+          <SceneChanges
+            base={base}
+            next={proposal.source}
+            en={en}
+            label={en ? 'Coauthor suggestion' : 'Sugestão do coautor'}
+          />
+        )}
       </div>
     </>
   )

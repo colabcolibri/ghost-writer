@@ -104,6 +104,8 @@ export function Management({
     acts.set(key, progress)
     return { scene, stage, count, problems, info }
   })
+  const hasActs = acts.size > 1 || !acts.has('')
+  const showActs = hasActs || act !== '-'
   const approved = rows.filter((s) => s.stage === 'approved').length
   const current = rows.find((r) => r.scene === selected)!
   const titles: Record<string, string> = {
@@ -143,7 +145,7 @@ export function Management({
       const data = await res.json()
       if (!res.ok) throw Error(data.error)
       load(data)
-      warn('')
+      warn(data.gitWarning ?? '')
       mark(false)
     } catch (e) {
       warn(String(e))
@@ -156,18 +158,25 @@ export function Management({
       <div className="space-y-2 rounded-xl border bg-muted/20 p-4">
         <h2 className="font-serif text-xl">{en ? 'Editorial progress' : 'Progresso editorial'}</h2>
         <p className="text-sm">
-          {scenes.length} {en ? 'passages' : 'passagens'} ·{' '}
+          {scenes.length} {en ? 'scenes' : 'cenas'} ·{' '}
           {rows.reduce((n, r) => n + r.count, 0).toLocaleString(en ? 'en' : 'pt-BR')}{' '}
           {en ? 'words' : 'palavras'} · {scenes.filter((s) => s.end).length}{' '}
-          {en ? 'endings' : 'finais'} · {rows.filter((r) => r.problems.length).length}{' '}
-          {en ? 'with alerts' : 'com alertas'}{' '}
+          {scenes.filter((s) => s.end).length === 1
+            ? en
+              ? 'ending'
+              : 'final'
+            : en
+              ? 'endings'
+              : 'finais'}{' '}
+          · {rows.filter((r) => r.problems.length).length} {en ? 'with alerts' : 'com alertas'}{' '}
           {report.truncated && (en ? '· Partial search' : '· Busca parcial')}
         </p>
         {board && !dirty && (
           <>
             <div className="flex items-center gap-3">
               <progress
-                className="min-w-0 flex-1 accent-primary"
+                aria-label={en ? 'Approved scenes' : 'Cenas aprovadas'}
+                className="min-w-0 flex-1 h-2 rounded-full overflow-hidden [&::-webkit-progress-bar]:bg-muted [&::-webkit-progress-value]:bg-primary [&::-moz-progress-bar]:bg-primary"
                 value={approved}
                 max={rows.length}
               />
@@ -176,13 +185,15 @@ export function Management({
                 {Math.floor((100 * approved) / rows.length)}%
               </span>
             </div>
-            <div className="flex flex-wrap gap-3 text-xs">
-              {Array.from(acts, ([key, v]) => (
-                <span key={key}>
-                  {key || (en ? 'No act' : 'Sem ato')} · {v.approved}/{v.count}
-                </span>
-              ))}
-            </div>
+            {hasActs && (
+              <div className="flex flex-wrap gap-3 text-xs">
+                {Array.from(acts, ([key, v]) => (
+                  <span key={key}>
+                    {key || (en ? 'No act' : 'Sem ato')} · {v.approved}/{v.count}
+                  </span>
+                ))}
+              </div>
+            )}
           </>
         )}
         {dirty && (
@@ -206,26 +217,33 @@ export function Management({
           </Button>
         </div>
       )}
-      <div className="grid items-end gap-3 md:grid-cols-3">
-        <Input
-          aria-label={en ? 'Search reviews' : 'Buscar nas revisões'}
-          placeholder={en ? 'Title, text, ID or note' : 'Título, texto, ID ou nota'}
-          value={query}
-          onChange={(e) => search(e.target.value)}
-        />
-        <GuidedSelect
-          ariaLabel={en ? 'Act' : 'Ato'}
-          help={en ? 'Limit the list by act.' : 'Filtre a lista sem perder a passagem selecionada.'}
-          value={act}
-          onValueChange={group}
-          options={[
-            { value: '-', label: en ? 'All acts' : 'Todos os atos' },
-            ...Array.from(acts.keys(), (key) => ({
-              value: key || '@none',
-              label: key || (en ? 'No act' : 'Sem ato'),
-            })),
-          ]}
-        />
+      <div
+        className={'grid items-end gap-3 ' + (showActs ? '@2xl:grid-cols-3' : '@2xl:grid-cols-2')}
+      >
+        <label className="space-y-1 text-xs font-medium">
+          {en ? 'Find a scene' : 'Buscar cena'}
+          <Input
+            aria-label={en ? 'Search reviews' : 'Buscar nas revisões'}
+            placeholder={en ? 'Title, text, ID or note' : 'Título, texto, ID ou nota'}
+            value={query}
+            onChange={(e) => search(e.target.value)}
+          />
+        </label>
+        {showActs && (
+          <GuidedSelect
+            ariaLabel={en ? 'Act' : 'Ato'}
+            help={en ? 'Limit the list by act.' : 'Filtre a lista sem perder a cena selecionada.'}
+            value={act}
+            onValueChange={group}
+            options={[
+              { value: '-', label: en ? 'All acts' : 'Todos os atos' },
+              ...Array.from(acts.keys(), (key) => ({
+                value: key || '@none',
+                label: key || (en ? 'No act' : 'Sem ato'),
+              })),
+            ]}
+          />
+        )}
         <GuidedSelect
           ariaLabel={en ? 'Review filter' : 'Filtro de revisão'}
           help={
@@ -236,18 +254,23 @@ export function Management({
           value={filter}
           onValueChange={show}
           options={[
-            { value: '-', label: en ? 'All passages' : 'Todas as passagens' },
+            { value: '-', label: en ? 'All scenes' : 'Todas as cenas' },
             ...Object.entries(titles)
               .slice(board && !dirty ? 0 : 4)
               .map(([value, label]) => ({ value, label })),
           ]}
         />
       </div>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <ScrollArea className="max-h-[32rem] rounded-xl border p-2">
+      <div className="grid items-start gap-4 @2xl:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <ScrollArea className="max-h-56 @2xl:max-h-[32rem] rounded-xl border p-2">
           <p className="p-2 text-xs text-muted-foreground">
             {matches.length} / {rows.length}
           </p>
+          {!matches.length && (
+            <p className="text-sm p-2">
+              {en ? 'No scenes match the filters.' : 'Nenhuma cena corresponde aos filtros.'}
+            </p>
+          )}
           {matches.map(({ scene: s, count, stage, problems }) => (
             <button
               key={s.id}
@@ -258,7 +281,7 @@ export function Management({
                 if (s !== selected) leave(() => select(s.id))
               }}
             >
-              {s.title} <small>· {s.id}</small>
+              <span className="font-medium">{s.title}</span>
               <span className="block text-xs opacity-80">
                 {[
                   count + (en ? ' words' : ' palavras'),
@@ -272,12 +295,10 @@ export function Management({
           ))}
         </ScrollArea>
         <div className="min-w-0 space-y-3 rounded-xl border p-4">
-          <h3 className="break-words font-serif text-xl">
-            {selected.title} · {selected.id}
-          </h3>
+          <h3 className="break-words font-serif font-semibold text-xl">{selected.title}</h3>
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="outline" onClick={() => leave(() => write(selected.id))}>
-              {en ? 'Edit passage' : 'Editar passagem'}
+              {en ? 'Edit scene' : 'Editar cena'}
             </Button>
             <Button size="sm" variant="outline" onClick={() => leave(() => map(selected.id))}>
               {en ? 'View on map' : 'Ver no mapa'}
@@ -353,8 +374,8 @@ function ReviewForm({
       {info?.stale && (
         <p role="status">
           {en
-            ? 'Changed since review. Check this passage again.'
-            : 'Alterada após revisão. Confira a passagem novamente.'}
+            ? 'Changed since review. Check this scene again.'
+            : 'Alterada após revisão. Confira a cena novamente.'}
         </p>
       )}
       <fieldset disabled={saving} className="space-y-3">
@@ -368,8 +389,8 @@ function ReviewForm({
           options={options}
           help={
             en
-              ? 'Human approval covers this passage. Retest connected scenes separately.'
-              : 'Aprovação humana desta passagem. Confira também as cenas conectadas. A revisão não altera o texto do leitor.'
+              ? 'Human approval covers this scene. Retest connected scenes separately.'
+              : 'Aprovação humana desta cena. Confira também as cenas conectadas. A revisão não altera o texto do leitor.'
           }
         />
         <label className="block">

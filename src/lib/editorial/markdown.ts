@@ -1,3 +1,5 @@
+import { highlightPattern } from '@ghost/docs'
+
 export type IllustrationMode = 'inline' | 'left' | 'right' | 'opening' | 'full-page'
 export type IllustrationSize = 'sm' | 'md' | 'lg'
 export type TextAlign = 'left' | 'center' | 'right'
@@ -62,6 +64,7 @@ export function splitMarkdownParagraphs(content: string): string[] {
 
 export function stripMarkdownFormatting(text: string): string {
   return text
+    .replace(new RegExp(highlightPattern.source, 'g'), '$<highlight>')
     .replace(/\\-/g, '-')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1')
     .replace(/\*\*\*((?:[^*]|\*(?!\*\*))+)\*\*\*/g, '$1')

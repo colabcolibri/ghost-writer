@@ -22,7 +22,7 @@ export function gamebookPdf(
   const model = printTemplate(pageTemplate)
   const margin = mm(model.margin)
   const top = mm(printBodyInsetMm)
-  const { sections, unseen, untested } = paperEdition(story, options)
+  const { sections, variants, unseen, untested } = paperEdition(story, options)
   const layout = resolveBookLayout(config)
   const en = story.lang === 'en'
   const pdf = new jsPDF({
@@ -155,6 +155,7 @@ export function gamebookPdf(
   return {
     pages: pdf.getNumberOfPages(),
     index,
+    variants,
     unseen,
     untested,
     bytes: () => Buffer.from(pdf.output('arraybuffer')),

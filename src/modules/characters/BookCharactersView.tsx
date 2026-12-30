@@ -1,7 +1,13 @@
+import { characterTarget, portrait, referenceAsset, suggestedPortrait } from '@/lib/character-images'
+import { useCharacterReferences } from '@/hooks/use-character-references'
+import { PortraitSuggestion } from './PortraitSuggestion'
+import type { LibraryTarget } from '@/lib/library-target'
+import { CatalogActions } from '../library/CatalogActions'
+import { saveEntry,type UpdateCatalog } from '@/lib/catalog-repository'
 import { EntryReviewButton } from '../review/EntryReviewButton'
 import { CatalogSearch } from '@/components/CatalogSearch'
 import { catalogSearch } from '@/lib/catalog-search'
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   BookOpen,
   Eye,
@@ -11,11 +17,9 @@ import {
   Pencil,
   Plus,
   Sparkles,
-  Trash2,
   Users,
 } from 'lucide-react'
 import {
-  AppConfirmDialog,
   AppImageLightbox,
   AppSectionHeader,
   Badge,
@@ -34,7 +38,6 @@ import {
   getBookKindModule,
   resolveEntityKind,
 } from '@/lib/book-kind-modules'
-import { bookRepository } from '@/lib/book-repository'
 import { buildCharacterMap } from '@/lib/character-detector'
 import { cn } from '@ghost/ui/base'
 import { CharacterAppearancesList } from '@/modules/characters/CharacterAppearancesList'
@@ -47,27 +50,27 @@ interface BookCharactersViewProps {
   bundle: BookBundle
   focusedCharacterId: string | null
   onFocusCharacter: (characterId: string | null) => void
-  onUpdateCharacters: (characters: CharacterProfile[]) => Promise<void>
+  onUpdateCharacters: UpdateCatalog
   onJumpToLocation: (chapterId: string, paragraphIndex?: number) => void
 }
 
 function CharacterAvatar({
-  bookId,
+  target,
   character,
   size = 'md',
   onClick,
 }: {
-  bookId: string
+  target: LibraryTarget
   character: CharacterProfile
   size?: 'sm' | 'md' | 'lg'
   onClick?: () => void
 }) {
-  const firstRef = character.avatarImage || character.referenceImages?.[0]
+  const firstRef = portrait(character)
   const sizeClass =
     size === 'lg' ? 'size-14 text-lg' : size === 'sm' ? 'size-8 text-xs' : 'size-10 text-sm'
 
   if (firstRef) {
-    const src = `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(firstRef)}`
+    const src = referenceAsset(target, firstRef).url
     const img = (
       <img
         src={src}
@@ -148,16 +151,10 @@ export function BookCharactersView({
   const [editorOpen, setEditorOpen] = useState(false)
   const [editingCharacter, setEditingCharacter] = useState<CharacterProfile | null>(null)
   const [dossierOpen, setDossierOpen] = useState(false)
-  const [confirmDeleteChar, setConfirmDeleteChar] = useState<CharacterProfile | null>(null)
-  const [availableRefs, setAvailableRefs] = useState<BookAsset[]>([])
+  const references = useCharacterReferences(bookId, bundle.collection?.id)
+  const refsFor = (c: CharacterProfile | null) => c?.scope === 'collection' ? references.shared : references.book
+  const targetFor = (c: CharacterProfile) => characterTarget(c, bookId, bundle.collection?.id)
   const [lightbox, setLightbox] = useState<BookAsset | null>(null)
-
-  useEffect(() => {
-    void bookRepository
-      .listReferences(bookId)
-      .then(setAvailableRefs)
-      .catch(() => {})
-  }, [bookId])
 
   const characterMap = useMemo(
     () =>
@@ -198,25 +195,15 @@ export function BookCharactersView({
     setEditorOpen(true)
   }
 
-  async function handleSaveCharacter(saved: CharacterProfile, isEdit: boolean) {
-    if (isEdit) {
-      await onUpdateCharacters(characters.map((c) => (c.id === saved.id ? saved : c)))
-    } else {
-      await onUpdateCharacters([...characters, saved])
-      onFocusCharacter(saved.id)
-    }
-  }
-
-  async function handleDeleteCharacter(char: CharacterProfile) {
-    const next = characters.filter((c) => c.id !== char.id)
-    await onUpdateCharacters(next)
-    if (focusedCharacterId === char.id) {
-      onFocusCharacter(next[0]?.id || null)
-    }
-    setConfirmDeleteChar(null)
+  async function handleSaveCharacter(saved: CharacterProfile) {
+    await onUpdateCharacters(saveEntry(saved))
+    onFocusCharacter(saved.id)
   }
 
   const selected = selectedEntry?.character || null
+  const suggestion = selected && !isNonFiction && suggestedPortrait(selected, refsFor(selected))
+  const avatar = selected && portrait(selected)
+  const selectedTarget = selected ? targetFor(selected) : bookId
   const selectedEntityKind = selected ? resolveEntityKind(selected, bookKind) : null
   const selectedEntityMeta = selectedEntityKind ? ENTITY_KIND_OPTIONS[selectedEntityKind] : null
   const introducedChapter = selected?.introducedInChapterId
@@ -302,7 +289,7 @@ export function BookCharactersView({
                         )}
                       >
                         <div className="flex min-w-0 items-center gap-3">
-                          <CharacterAvatar bookId={bookId} character={character} size="md" />
+                          <CharacterAvatar target={targetFor(character)} character={character} size="md" />
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <p className="truncate text-sm font-medium">{character.name}</p>
@@ -358,21 +345,10 @@ export function BookCharactersView({
                   <div className="flex flex-wrap items-start justify-between gap-4">
                     <div className="flex min-w-0 items-center gap-4">
                       <CharacterAvatar
-                        bookId={bookId}
+                        target={selectedTarget}
                         character={selected}
                         size="lg"
-                        onClick={
-                          selected.avatarImage || selected.referenceImages?.[0]
-                            ? () => {
-                                const fileName =
-                                  selected.avatarImage || selected.referenceImages![0]
-                                setLightbox({
-                                  name: fileName,
-                                  url: `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`,
-                                })
-                              }
-                            : undefined
-                        }
+                        onClick={avatar ? () => setLightbox(referenceAsset(selectedTarget, avatar)) : undefined}
                       />
                       <div className="min-w-0 space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
@@ -396,7 +372,7 @@ export function BookCharactersView({
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                       <Button
                         variant="outline"
                         size="sm"
@@ -415,17 +391,19 @@ export function BookCharactersView({
                         <Pencil className="size-3.5" />
                         {t('common.edit')}
                       </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-muted-foreground hover:text-destructive size-8"
-                        title={t('common.delete')}
-                        onClick={() => setConfirmDeleteChar(selected)}
-                      >
-                        <Trash2 className="size-3.5" />
-                      </Button>
+                      <CatalogActions entry={selected} collectionId={bundle.collection?.id} update={onUpdateCharacters} removed={()=>onFocusCharacter(null)} />
                     </div>
                   </div>
+
+                  {suggestion && (
+                    <PortraitSuggestion
+                      key={selected.id}
+                      image={suggestion}
+                      shared={selected.scope === 'collection'}
+                      preview={() => setLightbox(suggestion)}
+                      link={() => handleSaveCharacter({ ...selected, avatarImage: suggestion.name })}
+                    />
+                  )}
 
                   {selected.summary && (
                     <p className="text-foreground/85 text-sm leading-relaxed">{selected.summary}</p>
@@ -648,14 +626,14 @@ export function BookCharactersView({
                               const fileName = selected.avatarImage!
                               setLightbox({
                                 name: fileName,
-                                url: `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`,
+                                url: referenceAsset(selectedTarget, fileName).url,
                               })
                             }}
                             className="bg-muted/40 group overflow-hidden rounded-lg border transition-colors hover:border-primary cursor-pointer"
                             title={selected.avatarImage}
                           >
                             <img
-                              src={`/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(selected.avatarImage)}`}
+                              src={referenceAsset(selectedTarget, selected.avatarImage).url}
                               alt={selected.avatarImage}
                               className="aspect-[3/4] w-24 object-cover transition-transform group-hover:scale-[1.02]"
                             />
@@ -691,7 +669,7 @@ export function BookCharactersView({
                         {selected.referenceImages && selected.referenceImages.length > 0 && (
                           <div className="grid grid-cols-2 gap-3 pt-1 sm:grid-cols-3">
                             {selected.referenceImages.map((fileName) => {
-                              const refUrl = `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(fileName)}`
+                              const refUrl = referenceAsset(selectedTarget, fileName).url
                               return (
                                 <button
                                   key={fileName}
@@ -740,7 +718,7 @@ export function BookCharactersView({
         open={editorOpen}
         onOpenChange={setEditorOpen}
         character={editingCharacter}
-        availableRefs={availableRefs}
+        availableRefs={refsFor(editingCharacter)}
         defaultColorIndex={characters.length}
         bookKind={bookKind}
         chapters={bundle.meta.chapters}
@@ -751,6 +729,7 @@ export function BookCharactersView({
         open={dossierOpen}
         onOpenChange={setDossierOpen}
         bookId={bookId}
+        collectionId={bundle.collection?.id}
         character={selected}
         onEdit={(char) => {
           setDossierOpen(false)
@@ -765,22 +744,6 @@ export function BookCharactersView({
         description={t('inspector.castRefLightboxDesc')}
         imageUrl={lightbox?.url}
         alt={lightbox?.name}
-      />
-
-      <AppConfirmDialog
-        open={Boolean(confirmDeleteChar)}
-        onOpenChange={(open) => !open && setConfirmDeleteChar(null)}
-        title={t('inspector.castDeleteTitle')}
-        description={
-          confirmDeleteChar
-            ? t('inspector.castDeleteDesc', { name: confirmDeleteChar.name })
-            : ''
-        }
-        confirmLabel={t('common.delete')}
-        destructive
-        onConfirm={() => {
-          if (confirmDeleteChar) void handleDeleteCharacter(confirmDeleteChar)
-        }}
       />
     </div>
   )

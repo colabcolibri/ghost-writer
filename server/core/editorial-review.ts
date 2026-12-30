@@ -1,3 +1,6 @@
+import { withBookStructure } from '../../src/lib/book-structure.ts'
+import { editorialContext } from '../../src/lib/editorial-context.ts'
+import { collectionContext } from './collection-context.ts'
 import {researchLibrary} from './research.ts'
 import { normalizeProfiles, engineVersion } from '../../src/lib/evaluation/index.ts'
 import { overlapIndex, paragraphKeys } from './paragraph-overlap.ts'
@@ -126,7 +129,7 @@ async function summarize(file: string, root: string) {
   return summary
 }
 async function inspect(dir: string, id: string, collectionDir?: string) {
-  const meta: BookMetaFile = JSON.parse(await fs.readFile(path.join(dir, 'book.json'), 'utf8'))
+  const meta: BookMetaFile = withBookStructure(JSON.parse(await fs.readFile(path.join(dir, 'book.json'), 'utf8')))
   if (meta.id !== id) throw Error('Invalid volume')
   const notes = await readThreadsFile(dir)
   const counts = new Map<string, number>()
@@ -175,7 +178,7 @@ async function inspect(dir: string, id: string, collectionDir?: string) {
       meta.editorialProfiles,
       meta.nonfictionTaxonomy,
       await readBookEntities({ bookDir: dir, collectionDir }, meta.bookKind),
-      meta.agentContext,
+      editorialContext(meta.agentContext,await collectionContext(collectionDir)),
       chapters.map((c) => [c.id, c.revision, c.title, c.ready]),
     ]),
   )

@@ -1,76 +1,43 @@
+import { editorialContext } from '../../src/lib/editorial-context.ts'
+import { collectionContext } from './collection-context.ts'
 import { address, locateMemory, readPreferences } from './author-memory.ts'
 import { z } from 'zod'
 import { terms, relevance } from '../../src/lib/relevance.ts'
-import { readThreadsFile, type ThreadsFile } from './threads-service.ts'
+import { readThreadsFile } from './threads-service.ts'
 import { chapterRevision } from './chapter-revision.ts'
 
+import { select } from './editorial-events.ts'
+import { readNarrative } from './narrative.ts'
+import { compile } from '../../narrative/index.ts'
 export const memoryQuery = address.extend({
+  passageId: z.string().min(1).optional(),
   query: z.string().max(512).default(''),
 })
 type Query = z.output<typeof memoryQuery>
-function select(data: ThreadsFile, input: Query, scope: 'book' | 'collection') {
-  const words = terms(input.query)
-  const related = (loc: { bookId?: string; chapterId?: string }) =>
-    input.chapterId &&
-    input.chapterId === loc.chapterId &&
-    (scope === 'book' ? !loc.bookId || input.bookId === loc.bookId : input.bookId === loc.bookId)
-  const candidates: { kind: string; id: string; text: string; score: number; updated: string }[] = []
-  function add(kind: string, id: string, text: string, updated: string, linked: boolean) {
-    const score = relevance(words, text.slice(0, 2000))
-    if (words.size && !linked && !score && kind !== 'intentional') return
-    candidates.push({
-      kind,
-      id,
-      text: text.slice(0, 200),
-      updated,
-      score: score + (linked ? 10 : 0) + (kind === 'intentional' ? 3 : 0),
-    })
-  }
-  for (const i of data.issues)
-    if (i.status !== 'resolved')
-      add(i.status, i.id, i.title + ' · ' + i.description, i.updatedAt, i.locations.some(related))
-  for (const c of data.canon)
-    if (c.status === 'established')
-      add(
-        'canon',
-        c.id,
-        c.statement,
-        c.updatedAt,
-        !!related({ bookId: c.sourceBookId, chapterId: c.sourceChapterId }),
-      )
-  for (const th of data.threads)
-    if (!['abandoned', 'resolved'].includes(th.status)) {
-      const beat = th.beats.find(related)
-      add(
-        'thread',
-        th.id,
-        th.title + ' · ' + (beat?.summary ?? th.description ?? ''),
-        th.updatedAt,
-        !!beat,
-      )
-    }
-  candidates.sort((a, b) => b.score - a.score || (b.updated ?? '').localeCompare(a.updated ?? ''))
-  return {
-    scope,
-    matches: candidates.length,
-    items: candidates.slice(0, 5).map(({ kind, id, text }) => ({ kind, id, text })),
-  }
-}
 export async function editorialMemory(root: string, params: Query) {
   const input = memoryQuery.parse(params)
   const location = await locateMemory(root, input)
   const { bookDir, collectionDir, collectionId, meta, chapter, part } = location
+  let refs: string[] = []
+  if (input.passageId) {
+    if (input.chapterId) throw Error('Choose a chapter or a passage')
+    const story = compile((await readNarrative(bookDir)).source)
+    if (!story.scenes.some((s) => s.id === input.passageId)) throw Error('Unknown passage')
+    refs = story.expectations.flatMap((e) => (e.at === input.passageId && e.ref ? [e.ref] : []))
+  }
   const preferences = (await readPreferences(root, location))
     .filter((x) => x.text)
     .map(({ scope, text }) => ({
       scope,
       text: relevantLines(text, input.query, 280),
     }))
-  const context = meta.agentContext
-  const scopes = [select(await readThreadsFile(bookDir), input, 'book')]
-  if (collectionDir) scopes.push(select(await readThreadsFile(collectionDir), input, 'collection'))
+  const context = editorialContext(meta.agentContext, await collectionContext(collectionDir))
+  const scopes = [select(await readThreadsFile(bookDir), { ...input, refs }, 'book')]
+  if (collectionDir)
+    scopes.push(select(await readThreadsFile(collectionDir), { ...input, refs }, 'collection'))
   const memory = {
     bookId: meta.id,
+    passageId: input.passageId,
     collectionId,
     preferences,
     part: part && { id: part.id, title: part.title.slice(0, 100) },

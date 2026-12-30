@@ -1,3 +1,4 @@
+import { imageUrl } from '../../../src/lib/library-target.ts'
 import {assertCatalogTarget} from '../../core/catalog-policy.ts'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -101,7 +102,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     'gw_list_images',
     {
       title: 'Listar imagens do livro (assets e referências)',
-      description: 'Lista imagens disponíveis em assets/ e referencias/imagens/ (incluindo da coleção) para reaproveitar referências visuais.',
+      description: 'Lista imagens disponíveis em assets/ e referencias/imagens/ (incluindo da coleção). Para fichas compartilhadas consulte collectionReferences, inclusive quando houver uma imagem local com o mesmo nome. Use avatarImage e referenceImages com os nomes exatos.',
       inputSchema: { bookId: z.string().min(1) },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
@@ -112,11 +113,22 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
         const refsDir = path.join(loc.bookDir, 'referencias', 'imagens')
         const assets = await collectImagesRecursive(assetsDir, assetsDir, bookId, 'assets')
         let references = await collectImagesRecursive(refsDir, refsDir, bookId, 'references')
-        if (loc.collectionDir) {
+        if (loc.collectionDir && loc.collectionId) {
           const colRefsDir = path.join(loc.collectionDir, 'referencias', 'imagens')
-          const collectionRefs = await collectImagesRecursive(colRefsDir, colRefsDir, bookId, 'references')
+          const collectionReferences = await collectImagesRecursive(
+            colRefsDir,
+            colRefsDir,
+            { collectionId: loc.collectionId },
+            'references',
+          )
           const seen = new Set(references.map((r) => r.name))
-          references = [...references, ...collectionRefs.filter((r) => !seen.has(r.name))]
+          references = [
+            ...references,
+            ...collectionReferences
+              .filter((r) => !seen.has(r.name))
+              .map((r) => ({ ...r, scope: 'collection' as const })),
+          ]
+          return jsonResult({ assets, references, collectionReferences })
         }
         return jsonResult({ assets, references })
       } catch (err) {
@@ -132,7 +144,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
     {
       title: 'Gerenciar personagens ou conceitos (1 ou vários)',
       description:
-        'Mutação unificada para personagens (target="character") ou conceitos/práticas/casos (target="concept"): action="upsert" aceita 1 ficha ou um array em `items` (use `replaceAll: true` para substituir toda a lista); action="delete" remove por `id` (ou array de IDs).',
+        'Use somente para fichas locais. Para fichas da coleção, consulte gw_get_collection_characters e use gw_mutate_collection. Mutação unificada para personagens (target="character") ou conceitos/práticas/casos (target="concept"): action="upsert" aceita 1 ficha ou um array em `items` (use `replaceAll: true` para substituir toda a lista); action="delete" remove por `id` (ou array de IDs).',
       inputSchema: {
         target: z.enum(['character', 'concept']),
         action: z.enum(['upsert', 'delete']),
@@ -309,10 +321,7 @@ export function registerWorldTools(server: McpServer, booksRoot: string): void {
             ? await fs.readFile(path.resolve(sourcePath))
             : Buffer.from((base64Data || '').replace(/^data:image\/[a-zA-Z0-9.+-]+;base64,/, ''), 'base64')
           await fs.writeFile(targetPath, buffer)
-          const relativeUrl =
-            reqKind === 'assets'
-              ? `/api/books/${encodeURIComponent(bookId)}/assets/${encodeURIComponent(safeName)}`
-              : `/api/books/${encodeURIComponent(bookId)}/references/${encodeURIComponent(safeName)}`
+          const relativeUrl = imageUrl(bookId,reqKind,safeName)
           return { ok: true, fileName: safeName, kind: reqKind, url: relativeUrl, bytes: buffer.length }
         })
       } catch (err) {

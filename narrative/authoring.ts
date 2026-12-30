@@ -6,11 +6,13 @@ export type Exit = {
   to: string
   call: boolean
   once: boolean
+  markUsed?: boolean
+  effectsOnce?: boolean
   when: string
   effects: string
 }
 export function readExit(line: string): Exit {
-  const [link, when = '', effects = '', rawNote] = splitFields(line.trim().slice(2), '|')
+  const [link, when = '', effects = '', rawNote, repeat] = splitFields(line.trim().slice(2), '|')
   const [, label, call, to] = link.match(/^(.*?)\s*->\s*(@call\s+)?([\w.-]+|@return)$/) ?? [
     '',
     link,
@@ -27,18 +29,29 @@ export function readExit(line: string): Exit {
       note = rawNote
     }
   }
-  return { label, note, to, call: !!call, once: line.trim().startsWith('*'), when, effects }
+  return {
+    ...(repeat === 'mark-used' ? { markUsed: true } : {}),
+    ...(repeat === 'effects-once' ? { effectsOnce: true } : {}),
+    label,
+    note,
+    to,
+    call: !!call,
+    once: line.trim().startsWith('*'),
+    when,
+    effects,
+  }
 }
 export function formatExit(c: Exit) {
+  const repeat = c.once ? (c.markUsed ? 'mark-used' : '') : c.effectsOnce ? 'effects-once' : ''
+  const fields = [c.when, c.effects, c.note ? JSON.stringify(c.note) : '', repeat]
+  while (fields.length && !fields.at(-1)) fields.pop()
   return (
     (c.once ? '* ' : '+ ') +
     c.label +
     ' -> ' +
     (c.call ? '@call ' : '') +
     c.to +
-    (c.when || c.effects || c.note ? ' | ' + c.when : '') +
-    (c.effects || c.note ? ' | ' + c.effects : '') +
-    (c.note ? ' | ' + JSON.stringify(c.note) : '')
+    fields.map((field) => (field ? ' | ' + field : ' |')).join('')
   )
 }
 export function sections(source: string) {
@@ -122,6 +135,7 @@ export function linkPassage(
   to: string,
   label: string,
   note?: string,
+  availability: Pick<Exit, 'once' | 'markUsed' | 'effectsOnce'> = { once: false },
 ) {
   const node = sections(source).find((n) => n.id === from)
   if (!node || !label.trim() || /[|\r\n]/.test(label)) throw Error('Escolha inválida')
@@ -134,7 +148,15 @@ export function linkPassage(
   lines.splice(
     pos,
     0,
-    formatExit({ label: label.trim(), note, to, when: '', effects: '', once: false, call: false }),
+    formatExit({
+      label: label.trim(),
+      note,
+      to,
+      when: '',
+      effects: '',
+      ...availability,
+      call: false,
+    }),
   )
   return replaceRegion(source, node.start + 1, node.end, lines)
 }
@@ -176,7 +198,21 @@ export function setPlot(source: string, text: string) {
   return next
 }
 
-export function addMilestone(source: string, title: string, targets: string[]) {
+function milestoneLine(source: string, id: string) {
+  const lines = source.split(/\r?\n/)
+  const index = lines.findIndex(
+    (line) => line.trim().startsWith('@goal ') && splitFields(line.trim().slice(6), '|')[0] === id,
+  )
+  if (index < 0) throw Error('Marco inexistente.')
+  return { index, condition: splitFields(lines[index].trim().slice(6), '|')[3] }
+}
+
+export function addMilestone(
+  source: string,
+  title: string,
+  targets: string[],
+  existingId?: string,
+) {
   const story = compile(source)
   if (
     !title.trim() ||
@@ -185,24 +221,55 @@ export function addMilestone(source: string, title: string, targets: string[]) {
     targets.some((id) => !story.scenes.some((s) => s.id === id))
   )
     throw Error('Informe um título sem | e selecione ao menos uma cena.')
-  const at = story.scenes[0].line - 1
+  const previous = existingId ? milestoneLine(source, existingId) : undefined
+  const at = previous?.index ?? story.scenes[0].line - 1
   const ids = new Set(story.goals.map((g) => g.id))
   let i = 1
   while (ids.has('m' + i)) i++
-  const next = replaceRegion(source, at, at, [
-    '@goal m' + i + ' | ' + [...new Set(targets)].join(',') + ' | ' + title.trim(),
+  const next = replaceRegion(source, at, previous ? at + 1 : at, [
+    '@goal ' +
+      (existingId || 'm' + i) +
+      ' | ' +
+      [...new Set(targets)].join(',') +
+      ' | ' +
+      title.trim() +
+      (previous?.condition ? ' | ' + previous.condition : ''),
   ])
   compile(next)
   return next
 }
 
 export function removeMilestone(source: string, id: string) {
-  const lines = source.split(/\r?\n/)
-  const index = lines.findIndex(
-    (line) => line.trim().startsWith('@goal ') && splitFields(line.trim().slice(6), '|')[0] === id,
-  )
-  if (index < 0) throw Error('Marco inexistente.')
+  const { index } = milestoneLine(source, id)
   const next = replaceRegion(source, index, index + 1, [])
+  compile(next)
+  return next
+}
+
+export type ContinuityCheck = { target: string; guard: string; reason: string; reference?: string }
+
+export function readCheck(source: string, line: number) {
+  const raw = source.split(/\r?\n/)[line - 1]?.trim()
+  if (!raw?.startsWith('@expect ')) throw Error('Regra inexistente.')
+  const [target, guard, reason, reference] = splitFields(raw.slice(8), '|')
+  return { target, guard, reason, reference }
+}
+
+export function changeCheck(source: string, check: ContinuityCheck | null, line?: number) {
+  const story = compile(source)
+  if (line !== undefined && !story.expectations.some((rule) => rule.line === line))
+    throw Error('Regra inexistente.')
+  if (!check && !line) throw Error('Informe uma regra.')
+  const at = (line ?? story.scenes[0].line) - 1
+  const lines: string[] = []
+  if (check) {
+    const { target, guard, reason, reference } = check
+    const values = [target, guard, reason, ...(reference ? [reference] : [])]
+    if (values.some((v) => !v.trim() || /[\r\n]/.test(v) || splitFields(v, '|').length !== 1))
+      throw Error('Preencha os campos sem usar uma barra vertical como separador.')
+    lines.push('@expect ' + values.map((v) => v.trim()).join(' | '))
+  }
+  const next = replaceRegion(source, at, at + (line ? 1 : 0), lines)
   compile(next)
   return next
 }

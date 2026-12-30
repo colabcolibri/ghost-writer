@@ -1,5 +1,7 @@
+import { startConversation } from './conversation-history.ts'
+import { randomUUID } from 'node:crypto'
 import { composeTurn, turnContext } from './coauthor-harness.ts'
-import { INBOX_BATCH_SIZE } from '../../src/lib/agent-limits.ts'
+import { INBOX_BATCH_SIZE, RUN_LIMITS } from '../../src/lib/agent-limits.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import {
   ensureManagedMcpConfig,
@@ -30,6 +32,10 @@ export async function resolveScopedAgentEnv(
   return { cwd: scope.scopeDir, mcpUrl, mcpConfigPath, agyPluginName }
 }
 
+export function recoveryScope(root: string, bookId?: string) {
+  return bookId ? JSON.stringify(['ghost-writer', root, bookId]) : undefined
+}
+
 export async function handleBookAgentChatStream(
   req: IncomingMessage,
   res: ServerResponse,
@@ -37,6 +43,7 @@ export async function handleBookAgentChatStream(
     scopeBookId?: string
     skillId?: string
     runId?: string
+    turn?: unknown
     providerId: AgentProviderId
     model?: string
     prompt: string
@@ -46,16 +53,61 @@ export async function handleBookAgentChatStream(
   },
   opts: { booksRoot: string; mcpUrl: string },
 ): Promise<void> {
-  if (payload.scopeBookId && payload.context?.bookId && payload.scopeBookId !== payload.context.bookId)
+  if (
+    payload.scopeBookId &&
+    payload.context?.bookId &&
+    payload.scopeBookId !== payload.context.bookId
+  )
     throw Error('Book scope mismatch')
-  const extras = await turnContext(opts.booksRoot, payload.prompt, payload.context, payload.skillId)
-  return coreHandleAgentChatStream(req, res, payload, {
-    buildPrompt: (turn) => composeTurn(turn, extras, process.env.GW_MCP_MODE !== 'classic'),
-    ...opts,
-    inboxBookId: payload.scopeBookId ?? payload.context?.bookId,
-    inboxBatchSize: INBOX_BATCH_SIZE,
-    resolveScope: (root, url, bookId) => resolveScopedAgentEnv(root, url, payload.scopeBookId ?? bookId),
-  })
+  const book = payload.scopeBookId ?? payload.context?.bookId
+  if (!book) throw Error('Abra um livro antes de iniciar o Coautor.')
+  await resolveMcpBookScope(opts.booksRoot, book)
+  payload.runId ??= randomUUID()
+  const observe = startConversation(opts.booksRoot, book, payload)
+  try {
+    const extras = await turnContext(
+      opts.booksRoot,
+      observe.request,
+      payload.context,
+      payload.skillId,
+      observe.prior,
+    )
+    observe.saveReceipt(
+      'retrieval' in extras && extras.retrieval
+        ? {
+            ...extras.retrieval,
+            skill: extras.guide?.id,
+            focus: payload.context?.chapterTitle || payload.context?.activeViewLabel,
+            notes: extras.preferences?.map((p) => p.text),
+            editorial: extras.notes,
+            research: extras.research?.map((r) => r.question),
+          }
+        : { status: payload.context?.bookId ? 'unavailable' : 'paused', terms: [], items: [] },
+    )
+    await coreHandleAgentChatStream(req, res, payload, {
+      observe,
+      limits: RUN_LIMITS,
+      buildPrompt: (turn) => composeTurn(turn, extras, process.env.GW_MCP_MODE !== 'classic'),
+      ...opts,
+      recoveryScope: recoveryScope(opts.booksRoot, payload.scopeBookId ?? payload.context?.bookId),
+      inboxBookId: payload.scopeBookId ?? payload.context?.bookId,
+      inboxBatchSize: INBOX_BATCH_SIZE,
+      resolveScope: (root, url, bookId) =>
+        resolveScopedAgentEnv(root, url, payload.scopeBookId ?? bookId),
+    })
+    // Invalid providers and missing binaries return before an active run exists.
+    if (res.statusCode >= 400) {
+      observe({
+        type: 'error',
+        message: 'Não foi possível iniciar o coautor. Verifique a conexão.',
+      })
+      observe('closed')
+    }
+  } catch (error) {
+    observe({ type: 'error', message: error instanceof Error ? error.message : 'Falha no coautor' })
+    observe('closed')
+    throw error
+  }
 }
 
 export async function spawnBookSubtask(input: SpawnSubtaskInput) {

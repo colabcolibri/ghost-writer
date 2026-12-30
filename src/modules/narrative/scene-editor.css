@@ -1,0 +1,265 @@
+.scene-workspace,
+.scene-rail {
+  --ink: color-mix(in oklab, var(--foreground) 58%, #158579);
+  --wash: color-mix(in oklab, var(--ink) 9%, var(--card));
+}
+.scene-workspace {
+  max-width: 58rem;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+.game-scene-slot:not(:empty) {
+  flex: 1 1 0%;
+  display: flex;
+  border-top: 1px solid var(--border);
+}
+.game-scene-slot .scene-rail {
+  --ink: var(--library-ink);
+  --wash: color-mix(in srgb, var(--ink) 12%, transparent);
+  flex: 1;
+  min-width: 0;
+}
+.game-scene-slot :is(.outline-body, .outline-search) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+}
+.game-scene-slot .outline-content,
+.game-scene-slot .outline-scroll {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+}
+.game-scene-slot .scene-rail-head {
+  background: transparent;
+  padding: 0.65rem 0.3rem 0.25rem;
+}
+.game-scene-slot .outline-content {
+  padding-inline: 0;
+}
+.game-scene-slot .scene-number {
+  background: transparent;
+}
+.game-scene-slot .scene-link[aria-current] .scene-number {
+  color: var(--background);
+}
+.game-library:has(.scene-rail) .studio-home,
+.game-library:has(.scene-rail) .resources-title,
+.game-library:has(.scene-rail) .game-resources[data-expanded='false'] .resource-links,
+.game-library:not(:has(.scene-rail)) .resources-toggle {
+  display: none;
+}
+.game-library:has(.scene-rail) .game-resources {
+  max-height: min(45%, 15rem);
+  flex-shrink: 0;
+}
+.resources-toggle[aria-expanded='false'] svg {
+  transform: rotate(-90deg);
+}
+.game-library .resource-links {
+  min-height: 0;
+}
+.game-library:has(.scene-rail) .resource-links {
+  height: min(11.5rem, 28dvh);
+}
+.game-library .outline-search > div:first-child {
+  flex-shrink: 0;
+}
+@media (max-height: 34rem) {
+  .game-library:has(.scene-rail) .library-heading,
+  .game-library:has(.scene-rail) .scene-progress {
+    display: none;
+  }
+}
+.scene-workspace > .scene-rail .outline-body {
+  margin-top: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 1rem;
+}
+.scene-workspace > .scene-rail .outline-content {
+  max-height: 62dvh;
+}
+.scene-workspace > .scene-rail .outline-content > .h-full {
+  max-height: 50dvh;
+}
+.scene-rail-head {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  background: var(--wash);
+  color: var(--ink);
+  border-radius: 1rem 1rem 0 0;
+}
+.scene-progress {
+  height: 4px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  border-radius: 1rem;
+}
+.scene-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: currentColor;
+}
+.scene-act {
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
+  padding: 0.9rem 0.5rem 0.4rem;
+  overflow-wrap: anywhere;
+}
+.scene-link {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.7rem;
+  align-items: flex-start;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 0.65rem;
+}
+.scene-link:hover {
+  background: var(--wash);
+}
+.scene-number {
+  display: grid;
+  place-items: center;
+  min-width: 1.8rem;
+  height: 1.8rem;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  border-radius: 0.5rem;
+}
+.scene-link[aria-current] {
+  background: var(--wash);
+  color: var(--ink);
+  box-shadow: inset 3px 0 var(--ink);
+}
+.scene-link[aria-current] .scene-number {
+  background: var(--ink);
+  color: var(--card);
+  border-color: transparent;
+}
+.scene-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  align-items: center;
+}
+.scene-title {
+  color: var(--foreground);
+  font-size: clamp(1.65rem, 3.8cqi, 2.4rem);
+  line-height: 1.2;
+  font-weight: 600;
+  padding: 0 0.4rem;
+  margin-left: -0.4rem;
+  height: 1.6em;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+.scene-title:hover {
+  border-color: var(--border);
+}
+
+.scene-sheet {
+  padding: 0 clamp(0rem, 2cqi, 2rem) 4rem;
+}
+.scene-sheet :is(input, textarea, button, summary),
+.scene-sheet .scene-choices,
+.scene-sheet > div:first-child {
+  scroll-margin-top: calc(var(--studio-header, 4rem) + 1rem);
+}
+.scene-tools .scene-meta {
+  color: var(--ink);
+  letter-spacing: 0.07em;
+}
+.scene-shortcuts button {
+  width: 2rem;
+  padding: 0;
+}
+.scene-sheet #scene-prose {
+  background: var(--card);
+  min-height: clamp(12rem, 29dvh, 26rem);
+  line-height: 1.76;
+  padding: clamp(1rem, 3cqi, 2.2rem);
+}
+.scene-choices {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1.4rem;
+}
+.scene-choices h3 {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+}
+.scene-path {
+  background: var(--card);
+}
+.scene-path > div:first-child {
+  background: color-mix(in oklab, var(--ink) 5%, var(--card));
+}
+.scene-path > div:first-child > span {
+  background: var(--wash);
+  color: var(--ink);
+}
+.scene-path details[open] > summary svg {
+  transform: rotate(180deg);
+}
+.scene-back button {
+  padding: 0;
+  color: var(--muted-foreground);
+}
+@container (max-width:40rem) {
+  .scene-sheet {
+    padding-inline: 0;
+  }
+  .scene-path > div:first-child {
+    flex-wrap: wrap;
+  }
+  .scene-path > div:first-child > div {
+    min-width: 8rem;
+  }
+}
+@container (max-width:32rem) {
+  .game-toolbar nav {
+    flex: 1;
+    min-width: 7rem;
+  }
+  .studio-actions {
+    gap: 0;
+  }
+  .studio-actions > button:has(.sr-only) {
+    padding-inline: 0.4rem;
+  }
+}
+
+.scene-choices > div:first-child {
+  padding-right: 1.75rem;
+}
+@container (max-width:40rem) {
+  .scene-choices > div:first-child {
+    padding-right: 0;
+  }
+  .scene-tools .scene-shortcuts {
+    order: -1;
+  }
+  .scene-tools .scene-meta {
+    order: -2;
+    flex-grow: 1;
+  }
+  .scene-tools::before {
+    content: '';
+    flex-basis: 100%;
+    height: 0;
+  }
+  .scene-tools > button:last-of-type {
+    margin-left: auto;
+  }
+}

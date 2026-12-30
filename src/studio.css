@@ -1,10 +1,10 @@
 @media screen {
-  [data-slot="scroll-area-viewport"] { max-height: inherit; }
+  [data-slot="scroll-area-viewport"] { max-height: inherit; scrollbar-width: none; }
   [data-slot="scroll-area-thumb"] { background: color-mix(in srgb, currentColor 25%, transparent); }
   [data-slot="scroll-area-scrollbar"]:hover [data-slot="scroll-area-thumb"] {
     background: color-mix(in srgb, currentColor 55%, transparent);
   }
-  textarea, [role="menu"], [role="listbox"] {
+  textarea, :is([role="menu"], [role="listbox"]):not([data-slot="scroll-area-viewport"]) {
     scrollbar-width: thin;
     scrollbar-color: color-mix(in srgb, currentColor 35%, transparent) transparent;
   }
