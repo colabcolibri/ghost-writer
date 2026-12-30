@@ -1,4 +1,5 @@
-import { printParagraphs } from '../../narrative/print-layout.ts'
+import { proseSpans } from '../../narrative/prose.ts'
+import { printBlocks } from '../../narrative/print-layout.ts'
 import type { Effect, Guard, Story } from '../../narrative/runtime.ts'
 
 export function escape(text: string) {
@@ -28,6 +29,18 @@ function apply(story: Story, effects: Effect[]) {
       return verb + ' ' + e.id + (e.op === '=' ? ' como ' : ' em ') + value
     })
     .join(', ')
+}
+
+function plain(text: string) {
+  return printBlocks(text)
+    .map((b) =>
+      b.code
+        ? b.text
+        : proseSpans(b.text)
+            .map((s) => s.text)
+            .join(''),
+    )
+    .join('\n')
 }
 
 export function printBook(story: Story, title: string) {
@@ -79,7 +92,8 @@ export function printBook(story: Story, title: string) {
                 ' e os valores locais, reinicie os locais e vá para ' +
                 numbers.get(c.to)
               : numbers.get(c.to)) +
-          (c.effects.length ? ' (' + apply(story, c.effects) + ')' : '')
+          (c.effects.length ? ' (' + apply(story, c.effects) + ')' : '') +
+          (c.note ? ' · Ao chegar, leia antes do texto: ' + plain(c.note) : '')
         )
       })
       return (
@@ -88,7 +102,7 @@ export function printBook(story: Story, title: string) {
         ' · ' +
         escape(s.title) +
         '</h2><article>' +
-        [apply(story, s.effects), ...printParagraphs(text), ...choices, s.end ? '◆ Fim' : '']
+        [apply(story, s.effects), ...plain(text).split('\n'), ...choices, s.end ? '◆ Fim' : '']
           .filter(Boolean)
           .map((line) => '<p>' + escape(line) + '</p>')
           .join('') +

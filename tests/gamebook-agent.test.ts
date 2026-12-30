@@ -65,7 +65,14 @@ test('coauthor follows the saved format and preserves explicit skills, privacy a
     data,
     true,
   )
-  assert.match(prompt, /gw_narrative_propose/)
+  for (const name of [
+    'gw_narrative_propose',
+    'gw_narrative_save',
+    'gw_narrative_review',
+    'gw_narrative_export',
+  ]) {
+    assert.ok(prompt.includes(name))
+  }
   assert.doesNotMatch(prompt, /gw_propose_edit|gw_mutate_chapter|boca cheia de grampos/)
   assert.equal(
     (await turnContext(root, request, context, 'author-voice')).guide.id,
@@ -241,4 +248,232 @@ test('coauthor can page through return paths and review metadata for a saved sce
   assert.equal((await read('routes', 1)).nextOffset, 1)
   const routes = await read('routes', 10)
   assert.equal(routes.items.filter((i: { kind: string }) => i.kind === 'return').length, 2)
+})
+
+const blue = await readFile(new URL('../examples/o-banco-azul.ghost', import.meta.url), 'utf8')
+const editNote = {
+  summary: 'Ajustar aprendizado',
+  edits: [
+    {
+      find: '**Descrever deixa espaço para uma resposta.**',
+      replace: '**Escute** antes de concluir.',
+    },
+  ],
+}
+
+test('compact edits a single arrival, checks the exact candidate and preserves the previous book', async (t) => {
+  const { root, dir, save, connect } = await fixture(t)
+  const other = await createBook(root, { title: 'Outro', format: 'interactive' })
+  const { revision } = (await save(blue))!
+  const { load, call } = await connect(true)
+  const read = (mode: string, extra = {}) =>
+    load('gw_action', { name: 'gw_narrative', args: { mode, ...extra } })
+  const catalog = await load('gw_discover', { query: 'livro-jogo' })
+  for (const name of ['gw_narrative_save', 'gw_narrative_review']) {
+    assert.equal(catalog.items.find((x) => x.name === name).composable, false)
+    assert.ok((await call('gw_execute', { reads: [{ name }] })).isError)
+  }
+  const input = { revision, ...editNote }
+  const { candidateRevision } = await load('gw_action', {
+    name: 'gw_narrative_propose',
+    args: { ...input, dryRun: true },
+  })
+  const commit = (extra = {}) => ({
+    name: 'gw_narrative_save',
+    args: { ...input, candidateRevision, ...extra },
+  })
+  for (const extra of [
+    { bookId: other.id },
+    { candidateRevision: '0'.repeat(64) },
+    { dryRun: true },
+    { edits: [{ find: '**Descrever', replace: '**Narrar' }] },
+  ])
+    assert.ok((await call('gw_action', commit(extra))).isError)
+  assert.equal((await readNarrative(dir)).source, blue)
+  const updated = await load('gw_action', commit())
+  assert.equal(updated.saved, true)
+  assert.equal(updated.revision, candidateRevision)
+  assert.equal(
+    (await readNarrative(dir)).source,
+    blue.replace(editNote.edits[0].find, editNote.edits[0].replace),
+  )
+  assert.ok((await call('gw_action', commit())).isError)
+  assert.equal(
+    (await read('play', { path: [0] })).view.arrival,
+    '**Escute** antes de concluir. Marina contou o que viu. A explicação ainda cabe ao pai.',
+  )
+  assert.match((await read('play', { path: [1] })).view.arrival, /Uma pergunta/)
+  assert.match(
+    (await read('routes', { passageId: 'porta' })).items.find((e) => e.index === 0).note,
+    /Escute/,
+  )
+  assert.equal((await read('history')).items[0].revision, revision)
+  const old = await read('source', { historyRevision: revision })
+  assert.equal(old.source, blue)
+  assert.equal(old.savedRevision, candidateRevision)
+  assert.match(
+    (await read('play', { historyRevision: revision, path: [0] })).view.arrival,
+    /Descrever/,
+  )
+  assert.ok(
+    (
+      await call('gw_action', {
+        name: 'gw_narrative',
+        args: { mode: 'source', historyRevision: '../book.json' },
+      })
+    ).isError,
+  )
+})
+test('classic inspects pending edits without applying them and blocks direct saves with failing tests', async (t) => {
+  const { id: bookId, save, dir, connect } = await fixture(t)
+  const { revision } = (await save(blue))!
+  const { load, call } = await connect(false)
+  const read = (mode: string, extra = {}) => load('gw_narrative', { bookId, mode, ...extra })
+  const input = { bookId, revision, ...editNote }
+  const failing = { ...input, edits: [{ find: '0,0 | praca', replace: '0,0 | varanda' }] }
+  const check = await load('gw_narrative_propose', { ...failing, dryRun: true })
+  assert.deepEqual(check.failed, ['pergunta'])
+  assert.ok(
+    (await call('gw_narrative_save', { ...failing, candidateRevision: check.candidateRevision }))
+      .isError,
+  )
+  assert.equal((await read('proposal')).proposal, null)
+  const { id: proposalId, candidateRevision } = await load('gw_narrative_propose', input)
+  assert.equal((await read('proposal')).proposal.id, proposalId)
+  assert.equal((await read('proposal')).proposal.stale, false)
+  assert.equal((await read('audit', { proposalId })).revision, candidateRevision)
+  assert.match((await read('play', { proposalId, path: [0] })).view.arrival, /Escute/)
+  assert.ok((await call('gw_narrative_save', { ...input, candidateRevision })).isError)
+  assert.equal((await readNarrative(dir)).source, blue)
+  await save(blue + '\n')
+  assert.equal((await read('proposal')).proposal.stale, true)
+  assert.ok(
+    (
+      await call('gw_narrative', {
+        bookId,
+        mode: 'source',
+        proposalId: '80000000-0000-4000-8000-000000000000',
+      })
+    ).isError,
+  )
+})
+test('private review requires both versions and cannot approve a scene or leak into the story', async (t) => {
+  const { id: bookId, save, connect, dir, root } = await fixture(t)
+  await save(blue)
+  const other = await createBook(root, { title: 'Outra', format: 'interactive' })
+  const { load, call } = await connect(true)
+  const read = () =>
+    load('gw_action', { name: 'gw_narrative', args: { mode: 'review', passageId: 'porta' } })
+  const { revision, version } = await read()
+  const op = (extra = {}) => ({
+    name: 'gw_narrative_review',
+    args: {
+      bookId,
+      revision,
+      version,
+      id: 'porta',
+      stage: 'review',
+      note: 'Conferir a fala.',
+      ...extra,
+    },
+  })
+  for (const extra of [
+    { bookId: other.id },
+    { stage: 'approved' },
+    { id: 'missing' },
+    { note: 'a'.repeat(4001) },
+  ])
+    assert.ok((await call('gw_action', op(extra))).isError)
+  const saved = await load('gw_action', op())
+  assert.notEqual(saved.version, version)
+  assert.equal((await read()).items[0].note, 'Conferir a fala.')
+  assert.equal((await readNarrative(dir)).source, blue)
+  assert.ok((await call('gw_action', op({ note: '' }))).isError)
+  await save(blue.replace('Às quatro', 'Às cinco'))
+  assert.ok((await call('gw_action', op({ version: saved.version }))).isError)
+  assert.equal((await read()).items[0].stale, true)
+})
+
+test('agent checks the studio editions and only exports a local file on demand', async (t) => {
+  const { id: bookId, save, connect, root } = await fixture(t)
+  const prev = process.env.GW_DATA_DIR
+  process.env.GW_DATA_DIR = root
+  t.after(() => {
+    if (prev === undefined) delete process.env.GW_DATA_DIR
+    else process.env.GW_DATA_DIR = prev
+  })
+  const { revision } = (await save(blue))!
+  const { load, call } = await connect(false)
+  const tool = 'gw_narrative_export'
+  const args = { bookId, revision, format: 'pdf', limit: 1 }
+  const preview = await load(tool, args)
+  assert.ok(preview.pages > 0)
+  assert.equal(preview.index[0].id, 'porta')
+  assert.equal(preview.nextOffset, 1)
+  assert.equal(preview.exported, false)
+  assert.equal(preview.filePath, undefined)
+  await assert.rejects(readFile(path.join(root, 'exports')), { code: 'ENOENT' })
+  for (const format of ['html', 'proof', 'zip', 'hosted', 'pdf']) {
+    const result = await load(tool, { ...args, format, dryRun: false })
+    assert.equal(result.exported, true)
+    assert.ok(result.filePath.startsWith(path.join(root, 'exports') + path.sep))
+    const data = await readFile(result.filePath)
+    assert.equal(data.length, result.bytes)
+    if (format === 'pdf') assert.equal(data.subarray(0, 4).toString(), '%PDF')
+    else if (format === 'zip' || format === 'hosted')
+      assert.equal(data.subarray(0, 2).toString(), 'PK')
+    else assert.match(data.toString(), /<!doctype html>/i)
+  }
+  assert.ok((await call(tool, { ...args, revision: 'a'.repeat(64), dryRun: false })).isError)
+})
+
+test('agent pages rendered prose and graph without truncating Unicode or changing inherited state', async (t) => {
+  const { id: bookId, save, connect } = await fixture(t)
+  const prose = '🪶 Olá, {{nome}}! ' + 'Mais uma linha. '.repeat(400)
+  await save(
+    '@var nome = "Ana"\n@legacy nome\n@theme night\n:: inicio\n' +
+      prose +
+      '\n+ Sair -> fim\n:: fim\nTchau.\n@finish',
+  )
+  const { load, call } = await connect(false)
+  const read = (mode: string, extra = {}) => load('gw_narrative', { bookId, mode, ...extra })
+  const first = await read('plot', { limit: 1 })
+  assert.equal(first.theme, 'night')
+  assert.deepEqual(first.legacy, ['nome'])
+  assert.equal(first.nextOffset, 1)
+  assert.equal((await read('plot', { offset: first.nextOffset })).graph[0].id, 'fim')
+  let text = '',
+    offset = 0
+  do {
+    const result = await read('play', { prior: { nome: 'Rosa' }, offset, limit: offset ? 850 : 1 })
+    assert.equal(result.view.scene.blocks, undefined)
+    assert.equal(result.view.choices[0].to, 'fim')
+    if (!offset) assert.equal(result.view.text, '🪶')
+    text += result.view.text
+    offset = result.nextOffset
+  } while (offset !== null)
+  assert.equal(text, prose.trim().replace('{{nome}}', 'Rosa'))
+  assert.ok(
+    (await call('gw_narrative', { bookId, mode: 'play', prior: { inexistente: true } })).isError,
+  )
+})
+
+test('two agents cannot both replace an empty gamebook based on the same revision', async (t) => {
+  const { id: bookId, connect, dir } = await fixture(t)
+  const { load, call } = await connect(false)
+  const { revision } = await load('gw_narrative', { bookId, mode: 'overview' })
+  const inputs = await Promise.all(
+    [blue, story].map(async (source) => {
+      const args = { bookId, revision, source, summary: 'Primeira versão' }
+      const { candidateRevision } = await load('gw_narrative_propose', { ...args, dryRun: true })
+      return { ...args, candidateRevision }
+    }),
+  )
+  const results = await Promise.all(inputs.map((args) => call('gw_narrative_save', args)))
+  assert.equal(results.filter((r) => !r.isError).length, 1)
+  assert.match(JSON.stringify(results.find((r) => r.isError)?.content), /revision_conflict/)
+  assert.equal(
+    (await readNarrative(dir)).revision,
+    inputs[results.findIndex((r) => !r.isError)].candidateRevision,
+  )
 })

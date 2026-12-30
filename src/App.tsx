@@ -1,3 +1,4 @@
+import {ConnectionsDialog} from '@/modules/mcp/Connections'
 import {hasStudio} from '@/lib/manuscript'
 import {gamebookSection,sectionFrom} from '@/lib/writer-navigation'
 import { ChapterConflictDialog } from '@/modules/editor/ChapterConflictDialog'
@@ -159,6 +160,7 @@ function WriterApp() {
   const [focusedCharacterId, setFocusedCharacterId] = useState<string | null>(initialUrl.focusedChar)
   const [scrollSpyChapterId, setScrollSpyChapterId] = useState<string | null>(null)
   const [connectOpen,setConnectOpen]=useState(false)
+  const [mcpOpen, setMcpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [historyOpen, setHistoryOpen] = useState(false)
   const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0)
@@ -598,6 +600,7 @@ function WriterApp() {
     add(studio, t('history.title'), () => setHistoryOpen(true), 'git')
     add(studio, t('library.settings'), () => setSettingsOpen(true))
     add(studio, t('library.stylesheet'), () => navigate('/stylesheet'))
+    if(!isShowcase) add(studio, isEn ? 'MCP connections' : 'Conexões MCP', () => setMcpOpen(true))
     add(studio, isEn ? 'MCP Guide' : 'Guia MCP', () => window.open('/mcp-guide', '_blank', 'noopener,noreferrer'))
     for (const chapter of bundle.meta.chapters) {
       add(editor, chapter.title, () => handleSelectChapter(chapter.id))
@@ -693,7 +696,7 @@ function WriterApp() {
                 <span className="hidden sm:inline">{isEn ? 'Coauthor' : 'Coautor'}</span>
               </Button>}
               <div className="hidden sm:contents"><UpdateCheckerControl variant="badge" /></div>
-              <StudioHeaderMenu onAI={()=>{showAgent('chat');setConnectOpen(true)}}
+              <StudioHeaderMenu onConnections={isShowcase ? undefined : () => setMcpOpen(true)} onAI={()=>{showAgent('chat');setConnectOpen(true)}}
                 theme={theme}
                 onToggleTheme={toggleTheme}
                 onOpenSettings={() => setSettingsOpen(true)}
@@ -900,7 +903,9 @@ function WriterApp() {
       />
       </Suspense>}
 
+      {mcpOpen && <ConnectionsDialog bookId={bundle.meta.id} close={()=>setMcpOpen(false)}/>}
       <SettingsDialog
+        bookId={bundle.meta.id}
         open={settingsOpen}
         onOpenChange={setSettingsOpen}
         onSaved={() => {

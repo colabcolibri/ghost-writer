@@ -9,6 +9,7 @@ import {
   Play,
   BookUp,
 } from 'lucide-react'
+import learningExample from '../../../examples/o-banco-azul.ghost?raw'
 import longExample from '../../../examples/a-frequencia-das-aguas.ghost?raw'
 import { templates } from '../../../narrative/presets'
 import { example } from '../../../narrative/example'
@@ -41,7 +42,7 @@ export function studioSections(en: boolean) {
       icon: Play,
       tip: en
         ? 'Try the current draft as a reader. Go back to test another decision, or edit the scene you are reading.'
-        : 'Leia o rascunho como um jogador. Volte para testar outra decisão ou edite a cena que estiver lendo.',
+        : 'Escolha um caminho ou volte para testar outra decisão. Abra Ferramentas de teste para conferir variáveis e escolhas bloqueadas.',
     },
     audit: {
       label: en ? 'Audit' : 'Auditoria',
@@ -137,6 +138,11 @@ export function StoryExamples({
       en
         ? 'Start here · simple choices and two endings'
         : 'Para começar · escolhas simples e dois finais',
+    ],
+    [
+      'O banco azul',
+      learningExample,
+      en ? 'Arrival notes and Markdown' : 'Aprendizados por escolha e Markdown',
     ],
     [
       'A frequência das águas',

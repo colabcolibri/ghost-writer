@@ -1,3 +1,5 @@
+import { externalHint, registerExternalTools } from './tools/external.ts'
+import { gamebookHint } from './gamebook-instructions.ts'
 import { registerNarrativeTools } from './tools/narrative.ts'
 import { registerResearchTools } from './tools/research.ts'
 import { compactHint, registerCompact } from './compact.ts'
@@ -45,9 +47,10 @@ export interface McpDocsSnapshot {
 
 const SERVER_INSTRUCTIONS = [
   'Você está conectado ao Ghost Writer (Ateliê de Livros) via MCP local.',
-  'Se format=interactive, use gw://guide/gamebook, skill gamebook e gw_narrative. Para mudanças use gw_narrative_propose. Instruções sobre capítulos e formatação linear valem para obras lineares.',
+  gamebookHint,
+  externalHint,
   'Use o bookId em foco. Consulte gw_editorial_memory para decisões e contexto relevantes. Liste livros só se precisar localizar o alvo.',
-  'Use gw_search_book para localizar trechos exatos/literais e gw_get_chapter para ler apenas os capítulos necessários.',
+  'Em obras lineares use gw_search_book para localizar trechos exatos/literais e gw_get_chapter para ler apenas os capítulos necessários.',
   'Em livros de Não-Ficção, use gw_semantic_search para buscar por significado (em capítulos, conceitos e conhecimento/) e gw_vector_analysis para obter cobertura determinística de conceitos, conceitos descobertos e sobreposições entre capítulos antes de auditar.',
   'Em não ficção, consulte os tipos ativos em gw_get_book_overview. Use gw_get_concepts e target=concept. Para reconstruir do zero, extraia do manuscrito antes de confrontar o catálogo anterior. Revise regras herdadas. Não crie fichas individuais para participantes de exemplos.',
   'Para ajustar diretrizes de IA (voz, público, estilo visual, regras) ou a taxonomia estruturante de Não-Ficção, use gw_mutate_book (target: "agent_context" | "taxonomy").',
@@ -112,6 +115,8 @@ function registerAllModules(server: McpServer, booksRoot: string, onCategory?: (
   registerResearchTools(server, booksRoot)
   onCategory?.('Livro-jogo & Ghost Script')
   registerNarrativeTools(server, booksRoot)
+  onCategory?.('Conexões MCP externas')
+  registerExternalTools(server, booksRoot, scope)
   onCategory?.('Histórico Git')
   registerHistoryTools(server, booksRoot)
   onCategory?.('Subagentes em Paralelo')

@@ -16,6 +16,20 @@ You can also begin in **Plot**. Write the premise and define milestones. If the 
 
 ![Plot planner showing a required discovery and a route that misses it](images/gamebook-plot.png)
 
+## Write a scene in Markdown
+
+Use the formatting bar or type Markdown directly. Leave a blank line between blocks. **Preview** shows headings, emphasis, links, lists, tables, quotations, code, callouts and local images. Use `^[A short note]` for a numbered reference. **Play** evaluates the current path. Open **Test tools** for variables, hidden choices and route review.
+
+A **Callout** in the scene appears for everyone who reaches it. An **Arrival note** belongs to a choice. Add it when creating or editing that choice. It appears before the next scene’s prose and disappears on the next move. Notes in **Review** stay private. Try both opening choices in [O banco azul](../examples/o-banco-azul.ghost).
+
+In Ghost Script, add a fourth field such as `+ Wait -> reply | | | "Give the speaker **time** to respond."`. The numbered PDF separates arrivals with distinct notes. It centers inline images and converts tables to text rows.
+
+## Work with the coauthor
+
+Save your draft first. Try asking “Compare the two choices that lead to the kitchen and propose an arrival note for the second one.” The coauthor can replay the routes, inspect each note and check a proposal against the saved manuscript. Open **Check proposals** to review it.
+
+For a direct edit, explicitly ask the coauthor to apply and save the change. The previous text stays in saved versions. You can also ask for a private review note or a local PDF export. Approval and distribution stay with you. See the [MCP guide](../server/mcp/README.md#livro-jogo-e-ghost-script) for the tools.
+
 ## Try Ghost Script
 
 The visual editor and the code editor work on the same manuscript. In a blank gamebook, open **More tools → Show script**, paste this example and choose **Play**.

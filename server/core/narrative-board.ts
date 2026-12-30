@@ -11,7 +11,7 @@ const revision = z.string().regex(/^[0-9a-f]{64}$/)
 const fields = { stage: z.enum(stages), note: z.string().max(4000) }
 const record = z.object({ ...fields, updatedAt: z.string(), fingerprint: revision })
 const schema = z.record(key, record)
-const mutation = z.object({ ...fields, id: key, revision, version: revision }).strict()
+export const reviewMutation = z.object({ ...fields, id: key, revision, version: revision }).strict()
 const location = (dir: string) => path.join(dir, 'narrative.review.json')
 
 function fingerprints(story: Story) {
@@ -50,22 +50,25 @@ export async function reviewBoard(dir: string, story: Story) {
   return render(await load(dir), fingerprints(story))
 }
 export async function updateReview(dir: string, root: string, body: unknown) {
-  const input = mutation.parse(body)
-  return withWriteLock('book:' + root, async () => {
-    const file = await readNarrative(dir)
-    const data = await load(dir)
-    if (file.revision !== input.revision || data.version !== input.version) return null
-    const hashes = fingerprints(compile(file.source))
-    const fingerprint = hashes.get(input.id)
-    if (!fingerprint) throw Error('Passagem inexistente')
-    data.items[input.id] = {
-      stage: input.stage,
-      note: input.note,
-      updatedAt: new Date().toISOString(),
-      fingerprint,
-    }
-    const text = JSON.stringify(data.items, null, 2)
-    await writeText(location(dir), text)
-    return render({ ...data, version: chapterRevision(text) }, hashes)
-  })
+  return withWriteLock('book:' + root, () => updateReviewLocked(dir, body))
+}
+
+// MCP snapshots and Writer API updates use the same lock and optimistic checks.
+export async function updateReviewLocked(dir: string, body: unknown) {
+  const input = reviewMutation.parse(body)
+  const file = await readNarrative(dir)
+  const data = await load(dir)
+  if (file.revision !== input.revision || data.version !== input.version) return null
+  const hashes = fingerprints(compile(file.source))
+  const fingerprint = hashes.get(input.id)
+  if (!fingerprint) throw Error('Passagem inexistente')
+  data.items[input.id] = {
+    stage: input.stage,
+    note: input.note,
+    updatedAt: new Date().toISOString(),
+    fingerprint,
+  }
+  const text = JSON.stringify(data.items, null, 2)
+  await writeText(location(dir), text)
+  return render({ ...data, version: chapterRevision(text) }, hashes)
 }

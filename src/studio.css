@@ -238,3 +238,15 @@
     .cover-proof + [data-slot="tabs"] [data-slot="select-value"] { overflow: hidden; text-overflow: ellipsis; }
   }
 }
+
+.gamebook-print-preview .gw-prose > p {
+  margin: 0;
+  text-indent: var(--section-indent);
+}
+.gamebook-print-preview .gw-prose > p + p {
+  margin-top: var(--section-gap);
+}
+.gamebook-print-preview .gw-prose > p:first-child,
+.gamebook-print-preview .gw-prose > :is(h2,h3,h4,h5,aside) + p {
+  text-indent: var(--opening-indent);
+}

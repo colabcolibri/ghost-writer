@@ -11,7 +11,7 @@ export function gamebookPrompts(en: boolean) {
         ],
         [
           'Teach through story',
-          'Identify what the reader should understand. Check the book’s sources and propose a scene that lets them apply it and discover the consequences. Flag missing evidence.',
+          'Identify what the reader should understand. Check the book’s sources and propose a scene that lets them apply it and discover the consequences. If helpful, propose a short Markdown arrival note for one decision and replay both paths into the scene. Flag missing evidence.',
         ],
         [
           'Test the routes',
@@ -29,7 +29,7 @@ export function gamebookPrompts(en: boolean) {
         ],
         [
           'Ensinar pela história',
-          'Identifique o que o leitor precisa compreender. Confira as fontes da obra e proponha uma cena em que ele possa aplicar o conteúdo e descobrir as consequências. Sinalize lacunas nas fontes.',
+          'Identifique o que o leitor precisa compreender. Confira as fontes da obra e proponha uma cena em que ele possa aplicar o conteúdo e descobrir as consequências. Se fizer sentido, proponha uma nota de chegada curta em Markdown e teste as duas rotas que chegam à cena. Sinalize lacunas nas fontes.',
         ],
         [
           'Testar as rotas',

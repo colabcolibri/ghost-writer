@@ -1,0 +1,2 @@
+export const gamebookHint =
+  'Em format=interactive use gw://guide/gamebook, skill gamebook e gw_narrative (search para busca no texto). Teste Markdown e cartões em play com view.arrival. Valide edits ou source integral em gw_narrative_propose com dryRun e proponha por padrão. Só a pedido explícito salve com gw_narrative_save e candidateRevision, registre notas privadas com gw_narrative_review ou exporte localmente com gw_narrative_export. Preserve rascunhos e deixe a aprovação ao autor. Ferramentas de capítulos são para livros lineares.'

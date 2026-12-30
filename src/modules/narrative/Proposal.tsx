@@ -58,7 +58,7 @@ export function Diff({ base, next, en }: { base: string; next: string; en: boole
       <p>
         {en ? 'Changes from line' : 'Alterações a partir da linha'} {start + 1}
       </p>
-      <div className="max-h-96 overflow-auto font-mono text-sm">
+      <div className="wrap-anywhere font-mono text-sm">
         <pre className="whitespace-pre-wrap bg-red-500/10">
           {a
             .slice(start, a.length - end)

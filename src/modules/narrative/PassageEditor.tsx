@@ -6,7 +6,8 @@ import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
 import { AddChoice, PassageTools } from './PassageTools'
 import { GuidedSelect, Help } from './Help'
 import { useEffect, useState, useRef } from 'react'
-import { Button, Input, Textarea } from '@/components'
+import { MarkdownField } from './MarkdownField'
+import { Button, Input } from '@/components'
 import {
   movePassage,
   proseGroups,
@@ -46,6 +47,8 @@ function Field({
 }
 
 export function PassageEditor({
+  images,
+  bookId,
   story,
   source,
   empty,
@@ -56,6 +59,8 @@ export function PassageEditor({
   active,
   select,
 }: {
+  images: string[]
+  bookId: string
   story?: Story
   source: string
   empty: boolean
@@ -184,31 +189,34 @@ export function PassageEditor({
               />
             </div>
             {plain ? (
-              <Textarea
+              <MarkdownField
+                key={current.id}
                 id="scene-prose"
-                ref={proseField}
-                className="min-h-56 -mt-2 px-4 py-3 font-serif leading-relaxed md:text-lg"
+                field={proseField}
+                label={en ? 'Scene text' : 'Texto da cena'}
+                {...{ en, bookId, images }}
                 placeholder={
                   en
                     ? 'Write what the reader sees, hears or feels…'
                     : 'Escreva aqui o que o leitor vê, ouve ou sente…'
                 }
                 value={content}
-                onChange={(e) => write(e.target.value)}
+                onChange={write}
               />
             ) : (
               proseGroups(body).map((g, j, groups) => {
                 if (g.kind === 'text')
                   return (
-                    <Textarea
-                      key={j}
-                      aria-label={(en ? 'Text ' : 'Texto ') + j}
-                      className="min-h-20 font-serif md:text-lg"
+                    <MarkdownField
+                      key={current.id + ':' + j}
+                      {...{ en, bookId, images }}
+                      small
+                      label={(en ? 'Text ' : 'Texto ') + j}
                       value={g.text}
-                      onChange={(e) =>
+                      onChange={(value) =>
                         edit(
                           replaceRegion(source, start + g.start, start + g.end, [
-                            e.target.value.replace(/^([ \t]*)(?=@|::|[+*] )/gm, '$1\\'),
+                            value.replace(/^([ \t]*)(?=@|::|[+*] )/gm, '$1\\'),
                           ]),
                         )
                       }
@@ -410,6 +418,32 @@ export function PassageEditor({
                     </Button>
                   )}
                 </div>
+                <details
+                  className="rounded-lg bg-muted/40 px-3 py-2"
+                  open={c.note ? true : undefined}
+                >
+                  <summary className="cursor-pointer text-sm font-medium">
+                    {en ? 'Arrival note (optional)' : 'Nota de chegada (opcional)'}
+                  </summary>
+                  <p className="my-2 text-sm text-muted-foreground">
+                    {en
+                      ? 'Only readers who choose this path see the note before the next scene. Clear the text to remove it.'
+                      : 'Só quem fizer esta escolha verá o cartão antes do texto da próxima cena. Apague o conteúdo para remover a nota.'}
+                  </p>
+                  <MarkdownField
+                    small
+                    arrival
+                    {...{ en, bookId, images }}
+                    label={(en ? 'Arrival note ' : 'Nota de chegada ') + (j + 1)}
+                    placeholder={
+                      en
+                        ? 'What can readers learn from this decision?'
+                        : 'Que aprendizado essa decisão traz?'
+                    }
+                    value={c.note ?? ''}
+                    onChange={(note) => patch({ note })}
+                  />
+                </details>
                 <details open={!!(c.once || c.call || c.effects || c.when) || undefined}>
                   <summary className="cursor-pointer text-xs text-muted-foreground">
                     {en ? 'Choice rules (optional)' : 'Regras da escolha (opcional)'}

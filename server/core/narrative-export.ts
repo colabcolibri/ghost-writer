@@ -1,3 +1,4 @@
+import { readingStory } from '../../narrative/footnotes.ts'
 import { resolveBookLayout, printFamilies } from '../../src/lib/editorial/layout.ts'
 import { printTemplate, printBodyInsetMm } from '../../src/lib/editorial/page-model.ts'
 import type { BookLayoutConfig, PageTemplateId } from '../../src/types/book.ts'
@@ -35,13 +36,18 @@ export async function publish(
   }
   // Only trusted package files become executable. The manuscript is serialized data.
   const modules = await Promise.all(
-    ['runtime', 'icons', 'reader'].map(async (name) => {
-      const ts = await readFile(new URL('../../narrative/' + name + '.ts', import.meta.url), 'utf8')
-      return stripTypeScriptTypes(ts.replace(/^import .*$/gm, ''))
-    }),
+    ['../src/lib/editorial/markdown', 'prose', 'prose-dom', 'runtime', 'icons', 'reader'].map(
+      async (name) => {
+        const ts = await readFile(
+          new URL('../../narrative/' + name + '.ts', import.meta.url),
+          'utf8',
+        )
+        return stripTypeScriptTypes(ts.replace(/^import\s+[^'"]+?from\s+['"][^'"]+['"];?/gm, ''))
+      },
+    ),
   )
   const data = JSON.stringify([
-    { ...story, expectations: [], goals: [], scenarios: [], plot: [] },
+    { ...readingStory(story), expectations: [], goals: [], scenarios: [], plot: [] },
     chapterRevision(title + '\0' + source),
     title,
     await embedMedia(story, dir),
@@ -50,6 +56,7 @@ export async function publish(
     head +
     '<style>' +
     (await readFile(new URL('../../narrative/reader.css', import.meta.url), 'utf8')) +
+    (await readFile(new URL('../../narrative/prose.css', import.meta.url), 'utf8')) +
     '</style>' +
     '<div id="art" aria-hidden="true"></div><main></main><dialog aria-labelledby="panel-heading"></dialog><script type="module">' +
     modules.join('\n') +

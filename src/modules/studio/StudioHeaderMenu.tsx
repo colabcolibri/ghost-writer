@@ -1,5 +1,5 @@
 import { CommandMenu } from '@ghost/ui/base'
-import { ChevronDown, Languages, Moon, Palette, Server, Settings, Settings2, Sun } from 'lucide-react'
+import { ChevronDown, Languages, Moon, Palette, Plug, Server, Settings, Settings2, Sun } from 'lucide-react'
 import { Button } from '@/components'
 import type { ThemeMode } from '@/hooks/use-theme'
 import { useI18n } from '@/i18n'
@@ -10,6 +10,7 @@ interface StudioHeaderMenuProps {
   onAI: () => void
   onOpenSettings: () => void
   onOpenStylesheet: () => void
+  onConnections?: () => void
   onOpenMcpDocs?: () => void
 }
 
@@ -19,6 +20,7 @@ export function StudioHeaderMenu({
   onAI,
   onOpenSettings,
   onOpenStylesheet,
+  onConnections,
   onOpenMcpDocs,
 }: StudioHeaderMenuProps) {
   const { t, locale, setLocale } = useI18n()
@@ -42,6 +44,7 @@ export function StudioHeaderMenu({
               icon: <Settings2 />,
               run: onAI,
             },
+            onConnections && { label: isEn ? 'MCP connections' : 'Conexões MCP', icon: <Plug />, run: onConnections },
             { label: t('library.settings'), icon: <Settings />, run: onOpenSettings },
           ],
         },

@@ -1,3 +1,4 @@
+import { SceneProse } from './SceneProse'
 import { gamebookPrompts } from '@/lib/gamebook-prompts'
 import { Button } from '@/components'
 import manual from '../../../skills/gamebook/references/manual.md?raw'
@@ -12,8 +13,8 @@ export function CoauthorGuide({ en, dirty, passage, ask }: Props) {
             ? 'Save changes before asking about this draft.'
             : 'Salve as alterações antes de pedir uma leitura deste rascunho.'
           : en
-            ? 'These shortcuts prepare an editable message. Keep book context enabled. Check staged changes under Check proposals.'
-            : 'Os atalhos preparam uma mensagem editável. Mantenha o contexto do livro ativo. O coautor lê a versão salva. Confira alterações em Ver propostas.'}
+            ? 'These shortcuts prepare an editable message. Keep book context enabled. Review suggestions under Check proposals. Ask explicitly to save changes directly.'
+            : 'Os atalhos preparam uma mensagem editável. Mantenha o contexto do livro ativo. O coautor lê a versão salva. Confira sugestões em Ver propostas. Para salvar direto, peça isso na mensagem.'}
       </p>
       <div className="flex flex-wrap gap-2">
         {tasks.map(([label, request]) => (
@@ -39,28 +40,7 @@ export function CoauthorGuide({ en, dirty, passage, ask }: Props) {
         <summary className="cursor-pointer">
           {en ? 'Gamebook manual (Portuguese)' : 'Manual de coautoria e Ghost Script'}
         </summary>
-        <div className="mt-3 max-h-96 space-y-3 overflow-auto leading-relaxed">
-          {manual
-            .split(/(```[\s\S]*?```)/)
-            .flatMap((p) => (p.startsWith('```') ? [p] : p.split(/\n\n/)))
-            .map((p) => p.trim())
-            .filter(Boolean)
-            .map((part, i) =>
-              part.startsWith('#') ? (
-                <h3 key={i} className="font-serif text-xl">
-                  {part.replace(/^#+ /, '')}
-                </h3>
-              ) : part.startsWith('```') ? (
-                <pre className="whitespace-pre-wrap break-words rounded bg-muted p-3" key={i}>
-                  {part.replace(/^```\w*\n?|\n?```$/g, '')}
-                </pre>
-              ) : (
-                <p key={i} className="whitespace-pre-wrap break-words">
-                  {part.replaceAll('**', '')}
-                </p>
-              ),
-            )}
-        </div>
+        <SceneProse className="mt-4 leading-relaxed" text={manual} en={en} />
       </details>
     </div>
   )

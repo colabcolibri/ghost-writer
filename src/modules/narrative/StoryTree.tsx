@@ -1,5 +1,5 @@
 import { useMemo, useState, useRef, useEffect } from 'react'
-import { Button } from '@/components'
+import { Button, ScrollArea } from '@/components'
 import { storyTree, type Edge, type Story } from '../../../narrative/index'
 type Row = { id: string; depth: number; via?: Edge; ref?: boolean }
 export function StoryTree({
@@ -79,88 +79,91 @@ export function StoryTree({
             : '↗ Caminho compartilhado ou ciclo · ↩ Retorno · ? Sem rota reproduzida'}
         </span>
       </div>
-      <div
-        ref={viewport}
-        className="relative max-h-[55vh] overflow-auto rounded-xl border p-2 text-sm"
+      <ScrollArea
+        viewportRender={<div ref={viewport} />}
+        className="max-h-[55vh] rounded-xl border text-sm"
       >
-        {!rows.length && (en ? 'No results' : 'Nenhum resultado')}
-        {rows.map(({ id, depth, via, ref }) => {
-          const scene = index.get(id)
-          const open = !closed.has(id)
-          return (
-            <div
-              ref={id === focus && !ref ? selected : undefined}
-              key={via ? via.line + ':' + id : id}
-              style={{ marginLeft: matches ? 0 : 'min(' + depth * 14 + 'px,35%)' }}
-              className="flex items-center border-b border-l last:border-b-0"
-            >
-              <div className="w-8 shrink-0 text-center">
-                {!ref && tree.outgoing.has(id) && !matches ? (
+        <div className="relative p-2">
+          {!rows.length && (en ? 'No results' : 'Nenhum resultado')}
+          {rows.map(({ id, depth, via, ref }) => {
+            const scene = index.get(id)
+            const open = !closed.has(id)
+            return (
+              <div
+                ref={id === focus && !ref ? selected : undefined}
+                key={via ? via.line + ':' + id : id}
+                style={{ marginLeft: matches ? 0 : 'min(' + depth * 14 + 'px,35%)' }}
+                className="flex items-center border-b border-l last:border-b-0"
+              >
+                <div className="w-8 shrink-0 text-center">
+                  {!ref && tree.outgoing.has(id) && !matches ? (
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-expanded={open}
+                      aria-label={
+                        (open ? (en ? 'Collapse ' : 'Recolher ') : en ? 'Expand ' : 'Expandir ') +
+                        id
+                      }
+                      onClick={() => {
+                        const next = new Set(closed)
+                        if (open) next.add(id)
+                        else next.delete(id)
+                        fold(next)
+                      }}
+                    >
+                      {open ? '−' : '+'}
+                    </Button>
+                  ) : via?.kind === 'return' ? (
+                    '↩'
+                  ) : ref ? (
+                    '↗'
+                  ) : scene?.end ? (
+                    '◆'
+                  ) : (
+                    '·'
+                  )}
+                </div>
+                <button
+                  type="button"
+                  disabled={!scene}
+                  aria-pressed={id === focus}
+                  onClick={() => (ref || matches ? locate(id) : select(id))}
+                  className="min-w-0 flex-1 rounded-md p-2 text-left break-words hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  {via && (
+                    <span className="block text-xs opacity-80">
+                      {via.label} {!via.path && '?'}
+                    </span>
+                  )}
+                  {scene?.title ?? id}{' '}
+                  <small className="opacity-75">
+                    {scene && id}
+                    {scene?.act && ' · ' + scene.act}
+                  </small>
+                </button>
+                {via?.path && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    aria-expanded={open}
                     aria-label={
-                      (open ? (en ? 'Collapse ' : 'Recolher ') : en ? 'Expand ' : 'Expandir ') + id
+                      (en ? 'Replay branch ' : 'Reproduzir ramo ') +
+                      via.from +
+                      ' → ' +
+                      id +
+                      ' · ' +
+                      via.label
                     }
-                    onClick={() => {
-                      const next = new Set(closed)
-                      if (open) next.add(id)
-                      else next.delete(id)
-                      fold(next)
-                    }}
+                    onClick={() => play(via.path!)}
                   >
-                    {open ? '−' : '+'}
+                    ▶
                   </Button>
-                ) : via?.kind === 'return' ? (
-                  '↩'
-                ) : ref ? (
-                  '↗'
-                ) : scene?.end ? (
-                  '◆'
-                ) : (
-                  '·'
                 )}
               </div>
-              <button
-                type="button"
-                disabled={!scene}
-                aria-pressed={id === focus}
-                onClick={() => (ref || matches ? locate(id) : select(id))}
-                className="min-w-0 flex-1 rounded-md p-2 text-left break-words hover:bg-muted aria-pressed:bg-primary aria-pressed:text-primary-foreground"
-              >
-                {via && (
-                  <span className="block text-xs opacity-80">
-                    {via.label} {!via.path && '?'}
-                  </span>
-                )}
-                {scene?.title ?? id}{' '}
-                <small className="opacity-75">
-                  {scene && id}
-                  {scene?.act && ' · ' + scene.act}
-                </small>
-              </button>
-              {via?.path && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={
-                    (en ? 'Replay branch ' : 'Reproduzir ramo ') +
-                    via.from +
-                    ' → ' +
-                    id +
-                    ' · ' +
-                    via.label
-                  }
-                  onClick={() => play(via.path!)}
-                >
-                  ▶
-                </Button>
-              )}
-            </div>
-          )
-        })}
-      </div>
+            )
+          })}
+        </div>{' '}
+      </ScrollArea>
     </div>
   )
 }

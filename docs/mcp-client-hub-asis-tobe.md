@@ -1,3 +1,5 @@
+> **Plano histórico.** A implementação atual está em [Conexões MCP externas](conexoes-mcp.md). A proposta original abaixo inclui recursos futuros e caminhos antigos. Consulte o [contrato atual](../server/mcp/README.md#conexões-mcp-externas) para integrar o agente.
+
 # MCP Client Hub Interno — AS-IS & TO-BE
 
 > **Objetivo:** Permitir que o **Ghost Writer (Ateliê de Livros)** se conecte a servidores MCP externos (Google Drive/Docs, Notion, GitHub, Figma, APIs próprias, etc.) com autenticação própria (Bearer/Headers, Stdio ou OAuth 2.1), disponibilizando essas ferramentas de forma unificada e econômica para **todos os agentes e subagentes** do chat (`agy`, `claude`, `codex`, `gemini`).

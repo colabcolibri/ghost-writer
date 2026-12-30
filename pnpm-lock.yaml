@@ -362,7 +362,7 @@ packages:
     version: 0.1.0-writer
 
   '@ghost/engine@file:vendor/ghost-engine.tgz':
-    resolution: {integrity: sha512-ItOEzlZBZapG2zQgKPKF5l8mC12WiqE2wChPY0TFS9/sy9D1kerKUdwaui809JQEv3+8tgeOi8V4TgSRUxxjig==, tarball: file:vendor/ghost-engine.tgz}
+    resolution: {integrity: sha512-uBVsj4c2yRNZwn1ljY/HSXOgUJPdEHhSutPpww/6ZAUVIm0RCoj0FWr2V08rZaW3KzhbPa7ACF2j31E6NpkBsA==, tarball: file:vendor/ghost-engine.tgz}
     version: 0.1.0-writer
 
   '@ghost/ui@file:vendor/ghost-ui.tgz':

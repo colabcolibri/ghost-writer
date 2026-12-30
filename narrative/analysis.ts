@@ -20,6 +20,7 @@ export function explore(book: Story, budget = 3000, seed = 1, traversal?: Traver
   const key = (s: State) =>
     JSON.stringify([
       s.at,
+      s.arrival,
       s.vars,
       s.stack,
       s.used.slice().sort(),

@@ -7,6 +7,7 @@ export type PaperSection = {
   number: number
   id: string
   text: string
+  arrival?: string
   end: boolean
   links: { label: string; to: number }[]
 }
@@ -38,9 +39,9 @@ export function paperEdition(story: Story, opts: EditionOptions = defaults) {
   }
   // Milestones are editorial and do not change the reader's choices.
   const report = explore({ ...story, goals: [], expectations: [], scenarios: [] }, 3000, 1, {
-    visit(i, { scene, text }) {
-      reserve(text.length)
-      nodes.push({ number: i, id: scene.id, text, end: scene.end, links: [] })
+    visit(i, { scene, text, arrival }) {
+      reserve(text.length + (arrival?.length ?? 0))
+      nodes.push({ number: i, id: scene.id, text, arrival, end: scene.end, links: [] })
     },
     connect(from, to, label) {
       reserve(label.length)

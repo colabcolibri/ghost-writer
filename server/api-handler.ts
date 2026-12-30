@@ -1,3 +1,4 @@
+import { connectionsRequest } from './connections-handler.ts'
 import { narrativeRequest } from './narrative-handler.ts'
 import { handleLibraryRequest } from './library-handler.ts'
 import {coauthorRequest} from './coauthor-handler.ts'
@@ -239,6 +240,10 @@ export function createWriterApiDispatcher(options: {
   const use = (prefix: string, handler: RouteHandler) => {
     mounts.push({ prefix, handler })
   }
+
+  use('/api/mcp/connections', async (req, res) =>
+    connectionsRequest(req, res, await resolveEffectiveBooksRoot(projectRoot)),
+  )
 
   use('/api/health', (_req, res) => {
     sendJson(res, 200, { ok: true, service: 'ghost-writer-api' })

@@ -1,6 +1,7 @@
 import { compile } from './compiler.ts'
 import { splitFields } from './fields.ts'
 export type Exit = {
+  note?: string
   label: string
   to: string
   call: boolean
@@ -9,14 +10,24 @@ export type Exit = {
   effects: string
 }
 export function readExit(line: string): Exit {
-  const [link, when = '', effects = ''] = splitFields(line.trim().slice(2), '|')
+  const [link, when = '', effects = '', rawNote] = splitFields(line.trim().slice(2), '|')
   const [, label, call, to] = link.match(/^(.*?)\s*->\s*(@call\s+)?([\w.-]+|@return)$/) ?? [
     '',
     link,
     '',
     '',
   ]
-  return { label, to, call: !!call, once: line.trim().startsWith('*'), when, effects }
+  // Keep the visual editor available while the script is incomplete.
+  let note: string | undefined
+  if (rawNote) {
+    try {
+      const parsed = JSON.parse(rawNote)
+      note = typeof parsed === 'string' ? parsed : rawNote
+    } catch {
+      note = rawNote
+    }
+  }
+  return { label, note, to, call: !!call, once: line.trim().startsWith('*'), when, effects }
 }
 export function formatExit(c: Exit) {
   return (
@@ -25,8 +36,9 @@ export function formatExit(c: Exit) {
     ' -> ' +
     (c.call ? '@call ' : '') +
     c.to +
-    (c.when || c.effects ? ' | ' + c.when : '') +
-    (c.effects ? ' | ' + c.effects : '')
+    (c.when || c.effects || c.note ? ' | ' + c.when : '') +
+    (c.effects || c.note ? ' | ' + c.effects : '') +
+    (c.note ? ' | ' + JSON.stringify(c.note) : '')
   )
 }
 export function sections(source: string) {
@@ -104,7 +116,13 @@ export function newPassage(source: string, title: string, copyId?: string) {
     ),
   }
 }
-export function linkPassage(source: string, from: string, to: string, label: string) {
+export function linkPassage(
+  source: string,
+  from: string,
+  to: string,
+  label: string,
+  note?: string,
+) {
   const node = sections(source).find((n) => n.id === from)
   if (!node || !label.trim() || /[|\r\n]/.test(label)) throw Error('Escolha inválida')
   const lines = source
@@ -116,7 +134,7 @@ export function linkPassage(source: string, from: string, to: string, label: str
   lines.splice(
     pos,
     0,
-    formatExit({ label: label.trim(), to, when: '', effects: '', once: false, call: false }),
+    formatExit({ label: label.trim(), note, to, when: '', effects: '', once: false, call: false }),
   )
   return replaceRegion(source, node.start + 1, node.end, lines)
 }

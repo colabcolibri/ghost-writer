@@ -1,3 +1,4 @@
+import { renderProse } from './prose-dom.ts'
 import { runtime, type Story, type Value } from './runtime.ts'
 import { icon } from './icons.ts'
 
@@ -268,6 +269,15 @@ export function read(story: Story, edition: string, title: string, media: Record
     state = engine.replay(state.path.slice(0, length), seed, prior)
     render()
   }
+  const progress = element(document.body, 'div', '', 'reading-progress')
+  progress.setAttribute('aria-hidden', 'true')
+  function position() {
+    const distance = document.documentElement.scrollHeight - window.innerHeight
+    progress.style.transform =
+      'scaleX(' + (distance > 0 ? Math.min(1, Math.max(0, window.scrollY / distance)) : 0) + ')'
+  }
+  window.addEventListener('scroll', position, { passive: true })
+  new ResizeObserver(position).observe(main)
   function render() {
     dialog.close()
     main.replaceChildren()
@@ -275,8 +285,10 @@ export function read(story: Story, edition: string, title: string, media: Record
     const photo = v.scene.art || story.art
     document.body.classList.toggle('illustrated', !!photo)
     art.style.backgroundImage = photo ? 'url(' + media[photo] + ')' : 'none'
+    const choices = v.choices.filter((c) => c.enabled)
     const bar = element(main, 'header')
-    const brand = element(bar, 'div', title, 'brand')
+    const brand = element(bar, 'div', '', 'brand')
+    element(brand, 'span', title)
     brand.prepend(icon('book'))
     if (music) {
       const button = action(
@@ -316,19 +328,27 @@ export function read(story: Story, edition: string, title: string, media: Record
     const heading = element(page, 'h1', v.scene.title)
     heading.tabIndex = -1
     const article = element(page, 'article')
-    for (const paragraph of v.text.split(/\n\s*\n/)) {
-      const p = element(article, 'p')
-      for (const bit of paragraph.split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)) {
-        if (bit.startsWith('**') && bit.endsWith('**')) element(p, 'strong', bit.slice(2, -2))
-        else if (bit.length > 2 && bit.startsWith('*') && bit.endsWith('*'))
-          element(p, 'em', bit.slice(1, -1))
-        else p.append(bit)
-      }
-    }
-    const choices = v.choices.filter((c) => c.enabled)
+    renderProse(article, v.text, (name) => media[name], v.arrival, story.lang === 'en')
     if (choices.length) {
       const nav = element(page, 'nav')
-      nav.setAttribute('aria-label', tx('Escolhas', 'Choices'))
+      nav.setAttribute('aria-labelledby', 'decision')
+      const label = element(
+        nav,
+        'h2',
+        choices.length === 1
+          ? tx('Próximo passo', 'Next step')
+          : tx('Qual é a sua escolha?', 'What will you do?'),
+      )
+      label.id = 'decision'
+      const skip = element(bar, 'a', tx('Ir às escolhas', 'Skip to choices'), 'skip-choices')
+      bar.prepend(skip)
+      skip.href = '#decision'
+      label.tabIndex = -1
+      skip.onclick = (event) => {
+        event.preventDefault()
+        label.focus({ preventScroll: true })
+        nav.scrollIntoView({ block: 'start' })
+      }
       choices.forEach((c, i) => {
         const b = action(nav, c.label, () => {
           state = engine.choose(state, c.index)
@@ -382,6 +402,7 @@ export function read(story: Story, edition: string, title: string, media: Record
     }
     heading.focus({ preventScroll: true })
     window.scrollTo(0, 0)
+    position()
   }
   try {
     const prefs = JSON.parse(localStorage.getItem(key + 'settings') || 'null')

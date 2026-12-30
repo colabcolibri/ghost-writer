@@ -13,14 +13,24 @@ export async function readNarrative(dir: string) {
   return { source, revision: chapterRevision(source) }
 }
 export async function saveNarrative(dir: string, root: string, source: string, revision: string) {
-  return withWriteLock('book:' + root, async () => {
-    const current = await readNarrative(dir)
-    if (current.source === source) return current
-    if (current.revision !== revision) return null
-    await archive(dir, current)
-    await writeText(path.join(dir, 'narrative.ghost'), source)
-    return { source, revision: chapterRevision(source) }
-  })
+  return withWriteLock('book:' + root, () => saveNarrativeLocked(dir, source, revision, 'writer'))
+}
+
+// The caller owns the book lock through the write and any agent snapshot.
+export async function saveNarrativeLocked(
+  dir: string,
+  source: string,
+  revision: string,
+  actor: 'writer' | 'agent',
+) {
+  const current = await readNarrative(dir)
+  if (actor === 'agent' && (await proposalFor(dir)))
+    throw Error('Revise a proposta pendente no Writer antes de salvar.')
+  if (current.source === source && actor === 'writer') return current
+  if (current.revision !== revision) return null
+  await archive(dir, current)
+  await writeText(path.join(dir, 'narrative.ghost'), source)
+  return { source, revision: chapterRevision(source) }
 }
 
 // A proposal is never copied to narrative.ghost without a separate Writer save.

@@ -5,7 +5,9 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 
 const FORMATTING_GUIDE = `# Ghost Writer (Ateliê de Livros) — Guia Editorial para Agentes
 
-## Fluxo recomendado
+Se o formato for interactive, consulte gw://guide/gamebook e use gw_narrative para o manuscrito.
+
+## Fluxo recomendado para capítulos
 1. Liste os livros com \`gw_list_books\`.
 2. Leia o índice e os metadados com \`gw_get_book_overview\` (nunca tente ler todos os capítulos de uma vez).
 3. Leia apenas o capítulo alvo com \`gw_get_chapter\`.

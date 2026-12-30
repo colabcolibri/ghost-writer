@@ -1,5 +1,5 @@
 import type { PaperSection } from '../../narrative/paper.ts'
-import { printParagraphs } from '../../narrative/print-layout.ts'
+import { printBlocks } from '../../narrative/print-layout.ts'
 import type { resolveBookLayout } from '../../src/lib/editorial/layout.ts'
 import type { typesetter, TextLine } from './gamebook-typesetter.ts'
 import { maxPages, type Row } from './gamebook-pagination.ts'
@@ -11,6 +11,10 @@ type PrintedRow = Row & {
   to?: number
   center?: boolean
   choice?: boolean
+  align?: string
+  card?: boolean
+  divider?: boolean
+  image?: { name: string; width: number }
 }
 
 export function gamebookRows(
@@ -20,6 +24,7 @@ export function gamebookRows(
   measure: number,
   en: boolean,
   separate?: boolean,
+  imageSize?: (name: string) => { width: number; height: number },
 ) {
   const { wrap, width: advance } = metrics
   const size = layout.fontSize * px
@@ -42,18 +47,50 @@ export function gamebookRows(
       keep: true,
       newPage: separate,
     })
-    const paragraphs = printParagraphs(section.text)
-    for (const [i, paragraph] of paragraphs.entries()) {
+    const paragraphs = printBlocks(section.text, section.arrival, en)
+    for (const [i, block] of paragraphs.entries()) {
+      if (block.image) {
+        if (!imageSize) throw Error('Imagem indisponível: ' + block.image)
+        const { height, width } = imageSize(block.image)
+        rows.push({ image: { name: block.image, width }, height, gap: 5, keep: !!block.text })
+      }
       const indent =
-        i === 0 && layout.editorialRules.noIndentAfterHeading ? 0 : layout.firstLineIndent * px
-      const lines = wrap(paragraph, size, 'normal', indent)
+        !block.body ||
+        block.align ||
+        block.card ||
+        (layout.editorialRules.noIndentAfterHeading &&
+          (!i || paragraphs[i - 1].heading || paragraphs[i - 1].card))
+          ? 0
+          : layout.firstLineIndent * px
+      const pt = block.card || block.image ? size * 0.94 : block.heading ? size * 1.14 : size
+      const lines = wrap(
+        block.text,
+        pt,
+        block.heading ? 'bold' : block.quote || block.image ? 'italic' : 'normal',
+        indent,
+        block.code,
+      )
+      const gap =
+        block.heading || (i > 0 && paragraphs[i - 1].card !== block.card)
+          ? 6
+          : block.card
+            ? 0
+            : i
+              ? layout.paragraphGap * px
+              : 1
       for (const [j, line] of lines.entries()) {
         const lastParagraph = i === paragraphs.length - 1
         rows.push({
           line,
-          height: leading,
-          gap: j ? 0 : i ? layout.paragraphGap * px : 1,
-          keep: (j === 0 && !line.last) || j === lines.length - 2 || (lastParagraph && line.last),
+          align: block.align,
+          card: block.card,
+          height: (leading * pt) / size,
+          gap: j ? 0 : gap,
+          keep:
+            block.heading ||
+            (j === 0 && !line.last) ||
+            j === lines.length - 2 ||
+            (lastParagraph && line.last),
         })
       }
     }
@@ -80,7 +117,8 @@ export function gamebookRows(
           line: lines[j],
           choice: true,
           height: linkHeight,
-          gap: j ? 0 : i ? 3 : 6,
+          divider: !i && !j,
+          gap: j ? 0 : i ? 4 : 11,
           keep: !last && (count <= 4 || j === 0 || j === count - 2),
           to: last ? link.to : undefined,
         })

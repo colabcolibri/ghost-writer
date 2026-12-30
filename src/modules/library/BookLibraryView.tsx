@@ -1,3 +1,4 @@
+import {ConnectionsDialog} from '@/modules/mcp/Connections'
 import { GamebookShowcase } from '@/modules/home/GamebookShowcase'
 import {FormatPicker,type Format} from './FormatPicker'
 import {GuidedSelect} from '../narrative/Help'
@@ -18,6 +19,7 @@ import {
   Palette,
   Pencil,
   Plus,
+  Plug,
   Server,
   Settings,
   Users,
@@ -141,6 +143,7 @@ export function BookLibraryView({
   const [author, setAuthor] = useState('')
   const [creating, setCreating] = useState(false)
   const [booksRoot, setBooksRoot] = useState<string | null>(null)
+  const [mcpOpen, setMcpOpen] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [collections, setCollections] = useState<CollectionSummary[]>([])
 
@@ -463,7 +466,8 @@ export function BookLibraryView({
           } sections={[{ items: [
             { label: t('library.settings'), icon: <Settings />, run: () => setSettingsOpen(true) },
             { label: t('library.stylesheet'), icon: <Palette />, run: onOpenStylesheet },
-            onOpenMcpDocs && { label: 'MCP', icon: <Server />, run: onOpenMcpDocs },
+            !isShowcase && { label: locale==='en'?'MCP connections':'Conexões MCP', icon: <Plug />, run: () => setMcpOpen(true) },
+            onOpenMcpDocs && { label: locale==='en'?'MCP guide':'Guia MCP', icon: <Server />, run: onOpenMcpDocs },
             onBackHome && { label: t('common.home'), icon: <ArrowLeft />, run: onBackHome },
           ] }]} />
         </div>
@@ -712,6 +716,7 @@ export function BookLibraryView({
         </form>
       </AppDialog>
 
+      {mcpOpen && <ConnectionsDialog close={()=>setMcpOpen(false)}/>}
       <SettingsDialog
         open={settingsOpen}
         onOpenChange={setSettingsOpen}

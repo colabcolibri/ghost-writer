@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { AppDialog, Button, Input } from '@/components'
+import { AppDialog, Button, Input, Textarea } from '@/components'
 import { Plus } from 'lucide-react'
 import { GuidedSelect } from './Help'
 import { useStoryConfirmation } from './useStoryConfirmation'
@@ -31,7 +31,13 @@ export function AddChoice({
     try {
       const next =
         target === '-' ? newPassage(source, String(form.get('title'))) : { source, id: target }
-      const linked = linkPassage(next.source, id, next.id, String(form.get('label')))
+      const linked = linkPassage(
+        next.source,
+        id,
+        next.id,
+        String(form.get('label')),
+        String(form.get('note') ?? '').trim(),
+      )
       compile(linked)
       edit(linked)
       show(false)
@@ -117,6 +123,21 @@ export function AddChoice({
               />
             </label>
           )}
+          <details>
+            <summary className="cursor-pointer font-medium">
+              {en ? 'Arrival note (optional)' : 'Nota de chegada (opcional)'}
+            </summary>
+            <p className="my-2 text-sm text-muted-foreground">
+              {en
+                ? 'Add a reflection for this choice only. It will appear above the next scene. Markdown is supported.'
+                : 'Escreva um aprendizado para quem seguir este caminho. O cartão aparece antes do texto da próxima cena e aceita Markdown.'}
+            </p>
+            <Textarea
+              name="note"
+              aria-label={en ? 'Arrival note' : 'Nota de chegada'}
+              placeholder={en ? 'What did this choice change?' : 'O que essa escolha mudou?'}
+            />
+          </details>
           <label className="flex items-center gap-2">
             <input type="checkbox" name="stay" />
             {en

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Button, Input } from '@/components'
+import { Button, Input, ScrollArea } from '@/components'
 import { BookOpen, Plus, SlidersHorizontal } from 'lucide-react'
 import { newPassage, type sections } from '../../../narrative/authoring'
 import { Help } from './Help'
@@ -88,26 +88,28 @@ export function SceneList({ nodes, active, source, select, edit, en, examples }:
                   placeholder={en ? 'Find scene' : 'Buscar cena'}
                 />
               )}
-              <div className="max-h-80 space-y-1 overflow-y-auto">
-                {nodes.map(
-                  (n, i) =>
-                    (n.id + ' ' + n.title).toLowerCase().includes(filter.toLowerCase()) && (
-                      <Button
-                        key={n.start}
-                        size="sm"
-                        className="w-full justify-start"
-                        variant={n.id === active ? 'secondary' : 'ghost'}
-                        aria-current={n.id === active ? 'true' : undefined}
-                        onClick={() => select(n.id)}
-                      >
-                        <span aria-hidden className="text-xs tabular-nums opacity-60">
-                          {i + 1}
-                        </span>
-                        <span className="truncate">{n.title || n.id}</span>
-                      </Button>
-                    ),
-                )}
-              </div>
+              <ScrollArea className="max-h-80">
+                <div className="space-y-1 pr-2">
+                  {nodes.map(
+                    (n, i) =>
+                      (n.id + ' ' + n.title).toLowerCase().includes(filter.toLowerCase()) && (
+                        <Button
+                          key={n.start}
+                          size="sm"
+                          className="w-full justify-start"
+                          variant={n.id === active ? 'secondary' : 'ghost'}
+                          aria-current={n.id === active ? 'true' : undefined}
+                          onClick={() => select(n.id)}
+                        >
+                          <span aria-hidden className="text-xs tabular-nums opacity-60">
+                            {i + 1}
+                          </span>
+                          <span className="truncate">{n.title || n.id}</span>
+                        </Button>
+                      ),
+                  )}
+                </div>
+              </ScrollArea>
             </div>
           )}
           <details>

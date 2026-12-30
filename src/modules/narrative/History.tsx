@@ -48,7 +48,7 @@ export function History({
       {error && <p role="alert">{error}</p>}
       {loading && <p role="status">{en ? 'Loading…' : 'Carregando…'}</p>}
       {rows?.length === 0 && (en ? 'No previous versions.' : 'Nenhuma versão anterior.')}
-      <div className="flex max-h-40 flex-wrap gap-2 overflow-auto">
+      <div className="flex flex-wrap gap-2">
         {rows?.map((r) => (
           <Button
             size="sm"

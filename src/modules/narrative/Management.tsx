@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Button, Input, Textarea } from '@/components'
+import { SceneProse } from './SceneProse'
+import { Button, Input, Textarea, ScrollArea } from '@/components'
 import {
   type Board,
   type Story,
@@ -11,6 +12,8 @@ import {
 import { GuidedSelect } from './Help'
 
 type Props = {
+  bookId: string
+  syncVersion: number
   editing: boolean
   mark: (v: boolean) => void
   leave: (proceed: () => void) => void
@@ -27,6 +30,8 @@ type Props = {
   dirty: boolean
 }
 export function Management({
+  bookId,
+  syncVersion,
   editing,
   mark,
   leave,
@@ -54,9 +59,8 @@ export function Management({
     ? 'Saved data changed. Reopen the book and compare revisions.'
     : 'Os dados salvos mudaram. Reabra a obra para comparar versões.'
   useEffect(() => {
-    if (dirty) return
+    if (dirty || editing || saving) return
     const abort = new AbortController()
-    load(undefined)
     fetch(url + '?board', { signal: abort.signal })
       .then(async (res) => {
         const data = await res.json()
@@ -71,7 +75,7 @@ export function Management({
         if (!abort.signal.aborted) warn(String(e))
       })
     return () => abort.abort()
-  }, [url, revision, dirty, refresh, conflict])
+  }, [url, revision, dirty, refresh, conflict, syncVersion, editing, saving])
   const { scenes } = story
   const selected = scenes.find((s) => s.id === active) ?? scenes[0]
   const labels: Record<Stage, string> = en
@@ -115,7 +119,13 @@ export function Management({
       (act === '-' || s.act === act || (!s.act && act === '@none')) &&
       (filter === '-' || stage === filter || problems.includes(filter)) &&
       (!query ||
-        [s.id, s.title, info?.note, ...s.blocks.map((b) => b.text)]
+        [
+          s.id,
+          s.title,
+          info?.note,
+          ...s.choices.flatMap((c) => [c.label, c.note]),
+          ...s.blocks.map((b) => b.text),
+        ]
           .join(' ')
           .toLowerCase()
           .includes(query.toLowerCase())),
@@ -234,7 +244,7 @@ export function Management({
         />
       </div>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-        <div className="max-h-[32rem] overflow-auto rounded-xl border p-2">
+        <ScrollArea className="max-h-[32rem] rounded-xl border p-2">
           <p className="p-2 text-xs text-muted-foreground">
             {matches.length} / {rows.length}
           </p>
@@ -260,7 +270,7 @@ export function Management({
               </span>
             </button>
           ))}
-        </div>
+        </ScrollArea>
         <div className="min-w-0 space-y-3 rounded-xl border p-4">
           <h3 className="break-words font-serif text-xl">
             {selected.title} · {selected.id}
@@ -289,9 +299,23 @@ export function Management({
             <summary className="cursor-pointer">
               {en ? 'Read all variants' : 'Ler todas as variantes'}
             </summary>
-            <p className="max-h-64 overflow-auto whitespace-pre-wrap font-serif">
-              {selected.blocks.map((b) => b.text).join('\n')}
-            </p>
+            <ScrollArea className="max-h-64">
+              {selected.choices.map(
+                (choice, i) =>
+                  choice.note && (
+                    <div key={i} className="mb-4">
+                      <strong>{choice.label}</strong>
+                      <SceneProse bookId={bookId} en={en} text="" arrival={choice.note} />
+                    </div>
+                  ),
+              )}
+              <SceneProse
+                bookId={bookId}
+                en={en}
+                className="font-serif"
+                text={selected.blocks.map((b) => b.text).join('\n')}
+              />
+            </ScrollArea>
           </details>
           {board && !dirty && (
             <ReviewForm

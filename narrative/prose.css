@@ -1,0 +1,153 @@
+.gw-prose {
+  --prose-accent: var(--accent);
+  --prose-line: var(--line);
+  display: flow-root;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.gw-prose :where(p, ul, ol, blockquote, pre, figure, table) {
+  margin: 0 0 0.95em;
+}
+.gw-prose :where(p, li, blockquote, td, th) {
+  white-space: pre-line;
+}
+.gw-prose :where(h2, h3, h4, h5) {
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 1.4em;
+  line-height: 1.2;
+  margin: 1.4em 0 0.55em;
+  text-wrap: balance;
+  letter-spacing: -0.025em;
+}
+.gw-prose h3 {
+  font-size: 1.25em;
+}
+.gw-prose :where(h4, h5) {
+  font-size: 1.08em;
+}
+.gw-prose ol {
+  list-style: decimal;
+}
+.gw-prose ul {
+  list-style: disc;
+}
+.gw-prose :where(ol, ul) {
+  padding-inline-start: 1.45em;
+}
+.gw-prose li + li {
+  margin-top: 0.42em;
+}
+.gw-prose li::marker {
+  color: var(--prose-accent);
+  font-weight: 600;
+}
+.gw-prose a {
+  color: var(--prose-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.17em;
+}
+.gw-prose hr {
+  border: 0;
+  border-top: 1px solid var(--prose-line);
+  width: 35%;
+  margin: 2em auto;
+}
+.gw-prose blockquote {
+  margin-inline: 0.4em;
+  border-inline-start: 2px solid var(--prose-accent);
+  padding-inline-start: 1em;
+  font-style: italic;
+}
+.gw-prose pre {
+  white-space: pre-wrap;
+  padding: 1em;
+  border-radius: 0.5em;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+  line-height: 1.45;
+}
+.gw-prose code {
+  font:
+    0.86em/1.45 ui-monospace,
+    monospace;
+}
+.gw-prose :not(pre) > code {
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  padding: 0.12em 0.25em;
+  border-radius: 0.2em;
+}
+.gw-prose table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 0.9em;
+}
+.gw-prose :where(td, th) {
+  padding: 0.45em;
+  border-bottom: 1px solid var(--prose-line);
+  vertical-align: top;
+}
+.gw-prose th {
+  background: color-mix(in srgb, currentColor 6%, transparent);
+}
+.gw-prose figure {
+  max-width: 100%;
+  margin-inline: auto;
+}
+.gw-prose img {
+  width: 100%;
+  border-radius: 0.5em;
+}
+.gw-prose figcaption {
+  font-size: 0.8em;
+  text-align: center;
+  font-style: italic;
+}
+@media (min-width: 600px) {
+  .gw-prose figure[data-mode='left'] {
+    float: left;
+    margin-right: 1em;
+  }
+  .gw-prose figure[data-mode='right'] {
+    float: right;
+    margin-left: 1em;
+  }
+}
+.gw-prose aside {
+  display: flow-root;
+  margin: 1.4em 0;
+  padding: 1em 1.25em;
+  border: 1px solid var(--prose-line);
+  border-inline-start: 3px solid var(--prose-accent);
+  border-radius: 0.3em 0.7em 0.7em 0.3em;
+  background: color-mix(in srgb, var(--prose-accent) 6%, transparent);
+  font-size: 0.94em;
+  line-height: 1.55;
+}
+.gw-prose aside[data-tone='tip'] {
+  border-left-color: #398778;
+}
+.gw-prose aside[data-tone='warning'] {
+  border-left-color: #c88835;
+}
+.gw-prose aside[data-tone='danger'] {
+  border-left-color: #ba5245;
+}
+.gw-prose .gw-arrival > strong:first-child {
+  display: block;
+  color: var(--prose-accent);
+  font:
+    650 0.7em/1.4 system-ui,
+    sans-serif;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  margin-bottom: 0.65em;
+}
+.gw-prose > :first-child {
+  margin-top: 0;
+}
+.gw-prose > :last-child,
+.gw-prose aside > :last-child {
+  margin-bottom: 0;
+}

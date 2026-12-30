@@ -1,6 +1,7 @@
+import {ConnectionsDialog} from '@/modules/mcp/Connections'
 import { lazy, Suspense, useState } from 'react'
 import { CommandMenu } from '@ghost/ui/base'
-import { BookOpen, ChevronDown, Eye, EyeOff, NotebookPen } from 'lucide-react'
+import { BookOpen, ChevronDown, Eye, EyeOff, NotebookPen, Plug } from 'lucide-react'
 import { Button } from '@/components'
 import { useI18n } from '@/i18n'
 const Workshop = lazy(() => import('./CoauthorWorkshop'))
@@ -18,7 +19,7 @@ type ContextMenu = {
   toggle: () => void
 }
 
-function ContextPicker({ context, customize }: { context: ContextMenu; customize: () => void }) {
+function ContextPicker({ context, customize, connections }: {connections:()=>void} & { context: ContextMenu; customize: () => void }) {
   const { t, locale } = useI18n()
   const en = locale === 'en'
   const { book, section, enabled, toggle } = context
@@ -53,6 +54,11 @@ function ContextPicker({ context, customize }: { context: ContextMenu; customize
               run: customize,
             },
             {
+              label: en ? 'MCP connections' : 'Conexões MCP',
+              icon: <Plug />,
+              run: connections,
+            },
+            {
               label: enabled
                 ? en
                   ? 'Pause book context'
@@ -73,10 +79,11 @@ function ContextPicker({ context, customize }: { context: ContextMenu; customize
 export function CoauthorTools({ contextMenu, ...props }: WorkshopProps & { contextMenu?: ContextMenu }) {
   const { t } = useI18n()
   const [open, setOpen] = useState(false)
+  const [mcp, setMcp] = useState(false)
   return (
     <>
       {contextMenu ? (
-        <ContextPicker context={contextMenu} customize={() => setOpen(true)} />
+        <ContextPicker connections={()=>setMcp(true)} context={contextMenu} customize={() => setOpen(true)} />
       ) : (
         <Button
           size="sm"
@@ -89,6 +96,7 @@ export function CoauthorTools({ contextMenu, ...props }: WorkshopProps & { conte
           {t('workshop.tools')}
         </Button>
       )}
+      {mcp && <ConnectionsDialog bookId={props.bookId} close={()=>setMcp(false)}/>}
       {open && (
         <Suspense fallback={<span role="status">{t('common.loading')}</span>}>
           <Workshop

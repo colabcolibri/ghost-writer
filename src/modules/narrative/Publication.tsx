@@ -1,3 +1,4 @@
+import { bookImages } from './book-images'
 import { Paper } from './Paper'
 import { GuidedSelect } from './Help'
 import { useEffect, useState } from 'react'
@@ -37,8 +38,7 @@ export function Publication({
   const scope = story.scenes.some((s) => s.id === artScope) ? artScope : '-'
   const scene = story.scenes.find((s) => s.id === scope)
   const art = scene ? scene.art : story.art
-  const names = new Set(bundle.illustrations.flatMap((i) => (i.assetName ? [i.assetName] : [])))
-  if (bundle.meta.coverConfig?.imageName) names.add(bundle.meta.coverConfig.imageName)
+  const names = new Set(bookImages(bundle))
   if (art) names.add(art)
   names.add('@bilheteria')
   const { id, title } = bundle.meta

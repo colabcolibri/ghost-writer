@@ -1487,7 +1487,7 @@ export function StudioAgentDrawer({
         </Button>
       )}
 
-      {connectOpen && <CoauthorSettings
+      {connectOpen && <CoauthorSettings bookId={context.bookId}
         onOpenChange={setConnectOpen} providers={providers} providerId={providerId} model={model}
         models={models} userName={userName} userRole={userRole}
         onSelectProvider={handleSelectProvider} onSelectModel={handleSelectModel}

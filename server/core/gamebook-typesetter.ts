@@ -1,3 +1,4 @@
+import { proseSpans } from '../../narrative/prose.ts'
 import { readFileSync } from 'node:fs'
 import type { jsPDF } from 'jspdf'
 import type { BookFontFamilyId } from '../../src/types/book.ts'
@@ -43,7 +44,7 @@ export function typesetter(pdf: jsPDF, family: BookFontFamilyId, measure: number
     }
     return pdf.getTextWidth(text)
   }
-  function wrap(raw: string, size: number, base: Style = 'normal', indent = 0) {
+  function wrap(raw: string, size: number, base: Style = 'normal', indent = 0, literal = false) {
     const space = width(' ', size, base)
     const lines: TextLine[] = []
     const line = (): TextLine => ({
@@ -95,13 +96,10 @@ export function typesetter(pdf: jsPDF, family: BookFontFamilyId, measure: number
       }
     }
     const text = raw.normalize('NFC')
-    let start = 0
-    for (const match of text.matchAll(/\*\*([^*]+)\*\*|\*([^*]+)\*/g)) {
-      span(text.slice(start, match.index), base)
-      span(match[1] ?? match[2], match[1] ? 'bold' : 'italic')
-      start = match.index + match[0].length
-    }
-    span(text.slice(start), base)
+    if (literal) span(text, base)
+    else
+      for (const run of proseSpans(text))
+        span(run.text, run.bold ? 'bold' : run.italic ? 'italic' : base)
     push()
     flush()
     if (lines.length) lines[lines.length - 1].last = true
@@ -113,7 +111,7 @@ export function typesetter(pdf: jsPDF, family: BookFontFamilyId, measure: number
     const justify =
       align === 'justify' && !line.last && line.words.length >= 3 && extra <= line.size * 0.25
     const spacing = line.space + (justify ? extra : 0)
-    let cursor = x + line.indent + (align === 'center' ? rest / 2 : 0)
+    let cursor = x + line.indent + (align === 'center' ? rest / 2 : align === 'right' ? rest : 0)
     for (const word of line.words) {
       for (const run of word.runs) {
         font(line.size, run.style)

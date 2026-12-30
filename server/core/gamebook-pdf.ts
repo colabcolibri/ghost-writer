@@ -17,6 +17,7 @@ export function gamebookPdf(
   options: EditionOptions,
   config?: Partial<BookLayoutConfig>,
   pageTemplate?: PageTemplateId,
+  images: Record<string, string> = {},
 ) {
   const model = printTemplate(pageTemplate)
   const margin = mm(model.margin)
@@ -43,6 +44,12 @@ export function gamebookPdf(
     measure,
     en,
     options.separate,
+    (name) => {
+      if (!images[name]) throw Error('Imagem indisponível: ' + name)
+      const { width: w, height: h } = pdf.getImageProperties(images[name])
+      const scale = Math.min(measure / w, ((height - 2 * top) * 0.5) / h)
+      return { width: w * scale, height: h * scale }
+    },
   )
   const pages = paginate(rows, height - 2 * top)
   const spots = new Map<number, { page: number; y: number }>()
@@ -113,13 +120,24 @@ export function gamebookPdf(
         centered(String(row.section), y + 18, 18, 'bold')
         continue
       }
+      if (row.image) {
+        const { name, width: w } = row.image
+        pdf.addImage(images[name], margin + (measure - w) / 2, y, w, row.height, name)
+        continue
+      }
+      if (row.card) {
+        pdf.setFillColor('#f2efe9')
+        pdf.rect(margin - 4, y, measure + 8, row.height, 'F')
+        pdf.line(margin - 4, y, margin - 4, y + row.height)
+      }
+      if (row.divider && offset >= 6) pdf.line(margin, y - 5, margin + measure, y - 5)
       const baseline = y + row.height / 2 + (row.line?.size ?? linkSize) * 0.31
       if (row.line)
         draw(
           row.line,
           margin,
           baseline,
-          row.center ? 'center' : row.choice ? 'left' : layout.textAlign,
+          row.center ? 'center' : row.choice ? 'left' : (row.align ?? layout.textAlign),
         )
       if (row.to) {
         const target = spots.get(row.to)!

@@ -47,8 +47,15 @@ function friendlyToolName(
 
   const isNonFiction = bookKind === 'nonfiction'
   const map: Record<string, [string, string]> = {
+    ext_list_servers: ['Consultou conexões MCP', 'Listed MCP connections'],
+    ext_register_server: ['Cadastrou MCP pendente', 'Registered pending MCP'],
+    ext_inspect_tools: ['Consultou ferramentas externas', 'Inspected external tools'],
+    ext_call_tool: ['Chamou ferramenta externa', 'Called external tool'],
     narrative: ['Consultou o livro-jogo','Read gamebook'],
     narrative_propose:['Verificou proposta de livro-jogo','Checked gamebook proposal'],
+    narrative_save:['Executou gravação de livro-jogo','Ran gamebook save'],
+    narrative_review:['Editou revisão de cena','Edited scene review'],
+    narrative_export:['Preparou edição de livro-jogo','Prepared gamebook edition'],
     execute: ['Combinou leituras', 'Combined reads'],
     discover: ['Localizou ferramentas', 'Found tools'],
     describe: ['Consultou instruções', 'Checked tool details'],

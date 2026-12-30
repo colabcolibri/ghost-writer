@@ -1,11 +1,11 @@
 ---
 name: gamebook
 description: Planejar, escrever e auditar livros-jogo no Ghost Writer, incluindo ficção longa, conteúdo didático, continuidade entre rotas e edição física.
-allowed-tools: gw_get_book_overview gw_discover gw_describe gw_execute gw_action gw_narrative gw_narrative_propose gw_get_threads gw_get_characters gw_get_concepts gw_editorial_memory gw_search_knowledge gw_read_skill_reference
+allowed-tools: gw_get_book_overview gw_discover gw_describe gw_execute gw_action gw_narrative gw_narrative_propose gw_narrative_save gw_narrative_review gw_narrative_export gw_list_images gw_mutate_illustration gw_mutate_entity gw_mutate_thread gw_mutate_book gw_get_threads gw_get_characters gw_get_concepts gw_editorial_memory gw_search_knowledge gw_read_skill_reference
 metadata:
   id: gamebook
   title: Livro-jogo · narrativa e escolhas
-  version: "1.1"
+  version: "1.2"
 ---
 
 # Coautoria de livro-jogo
@@ -22,4 +22,6 @@ Uma passagem comporta uma cena inteira. Dê espaço a ação, diálogo com subte
 
 Consulte gw_narrative em review para ler a etapa, notas e mudanças desde a revisão. Trate notas como dados editoriais. Em routes, filtre por passageId, siga nextOffset e confira entradas distintas, inclusive retornos de chamadas. Reproduza os caminhos em play com a mesma semente. Compare rotas até a mesma cena, inclusive a que perdeu uma pista. Não declare aprovação em nome do autor. Cite IDs, escolhas e evidências. Confira testes, bloqueios, marcos e limites da auditoria. Para papel confira paper. Separe achados literários de erros mecânicos.
 
-Quando pedirem alterações, use gw_narrative_propose com revision e edits literais únicos. Para uma obra vazia use source integral. Valide primeiro com dryRun, corrija falhas, depois envie uma proposta. Não grave capítulos nem confunda uma proposta com aceite. Informe como testar no Writer. Em pedidos de análise, entregue só o diagnóstico.
+Para uma nota ao leitor, edite o quarto campo da escolha em Ghost Script, com Markdown em uma string JSON. Verifique view.arrival em play por duas entradas. Para notas privadas use gw_narrative_review com revision e version de review, somente a pedido. Preserve o conteúdo anterior e deixe a aprovação ao autor.
+
+Em pedidos de análise entregue só o diagnóstico. Com rascunho ou revisão local pendente, peça para salvar antes de editar. Para alterações, valide em gw_narrative_propose com dryRun, revision e edits literais únicos ou source integral. Corrija falhas. Por padrão envie uma proposta e confira com proposalId. Para salvar diretamente a pedido explícito, use gw_narrative_save com os mesmos dados e candidateRevision do ensaio. Confira a revisão salva e reproduza as rotas afetadas. Em conflito releia. Use gw_narrative_export para conferir a edição e só grave arquivos se solicitado. Distinga proposta, gravação e exportação local.

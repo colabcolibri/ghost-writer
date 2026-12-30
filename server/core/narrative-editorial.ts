@@ -1,4 +1,5 @@
-import { compile, sections, type Story } from '../../narrative/index.ts'
+import { chapterExcerpt, chapterRevision } from './chapter-revision.ts'
+import { compile, explore, sections, type Story } from '../../narrative/index.ts'
 import { readNarrative, proposalFor } from './narrative.ts'
 
 type Manuscript = Awaited<ReturnType<typeof readNarrative>>
@@ -38,15 +39,15 @@ export function readWindow(file: Manuscript, passageId?: string, offset = 0, lim
       .slice(start, end)
       .join(text.includes('\r\n') ? '\r\n' : '\n')
   }
-  if (offset > text.length) throw Error('Offset fora do texto.')
+  const { content, nextOffset } = chapterExcerpt(text, offset, limit)
   return {
     revision: file.revision,
     passageId,
     line,
-    source: text.slice(offset, offset + limit),
+    source: content,
     offset,
     total: text.length,
-    nextOffset: offset + limit < text.length ? offset + limit : null,
+    nextOffset,
   }
 }
 
@@ -76,4 +77,24 @@ export function candidate(
     at = span.end
   }
   return result + file.source.slice(at)
+}
+
+export function validateNarrativeEdit(file: Manuscript, input: Parameters<typeof candidate>[1]) {
+  const source = candidate(file, input)
+  const story = compile(source)
+  const report = explore(story, 3000)
+  return {
+    source,
+    result: {
+      revision: file.revision,
+      candidateRevision: chapterRevision(source),
+      story: describeStory(story),
+      issues: report.issues.slice(0, 10),
+      issueCount: report.issues.length,
+      truncated: report.truncated,
+      unseen: report.unseen.slice(0, 20),
+      failed: report.scenarios.filter((s) => !s.ok).map((s) => s.id),
+      tests: report.scenarios,
+    },
+  }
 }

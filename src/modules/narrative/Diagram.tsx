@@ -1,6 +1,6 @@
 import { GuidedSelect } from './Help'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Button } from '@/components'
+import { Button, ScrollArea } from '@/components'
 import { connections, type Edge, type Story } from '../../../narrative/index'
 
 type Point = { x: number; y: number }
@@ -152,7 +152,11 @@ export function Diagram({
         </Button>
       </div>
       {error && <p>{en ? 'Layout not saved' : 'Posições não salvas'}</p>}
-      <div className="h-96 overflow-auto rounded-xl border bg-muted/30" ref={container}>
+      <ScrollArea
+        orientation="both"
+        viewportRender={<div ref={container} />}
+        className="h-96 rounded-xl border bg-muted/30"
+      >
         <div className="relative mx-auto" style={{ width: w * zoom, height: h * zoom }}>
           <div
             className="absolute origin-top-left"
@@ -284,7 +288,7 @@ export function Diagram({
             })}
           </div>
         </div>
-      </div>
+      </ScrollArea>
     </div>
   )
 }

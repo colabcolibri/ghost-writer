@@ -1,3 +1,6 @@
+import {isShowcase} from '@/lib/edition'
+import {ConnectionsDialog} from '@/modules/mcp/Connections'
+import {Plug} from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { Check, CheckCircle2, Copy, Cpu, Download, FolderOpen, Loader2, RotateCcw, Sparkles } from 'lucide-react'
 import {
@@ -20,16 +23,18 @@ import {
 import { UpdateCheckerControl } from '@/modules/system/UpdateCheckerControl'
 
 interface SettingsDialogProps {
+  bookId?: string
   open: boolean
   onOpenChange: (open: boolean) => void
   onSaved?: (next: StudioRuntimeConfig) => void
 }
 
-export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogProps) {
+export function SettingsDialog({ bookId, open, onOpenChange, onSaved }: SettingsDialogProps) {
   const { t, locale } = useI18n()
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [picking, setPicking] = useState(false)
+  const [connections,showConnections]=useState(false)
   const [copiedMcp, setCopiedMcp] = useState(false)
   const [copiedPrompt, setCopiedPrompt] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -225,6 +230,9 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
           </div>
         </div>
 
+        {!isShowcase && <Button type="button" variant="outline" onClick={()=>showConnections(true)}>
+          <Plug/>{locale==='en'?'MCP connections':'Conexões MCP'}
+        </Button>}
         <details className="space-y-3"><summary className="cursor-pointer text-sm">{locale==='en'?'Advanced · MCP and local search':'Avançado · MCP e busca local'}</summary>
         <div className="bg-muted/40 space-y-2.5 rounded-lg border p-3">
           <div className="flex items-center justify-between gap-2">
@@ -430,6 +438,7 @@ export function SettingsDialog({ open, onOpenChange, onSaved }: SettingsDialogPr
 
         {error && <p className="text-destructive text-xs">{error}</p>}
       </form>
+      {connections&&<ConnectionsDialog bookId={bookId} close={()=>showConnections(false)}/>}
     </AppDialog>
   )
 }

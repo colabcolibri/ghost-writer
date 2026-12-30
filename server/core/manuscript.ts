@@ -6,6 +6,8 @@ import { readNarrative } from './narrative.ts'
 
 export async function assertNarrative(dir: string) {
   const meta: {
+    title?: string
+    author?: string
     format?: string
     pageTemplate?: import('../../src/types/book.ts').PageTemplateId
     layoutConfig?: import('../../src/types/book.ts').BookLayoutConfig

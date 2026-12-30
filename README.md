@@ -52,7 +52,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. Keep the studio on loopback.
+Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. The API restarts when its imported server files change. If you already have an older API running on port 6110, restart it once to pick up the watcher. Keep the studio on loopback.
 
 **Before writing your own book**, choose a library folder outside this checkout in Settings or set `GW_BOOKS_DIR`. The development default is `books/`. The sample collection under `books/a-arte-da-escuta/` is tracked in this public repository. Changing the library folder selects a different location and leaves existing files in place.
 
@@ -119,7 +119,9 @@ Use **Coauthor** to connect a configured Claude, Codex, Gemini or Antigravity CL
 
 Use the [built-in skills](skills) for author voice, pacing, nonfiction structure, continuity, source checks, formatting and editorial review. The chat accepts images and voice dictation where supported. Background tasks let you keep working during longer reviews.
 
-The [gamebook skill](skills/gamebook/SKILL.md) and [authoring manual](skills/gamebook/references/manual.md) describe how the agent reads the saved story, checks routes and proposes changes. Review a proposal as a draft before saving it.
+The [gamebook skill](skills/gamebook/SKILL.md) and [authoring manual](skills/gamebook/references/manual.md) describe how the agent reads the saved story, checks routes and proposes changes. You can try a proposal as a draft or explicitly ask the coauthor to save a validated edit directly. The coauthor can also compare versions, update private review notes and prepare a local export.
+
+To use an external service from the coauthor, open **Studio → MCP connections** in the library or **Preferences → MCP connections** in a book. Register a Streamable HTTP or stdio server, test it and grant specific tools. For HTTP authentication, sign in with OAuth on supported servers or set a private authorization header. The coauthor can also register a pending connection for your book or collection. See [External MCP connections](docs/conexoes-mcp.md).
 
 For an external MCP client, configure a project-specific command with an absolute path and the book ID from the studio URL.
 

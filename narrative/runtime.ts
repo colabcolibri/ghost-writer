@@ -3,6 +3,7 @@ export type Test = { ref?: string; id: string; op: string; value: Value }
 export type Guard = Test[][]
 export type Effect = { ref?: string; id: string; op: string; value: Value; die?: number }
 export type Choice = {
+  note?: string
   call?: boolean
   once: boolean
   label: string
@@ -41,6 +42,7 @@ export type Story = {
   events: { repeat?: boolean; id: string; when: Guard; effects: Effect[] }[]
 }
 export type State = {
+  arrival?: string
   at: string
   stack: { at: string; locals: Record<string, Value> }[]
   vars: Record<string, Value>
@@ -162,6 +164,7 @@ export function runtime(story: Story) {
     const format = (text: string) => text.replace(/{{([\w.-]+)}}/g, (_, id) => String(s.vars[id]))
     return {
       scene,
+      arrival: s.arrival ? format(s.arrival) : undefined,
       text: scene.blocks
         .filter((b) => b.guards.every((g) => test(s, g)))
         .map((b) => format(b.text))
@@ -180,6 +183,7 @@ export function runtime(story: Story) {
     if (!Number.isInteger(index) || !c || !enabled(s, c))
       throw Error('Invalid choice ' + s.at + ' #' + index)
     if (c.once) s.used.push(c.line)
+    s.arrival = c.note
     s.path.push(index)
     apply(s, c.effects)
     if (c.to === '@return') {

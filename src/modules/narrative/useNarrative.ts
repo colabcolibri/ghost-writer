@@ -1,6 +1,6 @@
 import { draftsFor, removeIfUnchanged, type LocalDraft } from './drafts'
 import type { Suggestion } from './Proposal'
-import { useEffect, useState, useRef } from 'react'
+import { useEffect, useLayoutEffect, useState, useRef } from 'react'
 
 export function download(name: string, text: string | Blob) {
   const a = document.createElement('a')
@@ -14,7 +14,13 @@ export function download(name: string, text: string | Blob) {
   setTimeout(() => URL.revokeObjectURL(a.href), 1000)
 }
 type FileState = { source: string; revision: string }
-export function useNarrative(id: string, title: string, agentBusy: boolean) {
+export function useNarrative(
+  id: string,
+  title: string,
+  agentBusy: boolean,
+  pendingReview: boolean,
+  en: boolean,
+) {
   const url = '/api/books/' + encodeURIComponent(id) + '/narrative'
   const prefix = 'gw:draft:' + url
   const [session] = useState(() => Array.from(crypto.getRandomValues(new Uint32Array(4))).join('-'))
@@ -49,13 +55,58 @@ export function useNarrative(id: string, title: string, agentBusy: boolean) {
       })
     return () => abort.abort()
   }, [url, prefix])
+  const [syncVersion, synced] = useState(0)
+  const current = useRef({ file, protected: false })
+  useLayoutEffect(() => {
+    current.current = {
+      file,
+      protected: busy || pendingReview || drafts.length > 0 || source !== file?.source,
+    }
+  }, [file, source, busy, pendingReview, drafts])
   const wasBusy = useRef(agentBusy)
   useEffect(() => {
     const finished = wasBusy.current && !agentBusy
     wasBusy.current = agentBusy
-    if (finished) void review(false, true)
-  }, [agentBusy])
-  async function review(remove = false, silent = false) {
+    let abort: AbortController | undefined
+    async function refresh() {
+      const base = current.current.file
+      if (!base) return
+      abort?.abort()
+      abort = new AbortController()
+      const { signal } = abort
+      try {
+        const response = await fetch(url, { signal })
+        if (!response.ok) throw Error(response.statusText)
+        const data: FileState & { proposal?: Suggestion } = await response.json()
+        if (signal.aborted || current.current.file !== base) return
+        suggest(data.proposal)
+        if (data.revision !== base.revision) {
+          if (current.current.protected) {
+            setError(
+              en
+                ? 'Another revision was saved. Your local changes were kept. Compare versions before saving.'
+                : 'Outra versão foi salva. Suas alterações locais foram mantidas. Compare as versões antes de salvar.',
+            )
+            return
+          }
+          undo.current = []
+          redo.current = []
+          setFile(data)
+          setSource(data.source)
+        }
+        synced((v) => v + 1)
+      } catch (e) {
+        if (!signal.aborted) setError(String(e))
+      }
+    }
+    if (finished) void refresh()
+    window.addEventListener('focus', refresh)
+    return () => {
+      abort?.abort()
+      window.removeEventListener('focus', refresh)
+    }
+  }, [agentBusy, url, en])
+  async function review(remove = false) {
     try {
       const response = await fetch(
         url,
@@ -70,7 +121,7 @@ export function useNarrative(id: string, title: string, agentBusy: boolean) {
       if (!response.ok) throw Error('Não foi possível consultar a proposta.')
       const data = await response.json()
       suggest(data.proposal)
-      if (!silent) setError(!remove && !data.proposal ? 'Nenhuma proposta pendente.' : '')
+      setError(!remove && !data.proposal ? 'Nenhuma proposta pendente.' : '')
     } catch (e) {
       setError(String(e))
     }
@@ -142,6 +193,7 @@ export function useNarrative(id: string, title: string, agentBusy: boolean) {
     url,
     source,
     proposal,
+    syncVersion,
     review,
     undo: undo.current.length
       ? () => {

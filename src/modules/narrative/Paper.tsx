@@ -3,9 +3,9 @@ import { printTemplate } from '@/lib/editorial/page-model.ts'
 import { manuscriptStyle } from '@/lib/manuscript-style'
 import { PAGE_TEMPLATES } from '../editorial/page-templates'
 import type { BookLayoutConfig, PageTemplateId } from '@/types/book'
-import { printParagraphs } from '../../../narrative/print-layout'
-import { useState, useEffect } from 'react'
-import { Button, Input } from '@/components'
+import { SceneProse } from './SceneProse'
+import { useState, useEffect, type CSSProperties } from 'react'
+import { Button, Input, ScrollArea } from '@/components'
 import { defaults, type EditionOptions, type PaperSection } from '../../../narrative/paper'
 import { GuidedSelect, Help } from './Help'
 
@@ -243,44 +243,27 @@ export function Paper({
             >
               <h3 className="text-center text-3xl">{scene.number}</h3>
               <div
-                className="type-manuscript break-words"
-                style={{
-                  fontFamily: printFamilies[layout.fontFamily],
-                  ...manuscriptStyle(layout.fontSize),
-                  lineHeight: layout.lineHeight,
-                  textAlign: layout.textAlign === 'left' ? 'left' : 'justify',
-                }}
+                className="type-manuscript gamebook-print-preview break-words"
+                style={
+                  {
+                    fontFamily: printFamilies[layout.fontFamily],
+                    ...manuscriptStyle(layout.fontSize),
+                    '--section-gap': layout.paragraphGap + 'px',
+                    '--section-indent': layout.firstLineIndent + 'px',
+                    '--opening-indent':
+                      (layout.editorialRules.noIndentAfterHeading ? 0 : layout.firstLineIndent) +
+                      'px',
+                    lineHeight: layout.lineHeight,
+                    textAlign: layout.textAlign === 'left' ? 'left' : 'justify',
+                  } as CSSProperties
+                }
               >
-                {printParagraphs(scene.text).map((text, i) => (
-                  <p
-                    key={i}
-                    style={{
-                      margin: 0,
-                      marginTop: i ? layout.paragraphGap : 0,
-                      textIndent:
-                        i || !layout.editorialRules.noIndentAfterHeading
-                          ? layout.firstLineIndent
-                          : 0,
-                    }}
-                  >
-                    {text
-                      .split(/(\*\*[^*]+\*\*|\*[^*]+\*)/g)
-                      .map((part, k) =>
-                        k % 2 === 0 ? (
-                          part
-                        ) : part.startsWith('**') ? (
-                          <strong key={k}>{part.slice(2, -2)}</strong>
-                        ) : (
-                          <em key={k}>{part.slice(1, -1)}</em>
-                        ),
-                      )}
-                  </p>
-                ))}
+                <SceneProse text={scene.text} arrival={scene.arrival} bookId={id} en={en} />
               </div>
               {scene.links.map((link, i) => (
                 <button
                   type="button"
-                  className="block cursor-pointer text-left hover:underline"
+                  className="mt-2 block w-full cursor-pointer border-t py-2 text-left hover:underline"
                   key={i}
                   onClick={() => go([...history, link.to])}
                 >
@@ -298,7 +281,7 @@ export function Paper({
               <summary className="cursor-pointer">
                 {en ? 'Section index' : 'Índice de conferência'}
               </summary>
-              <div className="max-h-60 overflow-auto">
+              <ScrollArea className="max-h-60">
                 {edition.index.map((s) => (
                   <Button
                     variant="ghost"
@@ -309,7 +292,7 @@ export function Paper({
                     {s.number} · {s.id} · p. {s.page}
                   </Button>
                 ))}
-              </div>
+              </ScrollArea>
             </details>
           </>
         )

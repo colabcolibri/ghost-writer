@@ -1,8 +1,11 @@
-import { useState, useMemo } from 'react'
-import { Button, Input, Textarea } from '@/components'
+import { useState, useMemo, useRef, useEffect } from 'react'
+import { SceneProse } from './SceneProse'
+import { ArrowRight } from 'lucide-react'
+import { Button, Input, Textarea, ScrollArea } from '@/components'
 import { runtime, type Story, type State } from '../../../narrative/index'
 
 export function Lab({
+  bookId,
   write,
   dirty,
   ask,
@@ -12,6 +15,7 @@ export function Lab({
   en,
   record,
 }: {
+  bookId: string
   write: (id: string) => void
   dirty: boolean
   ask: (prompt: string) => void
@@ -30,6 +34,18 @@ export function Lab({
   const [custom, mark] = useState(false)
   const [baseline, compare] = useState<State>()
   const v = engine.view(state)
+  const [testing, showTools] = useState(false)
+  const heading = useRef<HTMLHeadingElement>(null)
+  const path = state.path
+  const lastPath = useRef(path)
+  useEffect(() => {
+    if (lastPath.current === path) return
+    lastPath.current = path
+    const title = heading.current
+    if (!title) return
+    title.focus({ preventScroll: true })
+    title.scrollIntoView({ block: 'start' })
+  }, [path])
   const trace = useMemo(() => {
     if (custom) return []
     return engine.itinerary(state.path, seed)
@@ -103,111 +119,125 @@ export function Lab({
       (k) => JSON.stringify(baseline.vars[k]) !== JSON.stringify(state.vars[k]),
     )
   return (
-    <div className="grid gap-6 md:grid-cols-[3fr_2fr]">
+    <div
+      className={
+        testing
+          ? 'grid min-w-0 gap-6 @min-[52rem]:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]'
+          : 'mx-auto max-w-[43rem]'
+      }
+    >
       <div className="space-y-4">
-        <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-3">
           {!custom && (
             <details className="min-w-0 flex-1 text-sm">
               <summary className="cursor-pointer">
                 {en ? 'Route' : 'Percurso'} · {state.path.length} {en ? 'choices' : 'escolhas'}
               </summary>
-              <ol className="max-h-48 overflow-auto">
-                {trace.map((id, i) => (
-                  <li key={i}>
-                    <button
-                      className="text-left underline"
-                      disabled={custom}
-                      onClick={() => {
-                        set(engine.replay(state.path.slice(0, i), seed))
-                        history([])
-                        inspect(undefined)
-                        fail('')
-                      }}
-                    >
-                      {i + 1} · {id}{' '}
-                      {i < state.path.length &&
-                        '→ ' + story.scenes.find((s) => s.id === id)?.choices[state.path[i]]?.label}
-                    </button>
-                  </li>
-                ))}
-              </ol>
+              <ScrollArea className="max-h-48">
+                <ol>
+                  {trace.map((id, i) => (
+                    <li key={i}>
+                      <button
+                        className="text-left underline"
+                        disabled={custom}
+                        onClick={() => {
+                          set(engine.replay(state.path.slice(0, i), seed))
+                          history([])
+                          inspect(undefined)
+                          fail('')
+                        }}
+                      >
+                        {i + 1} · {id}{' '}
+                        {i < state.path.length &&
+                          '→ ' +
+                            story.scenes.find((s) => s.id === id)?.choices[state.path[i]]?.label}
+                      </button>
+                    </li>
+                  ))}
+                </ol>
+              </ScrollArea>
             </details>
           )}
+          <Button
+            size="sm"
+            variant={testing ? 'secondary' : 'ghost'}
+            aria-expanded={testing}
+            onClick={() => showTools(!testing)}
+          >
+            {en ? 'Test tools' : 'Ferramentas de teste'}
+          </Button>
           <Button size="sm" variant="outline" onClick={() => write(state.at)}>
             {en ? 'Edit passage' : 'Editar passagem'}
           </Button>
         </div>
-        <h2 className="font-serif text-2xl">{v.scene.title}</h2>
-        <Button
-          size="sm"
-          variant="outline"
-          disabled={dirty || custom || state.path.length > 3000}
-          onClick={() =>
-            ask(
-              (en
-                ? 'Replay this route in gw_narrative. Check transitions and what each character can know, citing IDs. Report only.'
-                : 'Reproduza esta rota em gw_narrative. Revise as transições e o que cada personagem pode saber. Cite os IDs. Apenas diagnóstico.') +
-                '\n' +
-                JSON.stringify({ mode: 'play', path: state.path, seed }),
-            )
-          }
+        <h2
+          tabIndex={-1}
+          ref={heading}
+          className="scroll-mt-24 pt-3 text-balance font-serif text-4xl tracking-tight outline-none"
         >
-          {en ? 'Review route with coauthor' : 'Revisar rota com o coautor'}
-        </Button>
-        {(dirty || custom || state.path.length > 3000) && (
-          <p className="text-xs text-muted-foreground">
-            {en
-              ? 'Use a saved route without manual changes, up to 3,000 choices.'
-              : 'Use uma obra salva e uma rota de até 3.000 escolhas, sem alteração manual de variáveis.'}
-          </p>
+          {v.scene.title}
+        </h2>
+        <SceneProse
+          className="py-2 font-serif text-lg leading-[1.7] md:text-xl"
+          {...{ bookId, en }}
+          text={v.text}
+          arrival={v.arrival}
+        />
+        {v.choices.some((c) => testing || c.enabled) && (
+          <h3 className="mt-6 border-t pt-5 font-serif text-2xl">
+            {en ? 'Reader choices' : 'Escolhas do leitor'}
+          </h3>
         )}
-        <article className="whitespace-pre-wrap font-serif text-lg leading-relaxed">
-          {v.text}
-        </article>
-        {v.choices.map((c) => (
-          <div key={c.index}>
-            <Button
-              className="h-auto max-w-full whitespace-normal text-left"
-              variant="outline"
-              disabled={!c.enabled}
-              onClick={() => step(c.index)}
-            >
-              {c.label}
-            </Button>
-            {!c.enabled && (
-              <p className="text-muted-foreground text-sm">
-                {state.used.includes(c.line)
-                  ? en
-                    ? 'Already used'
-                    : 'Já utilizada'
-                  : c.to === '@return' && !state.stack.length
+        {v.choices
+          .filter((c) => testing || c.enabled)
+          .map((c, i) => (
+            <div key={c.index}>
+              <Button
+                className="h-auto w-full justify-start gap-3 rounded-xl p-4 text-left font-serif text-lg whitespace-normal"
+                variant="outline"
+                disabled={!c.enabled}
+                onClick={() => step(c.index)}
+              >
+                <span aria-hidden className="text-sm text-muted-foreground tabular-nums">
+                  {String(i + 1).padStart(2, '0')}
+                </span>
+                <span className="min-w-0 flex-1 wrap-anywhere">{c.label}</span>
+                <ArrowRight aria-hidden />
+              </Button>
+              {!c.enabled && (
+                <p className="text-muted-foreground text-sm">
+                  {state.used.includes(c.line)
                     ? en
-                      ? 'No caller'
-                      : 'Sem origem para retorno'
-                    : c.call && state.stack.length >= 64
+                      ? 'Already used'
+                      : 'Já utilizada'
+                    : c.to === '@return' && !state.stack.length
                       ? en
-                        ? 'Call limit reached'
-                        : 'Limite de chamadas atingido'
-                      : c.when
-                          .map((group) =>
-                            group
-                              .map(
-                                (t) =>
-                                  t.id +
-                                  ' (' +
-                                  state.vars[t.id] +
-                                  ') ' +
-                                  t.op +
-                                  ' ' +
-                                  (t.ref ?? JSON.stringify(t.value)),
-                              )
-                              .join(' && '),
-                          )
-                          .join(' || ')}
-              </p>
-            )}
-          </div>
-        ))}
+                        ? 'No caller'
+                        : 'Sem origem para retorno'
+                      : c.call && state.stack.length >= 64
+                        ? en
+                          ? 'Call limit reached'
+                          : 'Limite de chamadas atingido'
+                        : c.when
+                            .map((group) =>
+                              group
+                                .map(
+                                  (t) =>
+                                    t.id +
+                                    ' (' +
+                                    state.vars[t.id] +
+                                    ') ' +
+                                    t.op +
+                                    ' ' +
+                                    (t.ref ?? JSON.stringify(t.value)),
+                                )
+                                .join(' && '),
+                            )
+                            .join(' || ')}
+                </p>
+              )}
+            </div>
+          ))}
         {v.scene.end ? (
           <p>{en ? 'End' : 'Fim'}</p>
         ) : (
@@ -256,47 +286,77 @@ export function Lab({
           </p>
         )}
       </div>
-      <aside className="space-y-3 rounded-lg border p-4 text-sm">
-        <label>
-          {en ? 'Seed · restart' : 'Semente · reinicia'}
-          <Input
-            type="number"
-            min={0}
-            max={4294967295}
-            value={seed}
-            onChange={(e) => restart(e.target.valueAsNumber)}
-          />
-        </label>
-        <Button variant="outline" onClick={() => compare(state)}>
-          {en ? 'Compare from here' : 'Comparar a partir daqui'}
-        </Button>
-        {baseline && (
-          <div>
-            {baseline.at} → {state.at}
-            {delta?.map((k) => (
-              <p key={k}>
-                {k} · {String(baseline.vars[k])} → {String(state.vars[k])}
-              </p>
-            ))}
-          </div>
-        )}
-        {patch === undefined ? (
-          <Button variant="ghost" onClick={() => inspect(JSON.stringify(state.vars, null, 2))}>
-            {en ? 'Edit values' : 'Editar variáveis'}
+      {testing && (
+        <aside className="min-w-0 self-start space-y-3 rounded-lg border p-4 text-sm">
+          <h3 className="font-serif text-xl">{en ? 'Test tools' : 'Ferramentas de teste'}</h3>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={dirty || custom || state.path.length > 3000}
+            onClick={() =>
+              ask(
+                (en
+                  ? 'Replay this route in gw_narrative. Check transitions and what each character can know, citing IDs. Report only.'
+                  : 'Reproduza esta rota em gw_narrative. Revise as transições e o que cada personagem pode saber. Cite os IDs. Apenas diagnóstico.') +
+                  '\n' +
+                  JSON.stringify({ mode: 'play', path: state.path, seed }),
+              )
+            }
+          >
+            {en ? 'Review route with coauthor' : 'Revisar rota com o coautor'}
           </Button>
-        ) : (
-          <>
-            <Textarea
-              aria-label={en ? 'Values' : 'Valores'}
-              className="min-h-36 font-mono"
-              value={patch}
-              onChange={(e) => inspect(e.target.value)}
+          {(dirty || custom || state.path.length > 3000) && (
+            <p className="text-xs text-muted-foreground">
+              {en
+                ? 'Use a saved route without manual changes, up to 3,000 choices.'
+                : 'Use uma obra salva e uma rota de até 3.000 escolhas, sem alteração manual de variáveis.'}
+            </p>
+          )}
+          <hr />
+          <label className="block space-y-2">
+            {en ? 'Seed · restart' : 'Semente · reinicia'}
+            <Input
+              type="number"
+              min={0}
+              max={4294967295}
+              value={seed}
+              onChange={(e) => restart(e.target.valueAsNumber)}
             />
-            <Button onClick={apply}>{en ? 'Apply' : 'Aplicar'}</Button>
-          </>
-        )}
-        <pre className="whitespace-pre-wrap break-all">{JSON.stringify(state, null, 2)}</pre>
-      </aside>
+          </label>
+          <Button variant="outline" onClick={() => compare(state)}>
+            {en ? 'Compare from here' : 'Comparar a partir daqui'}
+          </Button>
+          {baseline && (
+            <div>
+              {baseline.at} → {state.at}
+              {delta?.map((k) => (
+                <p key={k}>
+                  {k} · {String(baseline.vars[k])} → {String(state.vars[k])}
+                </p>
+              ))}
+            </div>
+          )}
+          {patch === undefined ? (
+            <Button variant="ghost" onClick={() => inspect(JSON.stringify(state.vars, null, 2))}>
+              {en ? 'Edit values' : 'Editar variáveis'}
+            </Button>
+          ) : (
+            <>
+              <Textarea
+                aria-label={en ? 'Values' : 'Valores'}
+                className="min-h-36 font-mono"
+                value={patch}
+                onChange={(e) => inspect(e.target.value)}
+              />
+              <Button onClick={apply}>{en ? 'Apply' : 'Aplicar'}</Button>
+            </>
+          )}
+          <details>
+            <summary className="cursor-pointer">{en ? 'State · JSON' : 'Estado · JSON'}</summary>
+            <pre className="whitespace-pre-wrap break-all">{JSON.stringify(state, null, 2)}</pre>
+          </details>
+        </aside>
+      )}
     </div>
   )
 }

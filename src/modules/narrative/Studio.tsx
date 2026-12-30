@@ -1,3 +1,4 @@
+import { bookImages } from './book-images'
 import { DraftRecovery } from './DraftRecovery'
 import { Management } from './Management'
 import { History } from './History'
@@ -51,10 +52,12 @@ export function Studio({
   ask: (prompt: string) => void
 }) {
   const { id, title } = bundle.meta
+  const [pendingReview, markReview] = useState(false)
   const {
     file,
     url,
     proposal,
+    syncVersion,
     review,
     undo,
     redo,
@@ -67,13 +70,12 @@ export function Studio({
     request,
     error,
     busy,
-  } = useNarrative(id, title, agentBusy)
+  } = useNarrative(id, title, agentBusy, pendingReview, en)
   const [artScope, chooseScope] = useState('-')
   const [visual, toggle] = useState(true)
   const [active, select] = useState('')
   const [tab, open] = useState<Panel>('writing')
   const [tree, setTree] = useState(false)
-  const [pendingReview, markReview] = useState(false)
   const { requestConfirmation, confirmation } = useStoryConfirmation()
   const [dialog, show] = useState<'guide' | 'examples' | 'history' | 'coauthor'>()
   const upload = useRef<HTMLInputElement>(null)
@@ -171,6 +173,7 @@ export function Studio({
     en ? 'Gamebook' : 'Livro-jogo',
     tabs[tab].label,
     passage,
+    pendingReview ? (en ? 'Unsaved review' : 'Revisão não salva') : null,
     dirty ? (en ? 'Unsaved draft' : 'Rascunho não salvo') : null,
   ]
     .filter(Boolean)
@@ -486,6 +489,8 @@ export function Studio({
                 )}
                 {visual ? (
                   <PassageEditor
+                    bookId={id}
+                    images={bookImages(bundle)}
                     {...{ story, source: workingSource, empty: !source, edit, en, active, select }}
                     examples={() => show('examples')}
                     play={() => play([])}
@@ -523,8 +528,8 @@ export function Studio({
                       </p>
                       <p>
                         {en
-                          ? 'Use + for a repeatable choice, * for a single use, and @finish for an ending.'
-                          : 'Use + para uma escolha repetível, * para uso único e @finish para encerrar. A seta aponta para o ID do destino. Após a primeira barra vem a condição e após a segunda vêm os efeitos.'}
+                          ? 'Use + for a repeatable choice, * for a single use, and @finish for an ending. A fourth field, in double quotes, adds Markdown before the next scene.'
+                          : 'Use + para uma escolha repetível, * para uso único e @finish para encerrar. A seta aponta para o ID do destino. Após a primeira barra vem a condição e após a segunda vêm os efeitos. Depois da terceira, use aspas duplas para a nota de chegada em Markdown.'}
                       </p>
                       <p>{en ? 'Minimal example' : 'Exemplo sem variáveis'}</p>
                       <pre className="whitespace-pre-wrap rounded-lg bg-muted p-3">
@@ -578,6 +583,8 @@ export function Studio({
                 )}
                 {tab === 'management' && (
                   <Management
+                    bookId={id}
+                    syncVersion={syncVersion}
                     editing={pendingReview}
                     mark={markReview}
                     leave={leaveReview}
@@ -587,6 +594,7 @@ export function Studio({
                 )}
                 {tab === 'play' && (
                   <Lab
+                    bookId={id}
                     {...{ story, route, en, dirty, ask, write }}
                     initialSeed={seed}
                     record={(line) => {

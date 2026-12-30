@@ -13,6 +13,7 @@ export type Edge = {
   line: number
   index: number
   label: string
+  note?: string
   kind: 'call' | 'return' | 'choice'
   path?: number[]
 }
@@ -32,6 +33,7 @@ export function inspectRoutes(story: Story, seed = 1, budget = 3000) {
           index: choice.index,
           line: choice.line,
           label: choice.label,
+          note: choice.note,
           kind: choice.to === '@return' ? 'return' : choice.call ? 'call' : 'choice',
           path: next.path,
         })
@@ -48,6 +50,7 @@ export function inspectRoutes(story: Story, seed = 1, budget = 3000) {
           line: c.line,
           index,
           label: c.label,
+          note: c.note,
           kind: c.call ? 'call' : c.to === '@return' ? 'return' : 'choice',
         })
     })

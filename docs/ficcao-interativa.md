@@ -4,6 +4,38 @@
 
 Consulte a seção 6 para aprender a escrever, a seção 11 para a arquitetura dos formatos, a seção 12 para a edição em papel, a seção 13 para o estado da entrega, a seção 14 para coautoria e MCP e a seção 15 para árvore, gestão e recuperação de versões.
 
+## Escrever o texto e ensinar pelas escolhas
+
+Em **Escrita → Texto da cena**, digite em Markdown ou selecione um trecho e use a barra de formatação. **Ctrl/Cmd + B** aplica negrito e **Ctrl/Cmd + I** aplica itálico. **Prévia** mostra a formatação e **Editar** devolve o texto. Use **Jogar** para ver as variáveis e as condições resolvidas. Abra **Ferramentas de teste** para conferir opções bloqueadas, comparar valores ou pedir uma revisão ao coautor.
+
+- Para todos os leitores de uma cena, use **Destaque** no ponto desejado do texto.
+- Para quem escolheu uma opção específica, abra **Adicionar escolha → Nota de chegada** ou expanda **Nota de chegada** na escolha existente. O cartão **Para refletir** aparece depois do título, antes da prosa do destino. Apague o conteúdo para removê-lo.
+- Para uma observação privada, use **Revisão → Nota editorial**. O conteúdo de uma nota de chegada faz parte da obra publicada.
+
+Abra **Ver modelos jogáveis → O banco azul**. Jogue uma vez, volte e troque a pergunta. As duas opções chegam à mesma conversa, com aprendizados diferentes. [Ler o exemplo](../examples/o-banco-azul.ghost).
+
+### Markdown e Ghost Script
+
+Separe os blocos com uma linha em branco. O leitor usa o [analisador dos capítulos](../src/lib/editorial/markdown.ts) para títulos, alinhamento, ênfase, listas, citações, divisores, tabelas, destaques e imagens. Também aceita código, links externos HTTP(S) e mailto, notas embutidas `^[Texto]` ou referências `[^1]` com definição `[^1]: Texto`. Mantenha a definição e a referência no mesmo bloco condicional. As notas são reunidas ao final do trecho. Imagens devem ser arquivos locais PNG, JPEG ou WebP, como `![O cais](assets/cais.png)`. O HTML exportado incorpora os arquivos. HTML arbitrário aparece como texto.
+
+O editor visual protege os prefixos de comando na prosa. Em Ghost Script, prefira listas com hífen e escape linhas literais que comecem por `@`, `::`, `+ ` ou `* ` com uma barra invertida. A nota de chegada ocupa o quarto campo da escolha e usa uma string JSON. Use `\n\n` dentro da string para separar parágrafos. O editor visual grava as aspas e quebras de linha para você.
+
+```text
+:: inicio | Uma pausa
++ Esperar -> resposta | | | "**Escutar** também é dar tempo para responder."
++ Terminar a frase -> resposta
+
+:: resposta | A resposta
+Marina pousou a xícara.
+
+:::callout[tip]
+Que outra pergunta você faria?
+:::
+@finish
+```
+
+O cartão usa os valores após os efeitos de chegada. A escolha seguinte substitui ou limpa a nota, inclusive em retornos. O modo `play` de `gw_narrative` entrega `view.arrival` quando há texto. O PDF numerado reserva seções distintas para chegadas diferentes e reúne estados equivalentes de novo nas passagens seguintes. Na prova manual, o lembrete acompanha a instrução de desvio.
+
 ## 1. Especificação de @ghost/narrative
 
 A unidade de execução é uma passagem com identificador estável, título editorial, blocos de texto, efeitos de entrada e saídas ordenadas. O grafo admite ciclos, convergência, escolhas paralelas e finais explícitos. A primeira passagem inicia a partida. A posição das demais só define a ordem editorial. Renomear um título preserva os links. Mudar um ID exige revisar referências e saves.
@@ -87,7 +119,7 @@ O Plot declara intenção, marcos e expectativas locais. Planejar atos e arcos, 
 4. Use **Opções da cena** para reordenar, duplicar, excluir ou criar variações. Em **Universo e regras**, você pode guardar decisões em variáveis. Dentro de cada escolha, **Regras da escolha (opcional)** reúne as condições e os efeitos. Para editar Ghost Script, abra **Mais ferramentas → Ver código** pelo botão de três pontos. O mesmo menu permite importar, baixar e consultar versões. **Salvar** grava o manuscrito. Se houver alterações locais ao reabrir o livro, confira o rascunho antes de recuperar ou descartar.
 5. Em **Enredo → Adicionar marco**, descreva uma descoberta obrigatória e selecione as cenas em que ela pode acontecer. A auditoria sinaliza finais alcançados sem passar por nenhuma delas. Abra a rota indicada para conferir. **Regras de continuidade** permite verificar condições na chegada a uma cena e vinculá-las ao elenco, aos fios narrativos ou aos fatos canônicos. A edição do leitor omite as notas editoriais.
 6. No mapa, selecione uma passagem e examine entradas e saídas. As setas mudam o foco. O ID abre a linha no editor. O filtro pesquisa a representação compilada das cenas. O símbolo ? indica que a busca não observou a cena. **Jogar até aqui** usa uma rota encontrada na semente da auditoria.
-7. No simulador, selecione **Comparar a partir daqui** para manter uma referência, volte e tente outra decisão. **Editar variáveis** aceita JSON com os mesmos nomes e tipos. A intervenção ocorre depois da entrada e os eventos serão reavaliados na próxima transição. Reinicie para voltar ao modo reproduzível. **Criar teste** adiciona uma verificação de destino e valores à fonte. Salve a alteração.
+7. No simulador, abra **Ferramentas de teste** e selecione **Comparar a partir daqui** para manter uma referência, volte e tente outra decisão. **Editar variáveis** aceita JSON com os mesmos nomes e tipos. A intervenção ocorre depois da entrada e os eventos serão reavaliados na próxima transição. Reinicie para voltar ao modo reproduzível. **Criar teste** adiciona uma verificação de destino e valores à fonte. Salve a alteração.
 8. Em **Auditoria**, examine alertas e linhas sem cobertura. Varie a semente para explorar rolagens diferentes. A busca no navegador roda em worker descartável. Voltar à escrita cancela a busca. O limite atual é de 3.000 estados e 30.000 transições por rodada. O relatório de uma semente não cobre automaticamente as demais.
 9. Em **Publicar**, exporte a fonte atual compilável, mesmo se ainda não estiver salva. HTML funciona localmente e o ZIP contém um index.html para hospedagem estática. Em **Livro impresso**, gere o PDF A5 com referências automáticas. A opção **Prova com ficha** gera HTML para regras que o leitor precisa aplicar à mão.
 10. O leitor guarda a partida automaticamente no armazenamento do navegador, se disponível. Oferece três slots e download/importação JSON. A chave inclui o título e o conteúdo integral do script. Alterações geram outra edição. Guarde o HTML anterior junto com os saves. Em file://, a persistência pode variar por navegador e caminho. Para transferir uma partida, baixe o JSON.
@@ -104,7 +136,7 @@ O Plot declara intenção, marcos e expectativas locais. Planejar atos e arcos, 
 | `@test salva \| 1 \| 0,0,0 \| amanhecer` | Reproduz escolhas numeradas a partir de zero, incluindo posições ocultas. Verifica o destino com a semente indicada. |
 | `\@texto` | Escapa uma linha de prosa que começaria com um comando. Também serve para :: e prefixos de escolha. |
 
-Use primeiro declarações de variáveis, depois regras que as consultem. O lado direito de um efeito ou comparação pode referenciar uma variável por $nome. Aspas duplas delimitam strings. O leitor aceita `**negrito**` e `*itálico*`. Condições aceitam parênteses, negação e grupos aninhados. O compilador limita a profundidade a 64, com até 512 grupos e 4.096 termos na expansão. As instruções @do sempre executam na entrada, mesmo se estiverem ao final do texto.
+Use primeiro declarações de variáveis, depois regras que as consultem. O lado direito de um efeito ou comparação pode referenciar uma variável por $nome. Aspas duplas delimitam strings. Consulte [Markdown e Ghost Script](#markdown-e-ghost-script) para os formatos de prosa e notas. Condições aceitam parênteses, negação e grupos aninhados. O compilador limita a profundidade a 64, com até 512 grupos e 4.096 termos na expansão. As instruções @do sempre executam na entrada, mesmo se estiverem ao final do texto.
 
 ### Contratos implementados
 
@@ -236,10 +268,10 @@ As [fontes latinas locais](../server/fonts/README.md) ficam incorporadas ao PDF.
 - [Percurso](../narrative/analysis.ts) e [numeração](../narrative/paper.ts) usam o mesmo runtime do leitor digital. O percurso reúne estados equivalentes de execução. Distingue valores, chamadas, escolhas consumidas e eventos. Marcos e notas editoriais ficam fora. O efeito de uma decisão aparece no destino, sem exigir contabilidade do leitor. O PDF representa uma partida nova, sem legado importado.
 - O **núcleo editorial comum** fica em `@ghost/docs`. A função `createPageFlow` controla a altura disponível por página, a reserva de espaço para grupos, o descarte do intervalo inicial e a quebra de página. O paginador de blocos medidos no DOM e o [adaptador de linhas do livro-jogo](../server/core/gamebook-pagination.ts) usam essa mesma implementação. O formulário de `@ghost/ui` e a [configuração da obra](../src/lib/editorial/layout.ts) usam os mesmos limites, nomes de fontes e regras editoriais. Os padrões do Writer continuam em [book.ts](../src/types/book.ts).
 - Os [seis modelos](../src/lib/editorial/page-model.ts) definem margens laterais, largura útil, cabeçalhos, alinhamento e fólio. O [componente React](../src/modules/editorial/page-templates/page-frame.tsx) e o [desenho no PDF](../server/core/pdf-page-frame.ts) aplicam essas regras. O livro comum pode alternar o nome da obra e do capítulo. Uma página de jogo pode reunir várias seções, por isso o título corrente é o da obra.
-- A medição continua específica de cada saída. O livro comum mede blocos HTML, cabeçalho, rodapé e notas no navegador. A edição automática usa fontes incorporadas e pontos tipográficos no servidor. Reserva 16 mm em cada extremidade vertical para o cabeçalho e o fólio. A hifenização, a capitular, as imagens e as regras de início de capítulo do navegador não são reproduzidas no PDF do jogo. As quebras entre as duas saídas podem variar.
+- A medição continua específica de cada saída. O livro comum mede blocos HTML, cabeçalho, rodapé e notas no navegador. A edição automática usa fontes incorporadas e pontos tipográficos no servidor. Reserva 16 mm em cada extremidade vertical para o cabeçalho e o fólio. A hifenização, a capitular, o posicionamento lateral das imagens e as regras de início de capítulo do navegador não são reproduzidas no PDF do jogo. As quebras entre as duas saídas podem variar.
 - O [compositor de seções](../server/core/gamebook-rows.ts) agrupa títulos, pares de linhas e decisões curtas. Reserva largura para o destino antes da paginação. O [exportador](../server/core/gamebook-pdf.ts) escreve a página real e o link interno depois de localizar as seções. A [interface](../src/modules/narrative/Paper.tsx) baixa os mesmos bytes da edição conferida.
 - `POST /api/books/:id/narrative` com `source`, `title`, `author` e `paper` produz `pages`, `index`, `unseen`, `untested` e `pdf` em base64. Exemplo do campo `paper` — `{"order":"shuffle","seed":42,"separate":false}`. Use `source` como valor de `order` para a ordem editorial. A semente aceita inteiros de 0 a 4.294.967.295.
-- O PDF A5 automático é textual, com fonte latina e sem ilustrações ou áudio. A exportação recusa caracteres incompatíveis e rolagens de dados. Limites por edição de 3.000 estados, 30.000 transições, 2,5 milhões de caracteres expandidos e 5.000 páginas. Se a obra exceder os limites, reduza as variações ou use a prova com ficha. Confira pontuação e diagramação antes da impressão.
+- O PDF A5 usa fontes latinas e inclui imagens Markdown centralizadas. Tabelas são convertidas em linhas, links usam o texto visível e notas aparecem ao fim do trecho. A trilha e a arte de fundo são recursos digitais. A exportação recusa caracteres incompatíveis e rolagens de dados. Limites por edição de 3.000 estados, 30.000 transições, 2,5 milhões de caracteres expandidos e 5.000 páginas. Se a obra exceder os limites, reduza as variações ou use a prova com ficha. Confira pontuação e diagramação antes da impressão.
 
 ### Atualização dos pacotes
 
@@ -261,7 +293,11 @@ A exportação integral de `@ghost/engine`, `@ghost/docs` e `@ghost/ui` passou n
 | Distribuição digital | Leitor offline, ZIP, serviço privado, mídia e idiomas de interface | Tradução integral da obra, revisão completa com leitores de tela e distribuição pública de um SDK |
 | Papel | PDF A5 navegável, seções automáticas, páginas, retornos, variações de estado e prova manual | Diagramação ilustrada, outros alfabetos, regras físicas para dados e pré-impressão profissional com sangria, lombada e validação de gráfica |
 
-### Evidências de verificação
+### Verificação da leitura interativa
+
+Os [testes de prosa](../tests/narrative-prose.test.ts) cobrem notas de chegada, convergência, retornos, interpolação, notas de rodapé, formatação e imagens incorporadas.
+
+### Evidências de verificação de versões anteriores
 
 Os [testes de formato e papel](../tests/gamebook.test.ts) cobrem isolamento, legado, adaptação, reprodução das decisões, ciclos, escolhas únicas, limites e PDF multipágina. Passaram 108 testes do Writer, 58 do Core e quatro testes de integração da Mesa no Analyst. O fluxo de coautoria foi verificado no Chromium com uma proposta via MCP local, revisão e salvamento, sem chamadas a modelos externos. A comparação no Chromium exercitou os seis modelos com três configurações de parágrafo, reservas de altura, páginas inteiras e quebras explícitas. As 337 páginas do ensaio mantiveram as mesmas divisões de blocos antes e depois da extração do núcleo. A instalação isolada carregou o servidor e gerou um PDF de duas páginas a partir dos arquivos distribuídos. A verificação em Chromium usou biblioteca temporária, criação e adaptação, ajuda, edição visual, prévia, exportação e retomada offline. A conferência de PDFs comparou o texto extraído por pdftotext com as seções compiladas, desconsiderando espaços, estilos e elementos de página. Também verificou as páginas e coordenadas dos links internos com as posições dos números de seção. As cinco obras somaram 1.191 referências com ordem embaralhada, semente 42 e paginação contínua no padrão do Writer.
 
@@ -277,7 +313,7 @@ Os [testes de formato e papel](../tests/gamebook.test.ts) cobrem isolamento, leg
 
 ### Para o autor
 
-Abra **Coautor** no estúdio. **Planejar a obra** prepara uma conversa sobre intenção, público, personagens, conteúdo e finais. **Desenvolver a cena** inclui o ID da passagem em foco no editor visual. **Ensinar pela história** pede que o coautor use as fontes do projeto. **Testar as rotas** pede a comparação entre caminhos. Em **Jogar**, **Revisar rota com o coautor** inclui semente e índices da partida reproduzível. Os atalhos preparam um pedido editável. Confira o contexto, o provedor e a mensagem antes de enviar.
+Abra **Coautor** no estúdio. **Planejar a obra** prepara uma conversa sobre intenção, público, personagens, conteúdo e finais. **Desenvolver a cena** inclui o ID da passagem em foco no editor visual. **Ensinar pela história** pede que o coautor use as fontes do projeto. **Testar as rotas** pede a comparação entre caminhos. Em **Jogar → Ferramentas de teste**, **Revisar rota com o coautor** inclui semente e índices da partida reproduzível. Os atalhos preparam um pedido editável. Confira o contexto, o provedor e a mensagem antes de enviar.
 
 O agente pode trabalhar com prosa extensa. Experimente [A frequência das águas](../examples/a-frequencia-das-aguas.ghost). O conto tem três atos, dez passagens e quatro finais. Você pode [jogar no navegador](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.html) ou [baixar o PDF numerado](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.pdf). A edição A5 embaralhada com semente 42 tem 38 seções em 42 páginas. Com intervalo zero entre parágrafos, a mesma obra ocupa 37 páginas. As 37 referências foram conferidas no texto extraído do PDF. Em uma rota, Lia ouve uma gravação antiga e precisa decidir se reconhece publicamente o trabalho de Bento. Em outra, os registros da balsa revelam a diferença entre embarques e pessoas distintas. As duas convergem na cozinha e na cabine. A cena comum muda conforme a memória do leitor. As notas do Plot e os testes ficam fora da edição digital.
 
@@ -317,7 +353,7 @@ A passagem começa como **Rascunho**. Marque **Em revisão** durante a leitura e
 - Em **Mais ferramentas → Versões salvas**, escolha uma versão pela data de arquivamento e prefixo da revisão. Compare o intervalo alterado, baixe a fonte ou restaure como rascunho. Use **Desfazer** para voltar ou **Salvar** para efetivar a restauração. O recurso também permite recuperar uma fonte com erro de compilação.
 - No endpoint da obra `/api/books/:id/narrative`, GET com `?history` lista revisões anteriores. GET com `?history=<hash>` lê uma fonte com integridade verificada. Antes de substituir um texto não vazio, o Writer arquiva a versão anterior comprimida em `.narrative-versions`. Um conteúdo repetido tem um único arquivo. A retenção ainda não tem limite automático. Faça backup da pasta do projeto, incluindo mídias e arquivos ocultos.
 - GET com `?board` retorna a revisão e o quadro. PATCH recebe `revision`, `version`, `id`, `stage` e `note`. As etapas internas são draft, review e approved. O servidor valida os campos e as duas revisões sob o bloqueio da obra. Conflitos retornam 409. As notas ficam em `narrative.review.json`, separadas da fonte e das publicações. A restauração de texto não restaura anexos, notas nem partidas.
-- O coautor lê as notas salvas em `gw_narrative` com modo `review`. O modo `routes` oferece as ligações e caminhos para simulação em `play`. Os dois aceitam `passageId` e paginação. O agente continua propondo mudanças de fonte para aceite humano.
+- O coautor lê as notas salvas em `gw_narrative` com modo `review`. O modo `routes` oferece as ligações e caminhos para simulação em `play`. Os dois aceitam `passageId` e paginação. Por padrão, o agente propõe mudanças de fonte para aceite humano.
 
 ### Evidências e limites
 
@@ -326,3 +362,11 @@ Os [testes da gestão](../tests/narrative-management.test.ts) cobrem histórico 
 Para repetir a [medição do núcleo](../scripts/benchmark-narrative.mjs), execute `node scripts/benchmark-narrative.mjs` no Writer. Em uma medição local com Node v26.13.1, uma cadeia sintética de 2.000 passagens, 1.999 escolhas e 2.002.659 caracteres levou 13,8 ms para compilar, 71,5 ms para explorar e 1,1 ms para montar a árvore de dados. A reprodução completa levou 3,3 ms. A última escolha levou em média 0,010 ms em mil repetições. A variação de heap observada na busca e árvore foi de aproximadamente 58,5 MB. O JSON com semente e índices ocupou 4.017 bytes, sem metadados e sem a trilha portátil. Essa amostra mede o núcleo em uma máquina, sem DOM, mídia ou explosão de estados.
 
 A exploração padrão usa até 3.000 estados e 30.000 transições por semente. As simulações adicionais usam 24 sementes e quatro perfis. Busca parcial, ausência de rota observada e impossibilidade comprovada têm significados distintos. Ainda exigem avaliação as histórias com contadores sem limite, a recuperação em navegadores com quota esgotada, a experiência com leitor de tela, a qualidade literária de cada provedor e a prova de gráfica.
+
+### Edição delegada pelo MCP
+
+Como autor, posso pedir uma proposta, mandar salvar uma edição específica ou solicitar uma prova local da obra. Os dois catálogos seguem o [contrato do MCP](../server/mcp/README.md#livro-jogo-e-ghost-script). O [manual](../skills/gamebook/references/manual.md) contém exemplos de chamadas e o [coautor](../server/core/coauthor-harness.ts) recebe as instruções mesmo quando outra skill está ativa.
+
+- A proposta continua como padrão. Para salvar diretamente, o agente envia a revisão de origem e o identificador do conteúdo validado no ensaio. O identificador verifica a correspondência do texto. A instrução de exigir pedido explícito pertence ao agente. A API confere escopo, revisão, compilação, testes e proposta pendente.
+- O agente pode ler o histórico e simular propostas sem substituir a obra. As notas privadas têm controle de versão próprio e a aprovação permanece com o autor. O estúdio consulta alterações ao fim do turno e ao recuperar o foco, preservando a escrita e a revisão locais.
+- O MCP usa o [mesmo serviço de edição](../server/core/narrative-edition.ts) do POST do estúdio. O agente pode gerar o PDF e consultar o índice de páginas, conferir o HTML e preparar os dois pacotes ZIP. Gravar gera uma nova cópia local. Distribuição externa e descarte de propostas ficam com o autor.

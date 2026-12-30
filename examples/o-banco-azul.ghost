@@ -1,0 +1,62 @@
+@lang pt-BR
+@plot Marina quer descobrir por que o pai deixou de ir à praça. A diferença entre o que observa e o que conclui muda o rumo da conversa.
+@test pergunta | 1 | 0,0 | praca
+@test pausa | 1 | 1,1 | varanda
+
+:: porta | O banco azul
+@act I · O que se vê
+Às quatro e dez, o pai de Marina calçou os sapatos, guardou as peças de dominó no bolso e se sentou na cadeira junto à porta. Às quatro e vinte, tirou os sapatos.
+
+Era a terceira terça-feira que fazia isso. Da cozinha dava para ver a praça, o banco azul recém-pintado e, na ponta de lá, o seu Geraldo embaralhando as pedras sozinho.
+
+— Já sei o que você vai dizer — falou o pai, sem se virar.
+
+Marina pousou as duas xícaras no chão. Tinha ensaiado uma pequena conferência sobre os perigos da solidão. Agora lhe parecia que o pai já a tinha ouvido inteira.
+
+**O que você diria no lugar dela?**
+
++ “Percebi que você se arrumou e ficou aqui. O que aconteceu?” -> caneca | | | "**Descrever deixa espaço para uma resposta.** Marina contou o que viu. A explicação ainda cabe ao pai."
++ “Você está com medo de perder outra vez, não está?” -> caneca | | | "**Uma pergunta pode carregar uma conclusão.** Antes de contar o que houve, o pai talvez precise corrigir a versão de Marina.\n\n> Como soaria a pergunta sem a palavra *medo*?"
+
+:: caneca | A alça da caneca
+@act II · O que se ouve
+O pai pegou a caneca com as duas mãos. Não pela alça, como costumava fazer. Prendeu a louça entre as palmas e bebeu um gole pequeno.
+
+— Na última partida, o Geraldo ficou meia hora procurando o seis de espadas. Pode rir. Ele também mistura baralho com dominó.
+
+Marina riu. O pai abriu a mão direita. No centro dela, a marca funda de uma pedra.
+
+— Estava comigo. Eu queria pôr a peça na mesa, mas os dedos não abriram. E tinha uma fila de gente esperando para jogar.
+
+---
+
+Marina olhou pela janela. Seu Geraldo continuava embaralhando as peças. De vez em quando levantava a cabeça na direção da casa.
+
++ “Quer que a gente vá até lá juntos?” -> praca | | | "Uma **oferta** pode ser recusada. Espere pela resposta antes de decidir qual ajuda faz sentido."
++ Esperar um pouco e perguntar de que ele sente falta -> varanda | | | "O silêncio também faz parte da escuta. Aqui, a **pausa** devolve ao pai a escolha do assunto."
+
+:: praca | Uma partida de duplas
+— Quero. Mas hoje é você quem vai jogar.
+
+Na praça, o pai apresentou Marina como sua parceira. Puxou uma cadeira para ela, sentou-se ao lado e passou a partida inteira criticando suas jogadas. No caminho de volta, emprestou-lhe o estojo.
+
+— Treina um pouco. Terça que vem tem revanche.
+
+:::callout[tip]
+**Para experimentar** · Ao oferecer ajuda, pergunte também como a outra pessoa gostaria de participar.
+:::
+@finish
+
+:: varanda | O barulho das pedras
+— Do barulho — disse o pai.
+
+Esperaram mais um pouco. A praça estava longe demais para que se ouvisse qualquer coisa além do ônibus da tarde.
+
+Marina estendeu a mão. O pai despejou nela as pedras do bolso e apontou para a mesa da varanda. Marina começou a embaralhar. Da outra calçada, seu Geraldo levantou os olhos.
+
+## Depois da conversa
+
+- O que Marina viu antes de perguntar?
+- Qual detalhe mudou sua interpretação?
+- Que pergunta você faria agora?
+@finish

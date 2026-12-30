@@ -1,13 +1,11 @@
+import { renderNarrativeEdition } from './core/narrative-edition.ts'
 import { versions, historicalSource } from './core/narrative-history.ts'
 import { reviewBoard, updateReview } from './core/narrative-board.ts'
 import { compile, type EditionOptions } from '../narrative/index.ts'
 import { assertNarrative } from './core/manuscript.ts'
-import { narrativeReaderEntries } from './core/reader-exporter.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { readBody, sendJson } from './http.ts'
-import { buildZipBuffer } from '@ghost/engine'
 import { readNarrative, saveNarrative, proposalFor, dismissProposal } from './core/narrative.ts'
-import { publish } from './core/narrative-export.ts'
 
 export async function narrativeRequest(
   req: IncomingMessage,
@@ -73,41 +71,21 @@ export async function narrativeRequest(
     if (typeof source !== 'string') return sendJson(res, 400, { error: 'invalid_source' })
     if (method === 'POST') {
       try {
-        if (paper !== undefined) {
-          const { gamebookPdf } = await import('./core/gamebook-pdf.ts')
-          const edition = gamebookPdf(
-            compile(source),
-            String(title || bookId),
-            String(author || ''),
-            paper,
-            meta.layoutConfig,
-            meta.pageTemplate,
-          )
-          return sendJson(res, 200, {
-            pages: edition.pages,
-            index: edition.index,
-            unseen: edition.unseen,
-            untested: edition.untested,
-            pdf: edition.bytes().toString('base64'),
-          })
-        }
-        const html = await publish(
+        const digital = hosted === true ? 'hosted' : 'zip'
+        const html = print === true ? 'proof' : 'html'
+        const result = await renderNarrativeEdition(bookDir, meta, {
           source,
-          String(title || bookId),
-          print === true,
-          bookDir,
-          meta.layoutConfig,
-          meta.pageTemplate,
-        )
-        if (zip === true) {
-          const buffer = buildZipBuffer(
-            hosted === true ? narrativeReaderEntries(html) : [{ path: 'index.html', data: html }],
-          )
-          res.setHeader('Content-Type', 'application/zip')
-          res.setHeader('Content-Disposition', `attachment; filename="${bookId}.zip"`)
-          return res.end(buffer)
-        }
-        return sendJson(res, 200, { html })
+          title: String(title || bookId),
+          author: String(author || ''),
+          paper,
+          format: paper !== undefined ? 'pdf' : zip === true ? digital : html,
+        })
+        if (result.report)
+          return sendJson(res, 200, { ...result.report, pdf: result.data.toString('base64') })
+        if (typeof result.data === 'string') return sendJson(res, 200, { html: result.data })
+        res.setHeader('Content-Type', 'application/zip')
+        res.setHeader('Content-Disposition', `attachment; filename="${bookId}.zip"`)
+        return res.end(result.data)
       } catch (error) {
         return sendJson(res, 400, { error: String(error) })
       }

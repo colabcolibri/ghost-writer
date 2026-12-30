@@ -1,5 +1,6 @@
+import {Connections} from '@/modules/mcp/Connections'
 import { useEffect, useState } from 'react'
-import { Activity, KeyRound, ScanSearch } from 'lucide-react'
+import { Activity, KeyRound, ScanSearch, Plug } from 'lucide-react'
 import {
   ByokSettingsPanel,
   EngineSettingsDialog,
@@ -18,6 +19,7 @@ import {
 import { useI18n } from '@/i18n'
 import { DecisionSettings } from './DecisionSettings'
 interface Props {
+  bookId?:string
   onOpenChange: (open: boolean) => void
   providers: AgentProviderStatus[]
   providerId: AgentProviderId
@@ -133,6 +135,12 @@ export function CoauthorSettings(props: Props) {
               }}
             />
           ),
+        },
+        {
+          id: 'external-mcp',
+          label: isEn ? 'MCP connections' : 'Conexões MCP',
+          icon: <Plug className="size-3.5" />,
+          content: <Connections bookId={props.bookId} />,
         },
         {
           id: 'observability',

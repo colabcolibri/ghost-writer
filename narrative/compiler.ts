@@ -121,7 +121,7 @@ export function compile(source: string): Story {
       const theme = s.slice(7)
       if (theme !== 'paper' && theme !== 'night' && theme !== 'snow') fail('Tema inválido')
       book.theme = theme
-    } else if (s.startsWith('::')) {
+    } else if (s.startsWith('::') && !s.startsWith(':::')) {
       if (guards.length) fail('@end ausente')
       const [key, title] = fields(s.slice(2), 2)
       if (ids.has(id(key))) fail('Passagem duplicada: ' + key)
@@ -219,12 +219,15 @@ export function compile(source: string): Story {
       if (s.startsWith('@do ')) scene.effects.push(...effects(s.slice(4)))
       else if (s === '@finish' && !scene.end) scene.end = true
       else if (s.startsWith('+ ') || s.startsWith('* ')) {
-        const [link, when, action] = fields(s.slice(2), 3)
+        const [link, when, action, rawNote] = fields(s.slice(2), 4)
+        const note = rawNote ? literal(rawNote) : ''
+        if (typeof note !== 'string') fail('Use um texto entre aspas para a nota de chegada')
         const m = link.match(/^(.+?)\s*->\s*(@call\s+)?([\w.-]+|@return)$/)
         if (!m || !m[1].trim()) fail('+ Escolher -> destino')
         if (m[3] !== '@return') refs.push({ key: m[3], line })
         else if (m[2]) fail('Use @return sem @call')
         scene.choices.push({
+          note: note ? checkText(note) : undefined,
           once: s.startsWith('*'),
           label: checkText(m[1].trim()),
           to: m[3],

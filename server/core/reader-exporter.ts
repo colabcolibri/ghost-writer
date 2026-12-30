@@ -512,13 +512,19 @@ export async function exportReaderPackageAsZip(
   return { fileName: `${slug}.zip`, buffer }
 }
 
+export async function createExportFolder(dataRoot: string, slug: string) {
+  const exportsRoot = path.resolve(dataRoot, 'exports')
+  await fs.mkdir(exportsRoot, {recursive:true})
+  if (!(await fs.lstat(exportsRoot)).isDirectory() || path.basename(slug) !== slug)
+    throw Error('Pasta de exportação inválida.')
+  return fs.mkdtemp(path.join(exportsRoot, slug + '-'))
+}
+
 export async function exportReaderPackageToFolder(
   opts: ExportReaderOptions,
 ): Promise<{ outputDir: string; fileCount: number }> {
   const { slug, entries } = await buildReaderPackageEntries(opts)
-  const exportsRoot = path.resolve(opts.dataRoot || opts.projectRoot, 'exports')
-  await fs.mkdir(exportsRoot, {recursive:true})
-  const outputDir = await fs.mkdtemp(path.join(exportsRoot, slug + '-'))
+  const outputDir = await createExportFolder(opts.dataRoot || opts.projectRoot, slug)
   for (const entry of entries) {
     if (!entry.path.startsWith(slug + '/')) throw Error('Invalid reader entry')
     const target = path.resolve(outputDir, entry.path.slice(slug.length+1))
