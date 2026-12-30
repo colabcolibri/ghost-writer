@@ -38,7 +38,7 @@ GitHub Pages hosts a [read-only preview](https://colabcolibri.github.io/ghost-wr
 
 | Edition | What to try |
 | --- | --- |
-| [**A Arte da Escuta / The Art of Listening**](https://colabcolibri.github.io/ghost-writer/?story=a-arte-da-escuta) · Portuguese and English | Follow Nilo through Nexália, switch languages and explore the illustrated chapters. The [sample volume](books/a-arte-da-escuta/tomes/a-arte-da-escuta) includes the cast, threads, illustration plan and translations. |
+| [**A Arte da Escuta / The Art of Listening**](https://colabcolibri.github.io/ghost-writer/?story=a-arte-da-escuta) · Portuguese and English | Follow Nilo through Nexália, switch languages and explore the illustrated chapters. The [sample volume](examples/library/a-arte-da-escuta/tomes/a-arte-da-escuta) includes the cast, threads, illustration plan and translations. |
 | [**A frequência das águas**](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.html) · Portuguese | Help Lia decide what to put on air during the radio station’s last broadcast. Listen to a tape or head for the ferry. Your earlier choices change which of four endings you can reach. [Try the numbered PDF](https://colabcolibri.github.io/ghost-writer/published/gamebooks/a-frequencia-das-aguas.pdf) or [read the source](examples/a-frequencia-das-aguas.ghost). |
 
 ## Quick start
@@ -54,7 +54,11 @@ pnpm dev
 
 Open [the local library](http://127.0.0.1:6010/). The development command starts the interface and the API together. The API restarts when its imported server files change. If you already have an older API running on port 6110, restart it once to pick up the watcher. Keep the studio on loopback.
 
-**Before writing your own book**, choose a library folder outside this checkout in Settings or set `GW_BOOKS_DIR`. The development default is `books/`. The sample collection under `books/a-arte-da-escuta/` is tracked in this public repository. Changing the library folder selects a different location and leaves existing files in place.
+**Your working library** defaults to `books/` in development. Git ignores the entire directory, including books named like the public examples. You can also choose a folder outside the checkout in Settings or set `GW_BOOKS_DIR`. Changing the folder leaves existing files in place.
+
+**Public examples** live in `examples/library/`. To edit the sample privately, copy its collection folder to your working library only if that collection does not already exist. Keep a separate backup of your library. Before upgrading an older checkout with local edits to the formerly tracked sample, back up `books/a-arte-da-escuta/` outside the repository.
+
+**Publishing software** leaves the working library out of the Pages build. To update the public story, review and copy only the intended chapter files, translations, metadata and assets into the approved edition under `examples/library/`. Run `pnpm build:showcase` and review the diff before pushing. All files committed to this repository are public, including files outside the Pages site.
 
 ### Install a separate local copy
 

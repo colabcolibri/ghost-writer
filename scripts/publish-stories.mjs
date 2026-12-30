@@ -2,15 +2,12 @@ import fs from 'node:fs/promises'
 import path from 'node:path'
 
 const ROOT_DIR = process.cwd()
-const BOOKS_DIR = path.join(ROOT_DIR, 'books')
 const OUT_DIR = path.join(ROOT_DIR, 'public', 'published')
 
-/**
- * Explicit allowlist of top-level folders inside `books/` that should be
- * published to `public/published/` (GitHub Pages / public showcase).
- * Any other local book stays 100% private in the local Studio.
- */
-const PUBLIC_BOOK_FOLDERS = new Set(['a-arte-da-escuta'])
+// Only reviewed editions belong here. Never enumerate the working library or sibling volumes.
+const editions = [
+  'examples/library/a-arte-da-escuta/tomes/a-arte-da-escuta',
+]
 
 function countWords(text) {
   const trimmed = text.trim()
@@ -40,51 +37,11 @@ async function publishAll() {
   await fs.rm(OUT_DIR, { recursive: true, force: true })
   await fs.mkdir(OUT_DIR, { recursive: true })
 
-  let bookEntries = []
-  try {
-    bookEntries = await fs.readdir(BOOKS_DIR, { withFileTypes: true })
-  } catch {
-    await fs.writeFile(path.join(OUT_DIR, 'catalog.json'), '[]\n', 'utf-8')
-    return
-  }
-
   const catalog = []
-
-  // Collect both standalone books (books/<id>/book.json) and collection tomes (books/<col>/tomes/<id>/book.json)
-  const bookSources = []
-  for (const entry of bookEntries) {
-    if (!entry.isDirectory() || entry.name.startsWith('.')) continue
-    if (!PUBLIC_BOOK_FOLDERS.has(entry.name)) continue
-    const entryDir = path.join(BOOKS_DIR, entry.name)
-    try {
-      await fs.access(path.join(entryDir, 'book.json'))
-      bookSources.push({ bookId: entry.name, bookDir: entryDir })
-      continue
-    } catch {
-      // Not a standalone book — check if it's a collection with tomes/
-    }
-    try {
-      const tomesDir = path.join(entryDir, 'tomes')
-      const tomeEntries = await fs.readdir(tomesDir, { withFileTypes: true })
-      for (const tome of tomeEntries) {
-        if (!tome.isDirectory() || tome.name.startsWith('.')) continue
-        bookSources.push({ bookId: tome.name, bookDir: path.join(tomesDir, tome.name) })
-      }
-    } catch {
-      // Ignore non-book folders
-    }
-  }
-
-  for (const { bookId, bookDir } of bookSources) {
-    const metaPath = path.join(bookDir, 'book.json')
-
-    let meta
-    try {
-      const raw = await fs.readFile(metaPath, 'utf-8')
-      meta = JSON.parse(raw)
-    } catch {
-      continue
-    }
+  for (const edition of editions) {
+    const bookDir = path.join(ROOT_DIR, edition)
+    const bookId = path.basename(bookDir)
+    const meta = JSON.parse(await fs.readFile(path.join(bookDir, 'book.json'), 'utf-8'))
 
     // Pages renders chapter bundles. Gamebooks have their own HTML/ZIP publisher.
     if (meta.format === 'interactive' || !meta.chapters?.length) continue
@@ -113,7 +70,7 @@ async function publishAll() {
     const storyOutDir = path.join(OUT_DIR, bookId)
     await fs.mkdir(storyOutDir, { recursive: true })
 
-    // Publish optional translations from books/<id>/translations/<code>/
+    // Publish optional translations from the reviewed edition
     const translations = Array.isArray(meta.translations) ? meta.translations : []
     if (translations.length > 0) {
       const transOutDir = path.join(storyOutDir, 'translations')

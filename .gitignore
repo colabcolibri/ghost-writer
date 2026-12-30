@@ -14,10 +14,8 @@ books/**/.git
 **/.index/
 **/.cache/
 
-# Livros locais ficam privados por padrão; libere explicitamente os públicos:
-books/*
-!books/a-arte-da-escuta/
-!books/a-arte-da-escuta/**
+# A biblioteca de trabalho nunca é uma fonte de publicação.
+/books/
 
 # Publicação estática (GitHub Pages): apenas livros públicos liberados
 public/published/*
