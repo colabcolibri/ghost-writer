@@ -18,6 +18,12 @@ Nas configurações do motor de IA, **Mostrar resumos de raciocínio dos agentes
 
 Ao chegar a resposta, o bloco se recolhe. Clique nele para reler enquanto estiver disponível. A interface mantém até 32 prévias em memória, com os últimos 16 mil caracteres de cada uma. Durante a execução, o servidor pode reenviar a prévia ao reconectar. Depois de encerrar a execução e recarregar a página, só o histórico da conversa permanece. O Writer exclui as prévias do banco de conversas e do registro de recuperação. O próprio CLI pode ter regras de armazenamento diferentes.
 
+### Antigravity e Codex
+
+O Antigravity usa o protocolo ACP nas conversas ao vivo quando o CLI oferece suporte a `agy acp --stdio`. O Ghost carrega a sessão anterior e exibe apenas os novos eventos. A frequência dos trechos depende do modelo. Se a versão instalada não oferecer ACP, o Ghost usa o modo de impressão. Para diagnosticar uma incompatibilidade, inicie o servidor com `GHOST_AGY_TRANSPORT=print`. Nesse modo, a prévia pode ficar indisponível.
+
+O Codex usa o perfil isolado do Ghost. Se aparecer um erro 401, confira a conexão nas configurações do motor de IA e faça login pelo conector do Codex. A sessão do aplicativo de desktop é independente. O login do conector dispensa copiar chaves ou arquivos de autenticação.
+
 ## Onde ficam os dados
 
 O Writer grava o pedido em SQLite antes de iniciar o provedor. Cada parte da resposta e cada evento de ferramenta são registrados no servidor antes da entrega à aba. O histórico fica em `~/.gw/writer-conversations/` ou `GW_HOME_DIR/writer-conversations/`, separado pelo caminho da biblioteca e pelo identificador do livro. Livros lineares e interativos usam o mesmo mecanismo. Os arquivos podem conter texto privado e dados de ferramentas. Quem acessa a mesma obra nesse servidor pode consultar o histórico.
