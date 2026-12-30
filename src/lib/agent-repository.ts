@@ -168,7 +168,8 @@ export async function consumeAgentSseResponse(
         if (!data) continue
         // Stop at a corrupt frame. Skipping it would invalidate the replay cursor.
         const event: AgentStreamEvent = JSON.parse(data)
-        if (!event || !['tool','text','session','error','done'].includes(event.type)) throw Error('Evento inválido')
+        if (!event || !['tool','text','session','error','done','thinking'].includes(event.type)) throw Error('Evento inválido')
+        if (event.type === 'thinking' && typeof event.delta !== 'string') throw Error('Evento inválido')
         onEvent(event)
         if (event.type === 'error' || event.type === 'done') return
       }
@@ -187,7 +188,9 @@ async function openAgentStream(url: string, init: RequestInit, signal?: AbortSig
   try {
     const signals = [opening.signal, deadline]
     if (signal) signals.push(signal)
-    return await fetch(url, { ...init, signal: AbortSignal.any(signals) })
+    const headers = new Headers(init.headers)
+    headers.set('X-Ghost-Thinking', '1')
+    return await fetch(url, { ...init, headers, signal: AbortSignal.any(signals) })
   } finally {
     clearTimeout(timer)
   }

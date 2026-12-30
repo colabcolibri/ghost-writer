@@ -10,13 +10,12 @@ import {gamebookPrompts} from '@/lib/gamebook-prompts'
 import { ChatResearch } from '../research/ChatResearch'
 import { useChatScroll } from './use-chat-scroll'
 import {CoauthorTools,type SkillChoice} from './CoauthorTools'
-import { CoauthorSettings } from './CoauthorSettings'
 import { loadDraft, saveDraft, loadDraftAttachments, saveDraftAttachments, loadActiveThreadId, saveActiveThreadId, loadActiveRun, clearActiveRun } from './chat-storage'
 import { Proposals } from './Proposals'
 import { resumePrompt, recoveryPrompt } from './conversation'
 import { CoauthorNavigation, type AgentView } from './CoauthorNavigation'
 import { useCoauthorWindow } from './use-coauthor-window'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   AlertCircle,
   ArrowDown,
@@ -78,7 +77,7 @@ import {
   type StudioContextPayload,
 } from '@/lib/agent-repository'
 import { formatRelativeDate } from '@/lib/text-metrics'
-import { createId } from '@ghost/ui/base'
+import { AgentThinking, createId } from '@ghost/ui/base'
 import {
   computeThreadWorkStatus,
 } from './agent-work-status'
@@ -92,6 +91,10 @@ export interface QueuedAgentPrompt {
 }
 
 export type {AgentView} from './CoauthorNavigation'
+
+const CoauthorSettings = lazy(() =>
+  import('./CoauthorSettings').then(({ CoauthorSettings }) => ({ default: CoauthorSettings })),
+)
 
 interface StudioAgentDrawerProps {
   connectOpen:boolean
@@ -180,7 +183,7 @@ export function StudioAgentDrawer({
   )
   const [userName, setUserName] = useState('')
   const [userRole, setUserRole] = useState('')
-  const {follow,stop:handleStop} = useAgentRun(bookKey,setMessages,setSessionId,setStreaming,reload)
+  const { follow, stop: handleStop, thinking } = useAgentRun(bookKey, setMessages, setSessionId, setStreaming, reload)
   const { bottomRef, showScrollToBottom, jumpToEnd } = useChatScroll(
     open && !focusMode, !historyListOpen && view !== 'activity', activeThreadId,
   )
@@ -1058,6 +1061,16 @@ export function StudioAgentDrawer({
                       </div>
                     ) : (
                       <>
+                        {(msg.streaming || (msg.runId && thinking.has(msg.runId))) && (
+                          <AgentThinking preview={msg.runId ? thinking.get(msg.runId) : undefined}>
+                            {!msg.content.trim() && msg.streaming && !msg.error && !msg.recovery && (
+                              <div className="text-muted-foreground flex items-center gap-2 text-xs">
+                                <Loader2 className="size-3.5 animate-spin" />
+                                {activityLabel(msg.tools ?? [], isEn) ?? t('agent.thinking')}
+                              </div>
+                            )}
+                          </AgentThinking>
+                        )}
                         {msg.tools && msg.tools.length > 0 && (
                           <ToolActivityList
                             tools={msg.tools}
@@ -1069,14 +1082,9 @@ export function StudioAgentDrawer({
                         )}
 
                         {receipt && <p className="my-2 rounded-md border bg-muted/50 px-3 py-2 text-xs font-medium">{receipt}</p>}
-                        {msg.content.trim() ? (
+                        {msg.content.trim() && (
                           <ChatMarkdown content={msg.content} onNavigateGwLink={onNavigateGwLink} />
-                        ) : msg.streaming && !msg.error && !msg.recovery ? (
-                          <div className="text-muted-foreground flex items-center gap-2 text-xs">
-                            <Loader2 className="size-3.5 animate-spin" />
-                            {activityLabel(msg.tools ?? [], isEn) ?? t('agent.thinking')}
-                          </div>
-                        ) : null}
+                        )}
 
                         {msg.recovery && <RunNotice en={isEn} reason={msg.recovery}
                           retry={msg.recovery==='offline' && activeThreadId && msg.runId && !streaming && index===messages.length-1
@@ -1292,12 +1300,20 @@ export function StudioAgentDrawer({
         </Button>
       )}
 
-      {connectOpen && <CoauthorSettings bookId={context.bookId}
-        onOpenChange={setConnectOpen} providers={providers} providerId={providerId} model={model}
-        models={models} userName={userName} userRole={userRole}
-        onSelectProvider={handleSelectProvider} onSelectModel={handleSelectModel}
-        onRefresh={refreshProviders} onProfile={profile=>{setUserName(profile.userName);setUserRole(profile.userRole)}}
-      />}
+      {connectOpen && (
+        <Suspense fallback={<Loader2 className="size-4 animate-spin" role="status" />}>
+          <CoauthorSettings
+            bookId={context.bookId}
+            onOpenChange={setConnectOpen} providers={providers} providerId={providerId} model={model}
+            models={models} userName={userName} userRole={userRole}
+            onSelectProvider={handleSelectProvider} onSelectModel={handleSelectModel}
+            onRefresh={refreshProviders} onProfile={profile => {
+              setUserName(profile.userName)
+              setUserRole(profile.userRole)
+            }}
+          />
+        </Suspense>
+      )}
 
       <AppConfirmDialog
         open={Boolean(pendingDeliverBatch && pendingDeliverBatch.length > 0)}

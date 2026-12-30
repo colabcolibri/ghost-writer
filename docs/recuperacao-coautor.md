@@ -12,9 +12,15 @@ Ao voltar ao mesmo livro em qualquer navegador conectado ao mesmo servidor, abra
 
 Uma queda pode encerrar o processo do provedor. Nesse caso o Writer recupera o que recebeu até a interrupção. Não há garantia de continuidade do raciocínio interno do modelo ou de conclusão das ferramentas iniciadas. Alterações salvas pelo agente seguem o histórico normal do livro.
 
+## Resumos ao vivo
+
+Nas configurações do motor de IA, **Mostrar resumos de raciocínio dos agentes** controla a exibição neste navegador. O bloco aparece quando o conector BYOA envia um resumo. Alguns provedores enviam trechos aos poucos, outros entregam um bloco completo ou só a resposta. O contador mede o tempo observado pela interface.
+
+Ao chegar a resposta, o bloco se recolhe. Clique nele para reler enquanto estiver disponível. A interface mantém até 32 prévias em memória, com os últimos 16 mil caracteres de cada uma. Durante a execução, o servidor pode reenviar a prévia ao reconectar. Depois de encerrar a execução e recarregar a página, só o histórico da conversa permanece. O Writer exclui as prévias do banco de conversas e do registro de recuperação. O próprio CLI pode ter regras de armazenamento diferentes.
+
 ## Onde ficam os dados
 
-O Writer grava o pedido em SQLite antes de iniciar o provedor. Cada parte recebida é registrada no servidor antes da entrega à aba. O histórico fica em `~/.gw/writer-conversations/` ou `GW_HOME_DIR/writer-conversations/`, separado pelo caminho da biblioteca e pelo identificador do livro. Livros lineares e interativos usam o mesmo mecanismo. Os arquivos podem conter texto privado e dados de ferramentas. Quem acessa a mesma obra nesse servidor pode consultar o histórico.
+O Writer grava o pedido em SQLite antes de iniciar o provedor. Cada parte da resposta e cada evento de ferramenta são registrados no servidor antes da entrega à aba. O histórico fica em `~/.gw/writer-conversations/` ou `GW_HOME_DIR/writer-conversations/`, separado pelo caminho da biblioteca e pelo identificador do livro. Livros lineares e interativos usam o mesmo mecanismo. Os arquivos podem conter texto privado e dados de ferramentas. Quem acessa a mesma obra nesse servidor pode consultar o histórico.
 
 O navegador guarda preferências, a conversa aberta, o rascunho do próximo pedido e identificadores de recuperação. Ao abrir uma obra, o servidor importa uma vez o JSON anterior. O navegador também oferece o histórico local antigo para completar a importação. Abra a obra em cada perfil usado antes de limpar seus dados. Mensagens antigas já descartadas e divergências entre cópias não são reconstruídas automaticamente. As cópias antigas ficam preservadas mesmo após excluir uma conversa no novo histórico.
 

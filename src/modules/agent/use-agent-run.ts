@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react'
+import { useAgentThinking } from '@ghost/ui/base'
 import { followRun, finishMessage } from '@/lib/agent-run'
 import { agentRepository, type AgentStreamEvent } from '@/lib/agent-repository'
 import type { ChatMessage } from '@/lib/agent-chat-store'
@@ -13,6 +14,7 @@ export function useAgentRun(
   setStreaming: (active: boolean) => void,
   reload: () => Promise<void>,
 ) {
+  const { history, updateThinking } = useAgentThinking()
   const active = useRef<{ runId: string; controller: AbortController } | null>(null)
   const refresh = useRef(reload)
   refresh.current = reload
@@ -40,6 +42,7 @@ export function useAgentRun(
         await followRun({
           message,
           signal,
+          onThinking: (delta, snapshot) => updateThinking(runId, delta, runId, snapshot),
           start: start && ((receive) => start(receive, signal)),
           attach: (receive) => agentRepository.attachRunStream(runId, receive, signal, bookKey),
           update: (next, session) => {
@@ -53,19 +56,21 @@ export function useAgentRun(
         })
       } finally {
         if (active.current?.controller === controller) {
+          updateThinking(runId)
           active.current = null
           setStreaming(false)
           if (!offline) void refresh.current().catch(() => {})
         }
       }
     },
-    [bookKey, setMessages, setSession, setStreaming],
+    [bookKey, setMessages, setSession, setStreaming, updateThinking],
   )
 
   const stop = useCallback(() => {
     const run = active.current
     if (!run) return
     active.current = null
+    updateThinking(run.runId)
     run.controller.abort()
     clearActiveRun(bookKey, run.runId)
     void agentRepository.stopRun(run.runId)
@@ -73,7 +78,7 @@ export function useAgentRun(
     setMessages((prev) =>
       prev.map((m) => (m.runId === run.runId ? finishMessage(m, 'stopped') : m)),
     )
-  }, [bookKey, setMessages, setStreaming])
+  }, [bookKey, setMessages, setStreaming, updateThinking])
 
-  return { follow, stop }
+  return { follow, stop, thinking: history }
 }

@@ -235,3 +235,30 @@ test(
     }
   },
 )
+
+test('live summaries survive reconnect without moving the durable cursor or entering history', async () => {
+  let summary = ''
+  const { last, updates } = await simulate({
+    onThinking: (delta, snapshot) => {
+      if (delta) summary = (snapshot ? '' : summary) + delta
+    },
+    start: async receive => {
+      const frame = JSON.stringify({ type: 'thinking', delta: 'Análise' })
+      await consumeAgentSseResponse(new Response('data: ' + frame + '\n\n'), receive)
+      assert.equal(summary, 'Análise')
+      receive(text)
+      throw Error('reconnect')
+    },
+    attach: async receive => {
+      receive({ type: 'thinking', delta: 'Análise atual', snapshot: true })
+      receive(text)
+      receive({ type: 'text', delta: 'Fim.' })
+      receive({ type: 'done' })
+      return 'attached'
+    },
+  })
+  assert.equal(summary, 'Análise atual')
+  assert.equal(last.content, 'Primeiro. Fim.')
+  assert.equal(last.received, 3)
+  assert.ok(!JSON.stringify(updates).includes('Análise'))
+})

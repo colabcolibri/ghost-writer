@@ -59,6 +59,7 @@ export function finishMessage(
 }
 
 export function applyEvent(message: ChatMessage, event: AgentStreamEvent): ChatMessage {
+  if (event.type === 'thinking') return message
   const received = (message.received ?? 0) + 1
   const next = { ...message, received, recovery: undefined }
   if (event.type === 'text') return { ...next, content: next.content + event.delta }

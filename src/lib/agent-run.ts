@@ -15,6 +15,7 @@ type FollowOptions = {
   start?: (receive: Receive) => Promise<void>
   attach: Attach
   update: (message: ChatMessage, sessionId?: string) => void
+  onThinking?: (delta?: string, snapshot?: boolean) => void
   delays?: number[]
 }
 
@@ -69,6 +70,7 @@ export async function followRun({
   attach,
   signal,
   update,
+  onThinking,
   delays = [300, 900, 2000, 4000],
 }: FollowOptions) {
   let current: ChatMessage = { ...message, streaming: true, recovery: undefined }
@@ -100,10 +102,15 @@ export async function followRun({
     let position = 0
     const receive: Receive = (event) => {
       if (signal.aborted) return
+      if (event.type === 'thinking') {
+        onThinking?.(event.delta, event.snapshot)
+        return
+      }
       const skip = ++position <= (current.received ?? 0)
       if (event.type === 'done' || event.type === 'error') terminal = true
       if (event.type === 'done' && event.stopped) stopped = true
       if (skip) return
+      if (event.type === 'text') onThinking?.()
       current = applyEvent(current, event)
       update(
         snapshot(),
