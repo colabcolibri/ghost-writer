@@ -61,7 +61,8 @@ const alreadyUp = await checkHealth()
 if (alreadyUp) {
   console.log(`[dev] reusing running ghost-writer-api at http://${apiHost}:${apiPort}`)
 } else {
-  const apiProc = spawn(process.execPath, [path.join(appRoot, 'server/api-server.ts')], {
+  // Vite ignores server/. Reload the API's imported modules independently of the editor.
+  const apiProc = spawn(process.execPath, ['--watch', path.join(appRoot, 'server/api-server.ts')], {
     cwd: appRoot,
     env: process.env,
     stdio: 'inherit',
