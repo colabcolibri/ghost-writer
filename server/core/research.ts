@@ -131,6 +131,12 @@ export async function researchLibrary(
     items: [...local, ...shared].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
   }
 }
+export class ResearchConflict extends Error {
+  constructor() {
+    super('A pesquisa mudou ou foi excluída. Atualize antes de continuar.')
+  }
+}
+
 export const reviewResearch = z
   .object({
     action: z.enum(['check', 'archive']),
@@ -141,6 +147,10 @@ export const reviewResearch = z
     value: z.boolean(),
   })
   .strict()
+const deleteResearch = reviewResearch
+  .pick({ id: true, scope: true })
+  .extend({ action: z.literal('delete'), expectedRevision: z.string().min(1) })
+const researchEdit = z.union([reviewResearch, deleteResearch])
 export const moveResearch = z
   .object({
     action: z.literal('move'),
@@ -161,7 +171,7 @@ async function promoteResearch(
   const shared = await load(loc.collectionDir, 'collection')
   const record = local.find((item) => item.id === command.id)
   if (!record || record.bookId !== bookId || record.updatedAt !== command.expectedRevision)
-    throw Error('A pesquisa mudou. Atualize antes de continuar.')
+    throw new ResearchConflict()
   if (shared.some((item) => item.id === command.id))
     throw Error('Esta pesquisa já está na coleção.')
   const moved: Research = { ...record, scope: 'collection', updatedAt: nextRevision(record) }
@@ -187,7 +197,7 @@ export async function writeResearch(
   owner: LibraryTarget,
   command:
     | { action: 'save'; input: Input; origin: Research['origin'] }
-    | z.infer<typeof reviewResearch>
+    | z.infer<typeof researchEdit>
     | z.infer<typeof moveResearch>,
 ) {
   const bookId = typeof owner === 'string' ? owner : undefined
@@ -199,14 +209,22 @@ export async function writeResearch(
       return moved
     }
     const target =
-      command.action === 'save' ? researchInput.parse(command.input) : reviewResearch.parse(command)
+      command.action === 'save' ? researchInput.parse(command.input) : researchEdit.parse(command)
     const area = target.scope ?? (bookId ? 'book' : 'collection')
     const dir = area === 'collection' ? loc.collectionDir : loc.bookDir
     if (!dir) throw Error('Este livro não pertence a uma coleção.')
     const items = await load(dir, area)
     const prev = items.find((r) => r.id === target.id)
     if (target.id && (!prev || prev.updatedAt !== target.expectedRevision))
-      throw Error('A pesquisa mudou. Atualize antes de continuar.')
+      throw new ResearchConflict()
+    if ('action' in target && target.action === 'delete') {
+      if (!prev || (area === 'book' && prev.bookId !== bookId)) throw new ResearchConflict()
+      const remaining = items.filter((item) => item.id !== prev.id)
+      if (remaining.length !== items.length - 1) throw new ResearchConflict()
+      await writeJson(libraryPath(dir), remaining)
+      await recordBookSnapshot(loc.gitRoot, 'Research · delete').catch(() => undefined)
+      return prev
+    }
     const now = nextRevision(prev)
     let record: Research
     if ('question' in target && command.action === 'save') {

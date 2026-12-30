@@ -9,3 +9,11 @@ export async function researchAction(id: LibraryTarget, body: object) {
   window.dispatchEvent(new Event('writer-research'))
   return item
 }
+
+export async function deleteResearch(target: LibraryTarget, item: Research) {
+  const params = new URLSearchParams({ scope: item.scope, expectedRevision: item.updatedAt })
+  await requestJson(url(target) + '/' + encodeURIComponent(item.id) + '?' + params, {
+    method: 'DELETE',
+  })
+  window.dispatchEvent(new Event('writer-research'))
+}

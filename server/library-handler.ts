@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { emitLiveTopics, wordFormat, wordMimeTypes } from '@ghost/engine'
 import { readBody, sendJson } from './http.ts'
-import { researchLibrary } from './core/research.ts'
+import { ResearchConflict, researchLibrary, writeResearch } from './core/research.ts'
 import { researchCommand } from './research-handler.ts'
 import type { LibraryTarget } from './core/library-location.ts'
 import {
@@ -24,7 +24,23 @@ export async function handleLibraryRequest(
 ) {
   const method = req.method ?? 'GET'
   try {
+    const scope = url.searchParams.get('scope') ?? undefined
+    if (scope !== undefined && scope !== 'book' && scope !== 'collection')
+      return sendJson(res, 400, { error: 'Escopo inválido.' })
     if (parts[1] === 'research') {
+      if (parts.length === 3 && method === 'DELETE') {
+        const expectedRevision = url.searchParams.get('expectedRevision')
+        if (!scope || !expectedRevision)
+          return sendJson(res, 400, { error: 'Informe o escopo e a revisão da pesquisa.' })
+        const { id } = await writeResearch(booksRoot, target, {
+          action: 'delete',
+          id: parts[2],
+          scope,
+          expectedRevision,
+        })
+        emitLiveTopics(['knowledge', 'history'])
+        return sendJson(res, 200, { deleted: true, id })
+      }
       if (parts.length === 2 && method === 'GET')
         return sendJson(res, 200, await researchLibrary(booksRoot, target))
       if (parts.length === 2 && method === 'POST') {
@@ -34,9 +50,6 @@ export async function handleLibraryRequest(
       }
       return sendJson(res, 404, { error: 'Pesquisa indisponível.' })
     }
-    const scope = url.searchParams.get('scope') ?? undefined
-    if (scope !== undefined && scope !== 'book' && scope !== 'collection')
-      return sendJson(res, 400, { error: 'Escopo inválido.' })
     if (method === 'GET' && parts.length === 2) {
       const data = await listKnowledgeFiles(booksRoot, target)
       return sendJson(res, 200, data)
@@ -108,11 +121,15 @@ export async function handleLibraryRequest(
 
     return sendJson(res, 404, { error: 'Operação indisponível.' })
   } catch (error) {
-    return sendJson(res, error instanceof KnowledgeConflict ? 409 : 400, {
-      error:
-        error instanceof Error && !('code' in error)
-          ? error.message
-          : 'Não foi possível acessar este material.',
-    })
+    return sendJson(
+      res,
+      error instanceof KnowledgeConflict || error instanceof ResearchConflict ? 409 : 400,
+      {
+        error:
+          error instanceof Error && !('code' in error)
+            ? error.message
+            : 'Não foi possível acessar este material.',
+      },
+    )
   }
 }

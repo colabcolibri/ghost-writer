@@ -3,8 +3,8 @@ import type { LibraryTarget } from '@/lib/library-target'
 import { Destination, MoveToCollection } from './CollectionControls'
 import { NewReference } from './NewReference'
 import { useEffect, useState } from 'react'
-import { BookOpen, ExternalLink, Search } from 'lucide-react'
-import { Button, Input } from '@/components'
+import { BookOpen, ExternalLink, Search, Trash2 } from 'lucide-react'
+import { AppConfirmDialog, Button, Input } from '@/components'
 import { useI18n } from '@/i18n'
 import { useLiveSync } from '@/hooks/use-live-sync'
 import {
@@ -14,7 +14,7 @@ import {
   type ResearchLibrary,
   type ResearchSource,
 } from '@/lib/research'
-import { library, researchAction } from './repository'
+import { deleteResearch, library, researchAction } from './repository'
 
 import { BibliographyButton } from './BibliographyButton'
 export { BibliographyButton }
@@ -73,6 +73,8 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
   const [query, setQuery] = useState('')
   const [selected, select] = useState(focus)
   const [archive, setArchive] = useState(false)
+  const [pendingDelete, setPendingDelete] = useState<Research>()
+  const deleteLabel = en ? 'Delete research' : 'Excluir pesquisa'
   const [version, setVersion] = useState(0)
   const refresh = () => setVersion((v) => v + 1)
   useLiveSync(['knowledge', 'history'], refresh)
@@ -102,6 +104,27 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
   const items = data?.items ?? []
   const current = items.filter((r) => r.archived === archive)
   const matches = (value: string) => value.toLowerCase().includes(query.trim().toLowerCase())
+  async function confirmDelete() {
+    if (!pendingDelete || busy) return
+    const item = pendingDelete
+    setBusy(true)
+    setError('')
+    try {
+      await deleteResearch(bookId, item)
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            items: current.items.filter((r) => r.id !== item.id || r.scope !== item.scope),
+          },
+      )
+      if (selected === item.id) select(undefined)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e))
+    } finally {
+      setBusy(false)
+    }
+  }
   async function run(body: object) {
     setBusy(true)
     setError('')
@@ -279,6 +302,16 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
               </p>
             </div>
           )}
+          {data &&
+            selected &&
+            selected === focus &&
+            !items.some((item) => item.id === selected) && (
+              <p role="status" className="text-muted-foreground">
+                {en
+                  ? 'This research is no longer available.'
+                  : 'Esta pesquisa não está mais disponível.'}
+              </p>
+            )}
           {data && !visible.length && (
             <p className="text-muted-foreground">
               {en ? 'No matching research.' : 'Nenhuma pesquisa encontrada.'}
@@ -290,15 +323,30 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
               const expanded = selected === r.id
               return (
                 <article key={r.id} className="rounded-xl border bg-card p-4 space-y-3">
-                  <Button
-                    className="h-auto w-full justify-start whitespace-normal break-words px-0 text-left font-serif text-base"
-                    variant="ghost"
-                    aria-expanded={expanded}
-                    onClick={() => select(expanded ? undefined : r.id)}
-                  >
-                    <BookOpen />
-                    {r.question}
-                  </Button>
+                  <div className="flex items-start gap-2">
+                    <Button
+                      className="h-auto min-w-0 flex-1 justify-start whitespace-normal break-words px-0 text-left font-serif text-base"
+                      variant="ghost"
+                      aria-expanded={expanded}
+                      onClick={() => select(expanded ? undefined : r.id)}
+                    >
+                      <BookOpen />
+                      <span className="min-w-0">{r.question}</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className="shrink-0 text-muted-foreground hover:text-destructive"
+                      title={deleteLabel}
+                      aria-label={deleteLabel + ' · ' + r.question}
+                      disabled={busy}
+                      onClick={() => setPendingDelete(r)}
+                    >
+                      <Trash2 />
+                      <span className="hidden sm:inline">{en ? 'Delete' : 'Excluir'}</span>
+                    </Button>
+                  </div>
                   <p className="text-muted-foreground text-xs">
                     {[
                       r.scope === 'book' ? (en ? 'Book' : 'Livro') : en ? 'Collection' : 'Coleção',
@@ -445,6 +493,37 @@ export function ResearchPanel({ bookId, chapters, ask, onChapter, focus, sources
               )
             })}
         </>
+      )}
+      {pendingDelete && (
+        <AppConfirmDialog
+          open
+          destructive
+          onOpenChange={(open) => {
+            if (!open) setPendingDelete(undefined)
+          }}
+          title={
+            pendingDelete.scope === 'collection'
+              ? en
+                ? 'Delete research from the collection?'
+                : 'Excluir pesquisa da coleção?'
+              : en
+                ? 'Delete research from this book?'
+                : 'Excluir pesquisa deste livro?'
+          }
+          description={
+            pendingDelete.scope === 'collection'
+              ? en
+                ? 'This removes the research and its source records from all volumes. Manuscripts and other research will remain unchanged.'
+                : 'Todos os volumes perderão esta pesquisa e os registros de fontes dela. Os manuscritos e as outras pesquisas serão preservados.'
+              : en
+                ? 'This removes the research and its source records from this book. The manuscript and other research will remain unchanged.'
+                : 'A pesquisa e seus registros de fontes serão excluídos deste livro. O manuscrito e as outras pesquisas serão preservados.'
+          }
+          confirmLabel={deleteLabel}
+          onConfirm={confirmDelete}
+        >
+          <p className="break-words font-medium">{pendingDelete.question}</p>
+        </AppConfirmDialog>
       )}
     </section>
   )

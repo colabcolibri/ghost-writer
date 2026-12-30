@@ -1,4 +1,5 @@
 import { test, type TestContext } from 'node:test'
+import { createServer } from 'node:http'
 import assert from 'node:assert/strict'
 import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import os from 'node:os'
@@ -29,6 +30,8 @@ import { researchCommand } from '../server/research-handler.ts'
 import { bibliography } from '../src/lib/research.ts'
 import { createGhostWriterMcpServer } from '../server/mcp/create-server.ts'
 import { resolveMcpBookScope } from '../server/mcp/scope-guard.ts'
+import { createWriterApiDispatcher } from '../server/api-handler.ts'
+import { libraryUrl } from '../src/lib/library-target.ts'
 
 async function setup(t: TestContext) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'gw-shared-'))
@@ -40,6 +43,110 @@ async function setup(t: TestContext) {
   const loc = await resolveBookLocation(root, a)
   return { root, a, b, other, loc }
 }
+
+async function libraryServer(t: TestContext, root: string) {
+  const previous = process.env.GW_BOOKS_DIR
+  process.env.GW_BOOKS_DIR = root
+  t.after(() => {
+    if (previous === undefined) delete process.env.GW_BOOKS_DIR
+    else process.env.GW_BOOKS_DIR = previous
+  })
+  const api = createWriterApiDispatcher({ projectRoot: root, apiBaseUrl: 'http://127.0.0.1' })
+  const server = createServer(async (req, res) => {
+    if (!(await api.handleRequest(req, res))) res.writeHead(404).end()
+  })
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+  })
+  await new Promise<void>((resolve, reject) =>
+    server.once('error', reject).listen(0, '127.0.0.1', resolve),
+  )
+  const address = server.address()
+  assert.ok(address && typeof address !== 'string')
+  return 'http://127.0.0.1:' + address.port
+}
+
+test('HTTP deletes only the selected research revision and scope, including archived records', async (t) => {
+  const { root, a, b, loc } = await setup(t)
+  const base = await libraryServer(t, root)
+  const owner = { collectionId: loc.collectionId! }
+  const input = {
+    question: 'O mar',
+    summary: 'Marés',
+    sources: [{ title: 'Tábua de marés' }],
+  }
+  const local = await writeResearch(root, a, { action: 'save', origin: 'chat', input })
+  const shared = await writeResearch(root, owner, { action: 'save', origin: 'author', input })
+  const checked = await writeResearch(root, a, {
+    action: 'check',
+    id: local.id,
+    scope: 'book',
+    index: 0,
+    value: true,
+    expectedRevision: local.updatedAt,
+  })
+  const remove = (
+    target: Parameters<typeof libraryUrl>[0],
+    item: typeof local,
+    revision = item.updatedAt,
+  ) =>
+    fetch(
+      base +
+        libraryUrl(target) +
+        '/research/' +
+        item.id +
+        '?' +
+        new URLSearchParams({ scope: item.scope, expectedRevision: revision }),
+      { method: 'DELETE' },
+    )
+  assert.equal((await remove(a, shared, '')).status, 400)
+  assert.equal((await remove(a, local)).status, 409)
+  assert.equal((await remove(b, checked)).status, 409)
+  assert.equal((await remove(a, { ...shared, scope: 'book' })).status, 409)
+  assert.equal((await researchLibrary(root, a)).items.length, 2)
+  const result = await remove(owner, shared)
+  assert.equal(result.status, 200)
+  assert.deepEqual(await result.json(), { deleted: true, id: shared.id })
+  assert.deepEqual((await researchLibrary(root, b)).items, [])
+  const remaining = (await researchLibrary(root, a)).items
+  assert.deepEqual(remaining, [checked])
+  assert.match(bibliography(remaining), /Tábua de marés/)
+  const archived = await writeResearch(root, a, {
+    action: 'archive',
+    id: checked.id,
+    scope: 'book',
+    value: true,
+    expectedRevision: checked.updatedAt,
+  })
+  assert.equal((await remove(a, archived)).status, 200)
+  assert.equal((await remove(a, archived)).status, 409)
+  assert.deepEqual((await researchLibrary(root, a)).items, [])
+})
+
+test('HTTP moves a book file into the collection and refuses a stale revision', async (t) => {
+  const { root, a, b, loc } = await setup(t)
+  const base = await libraryServer(t, root)
+  const file = await saveKnowledgeFile(root, a, 'atlas/edição 1.md', 'Cais de pedras')
+  const move = (expectedRevision: string) =>
+    fetch(base + libraryUrl(a) + '/knowledge/move', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ path: file.path, expectedRevision }),
+    })
+  assert.equal((await move(new Date(0).toISOString())).status, 409)
+  assert.equal((await readKnowledgeFile(root, a, file.path, 'book')).content, 'Cais de pedras')
+  const response = await move(file.updatedAt)
+  assert.equal(response.status, 200)
+  assert.equal((await response.json()).scope, 'collection')
+  await assert.rejects(readKnowledgeFile(root, a, file.path, 'book'))
+  for (const target of [b, { collectionId: loc.collectionId! }]) {
+    const query = new URLSearchParams({ path: file.path, scope: 'collection' })
+    const result = await fetch(base + libraryUrl(target) + '/knowledge/file?' + query)
+    assert.equal(result.status, 200)
+    assert.equal((await result.json()).content, 'Cais de pedras')
+  }
+})
 
 test('sharing preserves chapter paths, works across book formats and invalidates text indexing', async (t) => {
   const { root, a, b, other, loc } = await setup(t)
